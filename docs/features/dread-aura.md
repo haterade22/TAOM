@@ -193,7 +193,7 @@ Allies are never candidates: `GetNearbyEnemyAgents` filters them out native-side
 `TroopFearResistance` pip loses that fraction less morale (see [career-system.md](career-system.md)). It
 never touches the player or a hero, and it does not override the morale model, which also scales kill-morale gains.
 
-**Fear factor of a troop (#1652).** `CareerTroopHooks.ScaleFearDrain` then multiplies the drain by the victim's own factor, a number from 0 to 4: one less his role's fear percent, times his Unsteadied share (#1719). The static `Func` behind it, `CareerTroopHooks.VictimFearFactor`, is set by Troop Roles, so this feature names no other one; with none set the drain is as before. Since #1719 it scales every fear that passes `ScaleFearDrain` (the aura's pulse, the signature strikes' and hero abilities' bursts, the troll's roar, the race abilities, the role effects), not the engine's per-death morale loss ([troop-roles.md](troop-roles.md), "Resistances to knocks, stagger and fear (#1652)").
+**Fear factor of a troop (#1652).** `CareerTroopHooks.ScaleFearDrain` then multiplies the drain by the victim's own factor, a number from 0 to 4: one less his role's fear percent, times his Unsteadied share (#1719). The static `Func` behind it, `CareerTroopHooks.VictimFearFactor`, is set by Troop Roles, so this feature names no other one; with none set the drain is as before. Since #1719 it scales every fear that passes `ScaleFearDrain` (the aura's pulse, the signature strikes' and hero abilities' bursts, the troll's roar, the role effects), not the engine's per-death morale loss ([troop-roles.md](troop-roles.md), "Resistances to knocks, stagger and fear (#1652)").
 
 ## Mission types
 

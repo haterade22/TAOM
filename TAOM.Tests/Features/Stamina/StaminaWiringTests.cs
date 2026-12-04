@@ -124,7 +124,7 @@ public class StaminaWiringTests
     public void BothStatModels_ApplyStaminaRightAfterTheRaceAbilities(string model)
     {
         // The engine keeps one stat model per game mode, so each needs the call: without the Custom Battle one stamina
-        // does nothing there. After the race abilities, so a tired soldier's multipliers scale his final values.
+        // does nothing there. After the hero abilities, so a tired soldier's multipliers scale his final values.
         StringAssert.Contains(Code(model),
             "RaceAbilityHooks.ApplyStats(agent, agentDrivenProperties); StaminaHooks.ApplyStats(agent, agentDrivenProperties);");
     }

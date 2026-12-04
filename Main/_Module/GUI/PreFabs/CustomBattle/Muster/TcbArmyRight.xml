@@ -69,6 +69,8 @@
                                     <EncyclopediaMaskedImageWidget DataSource="{Image}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TAOM.Encyclopedia.TroopCardMask"
                                                                    ImageId="@Id" AdditionalArgs="@AdditionalArgs" TextureProviderName="@TextureProviderName" DoNotAcceptEvents="true" />
                                     <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="ec_troop_card_rim" DoNotAcceptEvents="true" />
+                                    <!-- TAOM #1722: role code and effect marks -->
+                                    <TaomPartyTroopRole />
                                   </Children>
                                 </Widget>
                                 <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="12" MarginLeft="94" MarginTop="13" Sprite="fs_diamond" IsVisible="@IsHero" DoNotAcceptEvents="true" />

@@ -204,12 +204,12 @@ public class LostFootingWiringTests
     }
 
     [TestMethod]
-    public void Adapter_ARaceAbilityTree_IsNotACreature()
+    public void Adapter_ABuiltBehaviorTree_MarksACreature()
     {
         var src = RepoPaths.ReadSource(AdapterPath, stripComments: true);
 
-        Assert.IsTrue(Regex.IsMatch(src, @"GetComponent<BehaviorTreeAgentComponent>\(\) is \{ \} (?<t>\w+) && \k<t>\.Tree != null && !\(\k<t>\.Tree is RaceAbilityBehaviorTree\)"),
-            "Race Abilities attaches a tree to every profiled soldier; only another tree marks a creature");
+        Assert.IsTrue(Regex.IsMatch(src, @"GetComponent<BehaviorTreeAgentComponent>\(\) is \{ \} (?<t>\w+) && \k<t>\.Tree != null"),
+            "Only TAOM creatures carry a BehaviorTreeAgentComponent; a failed build leaves Tree null");
     }
 
     [TestMethod]

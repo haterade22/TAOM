@@ -171,7 +171,7 @@ public class HeroAbilitiesWiringTests
     {
         var cast = Body(Read("Hooks/HeroAbilityCaster.cs"), "internal CastResult Cast(");
 
-        Assert.IsTrue(At(cast, "if (_runtime.RaceAbilities.Settings.WarCries)") < At(cast, "RaceAbilityActivator.WarCry("));
+        Assert.IsTrue(At(cast, "if (_runtime.RaceAbilities.Settings.WarCries)") < At(cast, "RaceAbilityVisuals.WarCry("));
     }
 
     [TestMethod]
@@ -427,6 +427,7 @@ public class HeroAbilitiesWiringTests
         Assert.IsFalse(forget.Contains("_runtime.Ranged.Remove("), "Drop already removes him");
         StringAssert.Contains(Body(host, "internal void Clear("), "_runtime.Ranged.Clear();");
         StringAssert.Contains(Body(host, "internal void Clear("), "_runtime.Bursts.Clear();");
+        StringAssert.Contains(Body(host, "internal void Clear("), "_runtime.RaceAbilities.Clear();");
     }
 
     // A 40 m trigger with the query clamped to 15 m would count no contact, and the fired check could never fail.

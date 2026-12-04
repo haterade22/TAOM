@@ -58,7 +58,7 @@ public class TaomCustomBattleAgentStatCalculateModel : CustomBattleAgentStatCalc
         StandWeaponFavor.Apply(agent, agentDrivenProperties, _aggression.StandPolearmFavor);
         WeaponChoiceHooks.ApplyStats(agent, agentDrivenProperties);
         TroopRoleHooks.ApplyStats(agent, agentDrivenProperties);
-        // Race Abilities: the same post-pass as the campaign slot, so a Custom Battle shows the live ability.
+        // Hero auras and hero-ability buffs: the same post-pass as the campaign slot.
         RaceAbilityHooks.ApplyStats(agent, agentDrivenProperties);
         // Stamina (#1497): the same post-pass as the campaign slot; without it stamina does nothing in a Custom Battle.
         StaminaHooks.ApplyStats(agent, agentDrivenProperties);
@@ -69,7 +69,7 @@ public class TaomCustomBattleAgentStatCalculateModel : CustomBattleAgentStatCalc
         HeroRangedHooks.ApplyStats(agent, agentDrivenProperties);
     }
 
-    // Race Abilities: a live ability's knockdown, knock-back and dismount resistance, as in the campaign slot, then a troop role's (#1652 slice 4).
+    // Hero auras and hero-ability buffs: knockdown, knock-back and dismount resistance, as in the campaign slot, then a troop role's (#1652 slice 4).
     public override float GetKnockDownResistance(Agent agent, StrikeType strikeType = StrikeType.Invalid)
         => TroopRoleHooks.KnockDownResistance(agent, RaceAbilityHooks.KnockDownResistance(agent, base.GetKnockDownResistance(agent, strikeType)));
 

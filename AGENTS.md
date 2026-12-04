@@ -4,7 +4,7 @@ TAOM (Tales From the Age of Men) is a Lord of the Rings total conversion for Ban
 .NET Framework 4.7.2. These rules apply to every AI client and model. A client file such as
 CLAUDE.md adds only what its own tooling needs ([ADR-011](docs/adrs/011-knowledge-delivery-tiers.md)).
 
-Target: Bannerlord v1.5.7 (installed Steam beta, pinned in `.claude/pinned-game-version.txt`).
+Target: Bannerlord v1.5.7 (Steam's default branch, pinned in `.claude/pinned-game-version.txt`).
 Engine migrations: [TRACKING.md](docs/migration/TRACKING.md).
 
 ## Start here
@@ -29,7 +29,7 @@ Engine migrations: [TRACKING.md](docs/migration/TRACKING.md).
 |---|---|
 | **Preserve others' work** | Never stash, reset, clean, commit, deploy or push someone else's staged, unstaged or untracked changes, even for a clean tree or review. Give a generator an explicit `--out`, never a path that could be a file handed to the maintainer. |
 | **Branch first** | Never edit a file in a checkout on `bannerlord-1.5.x`. On trunk (`git branch --show-current`), make a branch or a sibling worktree on E: (part of any authorized task). Exempt: files outside git and gitignored files. Gate: `block-trunk-edit.sh` ([why](docs/ai-includes/git-and-commits.md#working-in-a-shared-tree)). |
-| **Before each task** | Claim each task and sub-task first: `python tools/work_claims.py claim <issue or key>` (exit 3: another session owns it: stop and ask; a client with no Claude session runs `check`). Ask whether the result just back matters to the job; if not, go on ([work claims](docs/features/work-claims.md)). |
+| **Before each task** | Claim each task and sub-task first: `python tools/work_claims.py claim <issue or key>` (exit 3: held: ask the owner; a client with no Claude session runs `check`). Work on a task no blocker stops; watch each blocker and resume its task when it clears, until all is done. Does the result just back matter to the job? If not, go on ([claims](docs/features/work-claims.md)). |
 | **Leave nothing running** | Before the final report, end every process you started, by its id. Check: `python tools/stale_processes.py`. |
 | **Record decisions** | At each choice between workable options: `python tools/decisions.py log`, then `outcome` when the result returns ([ledger](docs/features/decision-ledger.md)). |
 | **Evidence, never invention** | State no file list, diff, count, hash, tool output, signature, model identity or test result you have not read this turn. "I don't know yet, checking" is fine. Read the proving output before writing the doc, CHANGELOG or commit. |

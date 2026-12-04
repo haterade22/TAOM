@@ -42,7 +42,7 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_isCharacterNotificationActive", "Field", "CharacterAlertAdapter.cs:17")]
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_numOfPerks", "Field", "CharacterAlertAdapter.cs:18")]
     // --- Target ladder: the engine's geography factor (Ladder/FortStanding.cs, #1688) ---
-    [DataRow("TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementValueModel", "DefaultSettlementValueModel", "GeographicalAdvantageForFaction", "Method", "FortStanding.cs:56")]
+    [DataRow("TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementValueModel", "DefaultSettlementValueModel", "GeographicalAdvantageForFaction", "Method", "FortStanding.cs:63")]
     // --- EquipPresets / inventory (InventoryScreenAdapter.cs) ---
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_currentCharacter", "Field", "InventoryScreenAdapter.cs:29")]
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_inventoryLogic", "Field", "InventoryScreenAdapter.cs:32")]

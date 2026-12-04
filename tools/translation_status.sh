@@ -15,8 +15,13 @@ echo "=== TAOM Translation Status ==="
 # process on the box, which in practice is one MCP server per open Claude session: it
 # reported 48 while zero translation jobs were running. A dashboard that overstates
 # activity is worse than none, because it makes you hold off on starting a real run.
-running=$(tasklist /FO CSV /V 2>/dev/null | grep -ci "translate_with_claude" || true)
-echo "Translation runs in flight: ${running:-0}"
+# Match the command line, which only Win32_Process has: `tasklist /V` shows a window title
+# (N/A for a background run), and Git Bash rewrites its `/FO` into a path, so it always gave 0.
+# The Name test keeps the query from counting its own PowerShell process. A failed query
+# prints "unknown", never 0: a false 0 invites a second run on the same language (#1729).
+running=$(powershell.exe -NoProfile -Command '$ErrorActionPreference = "Stop"; @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like "python*" -and $_.CommandLine -match "translate_with_claude\.py" }).Count' | tr -d '\r' || true)
+case $running in ''|*[!0-9]*) running="unknown (the Win32_Process query failed)" ;; esac
+echo "Translation runs in flight: $running"
 echo ""
 
 printf "%-5s  %12s  %s\n" LANG CACHE_SIZE LAST_LINE

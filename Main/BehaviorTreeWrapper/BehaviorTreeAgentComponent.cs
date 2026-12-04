@@ -81,8 +81,8 @@ public class BehaviorTreeAgentComponent : AgentComponent
         if (!((Tree._rootEvaluationDelay / 1000) < timeSinceLastEvaluation || Tree.ShouldRunNextTick)) return;
         // The engine's IsActive() answers for whoever occupies the agent's slot; a component left
         // scheduled for a deleted agent must not run its tree against the slot's new tenant (#592).
-        // Checked only when the tree is due: both are native reads, and a race-ability tree runs once a
-        // second on every soldier of its race, where a creature tree runs every tick on a few.
+        // Checked only when the tree is due: both are native reads, and a tree with a root delay is due far less
+        // often than every tick.
         if (!Agent.IsActive() || !AgentSlotIdentity.IsCurrentOccupant(Agent)) return;
         // Co-op (#967): every battle agent exists on every peer, the other peers' as puppets, and only the owner's
         // tree may act (a puppet tree would land a second blow). Read each tick, never at build: a mount's engine

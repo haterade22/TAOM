@@ -153,8 +153,8 @@ public class CoopMissionSeamPinTests
     [TestMethod]
     public void DreadAgentGate_CanAffect_RequiresAnAIController()
     {
-        // The gate is also the co-op ownership test for dread, race fear, the signature ring and the aura
-        // pulse: a puppet is Controller None, so it is not AI-controlled and carries no CommonAIComponent.
+        // The gate is also the co-op ownership test for dread, the signature ring and MoraleShock:
+        // a puppet is Controller None, so it is not AI-controlled and carries no CommonAIComponent.
         var gate = Member(Source("Main/Features/DreadAura/Hooks/DreadAgentGate.cs"), "public static bool CanAffect(Agent agent)");
         StringAssert.Contains(gate, "agent.IsAIControlled");
         StringAssert.Contains(gate, "agent.CommonAIComponent != null");
@@ -162,8 +162,6 @@ public class CoopMissionSeamPinTests
                  {
                      "Main/Features/DreadAura/Hooks/DreadPulseRunner.cs",
                      "Main/Features/DreadAura/Hooks/MoraleShock.cs",
-                     "Main/Features/RaceAbilities/Hooks/RaceAbilityDeaths.cs",
-                     "Main/Features/RaceAbilities/Hooks/RaceAbilityTicker.cs",
                  })
         {
             var src = Source(path);

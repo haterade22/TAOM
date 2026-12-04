@@ -77,8 +77,8 @@ sample lines for that class:
 The goal is the distance to the agent's formation order position while the engine gives one, otherwise the distance
 to its AI move destination. An agent can be in more than one class. Each class line counts the agents in that class
 and splits the count by kind: `soldier` (AI human in a formation), `router` (`IsRunningAway`), `mount` (a mount with
-nobody on it), `creature` (carries a behavior tree that is not a race-ability tree; Race Abilities attaches one to
-every profiled soldier, so those are soldiers), `object` (using a game object), `other` (for example a human outside
+nobody on it), `creature` (carries a `BehaviorTreeAgentComponent` with a live `Tree`; only TAOM's creatures carry
+one), `object` (using a game object), `other` (for example a human outside
 every formation). The most specific kind wins, in that order: object, router, creature, mount, soldier. `tracked` is
 how many agents the census currently remembers.
 
@@ -179,7 +179,7 @@ value cannot reach them.
 ## Dependencies
 
 - `ICoopSessionProvider`, `FellFoesMissionGate`, `MountDespawnMissionGate`: the gate.
-- `BehaviorTreeAgentComponent`, `RaceAbilityBehaviorTree`: the creature test.
+- `BehaviorTreeAgentComponent`: the creature test.
 - `AgentSlotIdentity`: the live-occupant check before the second look at an off-mesh agent.
 - `IStampClock` (`StopwatchStampClock`): times the slice read for the summary's cost line.
 

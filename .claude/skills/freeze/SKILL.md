@@ -28,7 +28,9 @@ hooks:
 
 Hard-block any Edit, Write, or NotebookEdit to a file outside the chosen directory until /unfreeze.
 
-Adapted from [garrytan/gstack/freeze](https://github.com/garrytan/gstack/tree/main/freeze). Uses the inline-hooks-in-skill-frontmatter pattern: the PreToolUse hooks above only fire while this skill is active — no global `settings.json` change.
+Adapted from [garrytan/gstack/freeze](https://github.com/garrytan/gstack/tree/main/freeze). Uses the inline-hooks-in-skill-frontmatter pattern: no global `settings.json` change, but the PreToolUse hooks above stay registered in a session after the skill ran (seen across a `/compact`).
+
+**Trap: one lock for the whole checkout.** The boundary lives in one file per checkout (`.claude/tmp/freeze/freeze-dir.txt`). So a lock that one session sets blocks Write and Edit in every other session of the same checkout that ran `/freeze` or `/investigate` before (2026-12-04: a lock on one worktree blocked another session's write of a page outside every repo for 20 minutes). Release it with `/unfreeze` as soon as the focused fix ends, and tell the other sessions while it holds.
 
 ## When to use
 

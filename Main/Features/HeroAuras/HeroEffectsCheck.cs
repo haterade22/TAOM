@@ -6,8 +6,8 @@ namespace TAOM.Features.HeroAuras;
 
 /// <summary>
 /// The "an effect only strengthens" check shared by the hero auras and the hero abilities: a harmful or non-finite
-/// value is zeroed, and a field only a race ability reads is zeroed too. The label names the owner in each message
-/// (for example <c>aura 'dwarf_aura'</c>); <c>reject</c> receives the message without any provider prefix.
+/// value is zeroed. The label names the owner in each message (for example <c>aura 'dwarf_aura'</c>);
+/// <c>reject</c> receives the message without any provider prefix.
 /// </summary>
 internal static class HeroEffectsCheck
 {
@@ -23,8 +23,7 @@ internal static class HeroEffectsCheck
 
         float Gain(float value, string name) => Check(name, value, value >= 0f);
 
-        // An aim error only improves the aim (at most 0), and below -95 the multiplier's sign would flip (the
-        // race-ability check floors it at -95 too).
+        // An aim error only improves the aim (at most 0), and below -95 the multiplier's sign would flip.
         float AimError(float value)
         {
             if (FiniteFloatValidator.IsFinite(value) && value < -95f)
@@ -33,13 +32,6 @@ internal static class HeroEffectsCheck
                 return 0f;
             }
             return Check("aimErrorPercent", value, value <= 0f);
-        }
-
-        float AbilityOnly(string name, float value)
-        {
-            if (value != 0f)
-                reject($"{label}: {name} is read only for a race ability, set to 0");
-            return 0f;
         }
 
         return new RaceAbilityEffects
@@ -62,16 +54,8 @@ internal static class HeroEffectsCheck
             ParryAbilityPercent = Gain(e.ParryAbilityPercent, "parryAbilityPercent"),
             AttackEagernessPercent = Gain(e.AttackEagernessPercent, "attackEagernessPercent"),
             AimErrorPercent = AimError(e.AimErrorPercent),
-            ForceCrushThrough = e.ForceCrushThrough,
-            HoldAgainstCrush = e.HoldAgainstCrush,
             ShrugOffBlows = e.ShrugOffBlows,
             MoraleFloor = Math.Min(maxMoraleFloor, Gain(e.MoraleFloor, "moraleFloor")),
-            MoraleOnEnd = AbilityOnly("moraleOnEnd", e.MoraleOnEnd),
-            HealPerKill = AbilityOnly("healPerKill", e.HealPerKill),
-            FearOnKillRadius = AbilityOnly("fearOnKillRadius", e.FearOnKillRadius),
-            FearOnKillMorale = AbilityOnly("fearOnKillMorale", e.FearOnKillMorale),
-            FearAuraRadius = AbilityOnly("fearAuraRadius", e.FearAuraRadius),
-            FearAuraMoralePerSecond = AbilityOnly("fearAuraMoralePerSecond", e.FearAuraMoralePerSecond),
         };
     }
 }

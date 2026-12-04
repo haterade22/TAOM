@@ -65,7 +65,50 @@ class LadderParityFixtureTests(unittest.TestCase):
         self.assertTrue(any(c["travelTerm"] == 0.1 for c in attacks + retakes), "a siege beyond 8.02 days keeps 0.1")
         self.assertTrue(any(c["aggression"] > 2.0 / lp.ls.CHOSEN.attack_odds and c["engine"][0][1] == 0.0 < c["engine"][-1][1]
                             for c in attacks), "legal only by aggression")
-        self.assertTrue(any(c["expected"] == 0.0 and not c["engine"] for c in self.cases), "a hopeless relief asks nothing")
+        self.assertTrue(any(c["move"].startswith("Defend") and c["expected"] == 0.0 and not c["engine"]
+                            and c["strength"] + c["friends"] < lp.ls.CHOSEN.relief_min_odds * c["besiegers"] for c in self.cases), "a hopeless relief asks nothing")
+        self.assertTrue(any(c["castle"] and not c["isRunningSiege"] and c["camp"] > 0.0
+                            and c["camp"] >= lp.ls.CHOSEN.castle_join_odds * c["inside"] and c["expected"] == 0.0 and not c["engine"]
+                            for c in self.cases), "a full castle camp asks nothing")
+        self.assertTrue(any(c["castle"] and not c["isRunningSiege"]
+                            and 0.0 < c["camp"] < lp.ls.CHOSEN.castle_join_odds * c["inside"] and c["expected"] > 0.0
+                            for c in self.cases), "a castle camp under the limit still scores")
+        for move in ("AttackTown", "RetakeTown"):
+            self.assertTrue(any(c["move"] == move and not c["isRunningSiege"] and c["camp"] > 0.0
+                                and c["camp"] >= lp.ls.CHOSEN.castle_join_odds * c["inside"] and c["expected"] > 0.0
+                                for c in self.cases), f"{move}: a town camp above the castle limit still scores")
+        self.assertTrue(any(not c["move"].startswith("Defend") and not c["castle"] and not c["stronghold"]
+                            and c["expected"] > 0.0 and len(c["engine"]) > 1
+                            and c["engine"][0][1] == 0.0 < c["engine"][-1][1]
+                            for c in self.cases), "a starve attempt that scores")
+        self.assertTrue(any(c["move"].startswith("Attack") and not c["castle"] and c["stronghold"]
+                            and c["expected"] == 0.0 and c["engine"] and c["engine"][0][1] == 0.0
+                            for c in self.cases), "a stronghold town under the normal odds does not score")
+        self.assertTrue(any(c["move"] == "RetakeTown" and not c["castle"] and c["stronghold"]
+                            and c["expected"] == 0.0 and c["engine"] and c["engine"][0][1] == 0.0
+                            for c in self.cases), "a stronghold town retake under retake odds does not score")
+        p = lp.ls.CHOSEN
+        starve_hold = (p.starve_town * p.weak_camp_factor / 4.0) / max(1.0, p.starve_town * 1.3 / 4.0)
+        stronghold_hold = (1.0 * p.weak_camp_factor / 4.0) / max(1.0, 1.0 * 1.3 / 4.0)
+        self.assertTrue(any(c["move"] == "AttackTown" and not c["stronghold"] and c["isRunningSiege"]
+                            and c["camp"] > 0.0 and c["camp"] < p.attack_odds * c["inside"] * (1.0 + 0.33 * c["walls"])
+                            and c["expected"] > 0.0
+                            and abs(c["travelTerm"] - max(0.1, lp.ls.defend_travel_score(c["travelDays"] * lp.ls.UNITS_PER_DAY)) * starve_hold) < 1e-4
+                            for c in self.cases), "a standing weak town camp moves its hold into travelTerm")
+        self.assertTrue(any(c["move"] == "AttackTown" and not c["stronghold"] and not c["isRunningSiege"]
+                            and c["camp"] > 0.0 and c["camp"] + c["strength"] < p.attack_odds * c["inside"] * (1.0 + 0.33 * c["walls"])
+                            and c["expected"] > 0.0
+                            and abs(c["travelTerm"] - max(0.1, lp.ls.defend_travel_score(c["travelDays"] * lp.ls.UNITS_PER_DAY))) < 1e-4
+                            for c in self.cases), "an army that would join a weak town camp keeps plain travelTerm")
+        self.assertTrue(any(c["move"] == "AttackTown" and c["stronghold"] and c["isRunningSiege"]
+                            and c["camp"] > 0.0 and c["camp"] < p.attack_odds * c["inside"] * (1.0 + 0.33 * c["walls"])
+                            and c["expected"] > 0.0
+                            and abs(c["travelTerm"] - max(0.1, lp.ls.defend_travel_score(c["travelDays"] * lp.ls.UNITS_PER_DAY)) * stronghold_hold) < 1e-4
+                            for c in self.cases), "a standing camp at a Last Stronghold town moves its rung-1 hold into travelTerm")
+        self.assertTrue(any(c["move"] == "AttackTown" and not c["stronghold"] and not c["isRunningSiege"]
+                            and c["camp"] == 0.0 and c["aggression"] == 2.5 and c["expected"] > 0.0
+                            and len(c["engine"]) == 3 and c["engine"][0][1] == 0.0 and c["engine"][1][1] == 0.0 < c["engine"][2][1]
+                            for c in self.cases), "an attack at aggression 2.5 below the starve odds scores on the third probe")
 
 
 if __name__ == "__main__":

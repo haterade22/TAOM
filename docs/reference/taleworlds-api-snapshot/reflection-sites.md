@@ -43,7 +43,7 @@ Reflection against engine members performed *outside* a patch's target resolutio
 | `TaleWorlds.CampaignSystem.Kingdom` | `<PrimaryBannerColor>k__BackingField` | field | `BannerHeroAdapter.cs:40` | Kingdom primary colour follows the ruler's banner edit |
 | `TaleWorlds.CampaignSystem.Kingdom` | `<SecondaryBannerColor>k__BackingField` | field | `BannerHeroAdapter.cs:41` | Kingdom secondary colour follows the ruler's banner edit |
 | `TaleWorlds.CampaignSystem.CharacterObject` | `_originCharacter` | field | `HeroCharacterStateAdapter.cs:13` | StaleCharacterRepair: a hollow parent takes its registered XML twin as origin |
-| `…GameComponents.DefaultSettlementValueModel` | `GeographicalAdvantageForFaction` | method | `ArmyTargeting/Ladder/FortStanding.cs:56` | target ladder: divides the engine's geography factor out of a target score (#1688) |
+| `…GameComponents.DefaultSettlementValueModel` | `GeographicalAdvantageForFaction` | method | `ArmyTargeting/Ladder/FortStanding.cs:63` | target ladder: divides the engine's geography factor out of a target score (#1688) |
 | `…ViewModelCollection.Inventory.SPInventoryVM` | `_currentCharacter` | field | `InventoryScreenAdapter.cs:29` | EquipPresets active hero |
 | `…ViewModelCollection.Inventory.SPInventoryVM` | `_inventoryLogic` | field | `InventoryScreenAdapter.cs:32` | EquipPresets transfer commands |
 | `TaleWorlds.MountAndBlade.DefaultBattleMissionAgentSpawnLogic` | `_battleSize` | field | `LargeBattleAdapter.cs:40` | LargeBattles raises the readonly battle size before the initial split |

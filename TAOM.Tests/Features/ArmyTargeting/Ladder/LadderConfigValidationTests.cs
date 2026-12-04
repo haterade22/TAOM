@@ -54,6 +54,8 @@ public class LadderConfigValidationTests
         Assert.AreEqual(2.5f, d.KeyMultiplier);
         Assert.AreEqual(4.5f, d.AttackTown);
         Assert.AreEqual(1.5f, d.AttackCastle);
+        Assert.AreEqual(2.25f, d.StarveTown);
+        Assert.AreEqual(0.65f, d.WeakCampFactor);
         Assert.AreEqual(2.5f, d.RetakeTown);
         Assert.AreEqual(2.25f, d.RetakeCastle);
         Assert.AreEqual(3.5f, d.DefendTown);
@@ -62,9 +64,11 @@ public class LadderConfigValidationTests
         Assert.AreEqual(0.04f, d.CoveredReliefMultiplier);
         Assert.AreEqual(1.5f, d.AttackOdds);
         Assert.AreEqual(1.2f, d.RetakeOdds);
+        Assert.AreEqual(1.0f, d.StarveTownOdds);
         Assert.AreEqual(0.5f, d.ReliefMinOdds);
         Assert.AreEqual(1.0f, d.CastleReliefMinOdds);
         Assert.AreEqual(1.25f, d.CoverOdds);
+        Assert.AreEqual(2.0f, d.CastleJoinOdds);
         Assert.AreEqual(1.1f, d.DefenderOddsCap);
     }
 
@@ -102,6 +106,8 @@ public class LadderConfigValidationTests
         ("KeyMultiplier", 1f, 50f),
         ("AttackTown", 0.01f, 50f),
         ("AttackCastle", 0.01f, 50f),
+        ("StarveTown", 0.01f, 50f),
+        ("WeakCampFactor", 0.1f, 2f),
         ("RetakeTown", 0.01f, 50f),
         ("RetakeCastle", 0.01f, 50f),
         ("DefendTown", 0.01f, 50f),
@@ -110,9 +116,11 @@ public class LadderConfigValidationTests
         ("CoveredReliefMultiplier", 0.001f, 1f),
         ("AttackOdds", 1f, 2f),
         ("RetakeOdds", 1f, 2f),
+        ("StarveTownOdds", 0.75f, 2f),
         ("ReliefMinOdds", 0f, 1f),
         ("CastleReliefMinOdds", 0f, 2f),
         ("CoverOdds", 1f, 3f),
+        ("CastleJoinOdds", 1f, 6f),
         ("DefenderOddsCap", 1f, 10f),
     };
 

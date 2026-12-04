@@ -156,7 +156,6 @@ decided one by one:
 | `combat_mechanics/combat_mechanics_config.json` `cultureMultipliers` | 1.3, as Gondor | same |
 | `banner_bearers/banner_bearers_config.json` | Gondor's `standard_of_duty_t1` | no Arnor standard exists |
 | The compiled defaults of those three (`BattleBalanceConfig.cs`, `CombatMechanicsConfig.cs`, `BannerBearerConfig.cs`) | the same rows | the fallback for a missing file; a test per table now holds compiled and shipped equal |
-| `race_abilities/race_abilities.json` and `RaceAbilityDefaults.cs` | on Gondor's key: the Citadel Guard rally | human troops resolve their ability by culture; without a row they had none |
 | `CareerSystemIoC` archetype map | Ranger of the North (Ranged), Warden of Fornost (Infantry), Knight of Arthedain (Cavalry) | an unmapped career's ability is a no-op that still shows its toast |
 | `culture_marketplace/culture_marketplace_config.xml` | `armour_from="gondor"` (lord kit and material) and three `<Stock>` rows: the Arnor kit and Numenorean blades at weight 3, Gondor's non-armour goods at 0.5 (#755); the King's Crown blacklisted | Arthedain's markets sell mostly its own gear (about 89% of the draw weight), Gondor's only for what the Arnor kit lacks (spears, lances, bows, shields, harness, more swords); the crown is never sold |
 | `special_resources/troop_resource_costs.xml` | none | Arthedain troops cost no special resource (Mike, 2026-10-21); `NoArthedainTroop_CarriesASpecialResourceCost` keeps it so |

@@ -24,7 +24,7 @@ public sealed class HeroAuraRuntime
 
     public HeroAuraSettingsProvider Settings { get; }
 
-    // For the morale top-up arithmetic the race abilities already use.
+    // Shared morale top-up arithmetic.
     public RaceAbilityService RaceAbilities { get; }
 
     public IModLogger Logger { get; }

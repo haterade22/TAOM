@@ -412,6 +412,7 @@ public class HiddenHostsTooltipBindingTests
         Assert.AreEqual("RefreshSettlementTooltip", bound["Settlement"]);
         Assert.AreEqual("RefreshMapEventTooltip", bound["MapEvent"]);
         Assert.AreEqual("RefreshSiegeEventTooltip", bound["SiegeEvent"]);
+        Assert.AreEqual("RefreshCharacterTooltip", bound["CharacterObject"], "TroopTooltipRole stands around it (#1722)");
     }
 
     // ---- The one place a rebuild happens

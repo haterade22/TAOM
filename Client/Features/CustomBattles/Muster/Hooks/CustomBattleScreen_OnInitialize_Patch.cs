@@ -6,6 +6,7 @@ using TAOM.Core.Infrastructure;
 using TAOM.Features.BannerInjection;
 using TAOM.Features.CustomBattles.Muster;
 using TAOM.Features.FactionUI.Hooks;
+using TAOM.Features.TroopRoles.UI;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.ScreenSystem;
 
@@ -40,7 +41,7 @@ internal static class CustomBattleScreen_OnInitialize_Patch
                 return;
             }
             TcbSprites.Prepare(IoC.Resolve<IPathService>().ModuleRootPath);
-            var vm = new TcbVM(KingdomBanners());
+            var vm = new TcbVM(KingdomBanners(), TroopRoleWords.RoleName);
             var layer = new TcbLayer(MovieName, LayerOrder, vm);
             layer.LoadMovie(MovieName, vm);
             layer.InputRestrictions.SetInputRestrictions();

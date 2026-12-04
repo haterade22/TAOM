@@ -33,19 +33,45 @@ public sealed class TargetLadderService
             ? LadderMove.Retake
             : LadderMove.Attack;
 
-    public float BesiegerStrength(LadderMove move, float ourStrength, float aggression)
+    public float BesiegerStrength(LadderMove move, float ourStrength, float aggression) =>
+        (float)(PositiveOr(ourStrength, 0.0) * NormalFactor(move, aggression));
+
+    public float WeakFactor(LadderMove move, float aggression, bool canStarve)
     {
-        double ours = PositiveOr(ourStrength, 0.0);
-        return move switch
-        {
-            LadderMove.Attack => (float)(ours * (EngineSiegeOdds / _config.AttackOdds)),
-            LadderMove.Retake => (float)(ours * Math.Max(PositiveOr(aggression, 1.0), EngineSiegeOdds / _config.RetakeOdds)),
-            _ => (float)ours,
-        };
+        if (move != LadderMove.Attack && move != LadderMove.Retake)
+            return 0f;
+
+        double weak = move == LadderMove.Attack ? PositiveOr(aggression, 1.0) : 0.0;
+        if (canStarve)
+            weak = Math.Max(weak, EngineSiegeOdds / _config.StarveTownOdds);
+
+        return weak > NormalFactor(move, aggression) ? (float)weak : 0f;
     }
 
-    public bool HasAggressionAttempt(LadderMove move, float aggression) =>
-        move == LadderMove.Attack && PositiveOr(aggression, 1.0) > EngineSiegeOdds / _config.AttackOdds;
+    public float StarveFactor(LadderMove move, float aggression)
+    {
+        if (move != LadderMove.Attack && move != LadderMove.Retake)
+            return 0f;
+
+        double starve = EngineSiegeOdds / _config.StarveTownOdds;
+        return starve > NormalFactor(move, aggression) ? (float)starve : 0f;
+    }
+
+    public bool MeetsNormalOdds(LadderMove move, float totalStrength, float estimate)
+    {
+        if (!FiniteFloatValidator.IsFinite(totalStrength) || !FiniteFloatValidator.IsFinite(estimate) || !(estimate >= 0f))
+            return true;
+
+        float odds = move == LadderMove.Retake ? _config.RetakeOdds : _config.AttackOdds;
+        return totalStrength >= odds * estimate;
+    }
+
+    private double NormalFactor(LadderMove move, float aggression) => move switch
+    {
+        LadderMove.Attack => EngineSiegeOdds / _config.AttackOdds,
+        LadderMove.Retake => Math.Max(PositiveOr(aggression, 1.0), EngineSiegeOdds / _config.RetakeOdds),
+        _ => 1.0,
+    };
 
     public float ReliefMinOdds(string? fortId, string? holderId, bool isCastle, bool isLastFort) =>
         isCastle && !isLastFort && TierOf(fortId, holderId) == FortTier.Standard
@@ -56,6 +82,14 @@ public sealed class TargetLadderService
     {
         double friends = PositiveOr(friendsOnTheWay, 0.0);
         return friends > 0.0 && besiegers >= 0f && friends >= (double)_config.CoverOdds * besiegers;
+    }
+
+    public bool HasEnoughBesiegers(float camp, float inside)
+    {
+        if (!FiniteFloatValidator.IsFinite(camp) || !(camp > 0f) || !FiniteFloatValidator.IsFinite(inside) || !(inside >= 0f))
+            return false;
+
+        return camp >= (double)_config.CastleJoinOdds * inside;
     }
 
     public float DefenderStrength(float ours, float friendsOnTheWay, float besiegers, float minOdds)
@@ -77,6 +111,12 @@ public sealed class TargetLadderService
 
         return MinTravelTerm
             + (MaxTravelTerm - MinTravelTerm) * (1f - travelDays / (ArmyTargetingService.DefenderSiegeReachDays + 0.01f));
+    }
+
+    public float WeakCampHoldTerm(bool isStarveAttempt)
+    {
+        double rung = isStarveAttempt ? _config.StarveTown : 1.0;
+        return (float)((rung * _config.WeakCampFactor / EngineRunningSiegeFactor) / RunningRung(rung));
     }
 
     public float StrategicTerm(float exposureInTownGaps)
@@ -134,11 +174,16 @@ public sealed class TargetLadderService
             (LadderMove.Defend, false) => _config.DefendTown,
             _ => _config.DefendCastle,
         };
-        if (facts.IsAggressionAttempt)
+        if (facts.IsStarveAttempt)
+            rung = _config.StarveTown;
+        else if (facts.IsAggressionAttempt)
             rung = 1.0;
 
-        return facts.IsRunningSiege ? Math.Max(1.0, rung * EngineOwnTargetFactor / EngineRunningSiegeFactor) : rung;
+        return facts.IsRunningSiege ? RunningRung(rung) : rung;
     }
+
+    private static double RunningRung(double rung) =>
+        Math.Max(1.0, rung * EngineOwnTargetFactor / EngineRunningSiegeFactor);
 
     private static double PositiveOr(float value, double fallback) =>
         FiniteFloatValidator.IsFinite(value) && value > 0f ? value : fallback;

@@ -23,6 +23,8 @@ public static class TraitMerge
             Might = MightOf(first?.Might, firstFactor, second?.Might, secondFactor),
             Resist = ResistOf(first?.Resist, firstFactor, second?.Resist, secondFactor),
             HoldNerve = first?.HoldNerve == null && second?.HoldNerve == null ? (bool?)null : first?.HoldNerve == true || second?.HoldNerve == true,
+            HoldBlock = first?.HoldBlock == null && second?.HoldBlock == null ? (bool?)null : first?.HoldBlock == true || second?.HoldBlock == true,
+            Frenzy = FrenzyOf(first?.Frenzy, second?.Frenzy),
             Auras = AurasOf(first?.Auras, firstFactor, second?.Auras, secondFactor),
             Poison = PoisonOf(first?.Poison, firstFactor, second?.Poison, secondFactor),
             PoisonBlade = PoisonOf(first?.PoisonBlade, firstFactor, second?.PoisonBlade, secondFactor),
@@ -69,6 +71,8 @@ public static class TraitMerge
                 Might = overrides.Might ?? baseSet.Might,
                 Resist = overrides.Resist ?? baseSet.Resist,
                 HoldNerve = overrides.HoldNerve ?? baseSet.HoldNerve,
+                HoldBlock = overrides.HoldBlock ?? baseSet.HoldBlock,
+                Frenzy = overrides.Frenzy ?? baseSet.Frenzy,
                 Auras = overrides.Auras ?? baseSet.Auras,
                 Poison = overrides.Poison ?? baseSet.Poison,
                 PoisonBlade = overrides.PoisonBlade ?? baseSet.PoisonBlade,
@@ -287,6 +291,12 @@ public static class TraitMerge
         a == null && b == null
             ? null
             : new ChargeDefenceRow { ArcDegrees = (b ?? a!).ArcDegrees, MaxChargerWeight = (b ?? a!).MaxChargerWeight };
+
+    /// <summary>Frenzy (#1727) is a health threshold, never scaled by a culture factor or tier; the second row wins when both name it.</summary>
+    private static FrenzyRow? FrenzyOf(FrenzyRow? a, FrenzyRow? b) =>
+        a == null && b == null
+            ? null
+            : new FrenzyRow { BelowHealthPercent = (b ?? a!).BelowHealthPercent };
 
     /// <summary>The chance, killMorale, damagePercent and swingPercent of reckless add, each scaled by its side's factor; times are never scaled and the longer stands.</summary>
     private static RecklessRow? RecklessOf(RecklessRow? a, float aFactor, RecklessRow? b, float bFactor) =>

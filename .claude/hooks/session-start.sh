@@ -50,7 +50,7 @@ ss_claims() {
   local budget=${1:-3} claims rc
   [[ -f tools/work_claims.py ]] || return 0
   [[ -n "${PYBIN:-}" ]] || source "$(dirname "${BASH_SOURCE[0]}")/_pybin.sh" 2>/dev/null
-  echo "DECONFLICT: before each task or sub-task, run python tools/work_claims.py claim <issue or key> --note \"<what>\"; HELD (exit 3) means another session owns it: stop and ask that session or Mike. Also ask whether the result you just got back matters to the job in hand; if not, go on."
+  echo "DECONFLICT: before each task or sub-task, run python tools/work_claims.py claim <issue or key> --note \"<what>\"; HELD (exit 3) means another session owns it: ask that session or Mike, and work on an unblocked task while you watch the blocker. Also ask whether the result you just got back matters to the job in hand; if not, go on."
   if [[ -z "${PYBIN:-}" ]]; then
     echo "NOTE: work claims UNCHECKED this session (no safe python)."
     return 0

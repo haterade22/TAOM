@@ -102,8 +102,8 @@ public class ClientIsolationGateTests
 
         var inClient = CoopUiRegistrationPolicy.CollectUiExtensionTypes(typeof(TAOM.Client.ClientSubModule).Assembly);
 
-        Assert.AreEqual(94, inClient.Count,
-            "41 view model mixins and 53 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
+        Assert.AreEqual(101, inClient.Count,
+            "45 view model mixins and 56 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
         var names = inClient.Select(t => t.Name).ToArray();
         // #1095 circular battle HUD: its ring values, and the native AgentStatus bars and previews it replaces.
         foreach (var battleHud in new[]

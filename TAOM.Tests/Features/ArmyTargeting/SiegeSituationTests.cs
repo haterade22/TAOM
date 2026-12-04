@@ -6,12 +6,16 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors.AiBehaviors;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
+using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Library;
 using TAOM.Core.Logging;
 using TAOM.Features.ArmyTargeting;
+using TAOM.Features.CoopInterop;
 using TAOM.Tests.Infrastructure;
 using static TAOM.Tests.Infrastructure.BareMap;
 
@@ -28,16 +32,18 @@ public class SiegeSituationTests
         internal readonly Dictionary<Army, float> Strengths = new();
         internal readonly Dictionary<PartyBase, float> PartyStrengths = new();
         internal readonly Dictionary<MobileParty, float> Gaps = new();
+        internal readonly Dictionary<Settlement, int> Walls = new();
         internal readonly Dictionary<Settlement, float> Days = new();
         internal readonly List<(Settlement Fort, MobileParty Besieger)> Restored = new();
 
-        internal Sut(IArmyTargetingService service, IArmyTargetingSettingsProvider settings) : base(service, settings) { }
+        internal Sut(IArmyTargetingService service, IArmyTargetingSettingsProvider settings, IPlayerControlQuery players) : base(service, settings, players) { }
 
         protected override List<SiegeEvent>? ActiveSieges => Sieges;
         protected override bool IsGathering(Army army) => Gathering.Contains(army);
         protected override float StrengthOf(Army army) => Strengths[army];
         protected override float StrengthOf(PartyBase party) => PartyStrengths[party];
         protected override float GapsBetween(MobileParty leader, Settlement target) => Gaps[leader];
+        protected override int WallLevel(Settlement fort) => Walls.TryGetValue(fort, out int level) ? level : 0;
         public override float TravelDays(MobileParty party, Settlement fort) => Days[fort];
         protected override void SetLastAttacker(Settlement fort, MobileParty besieger) => Restored.Add((fort, besieger));
     }
@@ -45,6 +51,7 @@ public class SiegeSituationTests
     private BareMap _map = null!;
     private IArmyTargetingService _service = null!;
     private IArmyTargetingSettingsProvider _settings = null!;
+    private IPlayerControlQuery _players = null!;
     private Sut _sut = null!;
     private Kingdom _gondor = null!;
     private Clan _owner = null!;
@@ -60,7 +67,10 @@ public class SiegeSituationTests
         _service.IsQualifyingReliefThreat(Arg.Any<float>(), Arg.Any<float>()).Returns(c => c.ArgAt<float>(0) > c.ArgAt<float>(1));
         _settings = Substitute.For<IArmyTargetingSettingsProvider>();
         _settings.EnableArmyStrategicIntelligence.Returns(true);
-        _sut = new Sut(_service, _settings);
+        _players = Substitute.For<IPlayerControlQuery>();
+        _players.OfParty(Arg.Any<MobileParty?>()).Returns(PlayerControl.NotPlayer);
+        _players.OfClan(Arg.Any<Clan?>()).Returns(PlayerControl.NotPlayer);
+        _sut = new Sut(_service, _settings, _players);
         _gondor = Realm();
         _owner = ClanOf(_gondor);
         _fort = Fort(_owner);
@@ -245,6 +255,88 @@ public class SiegeSituationTests
         Assert.AreEqual(700f, _sut.BesiegerStrength(_fort));
     }
 
+    private static void StageAiSiege(Settlement fort, Kingdom besieger, out MobileParty leader)
+    {
+        leader = Lord(ClanOf(besieger));
+        Set(leader, "IsLordParty", true);
+        var component = Bare<LordPartyComponent>();
+        Set(component, "_leader", Bare<Hero>());
+        Set(leader, "_partyComponent", component);
+        var siege = Besiege(fort, besieger, leader);
+        Set(siege.BesiegerCamp, "SiegeEvent", siege);
+        Set(leader, "_besiegerCamp", siege.BesiegerCamp);
+    }
+
+    [TestMethod]
+    public void IsOwnAiSiegeOfOthers_MatchesOnlyAnActiveOwnAiCampThatThePartyIsNotIn()
+    {
+        var target = Fort(ClanOf(Realm()), castle: true);
+        var arrival = Lord(_owner);
+        Assert.IsFalse(_sut.IsOwnAiSiegeOfOthers(target, arrival), "no siege");
+
+        StageAiSiege(target, Realm(), out _);
+        Assert.IsFalse(_sut.IsOwnAiSiegeOfOthers(target, arrival), "another realm's siege");
+
+        StageAiSiege(target, _gondor, out var leader);
+        Assert.IsTrue(_sut.IsOwnAiSiegeOfOthers(target, arrival), "the own realm's AI camp");
+        Set(arrival, "_targetSettlement", target);
+        Assert.IsTrue(_sut.IsOwnAiSiegeOfOthers(target, arrival), "a party on its way is not in the siege yet");
+        StageAiSiege(Fort(ClanOf(Realm())), _gondor, out var elsewhere);
+        Assert.IsTrue(_sut.IsOwnAiSiegeOfOthers(target, elsewhere), "a party that besieges another fort");
+        Assert.IsFalse(_sut.IsOwnAiSiegeOfOthers(target, leader), "the party in that siege");
+
+        _players.OfParty(leader).Returns(PlayerControl.Player);
+        Assert.IsFalse(_sut.IsOwnAiSiegeOfOthers(target, arrival), "a camp led by a player's party");
+
+        _players.OfParty(leader).Returns(PlayerControl.NotPlayer);
+        _players.OfClan(leader.ActualClan).Returns(PlayerControl.Player);
+        Assert.IsFalse(_sut.IsOwnAiSiegeOfOthers(target, arrival), "a camp led by a clan member of a player");
+
+        _players.OfClan(leader.ActualClan).Returns(PlayerControl.NotPlayer);
+        target.SiegeEvent = null;
+        Assert.IsFalse(_sut.IsOwnAiSiegeOfOthers(target, arrival), "a siege that ended");
+    }
+
+    [TestMethod]
+    public void GarrisonStrength_IsTheSumThatTheEngineTakesOverThePartiesInside()
+    {
+        var models = Bare<GameModels>();
+        Set(models, "EncounterModel", new DefaultEncounterModel());
+        var diplomacy = Substitute.For<DiplomacyModel>();
+        diplomacy.IsAtConstantWar(Arg.Any<IFaction>(), Arg.Any<IFaction>()).Returns(true);
+        Set(models, "DiplomacyModel", diplomacy);
+        Set(Campaign.Current, "_gameModels", models);
+        BesiegeFort();
+        _sut.PartyStrengths[_fort.Party] = 0f;
+        Set(_fort, "_partiesCache", new MBList<MobileParty>());
+        Assert.AreEqual(0f, _sut.GarrisonStrength(_fort), "nobody inside");
+
+        var caravan = Inside(5000f);
+        Set(caravan, "IsCaravan", true);
+        Set(_fort, "_partiesCache", new MBList<MobileParty> { Inside(300f), caravan, Inside(120f), Inside(80f) });
+
+        Assert.AreEqual(500f, _sut.GarrisonStrength(_fort));
+    }
+
+    [DataTestMethod]
+    [DataRow(0, 1000f)]
+    [DataRow(1, 1330f)]
+    [DataRow(2, 1660f)]
+    [DataRow(3, 1990f)]
+    public void DefenceEstimate_ScalesGarrisonStrengthByWallLevel(int walls, float expected)
+    {
+        _sut.Walls[_fort] = walls;
+
+        Assert.AreEqual(expected, _sut.DefenceEstimate(_fort, 1000f), 0.01f);
+    }
+
+    private MobileParty Inside(float strength)
+    {
+        var party = Lord(_owner);
+        _sut.PartyStrengths[party.Party] = strength;
+        return party;
+    }
+
     private Army Relief(float strength, AiBehavior behavior = AiBehavior.DefendSettlement, Settlement? target = null)
     {
         var leader = Lord(_owner);
@@ -318,13 +410,14 @@ public class SiegeSituationTests
 
     private sealed class EngineReads : SiegeSituation
     {
-        internal EngineReads() : base(Substitute.For<IArmyTargetingService>(), Substitute.For<IArmyTargetingSettingsProvider>()) { }
+        internal EngineReads() : base(Substitute.For<IArmyTargetingService>(), Substitute.For<IArmyTargetingSettingsProvider>(), Substitute.For<IPlayerControlQuery>()) { }
 
         internal float Days(MobileParty party, Settlement fort) => TravelDays(party, fort);
         internal float Gaps(MobileParty leader, Settlement target) => GapsBetween(leader, target);
         internal bool Gathers(Army army) => IsGathering(army);
         internal float Strength(Army army) => StrengthOf(army);
         internal void Write(Settlement fort, MobileParty besieger) => SetLastAttacker(fort, besieger);
+        internal int Walls(Settlement fort) => WallLevel(fort);
     }
 
     private static bool LandDistance(MobileParty.NavigationType navCapabilities, ref float __result)
@@ -342,6 +435,12 @@ public class SiegeSituationTests
     private static bool Estimate(ref float __result)
     {
         __result = 950f;
+        return false;
+    }
+
+    private static bool WallLevelThree(ref int __result)
+    {
+        __result = 3;
         return false;
     }
 
@@ -367,6 +466,21 @@ public class SiegeSituationTests
         {
             waiting.UnpatchAll(waiting.Id);
             estimate.UnpatchAll(estimate.Id);
+        }
+    }
+
+    [TestMethod]
+    public void WallLevel_ReadsTownGetWallLevel_AndIsZeroWithoutATown()
+    {
+        var walls = Stub(AccessTools.Method(typeof(Town), nameof(Town.GetWallLevel)), nameof(WallLevelThree));
+        try
+        {
+            Assert.AreEqual(3, new EngineReads().Walls(_fort));
+            Assert.AreEqual(0, new EngineReads().Walls(Bare<Settlement>()));
+        }
+        finally
+        {
+            walls.UnpatchAll(walls.Id);
         }
     }
 

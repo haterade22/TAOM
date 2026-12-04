@@ -11,6 +11,7 @@ Run:
   python tools/sim/siege_ai/siege_clock.py --ration 0.25           what if: town prosperity food use under siege (shipped: townSiegeRation)
   python tools/sim/siege_ai/siege_clock.py --storm-caution 1.5      what if: the power on a fort's advantage in the storm rule (shipped: stormCaution)
   python tools/sim/siege_ai/siege_clock.py --caution-days 21 42     what if: the days on which the caution is down to 1, castle and town (shipped: stormCautionDaysCastle, -Town)
+  python tools/sim/siege_ai/siege_clock.py --storm-earliest 10      what if: earliest day a fed castle may be stormed (shipped: stormEarliestDayCastle)
   python tools/sim/siege_ai/siege_clock.py --wall-hits 1            what if: the share of their hits on a wall that AI camps keep (shipped: aiWallHitFactor)
   python tools/sim/siege_ai/siege_clock.py --castle-base-food 18   what if: castle food per day in peace (moves the refill days, not the end day:
                                                                    production stops under siege, SettlementFoodService.cs:32-36)
@@ -18,7 +19,7 @@ Run:
 
 Read at run time, never typed in:
   Main/_Module/ModuleData/settlement_food/settlement_food_config.json  the food divisors, store limits and base food
-  Main/_Module/ModuleData/configs/siege_clock.json                      starveClock, townSiegeRation, townFoodStockBonus, stormCaution, stormCautionDaysCastle, stormCautionDaysTown, aiWallHitFactor
+  Main/_Module/ModuleData/configs/siege_clock.json                      starveClock, townSiegeRation, townFoodStockBonus, stormCaution, stormCautionDaysCastle, stormCautionDaysTown, stormEarliestDayCastle, aiWallHitFactor
   Main/_Module/ModuleData/configs/battle_balance_config.json            the realms whose garrisons eat nothing (UpkeepFreeGarrisons)
   Main/_Module/ModuleData/war_chronicle/war_chronicle.json, ChronicleService.cs  the targets of its siege events, and how long an event waits for a camp
   Main/_Module/ModuleData/configs/garrison_strength.json                the garrison size by the fort's rank (garrison_sim.py)
@@ -67,10 +68,10 @@ STRATEGIES = {                   # DefaultSiegeStrategyActionModel.cs:244-278, b
     "WearOutDefenders": ("ram", "tower") + ("trebuchet",) * 4,
 }
 WEAKEST_CAMP = 1.2
-CAMPS = (1.2, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0)
+CAMPS = (1.2, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 8.0)
 RANGES = {"townSiegeRation": (0, 1), "townFoodStockBonus": (0, 100000), "besiegerSiegeForage": (0, 0.95), "stormCaution": (1, 3),
-          "stormCautionDaysCastle": (0, 365), "stormCautionDaysTown": (0, 365), "aiWallHitFactor": (0, 1)}  # SiegeClockConfigProvider
-WHOLE = {"townFoodStockBonus", "stormCautionDaysCastle", "stormCautionDaysTown"}  # int in SiegeClockConfig
+          "stormCautionDaysCastle": (0, 365), "stormCautionDaysTown": (0, 365), "stormEarliestDayCastle": (0, 60), "aiWallHitFactor": (0, 1)}  # SiegeClockConfigProvider
+WHOLE = {"townFoodStockBonus", "stormCautionDaysCastle", "stormCautionDaysTown", "stormEarliestDayCastle"}  # int in SiegeClockConfig
 AI_CHECKS_PER_HOUR = 1.0 / (0.25 * 0.65 * 2.0)  # DefaultMobilePartyAIModel.cs:16; MobilePartyAi.cs:321, 329
 
 CHRONICLE_PATH = os.path.join(sv.MODULE_DATA, "war_chronicle", "war_chronicle.json")
@@ -88,6 +89,7 @@ class Knobs:
     storm_caution: float = 1.0
     caution_days_castle: int = 0
     caution_days_town: int = 0
+    storm_earliest_castle: int = 0
     wall_hits: float = 1.0
 
 
@@ -109,7 +111,7 @@ def checked(clock):
 
 
 def shipped_knobs(overrides=None):
-    """Knobs from the shipped config files; overrides: garrison_div, castle_base_food, town_bonus, ration, storm_caution, caution_days_castle, caution_days_town, wall_hits."""
+    """Knobs from the shipped config files; overrides: garrison_div, castle_base_food, town_bonus, ration, storm_caution, caution_days_castle, caution_days_town, storm_earliest_castle, wall_hits."""
     over = {k: v for k, v in (overrides or {}).items() if v is not None}
     cfg = dict(load_json(FOOD_CONFIG_PATH))
     clock = checked(sv.load_siege_clock())
@@ -124,6 +126,7 @@ def shipped_knobs(overrides=None):
                  storm_caution=over.get("storm_caution", clock["stormCaution"]),
                  caution_days_castle=over.get("caution_days_castle", clock["stormCautionDaysCastle"]),
                  caution_days_town=over.get("caution_days_town", clock["stormCautionDaysTown"]),
+                 storm_earliest_castle=over.get("storm_earliest_castle", clock["stormEarliestDayCastle"]),
                  wall_hits=over.get("wall_hits", clock["aiWallHitFactor"]))
 
 
@@ -258,10 +261,13 @@ def simulate(fort, besieger_men, knobs, horizon_days=HORIZON_DAYS, engines=("ram
         if prep >= 1.0:
             g_pow = (G - wounded) * (STARVE_MORALE_STRENGTH if starving else 1.0)
             m_pow = M * MILITIA_POWER * (STARVE_MORALE_STRENGTH if stock <= 0 else 1.0)
+            held = (fort["castle"] and food_out_hour is None and knobs.starve_clock
+                    and h / 24.0 < knobs.storm_earliest_castle and g_pow + m_pow > 0)
             since = None if food_out_hour is None else float(h - food_out_hour)
             ranged = sum(n for e, n in built.items() if e not in ("ram", "tower"))
-            p = assault_chance_per_check(A, g_pow + m_pow, fort["walls"], built["ram"] > 0, built["tower"], progress, float(h),
-                                         knobs.starve_clock, since, ranged, walls_left <= 0, caution_on(h / 24.0, fort["castle"], knobs), fort["hold"])
+            p = 0.0 if held else assault_chance_per_check(
+                A, g_pow + m_pow, fort["walls"], built["ram"] > 0, built["tower"], progress, float(h),
+                knobs.starve_clock, since, ranged, walls_left <= 0, caution_on(h / 24.0, fort["castle"], knobs), fort["hold"])
             no_assault *= (1.0 - p) ** AI_CHECKS_PER_HOUR
             if no_assault <= 0.5:
                 return {"food_out": food_out, "walls_down": walls_down, "end_day": day, "prosperity_end": P}
@@ -455,7 +461,8 @@ def report(forts, knobs, by_realm):
     mode = "the starve clock" if knobs.starve_clock else "vanilla assault clock (siege start)"
     lines = [f"siege clock: {mode}, town ration {knobs.ration:g}, town store bonus {knobs.town_bonus:g}, "
              f"garrison divisor {knobs.cfg['garrisonFoodDivisor']:g}, castle base food {knobs.cfg['castleBaseFood']:g}, "
-             f"storm caution {knobs.storm_caution:g} down to 1 on day {knobs.caution_days_castle} (castle) and {knobs.caution_days_town} (town), AI wall hits {knobs.wall_hits:g}", "",
+             f"storm caution {knobs.storm_caution:g} down to 1 on day {knobs.caution_days_castle} (castle) and {knobs.caution_days_town} (town), "
+             f"castle storm floor day {knobs.storm_earliest_castle}, AI wall hits {knobs.wall_hits:g}", "",
              "## Median end day of a full town and a full castle, per realm", ""]
     rows = [(r, len(t), sv.median(t) if t else None, len(c), sv.median(c) if c else None) for r, (t, c) in sorted(by_realm.items())]
     lines += table(["Realm", "Towns", "Town median", "Castles", "Castle median"], rows)
@@ -510,6 +517,13 @@ def caution_days(text):
     return value
 
 
+def storm_earliest(text):
+    value = int(text)
+    if not 0 <= value <= 60:
+        raise argparse.ArgumentTypeError("must be a whole number from 0 to 60")
+    return value
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Median day on which an AI siege of a full town and of a full castle ends, per realm.")
     ap.add_argument("--check", action="store_true", help="exit 1 when a realm's castle siege outlasts its town siege, the map median town is outside 35 to 50, "
@@ -523,6 +537,8 @@ def main(argv=None):
     ap.add_argument("--storm-caution", type=caution_value, metavar="F", help="the power on a fort's advantage in the storm rule, 1 to 3 (shipped: stormCaution)")
     ap.add_argument("--caution-days", type=caution_days, nargs=2, metavar=("CASTLE", "TOWN"),
                     help="the days of a siege on which the storm caution is down to 1, 0: it does not fall (shipped: stormCautionDaysCastle, stormCautionDaysTown)")
+    ap.add_argument("--storm-earliest", type=storm_earliest, metavar="N",
+                    help="earliest day on which a fed castle may be stormed, 0: off (shipped: stormEarliestDayCastle)")
     ap.add_argument("--wall-hits", type=ration_value, metavar="F", help="the share of their hits on a wall that AI camps keep, 0 to 1 (shipped: aiWallHitFactor)")
     args = ap.parse_args(argv)
     missing = gs.ls.missing_data()
@@ -534,7 +550,8 @@ def main(argv=None):
         knobs = shipped_knobs({"garrison_div": args.garrison_div, "castle_base_food": args.castle_base_food,
                                "town_bonus": args.town_bonus, "ration": args.ration,
                                "storm_caution": args.storm_caution,
-                               "caution_days_castle": castle_days, "caution_days_town": town_days, "wall_hits": args.wall_hits})
+                               "caution_days_castle": castle_days, "caution_days_town": town_days,
+                               "storm_earliest_castle": args.storm_earliest, "wall_hits": args.wall_hits})
     except ValueError as bad:
         print(f"ERROR: {bad}", file=sys.stderr)
         return 1

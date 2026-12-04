@@ -7,6 +7,8 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
 using TAOM.Adapters;
 using TAOM.Features.ArmyTargeting.Ladder;
+using TAOM.Features.CulturalFeats;
+using TAOM.Features.CultureConversion;
 using TAOM.Tests.Infrastructure;
 using static TAOM.Tests.Infrastructure.BareMap;
 
@@ -18,6 +20,8 @@ public class FortStandingTests
 {
     private BareMap _map = null!;
     private IMapReachAdapter _reach = null!;
+    private ICulturalFeatsService _feats = null!;
+    private ICultureConversionStore _conversions = null!;
     private FortStanding _sut = null!;
     private Kingdom _gondor = null!;
     private Settlement _fort = null!;
@@ -27,7 +31,9 @@ public class FortStandingTests
     {
         _map = new BareMap();
         _reach = Substitute.For<IMapReachAdapter>();
-        _sut = new FortStanding(_reach);
+        _feats = Substitute.For<ICulturalFeatsService>();
+        _conversions = Substitute.For<ICultureConversionStore>();
+        _sut = new FortStanding(_reach, new HomelandStronghold(_feats, _conversions));
         _gondor = RealmWith(1);
         _fort = Fort(ClanOf(_gondor));
     }
@@ -127,5 +133,29 @@ public class FortStandingTests
         Assert.IsNotNull(FortStanding.EngineGeography, "DefaultSettlementValueModel.GeographicalAdvantageForFaction moved");
         Assert.AreEqual("GeographicalAdvantageForFaction", FortStanding.EngineGeography!.Method.Name);
         Assert.ThrowsException<NullReferenceException>(() => _sut.Geography(_fort, null!), "the engine's body reads the realm");
+    }
+
+    [TestMethod]
+    public void IsStronghold_IsTrueOnlyWhenHomelandStrongholdBonusIsPositive()
+    {
+        var elves = Bare<CultureObject>();
+        var orcs = Bare<CultureObject>();
+        var clan = ClanOf(_gondor);
+        Set(clan, "Culture", elves);
+        var fort = Fort(clan);
+        fort.Culture = elves;
+        fort.StringId = "town_home";
+
+        Assert.IsFalse(_sut.IsStronghold(fort), "no stronghold feat bonus");
+
+        _feats.StrongholdBonus(Arg.Is<ICultureFeatAdapter?>(c => c != null)).Returns(0.5f);
+        Assert.IsTrue(_sut.IsStronghold(fort), "homeland fort with positive stronghold bonus");
+
+        fort.Culture = orcs;
+        Assert.IsFalse(_sut.IsStronghold(fort), "conquered fort outside homeland");
+
+        fort.Culture = elves;
+        _conversions.IsConverted("town_home").Returns(true);
+        Assert.IsFalse(_sut.IsStronghold(fort), "converted fort loses stronghold");
     }
 }

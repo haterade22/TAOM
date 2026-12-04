@@ -203,7 +203,6 @@ loyalty), so each faction card carries two bonuses.
 | `culture_doctrine` | Dale's row | Dale's row |
 | `culture_marketplace` | `armour_from` `sturgia`, armour and weapon `<Stock>` | same |
 | `special_resources_config.xml` | Marks | Marks |
-| `race_abilities` | on Dale's `sturgia` key (Bard's Aim) | same |
 | `settlement_guards` | `<Spear>` row | `<Spear>` row |
 | `crown_guard` | `anduinvale_bear_warden` | `angaladh_woodmen_guard` |
 | `realm_borders/palette.json` and MCM | `#654D37`, `RealmColourAnduinVale` (Order 26) | `#587A4A`, `RealmColourAngaladh` (27); Your Realm moved to 28, and to 30 when Dorwinion and South Rhovanion took 28 and 29 |
@@ -291,7 +290,7 @@ registered, so the file loads at the next campaign start or save load.
 - Menu, career, equipment and career-kit tests in `tools/tests/` extended for the new cultures.
 - Pins moved with the data ("Tables keyed on culture"), among them `SettingsFingerprintTests`,
   `ServerSettingsSchemaTests`, `LotrIssueConfigProviderTests`, `ArmourAcquisitionShippedDataTests`,
-  `InnRoundsDataTests`, `ShippedRaceAbilitiesConfigTests`, `ShippedCultureDoctrinesConfigTests`,
+  `InnRoundsDataTests`, `ShippedCultureDoctrinesConfigTests`,
   `TroopUpgradeSkillMonotonicityTests` and `VolunteerRecruitmentServiceTests`.
 - Map: `python tools/add_map_fortifications.py --check` and `python tools/add_map_villages.py --check`.
 - The final gate run is quoted in `docs/reviews/rca-anduin-vale-angaladh-2026-10-28.md`.
@@ -388,7 +387,6 @@ Restart Bannerlord fully, then start a new campaign. Precondition: the rows are 
   Dale-level armour at tier 4 (204 and 201), which lifts the comparison median above Harad's line.
   This is a pre-existing under-dressing of Harad and was not changed.
 - **Open decisions for Mike:**
-  - Both realms share Dale's race ability "Bard's Aim", which is a Dale person's name.
   - The cards carry 2 bonuses (two feats), not 3.
   - Angáladh's lords ride Dale's `charger` although its troops are on foot.
   - Starting gold sits on the 150-day runway tier; the 100-day tier gives about 60,000.

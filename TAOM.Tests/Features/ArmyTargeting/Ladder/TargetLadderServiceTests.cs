@@ -93,28 +93,94 @@ public class TargetLadderServiceTests
     }
 
     [DataTestMethod]
-    [DataRow(LadderMove.Attack, 1.5f, true, "1.5 > 2 / 1.5 (1.3333)")]
-    [DataRow(LadderMove.Attack, 2.0f, true, "2.0 > 2 / 1.5 (1.3333)")]
-    [DataRow(LadderMove.Attack, 1.33f, false, "1.33 < 2 / 1.5 (1.3333)")]
-    [DataRow(LadderMove.Attack, 1.0f, false, "1.0 < 1.3333")]
-    [DataRow(LadderMove.Attack, float.NaN, false, "NaN rejected")]
-    [DataRow(LadderMove.Attack, float.PositiveInfinity, false, "+Inf rejected")]
-    [DataRow(LadderMove.Attack, 0f, false, "0 rejected")]
-    [DataRow(LadderMove.Attack, -2f, false, "negative rejected")]
-    [DataRow(LadderMove.Retake, 2.0f, false, "retake never has aggression attempt")]
-    [DataRow(LadderMove.Defend, 2.0f, false, "defend never has aggression attempt")]
-    public void HasAggressionAttempt_DefaultAttackOdds_MatchesGate(LadderMove move, float aggression, bool expected, string note)
+    [DataRow(LadderMove.Attack, 1.5f, false, 1.5f, "1.5 > 2 / 1.5 (1.3333)")]
+    [DataRow(LadderMove.Attack, 2.0f, false, 2.0f, "2.0 > 2 / 1.5 (1.3333)")]
+    [DataRow(LadderMove.Attack, 1.33f, false, 0f, "1.33 < 2 / 1.5 (1.3333)")]
+    [DataRow(LadderMove.Attack, 1.0f, false, 0f, "1.0 < 1.3333")]
+    [DataRow(LadderMove.Attack, float.NaN, false, 0f, "NaN rejected")]
+    [DataRow(LadderMove.Attack, float.PositiveInfinity, false, 0f, "+Inf rejected")]
+    [DataRow(LadderMove.Attack, 0f, false, 0f, "0 rejected")]
+    [DataRow(LadderMove.Attack, -2f, false, 0f, "negative rejected")]
+    [DataRow(LadderMove.Retake, 2.0f, false, 0f, "retake without starve has no weak factor")]
+    [DataRow(LadderMove.Defend, 2.0f, false, 0f, "defend never has weak factor")]
+    [DataRow(LadderMove.Attack, 1.0f, true, 2.0f, "town without aggression gives 2")]
+    [DataRow(LadderMove.Attack, 2.0f, true, 2.0f, "Mordor (2.0) at a town gives 2")]
+    [DataRow(LadderMove.Attack, 2.5f, true, 2.5f, "aggression 2.5 at a town gives 2.5")]
+    [DataRow(LadderMove.Attack, float.NaN, true, 2.0f, "NaN aggression counts as 1, starve gives 2")]
+    [DataRow(LadderMove.Attack, float.PositiveInfinity, true, 2.0f, "+Inf aggression counts as 1, starve gives 2")]
+    [DataRow(LadderMove.Attack, 0f, true, 2.0f, "0 aggression counts as 1, starve gives 2")]
+    [DataRow(LadderMove.Attack, -2f, true, 2.0f, "negative aggression counts as 1, starve gives 2")]
+    [DataRow(LadderMove.Retake, 1.0f, true, 2.0f, "retake of a town gives 2")]
+    [DataRow(LadderMove.Retake, 1.5f, true, 2.0f, "retake of a town under 2 gives 2")]
+    [DataRow(LadderMove.Retake, 2.0f, true, 0f, "retake of a town with aggression 2 gives 0")]
+    [DataRow(LadderMove.Retake, 2.5f, true, 0f, "retake of a town with aggression above 2 gives 0")]
+    [DataRow(LadderMove.Retake, float.NaN, true, 2.0f, "retake with NaN aggression gives 2")]
+    [DataRow(LadderMove.Retake, float.PositiveInfinity, true, 2.0f, "retake with +Inf aggression gives 2")]
+    [DataRow(LadderMove.Retake, 0f, true, 2.0f, "retake with 0 aggression gives 2")]
+    [DataRow(LadderMove.Retake, -2f, true, 2.0f, "retake with negative aggression gives 2")]
+    [DataRow(LadderMove.Defend, 1.0f, true, 0f, "defend gives 0 even when canStarve is true")]
+    [DataRow(LadderMove.Defend, 2.0f, true, 0f, "defend gives 0 with aggression and canStarve")]
+    public void WeakFactor_DefaultOdds_MatchesGate(LadderMove move, float aggression, bool canStarve, float expected, string note)
     {
-        Assert.AreEqual(expected, _sut.HasAggressionAttempt(move, aggression), note);
+        Assert.AreEqual(expected, _sut.WeakFactor(move, aggression, canStarve), Tol, note);
     }
 
     [TestMethod]
-    public void HasAggressionAttempt_ExactBoundary_IsStrictlyAbove()
+    public void WeakFactor_ExactBoundary_IsStrictlyAbove()
     {
         _config.Ladder.AttackOdds = 1.0f;
 
-        Assert.IsFalse(_sut.HasAggressionAttempt(LadderMove.Attack, 2.0f));
-        Assert.IsTrue(_sut.HasAggressionAttempt(LadderMove.Attack, 2.01f));
+        Assert.AreEqual(0f, _sut.WeakFactor(LadderMove.Attack, 2.0f, false), Tol);
+        Assert.AreEqual(2.01f, _sut.WeakFactor(LadderMove.Attack, 2.01f, false), Tol);
+    }
+
+    [TestMethod]
+    public void WeakFactor_StarveTownOddsAtNormalOdds_TurnsRuleOffForNeutralAttack()
+    {
+        _config.Ladder.StarveTownOdds = 1.5f;
+
+        Assert.AreEqual(0f, _sut.WeakFactor(LadderMove.Attack, 1.0f, true), Tol);
+        Assert.AreEqual(0f, _sut.WeakFactor(LadderMove.Retake, 1.0f, true), Tol);
+        Assert.AreEqual(2.0f, _sut.WeakFactor(LadderMove.Attack, 2.0f, true), Tol);
+    }
+
+    [DataTestMethod]
+    [DataRow(LadderMove.Attack, 1.0f, 2.0f, "attack starve factor is 2 / StarveTownOdds")]
+    [DataRow(LadderMove.Attack, 2.5f, 2.0f, "attack starve factor stays 2 even above aggression")]
+    [DataRow(LadderMove.Retake, 1.0f, 2.0f, "retake starve factor above normal retake factor")]
+    [DataRow(LadderMove.Retake, 1.5f, 2.0f, "retake starve factor under 2 aggression")]
+    [DataRow(LadderMove.Retake, 2.0f, 0f, "retake with aggression 2 turns starve off")]
+    [DataRow(LadderMove.Retake, 2.5f, 0f, "retake with aggression above 2 turns starve off")]
+    [DataRow(LadderMove.Defend, 1.0f, 0f, "defend never has starve factor")]
+    public void StarveFactor_DefaultOdds_MatchesGate(LadderMove move, float aggression, float expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.StarveFactor(move, aggression), Tol, note);
+    }
+
+    [TestMethod]
+    public void StarveFactor_StarveTownOddsAtOrAboveNormalOdds_ReturnsZero()
+    {
+        _config.Ladder.StarveTownOdds = 1.5f;
+        Assert.AreEqual(0f, _sut.StarveFactor(LadderMove.Attack, 1.0f), Tol);
+        Assert.AreEqual(0f, _sut.StarveFactor(LadderMove.Attack, 2.0f), Tol);
+        Assert.AreEqual(0f, _sut.StarveFactor(LadderMove.Retake, 1.0f), Tol);
+
+        _config.Ladder.StarveTownOdds = 1.2f;
+        Assert.AreEqual(2f / 1.2f, _sut.StarveFactor(LadderMove.Attack, 1.0f), Tol);
+        Assert.AreEqual(0f, _sut.StarveFactor(LadderMove.Retake, 1.0f), Tol);
+    }
+
+    [DataTestMethod]
+    [DataRow(LadderMove.Attack, 1500f, 1000f, true, "at AttackOdds")]
+    [DataRow(LadderMove.Attack, 1499f, 1000f, false, "below AttackOdds")]
+    [DataRow(LadderMove.Retake, 1200f, 1000f, true, "at RetakeOdds")]
+    [DataRow(LadderMove.Retake, 1199f, 1000f, false, "below RetakeOdds")]
+    [DataRow(LadderMove.Attack, 0f, 0f, true, "zero estimate")]
+    [DataRow(LadderMove.Attack, float.NaN, 1000f, true, "NaN total stays normal")]
+    [DataRow(LadderMove.Attack, 1000f, float.NaN, true, "NaN estimate stays normal")]
+    public void MeetsNormalOdds_ComparesTotalAgainstMoveOddsTimesEstimate(LadderMove move, float total, float estimate, bool expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.MeetsNormalOdds(move, total, estimate), note);
     }
 
     [DataTestMethod]
@@ -196,6 +262,35 @@ public class TargetLadderServiceTests
 
         Assert.IsFalse(_sut.IsCovered(1999f, 1000f));
         Assert.IsTrue(_sut.IsCovered(2000f, 1000f));
+    }
+
+    [DataTestMethod]
+    [DataRow(1990f, 1000f, false, "1.99x is below 2x")]
+    [DataRow(2000f, 1000f, true, "2x is enough")]
+    [DataRow(3000f, 1000f, true, "3x is enough")]
+    [DataRow(10f, 0f, true, "nobody left inside")]
+    [DataRow(0f, 0f, false, "no camp strength")]
+    [DataRow(0f, 1000f, false, "zero camp")]
+    [DataRow(-1f, 1000f, false, "negative camp")]
+    [DataRow(float.NaN, 1000f, false, "NaN camp")]
+    [DataRow(float.PositiveInfinity, 1000f, false, "+Inf camp")]
+    [DataRow(float.NegativeInfinity, 1000f, false, "-Inf camp")]
+    [DataRow(5000f, -1f, false, "negative inside")]
+    [DataRow(5000f, float.NaN, false, "NaN inside")]
+    [DataRow(5000f, float.PositiveInfinity, false, "+Inf inside")]
+    [DataRow(5000f, float.NegativeInfinity, false, "-Inf inside")]
+    public void HasEnoughBesiegers_DefaultConfig_FromTwiceTheInsideStrength(float camp, float inside, bool expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.HasEnoughBesiegers(camp, inside), note);
+    }
+
+    [TestMethod]
+    public void HasEnoughBesiegers_CastleJoinOddsSix_AllowsUpToSixTimes()
+    {
+        _config.Ladder.CastleJoinOdds = 6f;
+
+        Assert.IsFalse(_sut.HasEnoughBesiegers(5999f, 1000f));
+        Assert.IsTrue(_sut.HasEnoughBesiegers(6000f, 1000f));
     }
 
     [DataTestMethod]
@@ -289,7 +384,7 @@ public class TargetLadderServiceTests
     [DataRow(LadderMove.Attack, false, 10f, "std_p1", "home", false, 1f, float.NaN, false, true, false, 2.5f,
         "AttackTown aggression attempt: 10 * 1 * 0.25 = 2.5")]
     [DataRow(LadderMove.Attack, false, 10f, "std_p1", "home", false, 1f, float.NaN, true, true, false, 2.5f,
-        "AttackTown aggression + running siege: 10 * max(1, 1 * 1.3 / 4) * 0.25 = 2.5")]
+        "AttackTown aggression + running siege: 10 * max(1, 1 * 1.3 / 4 = 0.325) * 0.25 = 2.5")]
     [DataRow(LadderMove.Attack, false, 10f, "std_p1", "home", false, 8f, float.NaN, false, false, false, 5.664125f,
         "AttackTown geography 8: 10 / 8^0.33 (1.986185) * 4.5 * 0.25 = 5.664125")]
     [DataRow(LadderMove.Attack, true, 10f, "std_p10", "home", false, 1f, float.NaN, false, false, false, 7.482234f,
@@ -425,5 +520,70 @@ public class TargetLadderServiceTests
         Assert.IsFalse(float.IsNaN(result));
         Assert.IsFalse(float.IsInfinity(result));
         Assert.IsTrue(result > 0f);
+    }
+
+    [TestMethod]
+    public void Score_StarveAttempt_UsesStarveTownRungRelativeToAttackTown()
+    {
+        var normal = new LadderFacts
+        {
+            BaseScore = 10f,
+            Move = LadderMove.Attack,
+            FortId = "std_p1",
+            ViewerId = "home",
+        };
+        var starve = normal with { IsStarveAttempt = true };
+
+        float normalScore = _sut.Score(in normal);
+        float starveScore = _sut.Score(in starve);
+
+        Assert.AreEqual(normalScore * (_config.Ladder.StarveTown / _config.Ladder.AttackTown), starveScore, Tol);
+    }
+
+    [TestMethod]
+    public void Score_RunningSiegeStarveAttempt_UsesNormalRunningRung()
+    {
+        var facts = new LadderFacts
+        {
+            BaseScore = 10f,
+            Move = LadderMove.Attack,
+            FortId = "std_p1",
+            ViewerId = "home",
+            IsRunningSiege = true,
+            IsStarveAttempt = true,
+        };
+        Assert.AreEqual(2.5f, _sut.Score(in facts), Tol, "10 * max(1, 2.25 * 1.3 / 4 = 0.73125) * 0.25 = 2.5");
+
+        _config.Ladder.StarveTown = 4.0f;
+        Assert.AreEqual(3.25f, _sut.Score(in facts), Tol, "10 * max(1, 4.0 * 1.3 / 4 = 1.3) * 0.25 = 3.25");
+
+        _config.Ladder.WeakCampFactor = 1.0f;
+        Assert.AreEqual(3.25f, _sut.Score(in facts), Tol, "WeakCampFactor leaves Score unchanged");
+    }
+
+    [TestMethod]
+    public void WeakCampHoldTerm_DividesWeakHoldByNormalRunningRung()
+    {
+        var facts = new LadderFacts
+        {
+            BaseScore = 10f,
+            Move = LadderMove.Attack,
+            FortId = "std_p1",
+            ViewerId = "home",
+            IsRunningSiege = true,
+            IsStarveAttempt = true,
+        };
+        Assert.AreEqual(0.365625f, _sut.WeakCampHoldTerm(true), Tol, "(2.25 * 0.65 / 4) / max(1, 2.25 * 1.3 / 4)");
+        Assert.AreEqual(0.1625f, _sut.WeakCampHoldTerm(false), Tol, "(1.0 * 0.65 / 4) / max(1, 1.0 * 1.3 / 4)");
+        Assert.AreEqual(0.9140625f, _sut.Score(in facts) * _sut.WeakCampHoldTerm(true), Tol);
+
+        _config.Ladder.StarveTown = 4.0f;
+        Assert.AreEqual(0.5f, _sut.WeakCampHoldTerm(true), Tol, "(4.0 * 0.65 / 4 = 0.65) / 1.3 = 0.5");
+        Assert.AreEqual(1.625f, _sut.Score(in facts) * _sut.WeakCampHoldTerm(true), Tol);
+
+        _config.Ladder.WeakCampFactor = 1.0f;
+        Assert.AreEqual(1f / 1.3f, _sut.WeakCampHoldTerm(true), Tol, "(4.0 * 1.0 / 4 = 1.0) / 1.3");
+        Assert.AreEqual(0.25f, _sut.WeakCampHoldTerm(false), Tol, "(1.0 * 1.0 / 4) / 1.0 = 0.25");
+        Assert.AreEqual(2.5f, _sut.Score(in facts) * _sut.WeakCampHoldTerm(true), Tol);
     }
 }

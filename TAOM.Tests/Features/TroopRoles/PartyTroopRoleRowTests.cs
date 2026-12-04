@@ -267,14 +267,9 @@ public class PartyTroopRoleRowTests
         var source = RepoPaths.ReadSource(PartyMixinPath, stripComments: true);
         StringAssert.Contains(source, "[ViewModelMixin]");
         StringAssert.Contains(source, "internal sealed class PartyTroopRoleCodeMixin : TroopRoleCardMixin<PartyCharacterVM>");
-        StringAssert.Contains(source, "Outcomes.Swallowed(\"TroopRoles\", nameof(PartyTroopRoleCodeMixin), ex);");
         Assert.IsFalse(source.Contains("OnPropertyChanged"), "the row mixin never raises a refresh");
-
-        var guardMatch = Regex.Match(source, @"if \(!HasRoleCode \|\| viewModel == null\)\s*return;");
-        var guard = guardMatch.Success ? guardMatch.Index : -1;
-        var clear = source.IndexOf("viewModel.TypeIconData = new StringItemWithHintVM(\"\", TextObject.GetEmpty());", StringComparison.Ordinal);
-        Assert.IsTrue(guard >= 0 && clear > guard, "TypeIconData is emptied only after confirming HasRoleCode");
-        Assert.AreEqual(1, Regex.Matches(source, "TypeIconData").Count, "TypeIconData is written at one guarded site");
+        StringAssert.Contains(source, "base(viewModel, ReadCharacter, nameof(PartyTroopRoleCodeMixin), row => row.TypeIconData = NoIcon())");
+        Assert.AreEqual(1, Regex.Matches(source, "TypeIconData").Count, "one site; TroopChoiceRoleTests pins that the base calls it last and only with a role code");
 
         var baseSource = RepoPaths.ReadSource(BaseMixinPath, stripComments: true);
         var tooltipStart = baseSource.IndexOf("private List<TooltipProperty> BuildTooltip()", StringComparison.Ordinal);

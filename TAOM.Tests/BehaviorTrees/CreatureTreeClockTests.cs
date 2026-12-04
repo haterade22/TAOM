@@ -108,13 +108,14 @@ public class CreatureTreeClockTests
     }
 
     [TestMethod]
-    public void TheRule_CoversATreeTypeOutsideTheCreatureFolders()
+    public void TheRule_DiscoversTreeTypesByInheritanceAndExcludesServices()
     {
         if (!_gameLoaded)
             Assert.Inconclusive("Game assemblies not loaded: " + string.Join("; ", GameAssemblies.Diagnostics));
 
-        Assert.IsTrue(IsCreatureTreeCode("TAOM.Features.RaceAbilities.BehaviorTreeElements.RaceAbilityTask.Execute"));
-        Assert.IsTrue(IsCreatureTreeCode("TAOM.Features.RaceAbilities.RaceAbilityBehaviorTree.BuildTree"));
+        var treeTypes = TreeTypes();
+        Assert.IsTrue(treeTypes.Contains("TAOM.Features.DwarfAttacks.BehaviorTreeElements.DwarfAttackTask"));
+        Assert.IsTrue(treeTypes.Contains("TAOM.Features.DwarfAttacks.DwarfAttacksBehaviorTree"));
         Assert.IsFalse(IsCreatureTreeCode("TAOM.Features.RaceAbilities.RaceAbilityService.Scale"));
     }
 

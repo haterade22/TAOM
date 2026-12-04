@@ -6,5 +6,6 @@
   "stormCaution": 3,
   "stormCautionDaysCastle": 21,
   "stormCautionDaysTown": 42,
+  "stormEarliestDayCastle": 10,
   "aiWallHitFactor": 0.06
 }

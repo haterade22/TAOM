@@ -39,7 +39,7 @@ public class TaomCustomBattleDamageModel : CustomAgentApplyDamageModel
         _signatureRoster = signatureRoster;
     }
 
-    // Creature Bandits (#692, #694) then Race Abilities, after the engine's banner reductions; inert for every other victim. Then the race table's damage-taken row (the trolls' 0.5).
+    // Creature Bandits (#692, #694) then hero auras and hero-ability buffs, after the engine's banner reductions; inert for every other victim. Then the race table's damage-taken row (the trolls' 0.5).
     public override float ApplyDamageReductions(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
     {
         var result = base.ApplyDamageReductions(in attackInformation, in collisionData, baseDamage);
@@ -51,8 +51,8 @@ public class TaomCustomBattleDamageModel : CustomAgentApplyDamageModel
         return LongDefeatCombatHooks.Reduce(in attackInformation, in collisionData, FordsUpgradeHooks.Reduce(in attackInformation, in collisionData, result));
     }
 
-    // Race Abilities: a raging soldier's melee hits. The engine's Custom Battle model reads no driven-property damage bonus (banner effects only), which is why the
-    // ability's damage rides this model rather than the stat bag.
+    // Hero auras and hero-ability buffs: melee and ranged hits. The engine's Custom Battle model reads no driven-property damage bonus (banner effects only), which is why
+    // the damage bonus rides this model rather than the stat bag.
     public override float ApplyDamageAmplifications(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
         => TroopRoleHooks.ScaleDamage(in attackInformation, in collisionData,
             LongDefeatCombatHooks.Amplify(in attackInformation, in collisionData, FordsUpgradeHooks.Amplify(in attackInformation, in collisionData,
@@ -81,12 +81,12 @@ public class TaomCustomBattleDamageModel : CustomAgentApplyDamageModel
     public override float ApplyGeneralDamageModifiers(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
         => _combat.ShieldPierceFloor(in attackInformation, in collisionData, base.ApplyGeneralDamageModifiers(in attackInformation, in collisionData, baseDamage));
 
-    // Race Abilities first, then the combat rules, then the engine's own: Custom Battle's base crushes through only for a CanCrushThrough weapon swung overhead with
+    // A held block (#1727) around the frenzy, the combat rules and the engine's own: Custom Battle's base crushes through only for a CanCrushThrough weapon swung overhead with
     // energy above 58 (x1.2 against a shield); a combat rule that answers wins.
     public override bool DecideCrushedThrough(Agent attackerAgent, Agent defenderAgent, float totalAttackEnergy, Agent.UsageDirection attackDirection, StrikeType strikeType, WeaponComponentData defendItem, bool isPassiveUsageHit)
-        => RaceAbilityHooks.CrushVerdict(attackerAgent, defenderAgent, strikeType, isPassiveUsageHit)
+        => TroopRoleHooks.HoldBlock(attackerAgent, defenderAgent, TroopRoleHooks.FrenzyCrush(attackerAgent, strikeType, isPassiveUsageHit)
            ?? _combat.CrushThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)
-           ?? base.DecideCrushedThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit);
+           ?? base.DecideCrushedThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit));
 
     // Troll Strikes first (a listed troll's sweep and crushed blocks), then a listed creature's cleave, then Cleaving Blows for a human's two-handed swing, then the engine's own carry.
     public override float CalculateRemainingMomentum(float originalMomentum, in Blow b, in AttackCollisionData collisionData, Agent attacker, Agent victim, in MissionWeapon attackerWeapon, bool isCrushThrough)
@@ -102,8 +102,8 @@ public class TaomCustomBattleDamageModel : CustomAgentApplyDamageModel
         colReaction = _combat.CleavingBlowReaction(in registeredBlow, in collisionData, attacker, defender, in attackerWeapon, momentumRemaining, colReaction);
     }
 
-    // Base = the engine's stagger check (which asks our CalculateStaggerThresholdDamage through the registered model); then creature unstoppability; then Race
-    // Abilities: a live berserker or dwarf does not flinch at a weapon or missile hit.
+    // Base = the engine's stagger check (which asks our CalculateStaggerThresholdDamage through the registered model); then creature unstoppability; then hero
+    // auras and hero-ability buffs: a soldier carrying ShrugOffBlows does not flinch at a weapon or missile hit.
     public override bool DecideAgentShrugOffBlow(Agent victimAgent, in AttackCollisionData collisionData, in Blow blow)
         => base.DecideAgentShrugOffBlow(victimAgent, in collisionData, in blow)
            || _combat.IsUnstoppable(victimAgent, in collisionData)

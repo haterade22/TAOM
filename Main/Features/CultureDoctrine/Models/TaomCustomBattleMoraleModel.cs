@@ -26,8 +26,8 @@ public class TaomCustomBattleMoraleModel : CustomBattleMoraleModel
         _morale = morale;
     }
 
-    // Creature Bandits (#692): a creature bandit never panics, whatever its morale. Race Abilities: nor does a
-    // soldier while his ability or a hero aura (#1127) holds a morale floor. A Long Defeat attacker never panics either (#1079). Nor does the hero while he fights
+    // Creature Bandits (#692): a creature bandit never panics, whatever its morale. Hero auras (#1127) and hero-ability
+    // buffs (#1359): nor does a soldier while an aura or buff holds a morale floor. A Long Defeat attacker never panics either (#1079). Nor does the hero while he fights
     // on in the Seat of Seeing.
     public override bool CanPanicDueToMorale(Agent agent)
         => !SeatPresence.RefusesPanic(agent.IsMainAgent) && !LongDefeatMorale.HoldsAttacker(agent) && !CreatureBanditAgents.RefusesMoralePanic(agent)

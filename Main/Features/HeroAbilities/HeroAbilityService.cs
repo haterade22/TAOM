@@ -8,13 +8,13 @@ namespace TAOM.Features.HeroAbilities;
 
 /// <summary>
 /// Every decision behind the hero abilities (#1359): numbers, flags and TAOM types in, no TaleWorlds types
-/// (ADR-007). The triggers are the race abilities' (<see cref="RaceAbilityService.FiringTrigger"/>), so an ability is
-/// a synthetic <see cref="RaceAbilityProfile"/>. Engine floats can arrive as NaN, so each gate is a positive
+/// (ADR-007). Triggers are evaluated by <see cref="RaceAbilityService.FiringTrigger"/> through a
+/// <see cref="RaceAbilityProfile"/>. Engine floats can arrive as NaN, so each gate is a positive
 /// requirement that fails closed.
 /// </summary>
 public sealed class HeroAbilityService
 {
-    // One decision per hero per second, the race abilities' cadence.
+    // One decision per hero per second.
     public const float PassSeconds = 1f;
 
     // A hero in contact for ContactSecondsToJudge seconds who never fired fails the in-game check.
@@ -52,8 +52,6 @@ public sealed class HeroAbilityService
         profile = new RaceAbilityProfile
         {
             AbilityId = ability.Id,
-            CooldownSeconds = ability.CooldownSeconds,
-            DurationSeconds = ability.DurationSeconds,
             Requires = ability.Requires,
             AnyOf = ability.AnyOf,
         };

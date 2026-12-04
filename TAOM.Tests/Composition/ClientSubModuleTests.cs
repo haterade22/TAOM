@@ -57,7 +57,8 @@ public class ClientSubModuleTests
         Assert.IsTrue(guard >= 0 && create > guard, "OnGameStart must return when the UIExtender exists, before it creates one.");
         StringAssert.Contains(body.Substring(create),
             "_uiExtender = UIExtender.Create(UiExtenderModuleName); "
-            + "ClientUiExtensions.Register(_uiExtender, typeof(ClientSubModule).Assembly); _uiExtender.Enable(); }");
+            + "ClientUiExtensions.Register(_uiExtender, typeof(ClientSubModule).Assembly); _uiExtender.Enable(); "
+            + "TAOM.Features.TroopRoles.UI.TroopTooltipRole.Register(); }");
     }
 
     // The IL, not the source text. A UIExtender made in core would register under the same module name and be

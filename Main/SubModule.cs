@@ -1394,7 +1394,7 @@ public class SubModule : MBSubModuleBase
     /// type has added its own models (CustomGame.OnInitialize: InitializeGameModels, then
     /// GameManager.OnGameStart), so a model added now is the one MissionGameModels resolves.
     /// Mirrored: the culture doctrine's mission-side models (what the Custom Battle A/B measures),
-    /// the banner bearers' race gate and the damage model (Combat Mechanics, the Race Abilities,
+    /// the banner bearers' race gate and the damage model (Combat Mechanics, the hero abilities,
     /// Creature Bandits and Creature Siege Role damage hooks, Signature Strikes knockdown and knock-back). The damage
     /// twin extends the engine's Custom Battle base, never SandBox's (it throws on a mounted hit outside
     /// a campaign). Stays campaign-only: the career passives and the Refuge reduction, which read heroes

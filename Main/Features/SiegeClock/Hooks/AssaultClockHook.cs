@@ -35,7 +35,7 @@ public static class AssaultClockHook
     public static float StormAdvantage(CombatSimulationModel model, Settlement fort)
     {
         float advantage = model.GetSettlementAdvantage(fort);
-        return _service?.StormAdvantage(advantage, fort.SiegeEvent?.SiegeStartTime.ElapsedDaysUntilNow ?? 0f, fort.IsCastle) ?? advantage;
+        return _service?.StormAdvantage(advantage, fort.SiegeEvent?.SiegeStartTime.ElapsedDaysUntilNow ?? 0f, fort.IsCastle, fort.Party?.IsStarving ?? true) ?? advantage;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

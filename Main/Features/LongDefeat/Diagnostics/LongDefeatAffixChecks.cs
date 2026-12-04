@@ -95,7 +95,7 @@ internal static class LongDefeatAffixChecks
     }
 
     /// <summary>
-    /// A sampled attacker with no live race ability reads as its baseline changed by the power's percentages, within 1%. A sample that could not show the
+    /// A sampled attacker with no live hero aura or hero-ability buff reads as its baseline changed by the power's percentages, within 1%. A sample that could not show the
     /// effect (every baseline at the expected value already: zero armour, a zero percentage) is a skip, so it never reads as a pass it did not earn.
     /// </summary>
     internal static CheckVerdict Effect(string power, IReadOnlyList<AffixExpect> expected, LdStatSample sample)

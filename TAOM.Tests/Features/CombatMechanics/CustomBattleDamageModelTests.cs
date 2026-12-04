@@ -65,7 +65,7 @@ public class CustomBattleDamageModelTests
         ["ApplyDamageAmplifications"] = "base,RaceAbilityHooks.AmplifyDamage,FordsUpgradeHooks.Amplify,LongDefeatCombatHooks.Amplify,TroopRoleHooks.ScaleDamage",
         ["ApplyDamageScaling"] = "base,CreatureSiegeHooks.ScaleGateDamage,CombatMechanicsHooks.TrollStrikeDamage,TroopRoleHooks.RecklessDamage",
         ["ApplyGeneralDamageModifiers"] = "base,CombatMechanicsHooks.ShieldPierceFloor",
-        ["DecideCrushedThrough"] = "RaceAbilityHooks.CrushVerdict,CombatMechanicsHooks.CrushThrough,base",
+        ["DecideCrushedThrough"] = "TroopRoleHooks.FrenzyCrush,CombatMechanicsHooks.CrushThrough,base,TroopRoleHooks.HoldBlock",
         ["CalculateRemainingMomentum"] = "CombatMechanicsHooks.TrollStrikeMomentum,CombatMechanicsHooks.CleaveMomentum,CombatMechanicsHooks.CleavingBlowMomentum,base",
         ["DecideWeaponCollisionReaction"] = "base,CombatMechanicsHooks.CollisionReaction,CombatMechanicsHooks.CleavingBlowReaction",
         ["DecideAgentShrugOffBlow"] = "base,CombatMechanicsHooks.IsUnstoppable,RaceAbilityHooks.ShrugsOff",
@@ -161,7 +161,8 @@ public class CustomBattleDamageModelTests
     [DataRow("ApplyDamageScaling", "CreatureSiegeHooks.ScaleGateDamage(in attackInformation, in collisionData,")]
     [DataRow("ApplyDamageScaling", "TroopRoleHooks.RecklessDamage(in attackInformation, in collisionData,")]
     [DataRow("ApplyDamageScaling", "base.ApplyDamageScaling(in attackInformation, in collisionData, baseDamage)")]
-    [DataRow("DecideCrushedThrough", "RaceAbilityHooks.CrushVerdict(attackerAgent, defenderAgent, strikeType, isPassiveUsageHit)")]
+    [DataRow("DecideCrushedThrough", "TroopRoleHooks.HoldBlock(attackerAgent, defenderAgent,")]
+    [DataRow("DecideCrushedThrough", "TroopRoleHooks.FrenzyCrush(attackerAgent, strikeType, isPassiveUsageHit)")]
     [DataRow("DecideCrushedThrough", "_combat.CrushThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)")]
     [DataRow("DecideCrushedThrough", "base.DecideCrushedThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)")]
     [DataRow("CalculateRemainingMomentum", "_combat.TrollStrikeMomentum(originalMomentum, in b, in collisionData, attacker, victim, isCrushThrough)")]
@@ -199,13 +200,18 @@ public class CustomBattleDamageModelTests
     }
 
     [TestMethod]
-    public void Source_AsksTheRaceVerdictBeforeTheCombatRules()
+    public void Source_WrapsFrenzyTheCombatRulesAndTheEngineInTheHeldBlock()
     {
         var text = OverrideText("DecideCrushedThrough");
 
-        Assert.IsTrue(text.IndexOf("RaceAbilityHooks.CrushVerdict(", StringComparison.Ordinal)
+        foreach (var call in new[] { "TroopRoleHooks.HoldBlock(", "TroopRoleHooks.FrenzyCrush(", "_combat.CrushThrough(", "base.DecideCrushedThrough(" })
+            StringAssert.Contains(text, call);
+        Assert.IsTrue(text.IndexOf("TroopRoleHooks.HoldBlock(", StringComparison.Ordinal)
+                      < text.IndexOf("TroopRoleHooks.FrenzyCrush(", StringComparison.Ordinal),
+            "holdBlock wraps frenzy, the combat rules and base");
+        Assert.IsTrue(text.IndexOf("TroopRoleHooks.FrenzyCrush(", StringComparison.Ordinal)
                       < text.IndexOf("_combat.CrushThrough(", StringComparison.Ordinal),
-            "a defender standing fast must hold before the troll or skill rules can crush through");
+            "frenzy decides before the combat rules");
         Assert.IsTrue(text.IndexOf("_combat.CrushThrough(", StringComparison.Ordinal)
                       < text.IndexOf("base.DecideCrushedThrough(", StringComparison.Ordinal),
             "the combat rules decide before the engine's own flag-and-energy rule");

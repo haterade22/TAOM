@@ -7,8 +7,8 @@ using TaleWorlds.MountAndBlade;
 namespace TAOM.Features.DwarfAttacks.Hooks;
 
 /// <summary>
-/// The dwarves' attack trees for one mission, held and run here: every dwarf soldier's one agent-component slot holds
-/// the race-ability tree (csharp-architecture.md item 3). <see cref="RunAll"/> applies the gates that component applies:
+/// The dwarves' attack trees for one mission, held and run here and not in the agents' one tree
+/// slot (csharp-architecture.md item 3). <see cref="RunAll"/> applies the gates that the tree component applies:
 /// the handle is still its slot's occupant and active (#592), and in co-op only the owner's tree acts (#967), or a
 /// puppet's tree would land a second blow. Main thread only: the mission tick and OnAgentBuild.
 /// </summary>

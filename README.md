@@ -30,7 +30,7 @@ commands in the developer quick start below.
 
 **Prerequisites**
 
-- Mount & Blade II: Bannerlord **v1.5.7** installed (the Steam beta branch)
+- Mount & Blade II: Bannerlord **v1.5.7** installed (Steam's default branch since 2026-11-11)
 - Visual Studio 2022 (or the .NET SDK + MSBuild) — targets .NET Framework 4.7.2
 - `BANNERLORD_GAME_DIR` environment variable pointing at your game install
   (the `setup-dev-env.ps1` script configures this)
@@ -163,7 +163,7 @@ TAOM ships as four modules, all at the same version: `TAOM`, `TAOM.Dependencies`
 Configuration Menu (MCM) inside it, so none of those is installed separately: a standalone Workshop
 or Nexus copy of any of them must be removed before TAOM is enabled.
 
-Bannerlord **v1.5.7** is required (the Steam beta branch). Place the four modules
+Bannerlord **v1.5.7** is required (Steam's default branch). Place the four modules
 in your Bannerlord `Modules/` directory, enable them in the launcher, and start a **new campaign**:
 existing saves are not supported.
 

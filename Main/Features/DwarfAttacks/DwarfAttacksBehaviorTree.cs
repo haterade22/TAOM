@@ -11,7 +11,7 @@ namespace TAOM.Features.DwarfAttacks;
 /// <summary>
 /// Behavior tree for an AI dwarf on foot (#1087): the head butt and the drop kick. Built per dwarf by
 /// <see cref="DwarfAttacksMissionBehavior"/> and run every mission tick by <c>Hooks.DwarfTreeHost</c> on the main
-/// thread (#592), never as an agent component (the race-ability tree holds that slot). Between attacks the engine's own
+/// thread (#592), never as an agent component. Between attacks the engine's own
 /// melee AI fights as usual; a player-controlled dwarf only idles here.
 /// </summary>
 public class DwarfAttacksBehaviorTree : BehaviorTree, IBTBannerlordBase, IBTDwarfAttacksBlackboard

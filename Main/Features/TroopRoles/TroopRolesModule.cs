@@ -87,6 +87,9 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         var trollSkills = resolver.Resolve<TrollSkillService>(IfUnresolved.ReturnDefault);
         if (trollSkills != null)
             runtime.IsKnockdownImmuneMonster = trollSkills.IsKnockdownImmune;
+        var crushThrough = resolver.Resolve<ICrushThroughService>(IfUnresolved.ReturnDefault);
+        if (crushThrough != null)
+            runtime.IsMonsterCrushAttacker = crushThrough.IsMonsterAttacker;
         TroopRoleHooks.Runtime = runtime;
         StaminaHooks.RoleMultipliers = TroopRoleHooks.StaminaOf;
         StaminaHooks.RegenBoost = TroopRoleHooks.RegenBoostOf;

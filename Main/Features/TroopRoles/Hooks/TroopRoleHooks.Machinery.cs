@@ -13,14 +13,14 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// <see cref="WardsMissile"/> share that decline, so a ram adds no knockdown roll of its own and no ward.
 /// <para>
 /// The ram is the first TAOM step a horse charge meets after the amplifications before it: in the campaign the Sandbox amplifications (the riding perks on a horse
-/// charge), the career amplification and Race Abilities' AmplifyDamage, which skips a horse charge; in Custom Battle the base banner effects on a charge
-/// (IncreasedChargeDamage, DecreasedChargeDamage), Race Abilities, the Fords of War and Long Defeat amplifications. The steps after it, which act on the larger
+/// charge), the career amplification and RaceAbilityHooks.AmplifyDamage, which skips a horse charge; in Custom Battle the base banner effects on a charge
+/// (IncreasedChargeDamage, DecreasedChargeDamage), RaceAbilityHooks.AmplifyDamage, the Fords of War and Long Defeat amplifications. The steps after it, which act on the larger
 /// number, in the campaign model (TaomCombatMechanicsModel): Scaling, where the Sandbox sally-out factor is for siege weapons only, CreatureSiegeHooks.ScaleGateDamage
 /// acts on a gate alone and TrollStrikeDamage skips a horse charge; Reductions, where the Sandbox reductions read the rider's character for a mount victim (the
 /// SureFooted and Braced perks on a horse charge), then the career reduction, RefugeDamageHooks.Reduce,
 /// CreatureBanditDamage.Reduce, RaceAbilityHooks.ReduceDamage (it skips a mount victim) and RaceDamageTaken (a troll takes half); then the general modifiers, the
 /// Sandbox DamageMultiplierBonus of the attacker agent (the mount, for a charge), and ShieldPierceFloor, which acts on a shield-blocked missile alone. In the
-/// Custom Battle model (TaomCustomBattleDamageModel): the same Scaling, then Reductions (the base ranged banner for consumables, CreatureBanditDamage, Race Abilities,
+/// Custom Battle model (TaomCustomBattleDamageModel): the same Scaling, then Reductions (the base ranged banner for consumables, CreatureBanditDamage, RaceAbilityHooks.ReduceDamage,
 /// RaceDamageTaken, FordsUpgradeHooks.Reduce and LongDefeatCombatHooks.Reduce), then the base general modifiers and ShieldPierceFloor. The engine then clamps the
 /// damage at zero. After the model, the callback asks <c>DecideAgentKnockedBackByBlow</c> (Mission.cs:6114) and <c>DecideAgentKnockedDownByBlow</c> (Mission.cs:6122):
 /// Signature Strikes and <see cref="ChargeKnockdown"/> decline a horse charge, and the charge rules' ChargeKnockdownService reads the blow's damage, so a ram makes
@@ -36,7 +36,7 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// own character, the mount's (CombatMechanicsHooks.cs:323); then the general modifiers, the Sandbox DamageMultiplierBonus of the shooter (and his throwing bonus for
 /// a thrown weapon, SandboxAgentApplyDamageModel.cs:445-468), and ShieldPierceFloor, which acts on a shield-blocked missile alone, a blow the hook declines. In the
 /// Custom Battle model: the same Scaling, then Reductions (the base DecreasedRangedAttackDamage banner and the naval AI arrow factor for a consumable, CustomAgentApplyDamageModel.cs:77-104,
-/// CreatureBanditDamage, Race Abilities, RaceDamageTaken, FordsUpgradeHooks.Reduce with the rider's defence and FordsPierceHooks.Factor, and
+/// CreatureBanditDamage, RaceAbilityHooks.ReduceDamage, RaceDamageTaken, FordsUpgradeHooks.Reduce with the rider's defence and FordsPierceHooks.Factor, and
 /// LongDefeatCombatHooks.Reduce with the rider's factor), then the base general modifiers, which return their input, and ShieldPierceFloor. Each of these steps
 /// multiplies the damage it is given, so the raised number keeps its share to the end. The one exception is FordsUpgradeHooks.Reduce, which sets a Fords tower's
 /// shot at its own side to 0 (FordsUpgradeHooks.cs:102-106).

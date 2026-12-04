@@ -177,6 +177,7 @@ internal static class DuelTrialRules
             .Append(' ').Append(p).Append("_dmg=").Append(SeatTrialRules.Num(own.Damage)).Append(' ').Append(p).Append("_taken=").Append(SeatTrialRules.Num(other.Damage))
             .Append(' ').Append(p).Append("_mount_hits=").Append(Whole(own.MountHits)).Append(' ').Append(p).Append("_mount_dmg=").Append(SeatTrialRules.Num(own.MountDamage))
             .Append(' ').Append(p).Append("_mhits=").Append(Whole(own.MissileHits)).Append(' ').Append(p).Append("_shots=").Append(Whole(own.Shots))
+            .Append(' ').Append(p).Append("_walk_shots=").Append(Whole(own.WalkShots))
             .Append(' ').Append(p).Append("_ff=").Append(SeatTrialRules.Num(own.FriendlyDamage));
     }
 

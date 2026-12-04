@@ -106,7 +106,7 @@ public class DuelTrialWiringTests
         StringAssert.Contains(logic, "GuardedRemoval.Run(\"TroopRoles\", \"DuelTallyLogic.OnScoreHit\",");
         StringAssert.Contains(logic, "GuardedRemoval.Run(\"TroopRoles\", \"DuelTallyLogic.OnAgentRemoved\",");
         StringAssert.Contains(logic, "Tally.NoteRemoved(PartyOf(affectedAgent), PartyOf(RiderOf(affectorAgent)), DuelTally.LossOf(agentState));");
-        StringAssert.Contains(logic, "Tally.NoteShot(PartyOf(shooterAgent));");
+        StringAssert.Contains(logic, "Tally.NoteShot(PartyOf(shooterAgent), shooterAgent.HasMount ? 0f : shooterAgent.MovementVelocity.Length);");
         StringAssert.Contains(logic, "agent != null && agent.IsMount ? agent.RiderAgent : agent");
         StringAssert.Contains(logic, "DuelTally.PartyOf(agent.IsMainAgent,");
     }

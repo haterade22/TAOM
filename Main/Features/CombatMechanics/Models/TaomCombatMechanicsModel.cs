@@ -50,11 +50,11 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
         // Creature Bandits (#692, #694): the riderless creatures' damage-taken rules and the bandit trolls' 70%; inert for every other victim.
         result = CreatureBandits.Hooks.CreatureBanditDamage.Reduce(in attackInformation, in collisionData, result);
 
-        // Race Abilities: a soldier standing fast takes less; inert unless his ability is live or he carries a hero aura (#1127). Then the race table's damage-taken row (the trolls' 0.5).
+        // Hero auras (#1127) and hero-ability buffs (#1359): damage reduction; inert unless an aura or buff is live. Then the race table's damage-taken row (the trolls' 0.5).
         return _combat.RaceDamageTaken(in attackInformation, in collisionData, RaceAbilityHooks.ReduceDamage(in attackInformation, in collisionData, result));
     }
 
-    // Race Abilities: a raging soldier's melee hits, after the career amplification (the parent's override); then the Troop Roles scale (#1649).
+    // Hero auras and hero-ability buffs: melee or ranged damage bonus, after the career amplification (the parent's override); then the Troop Roles scale (#1649).
     public override float ApplyDamageAmplifications(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
         => TroopRoleHooks.ScaleDamage(in attackInformation, in collisionData, RaceAbilityHooks.AmplifyDamage(in attackInformation, in collisionData, base.ApplyDamageAmplifications(in attackInformation, in collisionData, baseDamage)));
 
@@ -76,13 +76,13 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
     public override float ApplyGeneralDamageModifiers(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
         => _combat.ShieldPierceFloor(in attackInformation, in collisionData, base.ApplyGeneralDamageModifiers(in attackInformation, in collisionData, baseDamage));
 
-    // Race Abilities first: a defender standing fast holds against every crush-through, a raging swing breaks any block; with neither live it has no opinion and the combat rules
-    // decide. The crush context (two skill lookups and a roll) is built only when the combat rules are asked. The player's career counter (#769 E10) applies after the whole
+    // The troop roles' held block (#1727) wraps the others: a wounded berserker's frenzy, then the combat rules, then the engine's own rule. The crush context
+    // (two skill lookups and a roll) is built only when the combat rules are asked. The player's career counter (#769 E10) applies after the whole
     // chain: it can turn any crush-through, a troll's included, into a hold for the leader's own troops, and never turns a hold into a crush.
     public override bool DecideCrushedThrough(Agent attackerAgent, Agent defenderAgent, float totalAttackEnergy, Agent.UsageDirection attackDirection, StrikeType strikeType, WeaponComponentData defendItem, bool isPassiveUsageHit)
-        => CareerTroopHooks.ApplyCrushHold(AgentStatService, defenderAgent, RaceAbilityHooks.CrushVerdict(attackerAgent, defenderAgent, strikeType, isPassiveUsageHit)
+        => CareerTroopHooks.ApplyCrushHold(AgentStatService, defenderAgent, TroopRoleHooks.HoldBlock(attackerAgent, defenderAgent, TroopRoleHooks.FrenzyCrush(attackerAgent, strikeType, isPassiveUsageHit)
            ?? _combat.CrushThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)
-           ?? base.DecideCrushedThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit));
+           ?? base.DecideCrushedThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)));
 
     // Troll Strikes first (a listed troll's sweep and crushed blocks), then a listed creature's cleave, then Cleaving Blows for a human's two-handed swing, then the engine's own carry.
     public override float CalculateRemainingMomentum(float originalMomentum, in Blow b, in AttackCollisionData collisionData, Agent attacker, Agent victim, in MissionWeapon attackerWeapon, bool isCrushThrough)
@@ -99,7 +99,7 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
     }
 
     // Base = vanilla stagger threshold (which re-enters our CalculateStaggerThresholdDamage via the registered model) + career shrug-off passives; then creature unstoppability;
-    // then Race Abilities: a berserker or a dwarf standing fast does not flinch at a weapon or missile hit while his ability is live (a horse charge never asks, and a kick or
+    // then hero auras and hero-ability buffs: a soldier carrying ShrugOffBlows does not flinch at a weapon or missile hit (a horse charge never asks, and a kick or
     // bash still knocks back).
     public override bool DecideAgentShrugOffBlow(Agent victimAgent, in AttackCollisionData collisionData, in Blow blow)
         => base.DecideAgentShrugOffBlow(victimAgent, in collisionData, in blow)

@@ -99,6 +99,8 @@ public sealed class TroopRoleTelemetry
         ChargedWeaker,
         TerrorDeaths,
         ChargesHeld,
+        BlocksHeld,
+        FrenzySwings,
         RecklessBlows,
         PoisonHits,
         PoisonBlades,
@@ -297,6 +299,12 @@ public sealed class TroopRoleTelemetry
     /// <summary>A horse charge whose weight a shieldbearer in a Shield Wall or a Square took: Branch A is off for it, and Branch B may still floor him.</summary>
     public void CountChargeHeld() => Count(Counter.ChargesHeld);
 
+    /// <summary>A crushing swing that a foot soldier's <c>holdBlock</c> turned into a held block (#1727). Thread-safe.</summary>
+    public void CountBlockHeld() => Count(Counter.BlocksHeld);
+
+    /// <summary>A wounded berserker's swing that <c>frenzy</c> marked as crushing through (#1727). Thread-safe.</summary>
+    public void CountFrenzySwing() => Count(Counter.FrenzySwings);
+
     public void CountMarksman() => Count(Counter.Marksman);
 
     /// <summary>True until a soldier's range was seen to grow (#1680): the walk at the gate reads no further soldier after that. Main thread.</summary>
@@ -438,6 +446,8 @@ public sealed class TroopRoleTelemetry
             Pierced = Read(Counter.Pierced),
             ShieldBreaks = Read(Counter.ShieldBreaks),
             ChargesHeld = Read(Counter.ChargesHeld),
+            BlocksHeld = Read(Counter.BlocksHeld),
+            FrenzySwings = Read(Counter.FrenzySwings),
             Sundered = Read(Counter.Sundered),
             SunderBolts = Read(Counter.SunderBolts),
             StunRolls = Read(Counter.StunRolls),

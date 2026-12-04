@@ -78,7 +78,7 @@ public sealed class TrollSkillsMissionLogic : MissionLogic
 
     protected override void OnEndMission() => Reset();
 
-    /// <summary>Combat missions with no multiplayer session, the rule the signature strikes and race abilities follow: no arena, no tournament.</summary>
+    /// <summary>Combat missions with no multiplayer session, the rule signature strikes and hero auras follow: no arena, no tournament.</summary>
     private bool Active()
     {
         if (_disabledForThisMission)

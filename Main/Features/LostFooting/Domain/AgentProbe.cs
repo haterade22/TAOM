@@ -12,7 +12,7 @@ public enum AgentKind
     /// <summary>A mount with nobody on it.</summary>
     RiderlessMount,
 
-    /// <summary>A TAOM creature: it carries a behavior tree that is not a race-ability tree.</summary>
+    /// <summary>A TAOM creature: it carries a behavior tree.</summary>
     Creature,
 
     /// <summary>Using a game object (a ladder, a machine, a door).</summary>

@@ -312,6 +312,12 @@ report by its build stamp, never by the tag:
   ([rca-wildmesh-rider-removal-2026-10-18.md](../reviews/rca-wildmesh-rider-removal-2026-10-18.md)):
   the code it ran is the tag's parent code plus the riders, and the package is replaced from the tag
   build.
+- **v2.0.43 (testing channel, filled on 2026-12-03).** The `TAOM.dll` and `TAOM.Dependencies.dll`
+  stamps read `build.20261203-210524Z+d0d0b9d2...` (clean). The `v2.0.43` tag (`6da76a37c`, cut on
+  25 November) holds older code that no channel folder held that day. Mike kept the number and the
+  tag, so a tester's report on v2.0.43 resolves at `d0d0b9d2d`. Trunk commits after it carry the
+  same version and are not in the package. One of them is the rebuilt server skeleton package: the
+  channel holds the copy of 48,030 bytes, which still has the hit capsules on the troll's toes.
 
 `/release` Phase 1 item 4b reads every channel's `<Version>` before a number is chosen, so a new
 release cannot reuse one a channel already carries, unless the maintainer overrides it as for v2.0.35.

@@ -79,7 +79,7 @@ fail = []
 # A count of 0 is no fault in a run without such a battle.
 absence = "not-reached"
 
-# Target ladder (docs/features/target-ladder.md). Both counters are in Main/Features/ArmyTargeting/Ladder/TargetScorer.cs.
+# Target ladder (docs/features/target-ladder.md). The counters are in Main/Features/ArmyTargeting/Ladder/TargetScorer.cs.
 [[check]]
 id = "taom.army-targeting.ladder-siege"
 needs = "an AI war in which an army can besiege an enemy fort"
@@ -95,6 +95,20 @@ reached = ['\[Session\] counter id=taom\.army-targeting\.ladder-relief ']
 pass = ['\[Session\] counter id=taom\.army-targeting\.ladder-relief pass=[1-9][0-9]* ']
 fail = []
 absence = "not-reached"
+
+[[check]]
+id = "taom.army-targeting.camp-full"
+needs = "an AI army besieges a castle with at least 2 times the men inside while another army of its realm looks for a target"
+reached = ['\[Session\] counter id=taom\.army-targeting\.ladder-siege ']
+pass = ['\[Session\] counter id=taom\.army-targeting\.camp-full pass=[1-9][0-9]* ']
+fail = []
+absence = "not-reached"
+
+[[human]]
+claim = "a second army at a castle: in the war ledger of a campaign the t=siege ev=storm lines of castles have a camp= that is rarely more than 1.5 times the camp= of the same siege's ev=start line ('camps that grew after the start' for castles in tools/analyze_war_ledger.py; the ledger does not name the camp's leader, so read it in a run in which no player besieges) (before the rule: 26 of 35 castle storms)"
+
+[[human]]
+claim = "weak town siege: in a campaign of 200 days the war ledger has at least 10 town sieges per 100 days and 3 or more towns taken in the first 100 days, no siege of a homeland town of a small realm that starts under 1.5 times its defence, and weak town camps that end by hunger or storm more often than by an army that broke up (t=army ev=end reason= with f= a town)"
 
 [[human]]
 claim = "target ladder: a realm relieves its crown fort (Edoras, Minas Tirith, Barad-dur) before a castle, a second army joins a relief only while the armies on their way have less than about 1.25 times the camp together, and an army does not cross the map for a weak garrison"
@@ -118,7 +132,7 @@ claim = "war ledger: in the log of a campaign, each siege of a town or castle ha
 claim = "siege length, from taom.print_siege_clock on the last day of each siege: towns about 42 days and castles 26 to 32 among sieges that end by assault after the food ran out, and an AI besieger that does not starve before that"
 
 [[human]]
-claim = "storm caution and walls: in the war ledger of a 100-day campaign at most one in ten t=siege ev=storm lines of AI camps is before day 10, those have camp= at about 5 times dstr= or more (tools/analyze_war_ledger.py prints both), and no AI camp breaks standing walls of level 2 or 3 (walls=0.00) before about day 30; a siege the player leads breaks them in about a week"
+claim = "storm caution and walls: in the war ledger of a 100-day campaign the t=siege ev=storm lines of AI camps with days= under 10 are at towns, at castles with food= 0 or at castles with dstr= 0 ('fed castle 0' and 'unknown 0' in 'early storms by cause' in tools/analyze_war_ledger.py, in a run in which no player besieges; an unknown cause leaves the check open), and no AI camp breaks standing walls of level 2 or 3 (walls=0.00) before about day 30; a siege the player leads breaks them in about a week"
 
 [[human]]
 claim = "Last Stronghold: in the same campaign the homeland forts of the realms with at most six forts (Rivendell, Lothlorien, Isengard and nine more) are stormed later and taken less often for each siege than the forts of the other realms ('sieges per holder' in tools/analyze_war_ledger.py), and their conquests show no Last Stronghold effect"

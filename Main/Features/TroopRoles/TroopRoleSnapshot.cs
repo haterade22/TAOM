@@ -135,6 +135,12 @@ public sealed class TroopRoleSnapshot
     /// <summary>Branch A horse charges held by a shield wall with chargeDefence.</summary>
     public long ChargesHeld { get; set; }
 
+    /// <summary>Crushing swings held by a foot soldier's holdBlock trait (#1727).</summary>
+    public long BlocksHeld { get; set; }
+
+    /// <summary>Swings marked as crushing through by a wounded attacker's frenzy trait (#1727).</summary>
+    public long FrenzySwings { get; set; }
+
     public long MarksmanPasses { get; set; }
 
     /// <summary>True when a longbowman's range was read at the gate (#1680): one soldier with a range percent and a missile weapon in hand.</summary>

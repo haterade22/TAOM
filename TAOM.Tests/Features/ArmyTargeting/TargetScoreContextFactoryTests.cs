@@ -8,6 +8,7 @@ using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Features.ArmyTargeting;
 using TAOM.Features.ArmyTargeting.Ladder;
+using TAOM.Features.CoopInterop;
 using TAOM.Tests.Infrastructure;
 using static TAOM.Tests.Infrastructure.BareMap;
 
@@ -193,6 +194,8 @@ public class TargetScoreContextFactoryTests
         paths.ModuleDataPath.Returns(RepoPaths.RepoPath("Main", "_Module", "ModuleData"));
         DryIoc.Registrator.RegisterInstance(container, paths);
         DryIoc.Registrator.RegisterInstance(container, Substitute.For<IModLogger>());
+        DryIoc.Registrator.RegisterInstance(container, Substitute.For<IPlayerControlQuery>());
+        DryIoc.Registrator.RegisterInstance(container, new TAOM.Features.CulturalFeats.HomelandStronghold(Substitute.For<TAOM.Features.CulturalFeats.ICulturalFeatsService>(), Substitute.For<TAOM.Features.CultureConversion.ICultureConversionStore>()));
 
         ArmyTargetingIoC.RegisterArmyTargetingFeature(container);
 

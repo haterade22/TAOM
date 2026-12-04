@@ -14,8 +14,8 @@ namespace TAOM.Features.HeroAuras;
 /// Validating loader for <c>hero_auras/hero_auras.json</c> (DreadAuraConfigProvider pattern): a missing file gives
 /// defaults and a warning, a parse failure defaults and an error, an invalid value its default and a warning. An aura
 /// with no id or no hero is skipped; a hero already carrying an aura is dropped from the later one. An aura only
-/// strengthens, so a harmful value (a negative bonus, a positive aim error) is zeroed, and so is a field only a race
-/// ability reads. Race names and hero ids are not checked here: race names need the engine registry
+/// strengthens, so a harmful value (a negative bonus, a positive aim error) is zeroed. Race names and hero ids
+/// are not checked here: race names need the engine registry
 /// (<see cref="HeroAuraService"/> checks them), hero ids are pinned by ShippedHeroAurasConfigTests.
 /// </summary>
 public sealed class HeroAurasConfigProvider : IHeroAurasConfigProvider

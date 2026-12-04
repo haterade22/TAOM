@@ -41,6 +41,7 @@ public class SiegeClockConfigProviderTests
         Assert.AreEqual(0, c.TownFoodStockBonus);
         Assert.AreEqual(0f, c.BesiegerSiegeForage, 0.0001f);
         Assert.AreEqual(1f, c.StormCaution, 0.0001f);
+        Assert.AreEqual(0, c.StormEarliestDayCastle);
         Assert.AreEqual(1f, c.AiWallHitFactor, 0.0001f);
     }
 
@@ -63,7 +64,7 @@ public class SiegeClockConfigProviderTests
     [TestMethod]
     public void GetConfig_ValidFile_LoadsEveryKey()
     {
-        Write(@"{ ""starveClock"": true, ""townSiegeRation"": 0.4, ""townFoodStockBonus"": 700, ""besiegerSiegeForage"": 0.3, ""stormCaution"": 1.5, ""stormCautionDaysCastle"": 15, ""stormCautionDaysTown"": 33, ""aiWallHitFactor"": 0.2 }");
+        Write(@"{ ""starveClock"": true, ""townSiegeRation"": 0.4, ""townFoodStockBonus"": 700, ""besiegerSiegeForage"": 0.3, ""stormCaution"": 1.5, ""stormCautionDaysCastle"": 15, ""stormCautionDaysTown"": 33, ""stormEarliestDayCastle"": 10, ""aiWallHitFactor"": 0.2 }");
 
         var c = _sut.GetConfig();
 
@@ -74,6 +75,7 @@ public class SiegeClockConfigProviderTests
         Assert.AreEqual(1.5f, c.StormCaution, 0.0001f);
         Assert.AreEqual(15, c.StormCautionDaysCastle);
         Assert.AreEqual(33, c.StormCautionDaysTown);
+        Assert.AreEqual(10, c.StormEarliestDayCastle);
         Assert.AreEqual(0.2f, c.AiWallHitFactor, 0.0001f);
         _logger.DidNotReceive().LogWarning(Arg.Any<string>());
     }
@@ -145,6 +147,17 @@ public class SiegeClockConfigProviderTests
     }
 
     [TestMethod]
+    [DataRow(-1)]
+    [DataRow(61)]
+    public void GetConfig_StormEarliestDayCastleOutOfRange_RevertsToZero(int value)
+    {
+        Write("{ \"stormEarliestDayCastle\": " + value + " }");
+
+        Assert.AreEqual(0, _sut.GetConfig().StormEarliestDayCastle);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("stormEarliestDayCastle")));
+    }
+
+    [TestMethod]
     [DataRow("-0.1")]
     [DataRow("1.1")]
     [DataRow("NaN")]
@@ -158,12 +171,12 @@ public class SiegeClockConfigProviderTests
     }
 
     [TestMethod]
-    [DataRow("0", "0", "0", "1", "0", "0")]
-    [DataRow("1", "100000", "0.95", "3", "365", "1")]
-    public void GetConfig_RangeEdges_AreKept(string ration, string bonus, string forage, string caution, string cautionDays, string wallHits)
+    [DataRow("0", "0", "0", "1", "0", "0", "0")]
+    [DataRow("1", "100000", "0.95", "3", "365", "60", "1")]
+    public void GetConfig_RangeEdges_AreKept(string ration, string bonus, string forage, string caution, string cautionDays, string earliestCastle, string wallHits)
     {
         Write("{ \"townSiegeRation\": " + ration + ", \"townFoodStockBonus\": " + bonus + ", \"besiegerSiegeForage\": " + forage
-            + ", \"stormCaution\": " + caution + ", \"stormCautionDaysCastle\": " + cautionDays + ", \"stormCautionDaysTown\": " + cautionDays + ", \"aiWallHitFactor\": " + wallHits + " }");
+            + ", \"stormCaution\": " + caution + ", \"stormCautionDaysCastle\": " + cautionDays + ", \"stormCautionDaysTown\": " + cautionDays + ", \"stormEarliestDayCastle\": " + earliestCastle + ", \"aiWallHitFactor\": " + wallHits + " }");
 
         var c = _sut.GetConfig();
 
@@ -173,6 +186,7 @@ public class SiegeClockConfigProviderTests
         Assert.AreEqual(float.Parse(caution, System.Globalization.CultureInfo.InvariantCulture), c.StormCaution, 0.0001f);
         Assert.AreEqual(int.Parse(cautionDays), c.StormCautionDaysCastle);
         Assert.AreEqual(int.Parse(cautionDays), c.StormCautionDaysTown);
+        Assert.AreEqual(int.Parse(earliestCastle), c.StormEarliestDayCastle);
         Assert.AreEqual(float.Parse(wallHits, System.Globalization.CultureInfo.InvariantCulture), c.AiWallHitFactor, 0.0001f);
         _logger.DidNotReceive().LogWarning(Arg.Any<string>());
     }

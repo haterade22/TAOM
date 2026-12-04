@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Helpers;
 using TAOM.Core.Logging;
+using TAOM.Features.CoopInterop;
+using TAOM.Features.SiegeClock;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -16,9 +18,15 @@ public interface ISiegeSituation
 
     bool IsUnderHostileSiege(Settlement? fort, IFaction? defender);
 
+    bool IsOwnAiSiegeOfOthers(Settlement fort, MobileParty party);
+
     float NearestReliefThreatInTownGaps(Settlement target, MobileParty attacker, float attackerStrength);
 
     float BesiegerStrength(Settlement fort);
+
+    float GarrisonStrength(Settlement fort);
+
+    float DefenceEstimate(Settlement fort, float garrisonStrength);
 
     float ReliefOnTheWay(Settlement fort, MobileParty party);
 
@@ -34,11 +42,13 @@ public class SiegeSituation : ISiegeSituation
 
     private readonly IArmyTargetingService _service;
     private readonly IArmyTargetingSettingsProvider _settings;
+    private readonly IPlayerControlQuery _players;
 
-    public SiegeSituation(IArmyTargetingService service, IArmyTargetingSettingsProvider settings)
+    public SiegeSituation(IArmyTargetingService service, IArmyTargetingSettingsProvider settings, IPlayerControlQuery players)
     {
         _service = service;
         _settings = settings;
+        _players = players;
     }
 
     protected virtual List<SiegeEvent>? ActiveSieges => Campaign.Current?.SiegeEventManager?.SiegeEvents;
@@ -69,6 +79,17 @@ public class SiegeSituation : ISiegeSituation
             return false;
         var besieger = siege.BesiegerCamp?.MapFaction;
         return besieger != null && besieger.IsAtWarWith(defender);
+    }
+
+    public bool IsOwnAiSiegeOfOthers(Settlement fort, MobileParty party)
+    {
+        var siege = fort.SiegeEvent;
+        if (siege == null || party.SiegeEvent == siege)
+            return false;
+
+        var camp = siege.BesiegerCamp;
+        var faction = party.MapFaction;
+        return camp != null && faction != null && camp.MapFaction == faction && AiBesieger.Is(camp.LeaderParty, _players);
     }
 
     public float NearestReliefThreatInTownGaps(Settlement target, MobileParty attacker, float attackerStrength)
@@ -104,6 +125,20 @@ public class SiegeSituation : ISiegeSituation
 
         return strength;
     }
+
+    public float GarrisonStrength(Settlement fort)
+    {
+        float strength = 0f;
+        int index = -1;
+        for (var party = fort.GetNextInvolvedPartyForEventType(ref index); party != null;
+             party = fort.GetNextInvolvedPartyForEventType(ref index))
+            strength += StrengthOf(party);
+
+        return strength;
+    }
+
+    public float DefenceEstimate(Settlement fort, float garrisonStrength) =>
+        garrisonStrength * (1f + 0.33f * WallLevel(fort));
 
     public float ReliefOnTheWay(Settlement fort, MobileParty party)
     {
@@ -141,6 +176,8 @@ public class SiegeSituation : ISiegeSituation
     protected virtual float StrengthOf(Army army) => army.EstimatedStrength;
 
     protected virtual float StrengthOf(PartyBase party) => party.EstimatedStrength;
+
+    protected virtual int WallLevel(Settlement fort) => fort.Town?.GetWallLevel() ?? 0;
 
     public virtual float TravelDays(MobileParty party, Settlement fort) =>
         LandDistance(party, fort) / (Campaign.Current.EstimatedAverageLordPartySpeed * CampaignTime.HoursInDay);

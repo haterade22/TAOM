@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// A troop's role and traits: its weight row plus its function row, scaled by its culture's row, plus its race's
 /// row, with its own override last (docs/features/troop-roles.md). Pure: it reads the config and the race registry
 /// and logs nothing, so it may run on any thread. Race names are turned into ids on first use, because the engine's
-/// race registry is empty when the config loads and never validated by name (see RaceAbilityProfileResolver); a name
+/// race registry is empty when the config loads and never validated by name; a name
 /// that is not a race simply gives no row. The maps are built once and then only read: a concurrent first build at
 /// worst builds them twice. A troop with no row, no race row and no override gets <see cref="TroopRoleProfile.None"/>.
 /// A hero is resolved by <see cref="ResolveHero"/>: his function row only, no weight row and no generated row. After the race row
@@ -136,6 +136,42 @@ public class TroopRoleResolver
                     percent += row.Traits.Resist?.MissilePercent ?? 0f;
         return percent;
     }
+
+    /// <summary>
+    /// True when a shield-wall-only conditional row gives the troop <c>holdBlock</c> in every battle, for the troop page (#1727).
+    /// Matches only rows whose sole condition is <c>shieldWall: true</c> with no static condition, so the page promises nothing
+    /// that depends on another battle condition. A hero is asked with a null id.
+    /// </summary>
+    public bool ShieldWallHoldsBlock(string? troopId, string? cultureId, TroopRoleFunction? function, int? raceId = null, TroopRoleWeight? weight = null)
+    {
+        var config = _configProvider.GetConfig();
+        if (weight is { } w && config.WeightConditionals.TryGetValue(w, out var byWeight) && HasWallHoldBlock(byWeight, function, troopId))
+            return true;
+        if (function is { } fn && config.FunctionConditionals.TryGetValue(fn, out var byFunction) && HasWallHoldBlock(byFunction, function, troopId))
+            return true;
+        if (cultureId != null && config.CultureConditionals.TryGetValue(cultureId, out var byCulture) && HasWallHoldBlock(byCulture, function, troopId))
+            return true;
+        if (raceId is { } rid)
+        {
+            var maps = _maps ?? Build(config);
+            if (maps.RaceConditionals.TryGetValue(rid, out var byRace) && HasWallHoldBlock(byRace, function, troopId))
+                return true;
+        }
+        return false;
+    }
+
+    private static bool HasWallHoldBlock(List<ConditionalRow> rows, TroopRoleFunction? function, string? troopId)
+    {
+        foreach (var row in rows)
+            if (row.Traits.HoldBlock == true && IsWallOnly(row.When) && row.AppliesTo(function, troopId))
+                return true;
+        return false;
+    }
+
+    private static bool IsWallOnly(ConditionWhen when) =>
+        when.Any == null && when.Light == null && when.Weather == null && when.Grounds == null && when.Siege == null
+        && when.Dynamic is { ShieldWall: true, Braced: false, Still: false, InBody: 0, Winning: null, LeaderDead: null } d
+        && float.IsNaN(d.OutnumberedFrom) && float.IsNaN(d.HealthBelow);
 
     /// <summary>
     /// What the troop's culture conditional rows give against missiles in a forest, and in a forest or at night, for the troop page (#1720); zero with none. The two add in a forest, so each has its
@@ -287,7 +323,7 @@ public class TroopRoleResolver
                 continue;
             if (row.When.Dynamic is { } dynamic)
                 (rules ??= new List<DynamicRule>()).Add(new DynamicRule(dynamic, TroopTraitsBuilder.BuildMight(row.Traits.Might),
-                    TroopTraitsBuilder.BuildResist(row.Traits.Resist), row.Traits.HoldNerve == true));
+                    TroopTraitsBuilder.BuildResist(row.Traits.Resist), row.Traits.HoldNerve == true, row.Traits.HoldBlock == true));
             else
                 merged = TraitMerge.Combine(merged, 1f, row.Traits, 1f);
         }

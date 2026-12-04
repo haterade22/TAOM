@@ -40,7 +40,7 @@ of that day's second build have not been seen.
 - The skill actions live in the unversioned `LOTRLOME_Armory`, so a reinstall, or an action set that never bound them
   (the cave troll's today), must switch the skill off cleanly instead of playing nothing.
 - The career ability system (the V key and its energy bar) is one ability per career hero and campaign-only
-  ([career-system.md](career-system.md)); a troll in a Custom Battle has no career. Race Abilities and Hero Abilities are
+  ([career-system.md](career-system.md)); a troll in a Custom Battle has no career. Hero Abilities are
   AI-only. So the skills are their own small system and borrow only the career key's binding.
 
 ### Solution Approach

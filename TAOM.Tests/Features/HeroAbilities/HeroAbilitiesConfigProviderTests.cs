@@ -167,7 +167,7 @@ public class HeroAbilitiesConfigProviderTests
         var ability = LoadOne(trigger: Trigger + "," + kin);
 
         Assert.AreEqual(1, ability.AnyOf.Count);
-        AssertWarned("kin");
+        AssertWarned("not a known trigger kind");
     }
 
     [DataTestMethod]
@@ -217,15 +217,6 @@ public class HeroAbilitiesConfigProviderTests
         Assert.AreEqual(0f, ability.AllyEffects.MeleeDamagePercent);
         Assert.AreEqual(10f, ability.AllyEffects.SwingSpeedPercent);
         AssertWarned("meleeDamagePercent");
-    }
-
-    [TestMethod]
-    public void Load_AbilityOnlyEffect_ZeroedWithWarning()
-    {
-        var ability = LoadOne(extra: "\"selfEffects\":{\"healPerKill\":5}");
-
-        Assert.AreEqual(0f, ability.SelfEffects.HealPerKill);
-        AssertWarned("healPerKill");
     }
 
     [TestMethod]

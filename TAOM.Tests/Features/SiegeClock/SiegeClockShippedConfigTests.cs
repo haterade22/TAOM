@@ -31,6 +31,7 @@ public class SiegeClockShippedConfigTests
         Assert.AreEqual(3f, c.StormCaution, 0.0001f);
         Assert.AreEqual(21, c.StormCautionDaysCastle);
         Assert.AreEqual(42, c.StormCautionDaysTown);
+        Assert.AreEqual(10, c.StormEarliestDayCastle);
         Assert.AreEqual(0.06f, c.AiWallHitFactor, 0.0001f);
         logger.DidNotReceive().LogWarning(Arg.Any<string>());
     }

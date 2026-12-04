@@ -446,6 +446,29 @@ class MetricTests(unittest.TestCase):
         self.assertEqual([rows[k] for k in ("starved_out_town_days", "starved_out_castle_days", "sieges_open_most", "garrison_men_last")],
                          [None] * 4)
 
+    def test_flat_metrics_carry_early_storm_causes_and_castle_growth(self):
+        without = dict(awl.flat_metrics(metrics([sh(1, "0.5")])))
+        self.assertEqual(
+            [without[k] for k in ("early_fed_castle", "early_unknown", "castle_growth_over_limit")],
+            [None, None, None],
+        )
+        lines = [
+            sg_start(1, "c1", kind="castle", camp="1000"),
+            sg_storm(4, "c1", days="3.0", kind="castle", camp="2000", dstr="1000", food="400"),
+            sg_start(2, "c2", kind="castle", camp="1000"),
+            sg_storm(5, "c2", days="3.0", kind="castle", camp="1200", dstr="1000", food="na"),
+            sg_start(3, "t1", kind="town", camp="1000"),
+            sg_storm(6, "t1", days="3.0", kind="town", camp="3000", dstr="1000", food="500"),
+        ]
+        m = metrics(lines)
+        rows = dict(awl.flat_metrics(m))
+        self.assertEqual(rows["early_fed_castle"], 1)
+        self.assertEqual(rows["early_unknown"], 1)
+        self.assertEqual(rows["castle_growth_over_limit"], 1)
+        cmp_out = awl.format_compare("off", "on", metrics([sh(1, "0.5")]), m)
+        for key in ("early_fed_castle", "early_unknown", "castle_growth_over_limit"):
+            self.assertIn(key, cmp_out)
+
     def test_churn_buckets(self):
         lines = [kl(0, "a", pts=10), kl(5, "a", pts=14), kl(10, "a", pts=11), kl(19, "a", pts=11),
                  kl(0, "b", pts=3), kl(12, "b", pts=8)]
@@ -1202,6 +1225,8 @@ class StormMetricTests(unittest.TestCase):
     def test_no_storm_gives_none(self):
         s = sieges([sg_start(1, "a"), sg_end(2, "a")])["storms"]
         self.assertEqual((s["total"], s["low_walls"], s["relief"]), (0, None, None))
+        self.assertIsNone(s["early_causes"])
+        self.assertEqual(s["camp_growth"], {"town": None, "castle": None})
         self.assertTrue(all(v is None for v in s["groups"].values()))
 
     def test_storm_relief_bands_and_edges(self):
@@ -1243,6 +1268,85 @@ class StormMetricTests(unittest.TestCase):
             sg_storm(4, "d", camp="na", rel="500"),
         ]
         self.assertIsNone(sieges(lines)["storms"]["relief"])
+
+    def test_early_storms_by_cause_sorts_each_class_and_skips_day_ten_and_na(self):
+        lines = [
+            sg_storm(1, "t1", days="4.0", kind="town", food="500", dstr="1000"),
+            sg_storm(2, "c_starve", days="5.0", kind="castle", food="0", dstr="800"),
+            sg_storm(3, "c_empty", days="6.0", kind="castle", food="300", dstr="0"),
+            sg_storm(4, "c_fed", days="7.5", kind="castle", camp="2400", dstr="1200", food="400", by="mordor"),
+            sg_storm(5, "u_kind", days="2.0", kind="na", food="400", dstr="1000"),
+            sg_storm(6, "c_day10", days="10.0", kind="castle", food="400", dstr="1000"),
+            sg_storm(7, "c_na_days", days="na", kind="castle", food="400", dstr="1000"),
+        ]
+        counts, fed = sieges(lines)["storms"]["early_causes"]
+        self.assertEqual(counts, {"town": 1, "starving": 1, "empty": 1, "fed": 1, "unknown": 1})
+        self.assertEqual(fed, [("c_fed", 4, 7.5, 2.0, "mordor")])
+        na_counts, _ = sieges([
+            sg_storm(1, "u1", days="3.0", kind="castle", food="na", dstr="1000"),
+            sg_storm(2, "u2", days="3.0", kind="castle", food="500", dstr="na"),
+        ])["storms"]["early_causes"]
+        self.assertEqual(na_counts["unknown"], 2)
+        self.assertIsNone(sieges([sg_storm(1, "a", days="na")])["storms"]["early_causes"])
+
+    def test_early_storm_class_order_puts_starving_before_empty(self):
+        counts, fed = sieges([
+            sg_storm(2, "c_both", days="3.0", kind="castle", food="0", dstr="0"),
+        ])["storms"]["early_causes"]
+        self.assertEqual(counts, {"town": 0, "starving": 1, "empty": 0, "fed": 0, "unknown": 0})
+        self.assertEqual(fed, [])
+
+    def test_a_zero_is_read_as_a_number_not_as_text(self):
+        counts, _ = sieges([
+            sg_storm(2, "c_starve", days="3.0", kind="castle", food="0.0", dstr="800"),
+            sg_storm(3, "c_empty", days="3.0", kind="castle", food="400", dstr="0.0"),
+        ])["storms"]["early_causes"]
+        self.assertEqual((counts["starving"], counts["empty"], counts["unknown"]), (1, 1, 0))
+
+    def test_early_fed_castle_list_keeps_read_order_and_report_caps_at_ten(self):
+        forts = [f"c{i}" for i in range(12, 0, -1)]
+        lines = [sg_storm(i + 1, f, days="4.0", kind="castle",
+                          camp="na" if i == 1 else "1800", dstr="1200", food="500", by="mordor")
+                 for i, f in enumerate(forts)]
+        counts, fed = sieges(lines)["storms"]["early_causes"]
+        self.assertEqual(counts["fed"], 12)
+        self.assertEqual([row[0] for row in fed], forts)
+        self.assertEqual(fed[0], ("c12", 1, 4.0, 1.5, "mordor"))
+        self.assertEqual(fed[1], ("c11", 2, 4.0, None, "mordor"))
+        out = awl.format_report("c1", metrics(lines)).splitlines()
+        idx = out.index("  early storms by cause: town 0, starving castle 0, empty castle 0, fed castle 12, unknown 0")
+        self.assertEqual(out[idx + 1], "    fed castle c12 day 1 siege day 4.0 camp/dstr 1.50 by mordor")
+        self.assertEqual(out[idx + 2], "    fed castle c11 day 2 siege day 4.0 camp/dstr n/a by mordor")
+        self.assertEqual(out[idx + 10], "    fed castle c3 day 10 siege day 4.0 camp/dstr 1.50 by mordor")
+        self.assertEqual(out[idx + 11], "  ... and 2 more")
+        self.assertFalse(any("fed castle c2 " in ln or "fed castle c1 " in ln for ln in out))
+
+    def test_camp_growth_pairs_each_storm_with_its_own_siege_start(self):
+        lines = [
+            sg_storm(1, "no_start", kind="castle", camp="2000"),
+            sg_start(2, "ended", kind="castle", camp="1000"),
+            sg_end(3, "ended", kind="castle"),
+            sg_storm(4, "ended", kind="castle", camp="2500"),
+            sg_start(5, "two", kind="castle", camp="1000"),
+            sg_storm(8, "two", kind="castle", camp="2000"),
+            sg_end(9, "two", kind="castle"),
+            sg_start(12, "two", kind="castle", camp="2000"),
+            sg_storm(15, "two", kind="castle", camp="2400"),
+            sg_start(16, "zero", kind="castle", camp="0"),
+            sg_storm(17, "zero", kind="castle", camp="1000"),
+            sg_start(18, "na_start", kind="castle", camp="na"),
+            sg_storm(19, "na_start", kind="castle", camp="1000"),
+            sg_start(20, "edge", kind="castle", camp="1000"),
+            sg_storm(21, "edge", kind="castle", camp="1500"),
+            sg_start(22, "t1", kind="town", camp="1000"),
+            sg_storm(23, "t1", kind="town", camp="2000"),
+            sg_start(24, "taken", kind="castle", camp="1000"),
+            sg_battle(25, "taken", type_="assault", win="att", kind="castle"),
+            sg_storm(26, "taken", kind="castle", camp="2000"),
+        ]
+        growth = sieges(lines)["storms"]["camp_growth"]
+        self.assertEqual(growth["castle"], (2, 4, 1.75), "a storm after a won assault keeps the start of its siege")
+        self.assertEqual(growth["town"], (1, 1, 2.0))
 
 
 class ArmyMetricTests(unittest.TestCase):
@@ -1411,6 +1515,8 @@ class SiegeReportTests(unittest.TestCase):
             "  storms, castles, won: n/a",
             "  storms, castles, lost: n/a",
             "  storms before siege day 10: n/a",
+            "  early storms by cause: n/a",
+            "  camps that grew after the start: n/a",
             "  storms with walls under 0.01: n/a",
             "  storms with relief nearby: n/a",
             "  armies ended: n/a",
@@ -1427,19 +1533,43 @@ class SiegeReportTests(unittest.TestCase):
                  ar_end(3, reason="FoodProblem", f="b", days="20.0")]
         out = awl.format_report("c1", metrics(lines)).splitlines()
         i = out.index("  storms: 3 (won 1, lost 1, undecided 1)")
-        self.assertEqual(out[i:i + 10], [
+        self.assertEqual(out[i:i + 13], [
             "  storms: 3 (won 1, lost 1, undecided 1)",
             "  storms, towns, won: count 1, median siege day 10.0, median camp/dstr 2.00 (n=1)",
             "  storms, towns, lost: count 1, median siege day 20.0, median camp/dstr 0.50 (n=1)",
             "  storms, castles, won: n/a",
             "  storms, castles, lost: n/a",
             "  storms before siege day 10: 1 of 3, lowest camp/dstr 1.50",
+            "  early storms by cause: town 0, starving castle 0, empty castle 0, fed castle 1, unknown 0",
+            "    fed castle c day 30 siege day 3.0 camp/dstr 1.50 by empire_s",
+            "  camps that grew after the start: n/a",
             "  storms with walls under 0.01: count 1, earliest siege day 10.0",
             "  storms with relief nearby: n/a",
             "  armies ended: 3 (CohesionDepleted 2, FoodProblem 1)",
             "  armies that were besieging a fort, by reason: CohesionDepleted 1 (median siege age 10.0 days), "
             "FoodProblem 1 (median siege age 20.0 days)",
         ])
+
+    def test_report_prints_early_causes_and_camp_growth(self):
+        lines = [
+            sg_start(1, "c1", kind="castle", camp="1000"),
+            sg_storm(5, "c1", days="4.0", kind="castle", camp="2000", dstr="1000", food="400", by="mordor"),
+            sg_start(10, "c2", kind="castle", camp="1000"),
+            sg_storm(25, "c2", days="15.0", kind="castle", camp="1200", dstr="1000", food="0"),
+            sg_start(2, "t1", kind="town", camp="1000"),
+            sg_storm(6, "t1", days="3.0", kind="town", camp="1100", dstr="1000", food="500"),
+        ]
+        out = awl.format_report("c1", metrics(lines)).splitlines()
+        idx = out.index("  early storms by cause: town 1, starving castle 0, empty castle 0, fed castle 1, unknown 0")
+        self.assertEqual(out[idx + 1], "    fed castle c1 day 5 siege day 4.0 camp/dstr 2.00 by mordor")
+        self.assertEqual(
+            out[idx + 2],
+            "  camps that grew after the start: castles 1 of 2 above 1.5 times (median growth 1.60), towns 0 of 1 (median 1.10)",
+        )
+        castle_only = awl.format_report("c1", metrics([sg_start(1, "c1", kind="castle", camp="1000"), sg_storm(5, "c1", days="12.0", kind="castle", camp="2000")]))
+        self.assertIn("  camps that grew after the start: castles 1 of 1 above 1.5 times (median growth 2.00), towns n/a\n", castle_only)
+        town_only = awl.format_report("c1", metrics([sg_start(1, "t1", kind="town", camp="1000"), sg_storm(5, "t1", days="12.0", kind="town", camp="1000")]))
+        self.assertIn("  camps that grew after the start: castles n/a, towns 0 of 1 (median 1.00)\n", town_only)
 
     def test_report_prints_storm_relief_line_and_na(self):
         rels = ["0"] + ["200"] * 4 + ["700"] * 3 + ["1100"] * 2 + ["1500"]

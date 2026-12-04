@@ -27,17 +27,16 @@ or speed up the archers around him. His kit works where the gate opens: the Long
 
 ### Design Challenge
 
-- Every soldier's one behaviour-tree slot already holds the race-ability tree, so a hero cannot get a second tree
-  (csharp-architecture.md item 3).
-- The race abilities keep one state per soldier and buff only the caster; a hero has several abilities and buffs
-  other soldiers. Two overlapping buffs with different end times need one entry per grant.
+- `BehaviorTreeMissionLogic` holds one behaviour tree per agent (csharp-architecture.md item 3), so hero abilities
+  run from their own mission tick instead of claiming an agent's tree slot.
+- A hero has several abilities and buffs other soldiers, so two overlapping buffs with different end times need one entry per grant.
 - The stat, damage and morale models read a soldier's effects from any thread.
 
 ### Solution Approach
 
 - `HeroAbilitiesMissionLogic` runs a one-second pass from the mission tick, as `DwarfTreeHost` does. On each pass
   `HeroAbilityHost` gives each hero the first ability, in config order, that is off cooldown and whose triggers
-  hold. The triggers are the race abilities' (`RaceAbilitySensor.Sense`, `RaceAbilityService.FiringTrigger`): an
+  hold. The triggers use the shared sensor and service in `RaceAbilities` (`RaceAbilitySensor.Sense`, `RaceAbilityService.FiringTrigger`): an
   ability is a synthetic `RaceAbilityProfile`.
 - A hero casts only when this peer owns him (`CoopMissionOwnership.IsOwnedHere`), the AI drives him, he is not the
   player's body and he is not running away (`HeroAbilityService.ShouldDecide`). His passive and his strikes still
@@ -48,12 +47,12 @@ or speed up the archers around him. His kit works where the gate opens: the Long
   career fear scaling, the race resistance and `DreadAgentGate`). The drain is applied (the fired line counts it as
   `shocked=`) but cannot rout an attacker while the Long Defeat holds him: `LongDefeatMorale.HoldsAttacker` is read by
   both morale models, and the engine then sets his morale to a floor instead of panicking. What fear should do there
-  is an open decision for the maintainer. Then the war cry (only while the race abilities' MCM war-cry switch is on,
-  `RaceAbilitySettingsProvider.WarCries`, the switch `RaceAbilityActivator` reads), a burst of sparks and the hero's
+  is an open decision for the maintainer. Then the war cry (only while MCM `War Cries` under `Battle Tactics/Hero Abilities` is on,
+  `RaceAbilitySettingsProvider.WarCries`, played by `RaceAbilityVisuals.WarCry`), a burst of sparks and the hero's
   outline in his `glow` colour (only while MCM `Ability Glow and Sparks` is on, off by default), and one message line ("Enemy" and red when he is against the player).
 - `HeroBuffLedger` holds one grant per source per soldier. Each change builds a new dictionary and swaps it, so the
   models read a whole snapshot through `RaceAbilityHooks.BuffEffects`. `RaceAbilityHooks.EffectsOf` merges the
-  soldier's own race ability, his hero aura and his buff: the stronger value per channel, never the sum. Each grant
+  soldier's hero aura and his hero-ability buff: the stronger value per channel, never the sum. Each grant
   and each end refreshes the soldier's stats on the main thread, and the stats of the horse he rides at that moment;
   a horse he left keeps its last stats until its own next refresh. No shipped kit grants mount speed.
 - The mission gate: a combat mission (`SignatureMissionGate`) that holds `LongDefeatMissionLogic`, `enabled` in the
@@ -67,7 +66,7 @@ or speed up the archers around him. His kit works where the gate opens: the Long
   enemy trigger holds by the host's own count (`HeroAbilityService.TryContactRule`: the smallest `EnemiesWithin`
   count among the kit's abilities, a tie taking the larger range). The query is flat, so each candidate is also
   filtered by its 3D distance (`enemy.Position.Distance`), as `RaceAbilitySensor` does. A hero with no such trigger
-  has no contact. The query takes the trigger's full range, as the sensor's does (`RaceAbilitySensor.cs:46`).
+  has no contact. The query takes the trigger's full range, as the sensor's does (`RaceAbilitySensor.Sense`).
 - Aragorn's passive is his existing hero aura `aragorn_heir_of_isildur`, which now names `taom_hero_aragorn`
   ([hero-auras.md](hero-auras.md)).
 
@@ -176,9 +175,9 @@ A full restart is needed for a change (the provider is a lazy singleton). The fi
 | `abilities[].id` | string | `^[a-z0-9_]{1,63}$`, unique in the file; needs a name row in `HeroAbilityNames` |
 | `abilities[].cooldownSeconds` | 60..120 | Else the ability is dropped |
 | `abilities[].durationSeconds` | above 0, at most the cooldown | Else the ability is dropped |
-| `abilities[].requires`, `anyOf` | triggers | The race abilities' trigger kinds; `KinWithin`, `KinFell` and `LandedKill` are skipped |
+| `abilities[].requires`, `anyOf` | triggers | The 11 trigger kinds in `RaceAbilityTriggerKind` (`RaceAbilityTriggerCheck`); unknown kinds are skipped |
 | `abilities[].radius`, `enemyShockRadius` | 0..15 m | Else 0 |
-| `abilities[].allyEffects`, `selfEffects` | effects | The race abilities' effect keys; an effect only strengthens; damage reduction at most 90, a resistance at most 1000, any other percent at most 300 |
+| `abilities[].allyEffects`, `selfEffects` | effects | The `RaceAbilityEffects` keys; an effect only strengthens; damage reduction at most 90, a resistance at most 1000, any other percent at most 300 |
 | `abilities[].allyMorale`, `enemyShockMorale` | 0..50 | Else 0 |
 | `abilities[].warCry` | `Yell`, `Charge`, `Victory`, `Grunt` or empty | Else silent |
 | `heroes[].ranged` | object, optional | The ranged kit (#1361); absent on Aragorn and Gimli |
@@ -209,7 +208,7 @@ his `allyEffects` together. The trigger counts are 3, not 5, because a wall lane
 time. Legolas's ranged block: zero aim error, shield pierce, headshot kill chance 1.0, body kill chance 0.10, extra
 arrow `taom_legolas_arrow` within 10 m of his target and 120 m of him, a step of 8 m away from an enemy within 5 m;
 outline `#7FD4FF`. "A ranged target within
-40 m" needs his bow in his hand (`RaceAbilityService.cs:79-80`). Every number is a first guess for tuning.
+40 m" needs his bow in his hand (`RaceAbilityTriggerKind.RangedTargetWithin`). Every number is a first guess for tuning.
 
 ## Key Files
 
@@ -242,8 +241,8 @@ outline `#7FD4FF`. "A ranged target within
 
 ## Dependencies
 
-- Race Abilities: `RaceAbilityHooks` (the model seams), `RaceAbilitySensor`, `RaceAbilityService`, `RaceAbilityVisuals`
-  (`Burst`, `Outline`), `RaceAbilityActivator.WarCry`, `RaceAbilityEffectsMerge`.
+- Race Abilities ([race-abilities.md](race-abilities.md)): `RaceAbilityHooks` (the model seams), `RaceAbilitySensor`, `RaceAbilityService`, `RaceAbilityVisuals`
+  (`Burst`, `Outline`, `WarCry`), `RaceAbilityTriggerCheck`, `RaceAbilityEffectsMerge`.
 - Dread Aura: `MoraleShock`, `DreadAgentGate`, `IDreadRegistry`.
 - Signature Strikes: the mission gate and the killing blows.
 - Co-op: `CoopMissionOwnership`; the logic is `AgentOwner` ([coop-interop.md](coop-interop.md)).
@@ -357,10 +356,7 @@ outline `#7FD4FF`. "A ranged target within
     0.50 to 5.49 (`BasicCharacterObject.cs:257-261`) and `SkillFactor` from 1/32 to 1 (`:74`); the AI's formation power
     sums the cached power (`Agent.cs:1440`, `Formation.cs:1602`) and the position error reads `SkillFactor`
     (`Agent.cs:5119-5120`). In a campaign `GetPower` and `GetBattlePower` follow the tier (`CharacterObject.cs:609-616`).
-    Their race abilities (the elf and dwarf tree)
-    take the tier factor, not the hero factor, because `RaceAbilityActivator` passes `agent.IsHero`: tier 7 reaches
-    the cap of 1.2 in `race_abilities.json`, against the hero factor 1.25 a Custom Game hero gets. The same level sets
-    their morale resistance in a campaign: `CharacterObject.GetMoraleResistance` reads the tier (`0.5 * 7 + 1`, 4.5,
+    The same level sets their morale resistance in a campaign: `CharacterObject.GetMoraleResistance` reads the tier (`0.5 * 7 + 1`, 4.5,
     `CharacterObject.cs:619-622`) where level 1 would give 1.0.
   - **The aura.** `HeroAuraPulse` finds a source through `HeroAuraService.SourceId` (the hero's id when a `Hero`
     stands behind the body, else the character's own id), not `DreadSourceTracker.HeroAxisId`, which returns null for

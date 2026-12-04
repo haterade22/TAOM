@@ -33,9 +33,12 @@ public class RaceAbilityTriggerCheckTests
     public void Validate_NaNRange_Skipped() =>
         Assert.IsNull(RaceAbilityTriggerCheck.Validate(new RaceAbilityTrigger { Kind = "EnemyWithin", Range = float.NaN }, "f", _ => { }));
 
-    [TestMethod]
-    public void Validate_KinWithinRangeAbove15_Skipped() =>
-        Assert.IsNull(RaceAbilityTriggerCheck.Validate(new RaceAbilityTrigger { Kind = "KinWithin", Range = 20f, Count = 2 }, "f", _ => { }));
+    [DataTestMethod]
+    [DataRow("KinWithin")]
+    [DataRow("KinFell")]
+    [DataRow("LandedKill")]
+    public void TryParseKind_RemovedSoldierKinds_False(string kind) =>
+        Assert.IsFalse(RaceAbilityTriggerCheck.TryParseKind(kind, out _));
 
     [TestMethod]
     public void ValidateAll_KeepsGoodDropsBadAndNames_Index()

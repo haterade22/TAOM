@@ -1662,7 +1662,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
     [SettingPropertyBool("{=taom_mcm_EnableShieldBashKnockdown}Hammerhand (Shield Bash Knockdown)", Order = 17, RequireRestart = false,
-        HintText = "{=taom_mcm_EnableShieldBashKnockdown_hint}A shield bash or a kick can floor a man. The chance grows with the attacker's Athletics lead over the victim; the victim's race and any race ability that toughens him cut it, a kick is weaker than a bash, and you resist more than a soldier does. Fighters who shrug off blows never fall: trolls while Creature Stagger Immunity is on, a soldier with a live race ability that shrugs off blows, and a hero with a career shrug-off passive. The numbers live in combat_mechanics_config.json.")]
+        HintText = "{=taom_mcm_EnableShieldBashKnockdown_hint}A shield bash or a kick can floor a man. The chance grows with the attacker's Athletics lead over the victim; the victim's race and any hero aura or ability buff that toughens him cut it, a kick is weaker than a bash, and you resist more than a soldier does. Fighters who shrug off blows never fall: trolls while Creature Stagger Immunity is on, a soldier with a live hero aura or ability buff that shrugs off blows, and a hero with a career shrug-off passive. The numbers live in combat_mechanics_config.json.")]
     public bool EnableShieldBashKnockdown { get; set; } = true;
 
     [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
@@ -1720,31 +1720,16 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_DreadAuraAffectsPlayerTroops_hint}When off, your team is immune and dread only touches the AI. Left on, an enemy wraith weakens your soldiers so they rout sooner in combat, and routed troops are LOST from your party. Your own character is always immune either way: the engine gives player-controlled agents no morale component at all.")]
     public bool DreadAuraAffectsPlayerTroops { get; set; } = true;
 
-    // --- Battle Tactics / Race Abilities ---
+    // --- Battle Tactics / Hero Abilities ---
 
-    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities", GroupOrder = 56)]
-    [SettingPropertyBool("{=taom_mcm_EnableRaceAbilities}Enable Race Abilities", Order = 0, RequireRestart = false,
-        HintText = "{=taom_mcm_EnableRaceAbilities_hint}AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen. This setting was renamed when its default changed to off, so a value you saved earlier was reset: the effects of the troop roles do most of this work now. Switch it on here if you want both.")]
-    public bool RaceAbilitiesEnabled { get; set; } = false;
-
-    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
-    [SettingPropertyBool("{=taom_mcm_RaceAbilityWarCries}War Cries", Order = 1, RequireRestart = false,
-        HintText = "{=taom_mcm_RaceAbilityWarCries_hint}The soldier who fires an ability, and a few of the kin who join him, shout in their own voice.")]
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_hero_abilities}Hero Abilities", GroupOrder = 56)]
+    [SettingPropertyBool("{=taom_mcm_RaceAbilityWarCries}War Cries", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_RaceAbilityWarCries_hint}A hero who uses an ability shouts a war cry.")]
     public bool RaceAbilityWarCries { get; set; } = true;
 
-    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
-    [SettingPropertyBool("{=taom_mcm_RaceAbilityMessages}Show Ability Messages", Order = 2, RequireRestart = false,
-        HintText = "{=taom_mcm_RaceAbilityMessages_hint}One line in the message log when five or more soldiers on either side fire the same ability within two seconds. Never one line per soldier.")]
-    public bool RaceAbilityMessages { get; set; } = true;
-
-    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
-    [SettingPropertyBool("{=taom_mcm_RaceAbilityDebugLog}Race Ability Debug Log", Order = 3, RequireRestart = false,
-        HintText = "{=taom_mcm_RaceAbilityDebugLog_hint}Writes one log line for every wave of abilities and every phase change (active, spent, ready). Off, the log still gets a summary every 30 s of activity and at the end of each battle. For checking that the abilities work; leave off in normal play.")]
-    public bool RaceAbilityDebugLog { get; set; } = false;
-
-    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
-    [SettingPropertyBool("{=taom_mcm_RaceAbilityGlow}Ability Glow and Sparks", Order = 4, RequireRestart = false,
-        HintText = "{=taom_mcm_RaceAbilityGlow_hint}A soldier whose ability is active wears a coloured outline: red for fury, steel blue for a guard, violet for dread; the speed and aim abilities stay unlit. Sparks burst on the soldier who fires and on a few of the kin who join him. Only the soldiers nearest the camera are outlined (visuals.maxGlowing in race_abilities.json). Drawn on this client only, and hidden while Hide Battle UI is on.")]
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_hero_abilities}Hero Abilities")]
+    [SettingPropertyBool("{=taom_mcm_RaceAbilityGlow}Ability Glow and Sparks", Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_RaceAbilityGlow_hint}A hero whose ability is active wears a coloured outline and bursts with sparks as he casts. Drawn on this client only, and hidden while Hide Battle UI is on.")]
     // Renamed from RaceAbilityGlow when the default changed to off: MCM keeps a saved value per property name,
     // so going back to the old name would bring back every value saved as on.
     public bool RaceAbilityGlowEffects { get; set; } = false;
@@ -1753,7 +1738,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_hero_auras}Hero Auras", GroupOrder = 88)]
     [SettingPropertyBool("{=taom_hero_auras_mcm_enabled}Enable Hero Auras", Order = 0, RequireRestart = false,
-        HintText = "{=taom_hero_auras_mcm_enabled_hint}Named heroes strengthen the allied soldiers near them, each in his own way: Dain's dwarves keep their feet, Aragorn's men hold their nerve, the elven lords' archers draw faster. Only the heroes listed in hero_auras.json carry an aura. Where an aura and a soldier's own race ability give the same thing, the stronger counts; they never add. Takes effect from the next aura pulse.")]
+        HintText = "{=taom_hero_auras_mcm_enabled_hint}Named heroes strengthen the allied soldiers near them, each in his own way: Dain's dwarves keep their feet, Aragorn's men hold their nerve, the elven lords' archers draw faster. Only the heroes listed in hero_auras.json carry an aura. Where an aura and a hero ability buff give the same thing, the stronger counts; they never add. Takes effect from the next aura pulse.")]
     public bool EnableHeroAuras { get; set; } = true;
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_hero_auras}Hero Auras")]

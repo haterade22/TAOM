@@ -282,7 +282,7 @@ A culture's factor and a tier scale all but `seconds`. A second hit while he is 
 melee blow and with it the roll. It does not stop a charge: the engine never marks a charge as blocked, so a man in a shield wall is unsteadied as any other.
 A rider without the trait, and a horse without a rider, unsteady nobody.
 
-**One place for every fear.** The dread pulse, the signature strikes, the hero abilities, the troll's roar, the race abilities and the two drains of this feature all pass
+**One place for every fear.** The dread pulse, the signature strikes, the hero abilities, the troll's roar and the two drains of this feature all pass
 `CareerTroopHooks.ScaleFearDrain`. It multiplies the drain by the victim's own factor (`CareerTroopHooks.VictimFearFactor`, set by `TroopRolesModule` to
 `TroopRoleHooks.FearFactor`): the fear resistance of his role times his Unsteadied share. Before #1719 the role's `resist.fearPercent` lessened the dread pulse and the two drains alone, although
 the line on the troop page begins with "Resists fear"; now it acts on all of them (the rest of that line still says "dread", the one word for fear on the page). The seam takes a factor from 0 to 4, and an answer outside it leaves the drain as it is.

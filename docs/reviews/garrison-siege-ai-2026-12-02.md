@@ -391,6 +391,159 @@ other number (56 captures against 54, 112 waiting days against 106), so it is no
 
 **Undo.** `CastleReliefMinOdds` 0.5 and `CoverOdds` 1 in the `Ladder` object of `army_targeting.json`. (The cover then still counts the armies together, not one alone.)
 
+## The run of the tester build (2026-12-03, 100 days)
+
+Build `d0d0b9d2d`: garrisons, storm rule, walls and Last Stronghold, without the relief limit of the section above. New campaign, Gondor, nobody plays.
+
+| | Campaign of 2026-12-02 (old rules) | Tester build |
+|---|---|---|
+| Sieges started (towns) | 212 (29) | 108 (9) |
+| Storms, before day 10 | 126, 121 | 38, 16 |
+| Forts taken (towns) | 97 (11) | 30 (3) |
+| Median siege day of a taken castle | 5.2 | 13.1 |
+| Sieges ended by a relief battle | 37 of 202 | 38 of 97 |
+| Camps that left without a battle | 35 | 21 |
+| Homeland forts of the twelve small realms, taken of besieged | 11 of 24 (days 4 to 7) | 5 of 20 (days 12 to 23) |
+| Garrison men on day 100 | 106,120 | 154,480 |
+
+150 armies ended: 91 lost their leader, 59 had no goal any more, none while it was in a siege, none by hunger or cohesion. The goal (20 to 35 captures, 3 or more towns) is met, so the build stays as it is.
+
+**The 38 storms by cause.** 26 had a camp of 1.5 to 3.9 times its strength at the start: a second or third army of the realm had joined. All 26 were at castles, and 11 of the 16 storms before day 10 are among
+them. In 4 the garrison had gone out to a relief battle and was lost there (two of the three taken towns). 8 came from one army alone.
+
+## Who may join a siege, and from which day a castle is stormed (2026-12-03)
+
+**The fault.** The engine asks for odds only at the start of a siege. After that, an army of the same realm may choose the fort until the camp has 5 to 6 times the men inside. Two or three armies then meet at one
+weak castle, the storm rule sees 6 to 8 times the defenders, and the castle falls in the first week. Our ladder multiplied that score and had no rule of its own.
+
+**Debate.** Plan A: a castle siege that has 1.5 times the men inside takes no second army. Plan B: the storm caution at a castle falls over 28 days and not over 21. Gemini, Codex, Kimi and Grok each attacked both
+plans and gave a better one. Each wrote that 1.5 is too low to finish a siege, and that B only moves a huge camp by a day or two.
+
+**The model.** The scratch model of the section above, with armies that join, set to the tester build: 112 sieges started (the run: 108), 43 storms (38), 22 before day 10 (16), 32 captures (30), 2.2 of them towns
+(3). The relief limit, which the run did not have, frees armies for attacks, so the model expects more early storms on trunk than the run had.
+
+| Rule, 100 days, 32 campaigns | Captures (towns) | Storms before day 10 | Homeland forts of the small realms | Median castle storm, day |
+|---|---|---|---|---|
+| Before | 44.5 (1.3) | 35 | 7.9 | 8 |
+| Plan A, limit 1.5 | 29.2 (2.0) | 13 | 3.6 | 13 |
+| Plan A, limit 2.0 | 31.4 (1.8) | 16 | 4.0 | 12 |
+| Plan B | 36 (1.2) | 20 | 6.0 | 11 |
+| Gemini: walls and armies on their way count, a full siege keeps 4 percent of its score | 42.6 (1.5) | 27 | 7.8 | 10 |
+| Codex: no storm before day 10 (castle) and 30 (town) | 36.6 (0.8) | 0 | 8.4 | 10 |
+| Kimi: the storm rule counts at most 4 times the men inside, town caution 35 days, `AttackTown` 6 | 28.6 (2.1) | 0.8 | 5.4 | 15 |
+| Grok: camp and newcomer together under 4 times, no castle storm before day 10 | 25.8 (1.7) | 0.2 | 4.2 | 14 |
+| **Limit 2.0, no castle storm before day 10 (built)** | **24.4 (1.9)** | **0.3** | **3.6** | **14** |
+
+One hundred days are not enough to choose. A fort that changed its owner has few men, and after day 100 such forts are stormed again and again:
+
+| Rule, 200 days, 24 campaigns | Captures (towns) | In the second hundred days | Storms before day 10 | Homeland forts of the small realms |
+|---|---|---|---|---|
+| Limit 2.0 alone | 73.8 (3.4) | 42 | 47 | 9.2 |
+| Limit 3.0 alone | 79.9 (3.6) | 43 | 48 | 13.2 |
+| No castle storm before day 10, alone | 79.9 (3.6) | 43 | 1 | 16.4 |
+| Limit 2.0, the storm rule counts at most 6 times the men inside | 53.5 (3.3) | 29 | 7 | 7.2 |
+| Grok's plan | 56.6 (2.9) | 30 | 0.7 | 8.5 |
+| **Limit 2.0, no castle storm before day 10 (built)** | **54.8 (3.9)** | **30** | **1.0** | **7.5** |
+| The same with day 7 / 12 / 14 | 58 (2.8) / 50 (2.0) / 47 (3.2) | 31 / 28 / 23 | 27 / 0.4 / 0.9 | 9.0 / 7.9 / 6.3 |
+| The same, and no town storm before day 10 / 14 / 21 | 54 (3.1) / 54 (2.9) / 51 (2.9) | 30 / 29 / 28 | 0 | 7.4 / 7.5 / 7.1 |
+| The same, and a weak siege of a town is allowed | 52.2 (5.5) | 28 | 1.2 | 8.9 |
+
+One campaign differs from the next by about 9 captures, so differences of 3 in these means say little.
+
+**Decision.** Both rules together: `CastleJoinOdds` 2.0 in the ladder and `stormEarliestDayCastle` 10 in the siege clock. The limit is the cause's own cure and holds the small realms; the day is the maintainer's rule "not
+in the first week". Neither alone is enough over 200 days. The day needs one comparison and no sum, where Kimi's cap needs the strength of both sides and the exponent of the engine's formula for the same result.
+
+| Point | Who wanted it | Decision |
+|---|---|---|
+| 1.5 is too low | all four | Taken: 2.0. An army that started with the full odds has about 2 to 3 times the men inside, so it is alone there unless it loses men |
+| No castle storm before day 10 | Codex, Grok | Taken, for a castle that still has food. The storm debate had refused a fixed day, because it also stops a camp of 5 times the defenders. The run shows that such a camp is mostly two armies at a castle of about 200 men |
+| A fixed day for towns, 10 to 30 | Codex | Refused: it brings nothing for the early storms and perhaps costs towns (3.1 against 3.9 in 200 days, which is about the noise of the model; with 30 days 0.8 against 1.3 in 100). A town storm in the first week happens when the garrison was lost in the field, and then the town should fall |
+| Camp and newcomer counted together, limit 4 | Grok | Refused: the same captures, fewer towns (2.9 against 3.9) and more homeland forts lost |
+| Armies on their way count | Gemini, also my first plan | Refused: 70.5 captures against 73.8, no clear effect, and one more pass over the realm's armies |
+| A full siege keeps a small score (4 percent) | Gemini | Refused: an army that has no other target still joins, 42.6 captures |
+| The storm rule counts a camp as at most 4 to 6 times the men inside | Kimi | Refused: the same result as the fixed day at a higher price (two sums and the exponent at each storm check) |
+| `AttackTown` 6 and a town caution of 35 days | Kimi | Refused: they change little in the model (2.1 towns against 1.8 with the limit on the count alone) |
+| The player | Codex, Kimi, Grok | The limit leaves out a siege that a player or a player's clan leads, so the armies of his realm still come to him. The day binds each camp whose leader the AI moves, a party of his clan and a lord who took over his siege too |
+
+**The traps that they named**, and what watches them: one small realm that dies while the means look good (Codex: the war ledger names each fort); a fort that changes hands again and again (Gemini: the sieges of one fort
+within 25 days); an empty fort after the garrison was lost in a relief battle (Grok: `rel=` and `dstr=` of the storm line).
+
+**What proves it wrong.** In the next campaign of 200 days: a storm at a castle that has food before day 10, under 40 or over 70 captures, fewer than 6 towns, or a fort under siege by its stronger neighbour that nobody
+finishes (camps that leave without a battle over 70).
+
+**Undo.** `CastleJoinOdds` 6 in the `Ladder` object of `army_targeting.json` and `stormEarliestDayCastle` 0 in `siege_clock.json`; restart the game.
+
+## Campaign B1: 200 days without the castle rules (2026-12-03)
+
+Build `d18f57577`: the tester build plus the relief rule of "When does a relief march?" and the key `rel`, without the two rules of the section above. New campaign, Gondor, nobody plays. Read with `tools/analyze_war_ledger.py`.
+
+| | Tester build, 100 days | B1, 200 days |
+|---|---|---|
+| Sieges started (towns) | 108 (9) | 265 (27) |
+| Forts taken (towns) | 30 (3) | 100 (6) |
+| Storms, before day 10 | 38, 16 | 116, 58 |
+| Early storms at a castle with food and men inside | 13 | 48 |
+| Castle storms whose camp grew above 1.5 times its start | 26 of 35 | 77 of 110 |
+| Median siege day of a taken castle | 13.1 | 12.4 |
+| Homeland forts of the small realms, taken of besieged | 5 of 20 | 9 of 15 |
+| Armies ended, of them with no goal left | 150, 59 | 363, 189 |
+
+In its first 100 days B1 took 51 forts (2 towns) with 56 storms, 22 of them before day 10. The model of the section above expected 44.5 captures and 35 early storms for this build. In the second hundred days the early storms rose to 36: a fort that changed hands has few men, and two or three armies storm it again. 49 of the 58 early storms had a second or third army in the camp, and 48 were at castles that still had food and men inside. These are the storms that the two castle rules stop. Campaign B2 runs on the trunk that has them.
+
+- **Relief:** 1 of 116 storms had a relief of 1.0 to 1.2 times the camp beside it. The defenders won 67 of 82 relief battles.
+- **Small realms:** 9 of 15 besieged homeland forts fell, each after 12 to 24 days. That share is higher than on the rest of the map (91 of 250), so the trait buys time but not the outcome while several armies can join one camp. B2 shows whether the join limit closes that gap.
+- **Towns:** 27 sieges, 6 taken. Three fell after the camp won a relief battle, two after 27 and 37 days, one on day 22 to a camp that other armies had joined.
+- **Armies:** 189 of 363 armies ended because they had no goal left. The join limit sends more armies away from a castle, so B2 watches that number.
+
+## Campaign B2: 200 days with the castle rules (2026-12-04)
+
+Build `7b85a38ee`, which contains the two rules of "Who may join a siege" (`6de907bf1`). New campaign, Gondor, nobody plays, 200 days in 19 minutes. Read with `tools/analyze_war_ledger.py`.
+
+| | B1, 200 days | B2, 200 days |
+|---|---|---|
+| Sieges started (towns) | 265 (27) | 317 (16) |
+| Forts taken (towns), first 100 days | 51 (2) | 33 (2) |
+| Forts taken (towns), 200 days | 100 (6) | 85 (6) |
+| Storms, before day 10 | 116, 58 | 109, 32 |
+| Early storms at a castle with food and men inside | 48 | 0 |
+| Castle storms whose camp grew above 1.5 times its start | 77 of 110 | 24 of 104 |
+| Median siege day of a taken castle | 12.4 | 14.8 |
+| Sieges ended by a relief battle | 67 | 101 |
+| Camps that left without a battle, of them while a home fort was besieged | 60, 51 | 88, 78 |
+| Homeland forts of the small realms, taken of besieged | 9 of 15 | 12 of 37 |
+| Armies ended, of them with no goal left | 363, 189 | 377, 183 |
+
+**The two rules hold.** No AI camp stormed a castle that still had food before day 10, and castle camps no longer grow: the median camp at a storm is 1.03 times the camp at the start. All 32 early storms were at castles whose food was gone; 27 of them came in the second 100 days, at castles that had changed hands with an empty store (a quarter of the castle sieges started with under 140 food). In the first 100 days the AI took 33 forts with 5 early storms, inside the goal of 20 to 35. The turned-away armies did not end more often for lack of a goal (183 against 189).
+
+**What did not go as the model said.** Over 200 days the AI took 85 forts (the model: 40 to 70). The castle rules free armies, so more sieges start (317 against 265) and more of them end by a relief battle (101) or because the camp went home (88; 78 of those left while a fort of their own realm was besieged, so mostly the home defence). The small realms were besieged 37 times and lost 12 homeland forts: a smaller share than before (32 percent against 60; the rest of the map 26 percent), but more forts. Town sieges fell to 16, 8 per 100 days, with 2 towns taken in the first 100 days: both under the trigger of the next section, so the weak town siege comes now.
+
+**Open:** the small realms' share is still above the rest of the map; 36 of the camps that left went home only for a younger siege of a normal castle (the case of `OlderCampStays`, which the first run did not support); castles that change hands start the next siege with an empty store.
+
+## Too few town sieges? (2026-12-03, built 2026-12-04)
+
+Before the run a model without joined armies said that the AI would start 2 town sieges in 100 days. Four outside models debated two cures (`TownAttackOdds` 1.0; `ArmyShareOfWarParties` 0.5). The run then had 9 town
+sieges and 3 taken towns: the column of the packet was wrong, because that model had no armies that join a siege and moved
+fewer armies than the game has. The debate's best answer is ready as a design and not built: a town may be besieged from 1.0 times
+the engine's estimate on, with a rung of 2.25 under every defence, and not at a homeland fort of a small realm. It gives about 1.6 more towns in 200 days. It comes when a campaign shows fewer than 3 towns or fewer than 10 town sieges in 100 days.
+
+**Built (2026-12-04), after campaign B2.** B1 took 2 towns in its first 100 days and 6 in 200; B2, with the castle rules, took 2 in its first 100 days and 6 in 200, with 16 town sieges. Gemini rebuilt the rung on the trunk of the castle rules. Codex, Kimi and Grok reviewed it blind, and their main finding held: once a camp stands, the engine asks no odds (`DefaultTargetScoreCalculatingModel`, the gate sits inside `if (targetSettlement.SiegeEvent == null)`), so a weak camp and every army of its realm scored it as a normal town attack, above the defence of a castle. The repair:
+
+- A standing siege of the own realm at a town is classed by its own odds: the camp, and an army that would join it, against the normal odds times the defence estimate (the strength inside times 1 + 0.33 times the wall level). Below them the camp keeps the weak rung, or rung 1 at a Last Stronghold.
+- A standing weak camp holds its siege by `WeakCampFactor` (0.65) in place of the engine's factor of 4. New scenarios: it leaves for an own castle besieged in reach and for an own town besieged (y), but not for another weak town or a castle attack (z). All 26 scenarios pass from 0.55 to 0.75.
+- The deep review found that this hold first sat in the target score, which the engine also reads as `CurrentObjectiveValue` to decide when an army buys cohesion: a camp that must wait 35 to 50 days for hunger would have bought less. The hold now sits in the `Patch22` postfix beside the travel term, which only the hourly choice reads; the score keeps the hold of a normal standing camp.
+- The class of a standing camp uses the strength inside times the walls. The engine's own estimate adds a realm term (about 7 percent of it for the camp's own siege) and takes off the lords' roll and boldness (up to 0.3 times the defenders), so near the normal odds the class can differ from the entry probe. The next campaign shows whether that matters.
+- Castles, and towns with the rule off, keep the old way. Gemini's first repair also classed castles; a castle camp that started at 2.5 times the men inside (walls of level 2) and shrank under it would have dropped from factor 4 to 0.65, and the join limit stops castle camps at 2.0 times. That part was removed before any test pinned it.
+- The weak rung goes only to the entry that the weak probe made; an aggression attempt keeps rung 1 when the rule is off or when the multiplier alone made the entry.
+- The Last Stronghold test caches one culture adapter per culture, so it allocates nothing on a hit.
+
+**Refused:** the normal question first (the engine computes the navigation distance, the defenders and the realm term before its odds gate, and most town candidates fail it, so the weak question first costs one call where the other order costs two); classing an aggressive realm's retake at 1.0 to 1.2 as weak (the retake rule takes the larger of the multiplier and 1.2 and keeps its rung, before and after this change).
+
+**Undo:** `StarveTownOdds` 1.5 in the `Ladder` object of `army_targeting.json`; restart the game.
+
+**Dead ends of that debate:** larger armies (more captures of castles, not of towns), armies that gather to a fixed strength, a town caution of 32 or 35 days, `AttackTown` 6, a rung of 3.4 or 1.5 for the weak siege.
+
+**A camp that does not go home for a younger siege** (`OlderCampStays`) was built on a branch and dropped: the run had 21 camps that left, and only 8 of them went to a younger siege of a normal castle.
+
 ## Open
 
 - How the engine picks the winning behaviour (`AiPartyThinkBehavior.cs`): the highest score wins and

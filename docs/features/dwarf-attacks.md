@@ -30,13 +30,12 @@ is at the impact, not where the attack started.
 
 The troll Brute Force pattern ([troll-brute-force.md](troll-brute-force.md)): a per-agent behaviour tree layers the
 attacks on top of the engine's melee AI. Unlike the troll's, the dwarf tree is not an agent component.
-`BehaviorTreeMissionLogic` keeps one tree per agent, and every dwarf soldier already carries the race-ability tree
-(Stand Fast, [race-abilities.md](race-abilities.md)). A component took that slot in the first draft, and the dwarf
-lost Stand Fast. So `Hooks/DwarfTreeHost` holds the dwarf trees and runs them every mission tick on the main thread,
+`BehaviorTreeMissionLogic` keeps one tree per agent. To avoid colliding with any other per-agent tree (originally the
+removed race-ability tree), `Hooks/DwarfTreeHost` holds the dwarf trees and runs them every mission tick on the main thread,
 with the component's own gates: the agent is still its slot's occupant and active, and in co-op only the owner runs it.
 
 The attacks run in every mission except the training yard and a tournament match (`SignatureMissionGate.IsCombatOutsideArena`,
-the rule the race abilities and signature strikes follow): the arena's practice mission and a tournament match get no tree.
+the rule the signature strikes follow): the arena's practice mission and a tournament match get no tree.
 The yard and the tournament are known by their mission behaviours, because `Mission.CombatType` reads `Combat` in every
 mission (#1537). For the same reason that value does not exclude a town or conversation scene, and an arena quest duel,
 which carries neither behaviour, stays open.
@@ -65,7 +64,7 @@ The engine's nearby query is flat (it takes a `Vec2` centre), so the height test
 line-of-sight test: an enemy at the same height behind a thin wall inside 1.6 m can still be hit, as with the troll
 ring and the war ram.
 
-The drop kick's force knocks down any victim, a troll and a dwarf under Stand Fast included: `TakeDamage` sets
+The drop kick's force knocks down any victim, a troll included: `TakeDamage` sets
 `BlowFlags.KnockDown` itself, and the engine decides knockdown resistance only for blows it builds from a collision.
 The troll ring and the war ram work the same way.
 
@@ -183,8 +182,7 @@ gap. Not checked in a co-op session, and not checked against the installed Coop 
 
 1. Start a Custom Battle with a dwarf culture's infantry against any infantry. The TAOM log shows
    `[DwarfAttacks] mission gate: eligible=True` and `[DwarfAttacks] Built behavior trees for N dwarf(s)` with N above
-   0, and no `[DwarfAttacks] ... act_none` or `has no clip` line. No "Error adding a tree" message shows on screen, and
-   the mission-end `[RaceAbilities]` report still counts `stand_fast` trees.
+   0, and no `[DwarfAttacks] ... act_none` or `has no clip` line. No "Error adding a tree" message shows on screen.
 2. Let the lines meet. The log shows `[Check] id=taom.dwarf-attacks.head-butt result=pass` and
    `[Check] id=taom.dwarf-attacks.drop-kick result=pass`, each with the victim's distance, the clip progress and how
    far the dwarf travelled. A `result=fail` line means the attack never showed and the dwarf's action set has no clip

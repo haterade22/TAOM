@@ -169,6 +169,8 @@
     "KeyMultiplier": 2.5,
     "AttackTown": 4.5,
     "AttackCastle": 1.5,
+    "StarveTown": 2.25,
+    "WeakCampFactor": 0.65,
     "RetakeTown": 2.5,
     "RetakeCastle": 2.25,
     "DefendTown": 3.5,
@@ -177,9 +179,11 @@
     "CoveredReliefMultiplier": 0.04,
     "AttackOdds": 1.5,
     "RetakeOdds": 1.2,
+    "StarveTownOdds": 1.0,
     "ReliefMinOdds": 0.5,
     "CastleReliefMinOdds": 1.0,
     "CoverOdds": 1.25,
+    "CastleJoinOdds": 2.0,
     "DefenderOddsCap": 1.1
   }
 }

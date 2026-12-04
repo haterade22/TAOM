@@ -63,7 +63,7 @@ unknown previous model.
   via `campaignStarter.AddModel(new TaomXxxModel(...))`, or declared by a feature module with `GameModelDecl.Of<TSlot, TModel>(...)`, which `FeatureModuleHooks` adds after SubModule's own.
 - **One override per model type** — last-wins. If two TAOM models subclass the same `DefaultXxxModel`, only the
   last-added wins. This is why TAOM **consolidates** several concerns into **one** override of a shared slot: e.g.
-  `TaomAgentStatCalculateModel` folds the creature mount-locks **and** the career agent-stat passives (plus culture aggression, race abilities and the rest of its registry row) into a single
+  `TaomAgentStatCalculateModel` folds the creature mount-locks **and** the career agent-stat passives (plus culture aggression, hero auras and hero-ability buffs, and the rest of its registry row) into a single
   `AgentStatCalculateModel` override, because there's only one slot.
 - **The available surface:** any `DefaultXxxModel` TAOM hasn't overridden is fair game to override (subclass +
   `AddModel`). Browse the `Default*Model` classes in the decompile (`Campaign/…/GameComponents/`) for unclaimed ones.

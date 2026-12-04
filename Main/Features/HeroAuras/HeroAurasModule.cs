@@ -8,8 +8,8 @@ namespace TAOM.Features.HeroAuras;
 
 /// <summary>
 /// Hero Auras (#1127, docs/features/hero-auras.md): named heroes, listed by hero StringId in hero_auras.json, strengthen
-/// the allied soldiers near them. The effects are the race abilities' channels and reach the engine through the same
-/// models, via <see cref="RaceAbilityHooks.AuraEffects"/> (wired here). No save data: an aura lives inside one battle.
+/// the allied soldiers near them. The effects reach the engine through the shared stat, damage and morale models,
+/// via <see cref="RaceAbilityHooks.AuraEffects"/> (wired here). No save data: an aura lives inside one battle.
 /// </summary>
 internal sealed class HeroAurasModule : TaomFeatureModule
 {

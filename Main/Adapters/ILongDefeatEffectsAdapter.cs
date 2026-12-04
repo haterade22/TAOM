@@ -21,7 +21,7 @@ internal interface ILongDefeatEffectsAdapter
     LdScaleSample ReadScale();
 
     /// <summary>
-    /// One standing human attacker that is not running away and has no live race ability, with each named driven property read as the engine holds
+    /// One standing human attacker that is not running away and has no live hero aura or hero-ability buff, with each named driven property read as the engine holds
     /// it and as the stat model gives the same agent with the affixes left out (an armour property: as its spawn equipment sums to). No attacker, an empty sample.
     /// </summary>
     LdStatSample ReadStats(IReadOnlyList<string> stats);
@@ -83,7 +83,7 @@ internal interface ILongDefeatEffectsAdapter
     void SetPlayerHealth(float factor);
 
     /// <summary>
-    /// One standing human of the group that is not running away and has no live race ability: the oldest, or with <paramref name="newest"/> the one spawned last (a team's agent list keeps
+    /// One standing human of the group that is not running away and has no live hero aura or hero-ability buff: the oldest, or with <paramref name="newest"/> the one spawned last (a team's agent list keeps
     /// spawn order), with its health limit and each named driven property as the engine holds it and as the stat model gives the same agent with the boons left out. None when no such soldier stands.
     /// </summary>
     LdTargetSample ReadTarget(BoonTarget target, IReadOnlyList<string> stats, bool newest);

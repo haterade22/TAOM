@@ -7,7 +7,7 @@ namespace TAOM.Features.CombatMechanics;
 // the chance the attacker's Athletics lead earns, in percent: clamp(lead, min, max), divided by the victim race's
 // knockdown resistance (dwarf 2.5, trolls 4; a row of 0 means none, so the man always falls while the clamped chance is above
 // 0, as in ChargeKnockdownService)
-// and by a live race ability's resistance, scaled by the kick factor for an empty hand and by the player factor when
+// and by a live hero aura or hero-ability buff's resistance, scaled by the kick factor for an empty hand and by the player factor when
 // the victim is the player. Per-hit hot path (only a bash or kick reaches it): config cached at construction, the
 // toggle read per call, no allocation. The config is trusted as CombatMechanicsConfigProvider validated it.
 public class ShieldBashKnockdownService : IShieldBashKnockdownService

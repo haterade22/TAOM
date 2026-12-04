@@ -57,7 +57,7 @@ public class BehaviorTreeAgentComponentThreadingTests
     }
 
     // The #592 guard: a component left scheduled for a deleted agent must not run its tree against the slot's
-    // new tenant. Since the race abilities it is checked only when a tree is due, so pin that it still comes
+    // new tenant. It is checked only when a tree is due, so pin that it still comes
     // before the tree runs (a moved gate is a new gate, csharp-architecture.md).
     [TestMethod]
     public void TickOnMissionThread_ChecksTheSlotBeforeRunningTheTree()
@@ -73,7 +73,7 @@ public class BehaviorTreeAgentComponentThreadingTests
         Assert.IsTrue(occupant >= 0 && occupant < run, "AgentSlotIdentity.IsCurrentOccupant is checked before the tree runs");
     }
 
-    // The schedule is copied every frame, and the race abilities put every profiled soldier on it: List.AddRange
+    // The schedule is copied every frame, and List.AddRange
     // of a collection allocates a temporary array of the whole list each time.
     [TestMethod]
     public void MissionTick_CopiesTheScheduleWithoutAllocating()

@@ -59,7 +59,9 @@ and Native's `human_skeleton`, the donor, has none on its toes
 **Cure, applied 2026-12-02 on the maintainer's word:** `tools/skeleton_hit_capsules.py patch` removed the capsule
 from `l_toe0` and `r_toe0` (radius -1, both points at 0, as on `human_skeleton`) in both packages. After it,
 `python tools/audit_hit_ik.py` read 170 skeletons and reported no HANG (exit 0). The live Armory is unversioned:
-a reinstall brings the capsules back, and the audit then names the toes again.
+a reinstall brings the capsules back, and the audit then names the toes again. The dedicated server has its own
+copy of the skeleton in `Main/_Module/DsAssetPackages/taom_creature_skeletons.tpac`, rebuilt from the cured Armory on
+2026-12-03. A skeleton change in the Armory needs `python tools/build_ds_skeleton_pack.py --apply` as well.
 
 ## UNVERIFIED
 

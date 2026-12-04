@@ -18,10 +18,10 @@ public readonly struct ShieldBashContext
     public readonly bool AttackerWeaponIsShield;
     public readonly bool AttackerIsHuman;
 
-    // Creature stagger immunity, a live race ability that shrugs off blows, or the hero career shrug-off passive.
+    // Creature stagger immunity, a live hero aura or hero-ability buff that shrugs off blows, or the hero career shrug-off passive.
     public readonly bool VictimIsImmune;
 
-    // The raw Athletics skill of each side through the registered AgentStatCalculateModel; no perk or race ability
+    // The raw Athletics skill of each side through the registered AgentStatCalculateModel; no perk, hero aura or hero-ability buff
     // touches Athletics in v1.5.5.
     public readonly int AttackerAthletics;
     public readonly int VictimAthletics;
@@ -29,7 +29,7 @@ public readonly struct ShieldBashContext
     // Null when the character is unavailable. Never default to 0: race id 0 is a real race.
     public readonly int? VictimRaceId;
 
-    // A live race ability's knockdown resistance scale (1 with none; +100% gives 2). The service counts a
+    // A live hero aura or hero-ability buff's knockdown resistance scale (1 with none; +100% gives 2). The service counts a
     // non-finite or non-positive value as 1.
     public readonly float VictimAbilityResistanceFactor;
 

@@ -12,8 +12,8 @@ namespace TAOM.Features.HeroAbilities.Hooks;
 
 /// <summary>
 /// The heroes of one mission and their ability clocks (#1359), run once a second from the mission tick as DwarfTreeHost
-/// runs the dwarves' trees: every hero soldier's one tree slot holds the race-ability tree (csharp-architecture.md item 3).
-/// Each pass skips a body that is no longer its slot's occupant (#592), a co-op puppet (only the owner casts), and a hero
+/// runs the dwarves' trees. Each pass skips a body that is no longer its slot's occupant (#592), a co-op puppet
+/// (only the owner casts), and a hero
 /// the AI does not drive. A dropped hero keeps his record for the end-of-mission check. Main thread only.
 /// Boundary code, game-tested (ADR-008).
 /// </summary>
@@ -124,7 +124,7 @@ internal sealed class HeroAbilityHost
                 var abilities = record.Kit.Abilities;
                 var pick = service.PickAbility(abilities, record.LastFired, now,
                     i => service.Fires(service.ProfileOf(abilities[i]),
-                        _runtime.RaceAbilities.Sensor.Sense(hero, service.ProfileOf(abilities[i]), now, tookDamage)));
+                        _runtime.RaceAbilities.Sensor.Sense(hero, service.ProfileOf(abilities[i]), tookDamage)));
                 if (pick >= 0)
                 {
                     record.LastFired[pick] = now;
@@ -196,6 +196,7 @@ internal sealed class HeroAbilityHost
         _runtime.Ledger.Clear();
         _runtime.Ranged.Clear();
         _runtime.Bursts.Clear();
+        _runtime.RaceAbilities.Clear();
         _heroes.Clear();
         _scratch.Clear();
         _changed.Clear();
@@ -215,8 +216,7 @@ internal sealed class HeroAbilityHost
         _runtime.Bursts.Remove(record.Agent);
     }
 
-    // Painted again on every pass while an ability runs: an equipment rebuild replaces the meshes the outline was on,
-    // and the race visuals may clear it.
+    // Painted again on every pass while an ability runs: an equipment rebuild replaces the meshes the outline was on.
     private void Outline(HeroRecord record, float now)
     {
         var glow = record.Kit.GlowColor;

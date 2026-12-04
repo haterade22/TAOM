@@ -18,7 +18,7 @@ using TAOM.Features.TroopRoles.Hooks;
 using TAOM.Tests.Infrastructure;
 
 // Where the five resistances of #1652 slice 4 reach the engine. The models take an Agent, a Blow or a Mission, which a test cannot build, so
-// each pin is the call, its argument and its place in the expression: the role term goes after the race ability's (so a role never
+// each pin is the call, its argument and its place in the expression: the role term goes after the hero ability's (so a role never
 // raises what an ability already raised before the career counter reads it) and the career counter stays the outermost. The decision in each
 // is ShockResistServiceTests'. The cheapest edit that brings back each defect keeps the text pinned here only when it moves the term.
 

@@ -170,6 +170,9 @@ public sealed class TroopRoleRuntime
     /// <summary>True for a monster that troll skills never floor (#1719). False until <see cref="TroopRolesModule"/> wires <c>TrollSkillService.IsKnockdownImmune</c>.</summary>
     internal Func<string?, bool> IsKnockdownImmuneMonster { get; set; } = _ => false;
 
+    /// <summary>True for a troll or listed monster whose block-breaking bypasses <c>holdBlock</c> (#1727). False until <see cref="TroopRolesModule"/> wires <c>ICrushThroughService.IsMonsterAttacker</c>.</summary>
+    internal Func<string?, bool> IsMonsterCrushAttacker { get; set; } = _ => false;
+
     /// <summary>True when the mount agent stands on a war machine's item (<see cref="TroopRoleResolver.IsWarMachineMount"/>).</summary>
     internal bool IsWarMachineMount(Agent? mount) => Resolver.IsWarMachineMount(MountItemOf(mount));
 

@@ -95,7 +95,7 @@ echo "Debug scope locked to: $SCOPE"
 
 Lifecycle: harness-facts.md "Hook lifecycle".
 
-Tell the user: *"Edits restricted to `<scope>` for this debug session. Outside-scope edits will be hard-blocked. Run `/unfreeze` to release."*
+Tell the user: *"Edits restricted to `<scope>` for this debug session. Outside-scope edits will be hard-blocked. Run `/unfreeze` to release."* The lock also blocks the other sessions of this checkout (`/freeze`, "Trap"): release it when the fix is verified.
 
 If the bug genuinely spans the whole repo (e.g., a shared adapter contract change), skip the lock and note why.
 

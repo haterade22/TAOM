@@ -203,8 +203,12 @@ the ones under "Design Challenge" (`0x31FC45`, `0xD4546`, `0xD7516`, and the gat
   copies `.text` (about 10.6 MB) and runs one pattern scan. On a cache hit, the search is saved, but reading the whole `.text` section
   (10.6 MB, about 10 ms) still runs before checking the cached address.
 - **Render:** because the first block gives views without flag 0x20 the value "not new" that they already get in a normal frame, the fix
-  adds no extra buffer bindings and no instancing splits to any view. Live battle `renderMs` confirmation (off against on) is still owed
-  (step 3 above).
+  adds no extra buffer bindings and no instancing splits to any view.
+- **Battle measure (step 3, 2026-12-03):** one unattended pair of `roles_full` command trial runs on trunk d18f57577 (about 1,950
+  soldiers at the start, Shadow Type 2 in both logs, `[MotionMatrix] ON: site=0x61D64` in the second run only). Over the whole run,
+  `renderMs` was 9.97 off and 9.85 on. In the windows with 1,850 to 2,000 soldiers on the field, the mean frame time was 13.26 ms off
+  (17 windows) and 13.10 ms on (22 windows). The fix has no cost that this pair can measure. The render thread was sampled in both runs,
+  but the samples were not compared: with the fix on, the frame was not slower, so there was no cost to locate.
 
 ## Changelog
 

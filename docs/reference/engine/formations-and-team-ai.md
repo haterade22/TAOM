@@ -228,6 +228,29 @@ and the banner-morale check in `CustomBattleMoraleModel`/`SandboxBattleMoraleMod
 disagrees with his equipment therefore shows one class on the party screen and fights as another.
 **Not** a consumer: `DefaultMilitaryPowerModel` (no formation reference at all).
 
+### The deployment zone: one for a team, and who enforces it (v1.5.7)
+
+Read on 2026-12-03 for the vanguard idea of #1720 (some units may set up ahead of the line). Nothing here was tested in
+game. A team has one zone, so a zone for a single formation does not exist.
+
+- **Size.** `DefaultTeamDeploymentPlan.PlanDeploymentZone` (405 to 427): a field battle takes the box around the planned
+  formations, with 10 m in front of the foremost one (`num += 10f`, 455); a siege takes the scene's own boundaries; every other
+  mission has no zone. The result is `_deploymentBoundaries`, a list of polygons with one id each.
+- **Orders.** `MovementOrder` projects the order position into the zone before it asks
+  `Mission.IsOrderPositionAvailable` (565 to 567). The player's placement ghost asks on its own: `OrderTroopPlacer`
+  (394) and `OrderFlag.IsPositionOnValidGround` (325).
+- **Each soldier.** `Agent.TrySetFormationFrame` projects his own place (3937 to 3942), and
+  `Mission.IsFormationUnitPositionAvailableMT` refuses one outside the zone while the mission is in `MissionMode.Deployment` (6671). A
+  formation with a wider zone thus needs a patch on a method that the engine calls for each soldier.
+- **The end.** `DeploymentMissionController.FinishDeployment` (41 to 84) checks no position and moves no formation. After it
+  the zone no longer holds anyone back; only the mission boundary does.
+- **The markers.** `MissionDeploymentBoundaryMarker.OnDeploymentPlanMade` (49 to 64) draws the first plan only. A zone that
+  changes later keeps its old flags.
+- **The ground between the armies.** After `DeploymentPlan.IsPlanMade` for both teams, the distance between their
+  `GetDeploymentZoneFrame` origins is the gap from front edge to front edge.
+
+TAOM decided against the vanguard on these facts: about six patches, one of them on a call for each soldier, for at most 80 m of ground.
+
 ### Runtime flow
 ```
 Character spawn → Mission.GetAgentTroopClass(side, character)

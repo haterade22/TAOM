@@ -57,6 +57,8 @@ public static class TroopTraitsBuilder
             Reckless = BuildReckless(set.Reckless),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
+            HoldsBlock = set.HoldBlock == true,
+            Frenzy = BuildFrenzy(set.Frenzy),
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),
         };
         return traits.IsEmpty ? TroopTraits.None : traits;
@@ -245,6 +247,16 @@ public static class TroopTraitsBuilder
         if (float.IsNaN(row.MaxChargerWeight) || float.IsInfinity(row.MaxChargerWeight) || row.MaxChargerWeight < EffectLimits.ChargeDefenceWeightMin || row.MaxChargerWeight > EffectLimits.ChargeDefenceWeightMax)
             return null;
         return new ChargeDefenceTrait(row.ArcDegrees, row.MaxChargerWeight);
+    }
+
+    /// <summary>The frenzy trait of a merged row (#1727): returns null when the threshold is non-finite or outside 10 to 90.</summary>
+    internal static FrenzyTrait? BuildFrenzy(FrenzyRow? row)
+    {
+        if (row == null)
+            return null;
+        return float.IsNaN(row.BelowHealthPercent) || float.IsInfinity(row.BelowHealthPercent) || row.BelowHealthPercent < TraitValidator.FrenzyMin || row.BelowHealthPercent > TraitValidator.FrenzyMax
+            ? null
+            : new FrenzyTrait(row.BelowHealthPercent);
     }
 
     /// <summary>The reckless trait of a merged row: each strength and time held to its post-merge limit and maxSeconds never below seconds; a chance not above zero builds no trait.</summary>

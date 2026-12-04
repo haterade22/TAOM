@@ -27,12 +27,12 @@ before its first task, and to a running session before each new task or sub-task
 1. **Deconflict.** Run `python tools/work_claims.py claim <issue or key> --note "<what>"`.
    - Exit 0: the work is yours. A claim you already hold keeps its start time.
    - Exit 3 (HELD): another live session owns it. Do not start. Ask that session (SendMessage) or
-     the maintainer.
+     the maintainer. The held task is blocked: take an unblocked task and watch the claim (step 3).
    - Exit 4 (UNCONFIRMED): the claim was written, but the session registry does not name your
      session, so other sessions read it as ended. Tell the maintainer, and name the task in your
      messages to other sessions.
    - Exit 2 from a client with no Claude session (Codex, for example): run `check <key>` instead. It
-     needs no session; exit 3 still means stop and ask.
+     needs no session; exit 3 still means ask, and take another task.
    - A sub-task gets its own key when it is its own work item (its own issue, or a red test). A step
      inside the same claimed item needs no new claim.
    - Run `python tools/work_claims.py release <key>` after the push.
@@ -40,6 +40,22 @@ before its first task, and to a running session before each new task or sub-task
    not, go on to the next step. Do not start a side task for it; record it as a follow-up if it must
    not be lost. The check never skips a step the rules require (a test, a review gate, `/verify`):
    those always matter to the job.
+3. **Blocked tasks** (the maintainer's rule, 2026-12-03). Work only on a task that no blocker stops
+   now. A blocker is something outside the session that the task must wait for: a claim of another
+   session, a game slot, a run or CI job in progress, a review, an outside model's answer, or the
+   maintainer's word.
+   - While one task waits, work on an unblocked task from your list. If every task is blocked, say
+     which blocker stops each one.
+   - Ask the owner of a blocker for the next slot at once (the session that holds the claim, the
+     game queue keeper). Never only wait in line.
+   - Watch each blocker so that you know when it clears. A claim: `work_claims.py check <key>`
+     returns 0. A run or CI job you started: its background-task or Monitor notification. Something
+     that sends no notification: re-check it on a `ScheduleWakeup` or `/loop` tick in Claude, or at
+     each step boundary in a client with no wakeups.
+   - When a blocker clears, go back to its task. Continue until every assigned task is done. Do not
+     end the session while a task is open and its blocker is gone.
+   - Write each blocker where the next session finds it: the claim note
+     (`--note "waits for <blocker>"`) and the resume card.
 
 The rules exist to save usage and time. A claim is one tool call, and the relevance check is one
 question with no tool call. One duplicated task (#1245) cost a whole session's work.

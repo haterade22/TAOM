@@ -195,7 +195,7 @@ public class MarksmanHooksTests
     }
 }
 
-/// <summary>Where the stat hook is called: once in each TAOM agent stat model, after the engine's own values are final and before the race ability's pass and stamina's. A mount gets its slow there and nothing else.</summary>
+/// <summary>Where the stat hook is called: once in each TAOM agent stat model, after the engine's own values are final and before the hero abilities' pass and stamina's. A mount gets its slow there and nothing else.</summary>
 [TestClass]
 public class MarksmanWiringTests
 {

@@ -253,7 +253,10 @@ public class DuelTrialRulesTests
         tally.NoteHit(DuelParty.Hero, DuelParty.B, false, false, false, 9f);
         tally.NoteHit(DuelParty.B, DuelParty.Hero, false, false, false, 9f);
         tally.NoteHit(DuelParty.A, DuelParty.Hero, false, true, false, 0f);
-        tally.NoteShot(DuelParty.B);
+        tally.NoteShot(DuelParty.A, 0f);
+        tally.NoteShot(DuelParty.B, 2f);
+        tally.NoteShot(DuelParty.B, 2f);
+        tally.NoteShot(DuelParty.B, 0f);
         tally.NoteRemoved(DuelParty.B, DuelParty.A, DuelLoss.Killed);
         tally.NoteRemoved(DuelParty.B, DuelParty.Hero, DuelLoss.Killed);
         return tally.Read();
@@ -264,7 +267,7 @@ public class DuelTrialRulesTests
     {
         var text = DuelTrialRules.Facts(Fight(), Tally(), new RolesReading(true, new TroopRoleSnapshot { Calls = 12, Scaled = 4, Seconds = 61.5d }));
 
-        var side = @"_count=\d+ {0}_start=\d+ {0}_moved=\S+ {0}_left=\d+ {0}_fleeing=\d+ {0}_mounted=\d+ {0}_hp=\S+ {0}_hp_full=\S+ {0}_hp_start=\S+ {0}_kills=\d+ {0}_dead=\d+ {0}_wounded=\d+ {0}_routed=\d+ {0}_hits=\d+ {0}_blocked=\d+ {0}_dmg=\S+ {0}_taken=\S+ {0}_mount_hits=\d+ {0}_mount_dmg=\S+ {0}_mhits=\d+ {0}_shots=\d+ {0}_ff=\S+";
+        var side = @"_count=\d+ {0}_start=\d+ {0}_moved=\S+ {0}_left=\d+ {0}_fleeing=\d+ {0}_mounted=\d+ {0}_hp=\S+ {0}_hp_full=\S+ {0}_hp_start=\S+ {0}_kills=\d+ {0}_dead=\d+ {0}_wounded=\d+ {0}_routed=\d+ {0}_hits=\d+ {0}_blocked=\d+ {0}_dmg=\S+ {0}_taken=\S+ {0}_mount_hits=\d+ {0}_mount_dmg=\S+ {0}_mhits=\d+ {0}_shots=\d+ {0}_walk_shots=\d+ {0}_ff=\S+";
         var pattern = "^a=rohan_edoras_veteran_swordsman b=gundabad_grunt a_side=player a_culture=vlandia b_culture=gundabad winner=a ended=wipe real_s=61.3 mission_s=60.0 step_ms=16.7 drawn=false gap=90.0 "
             + "a" + string.Format(side, "a") + " b" + string.Format(side, "b")
             + @" hero_gave=1 hero_took=2 hero_kills=1 hero_moved=80.0 live=true calls=12 scaled=4 charge=\d+ bonus=\d+ weak=\d+ might=\d+ resist=\d+ dynamic=\d+ bane=\d+ kd_rolls=\d+ knockdowns=\d+ ward_rolls=\d+ warded=\d+ pierced=\d+ reach_knockbacks=\d+ set_blows=\d+ rears=\d+ seconds=61.5$";
@@ -277,9 +280,9 @@ public class DuelTrialRulesTests
         var text = DuelTrialRules.Facts(Fight(), Tally(), new RolesReading(true, new TroopRoleSnapshot { Seconds = 1d }));
 
         StringAssert.Contains(text, " a_count=30 a_start=30 a_moved=2.0 a_left=12 a_fleeing=1 a_mounted=0 a_hp=800.5 a_hp_full=1440.0 a_hp_start=3600.0 a_kills=1 a_dead=0 ");
-        StringAssert.Contains(text, " a_hits=1 a_blocked=1 a_dmg=40.4 a_taken=12.0 a_mount_hits=0 a_mount_dmg=0.0 a_mhits=0 a_shots=0 ");
+        StringAssert.Contains(text, " a_hits=1 a_blocked=1 a_dmg=40.4 a_taken=12.0 a_mount_hits=0 a_mount_dmg=0.0 a_mhits=0 a_shots=1 a_walk_shots=0 ");
         StringAssert.Contains(text, " b_count=25 b_start=25 b_moved=8.0 b_left=0 b_fleeing=0 b_mounted=0 ");
-        StringAssert.Contains(text, " b_dead=2 b_wounded=0 b_routed=0 b_hits=1 b_blocked=0 b_dmg=12.0 b_taken=40.4 b_mount_hits=1 b_mount_dmg=7.0 b_mhits=1 b_shots=1 ");
+        StringAssert.Contains(text, " b_dead=2 b_wounded=0 b_routed=0 b_hits=1 b_blocked=0 b_dmg=12.0 b_taken=40.4 b_mount_hits=1 b_mount_dmg=7.0 b_mhits=1 b_shots=3 b_walk_shots=2 ");
     }
 
     [TestMethod]

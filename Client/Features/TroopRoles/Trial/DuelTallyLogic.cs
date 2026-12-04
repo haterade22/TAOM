@@ -39,7 +39,7 @@ internal sealed class DuelTallyLogic : MissionLogic
     public override void OnAgentShootMissile(Agent shooterAgent, EquipmentIndex weaponIndex, Vec3 position, Vec3 velocity, Mat3 orientation, bool hasRigidBody, int forcedMissileIndex)
     {
         base.OnAgentShootMissile(shooterAgent, weaponIndex, position, velocity, orientation, hasRigidBody, forcedMissileIndex);
-        Tally.NoteShot(PartyOf(shooterAgent));
+        Tally.NoteShot(PartyOf(shooterAgent), shooterAgent.HasMount ? 0f : shooterAgent.MovementVelocity.Length);
     }
 
     private static Agent? RiderOf(Agent? agent) => agent != null && agent.IsMount ? agent.RiderAgent : agent;

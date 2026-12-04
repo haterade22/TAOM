@@ -147,7 +147,7 @@ only add the cost to the defender's cell with an atomic add. Running comes from 
 the soldier's look, every 0.25 s.
 
 **Stats.** `StaminaHooks.ApplyStats` is one line in each of the two existing stat models, right after the
-race abilities: `TaomAgentStatCalculateModel` (campaign) and `TaomCustomBattleAgentStatCalculateModel`.
+`RaceAbilityHooks.ApplyStats` pass: `TaomAgentStatCalculateModel` (campaign) and `TaomCustomBattleAgentStatCalculateModel`.
 There is no stamina stat model: the engine keeps one model per slot, and a second would replace the first.
 The base models assign every property the pass touches afresh on each call, so a multiply never compounds.
 `Agent.UpdateAgentProperties()` reruns the whole model, so the ticker calls it only when a soldier's band

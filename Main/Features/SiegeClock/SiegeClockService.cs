@@ -7,6 +7,7 @@ namespace TAOM.Features.SiegeClock;
 
 public sealed class SiegeClockService
 {
+    internal const float TooEarlyAdvantage = 1e12f;
     private const float MinFactorScale = 0.01f;
     private const float StarvingMarginPerDay = 0.01f;
     private static readonly TextObject RationsText = new("{=taom_siege_rations}Siege rations");
@@ -26,8 +27,10 @@ public sealed class SiegeClockService
         return Math.Min(siegeHours, starvingHours);
     }
 
-    public float StormAdvantage(float advantage, float siegeDays, bool castle)
+    public float StormAdvantage(float advantage, float siegeDays, bool castle, bool fortStarving)
     {
+        if (castle && !fortStarving && _config.StarveClock && _config.StormEarliestDayCastle > 0 && siegeDays < _config.StormEarliestDayCastle)
+            return TooEarlyAdvantage;
         if (!(advantage > 1f))
             return advantage;
         float raised = (float)Math.Pow(advantage, Caution(siegeDays, castle ? _config.StormCautionDaysCastle : _config.StormCautionDaysTown));

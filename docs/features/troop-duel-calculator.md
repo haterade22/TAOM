@@ -362,8 +362,12 @@ copies a value into `troop_duel_constants.py` after review.
 **The pace of the records.** `tools/run_troop_duels.py` fights at a fixed mission step and does not draw the scene, unless it is told
 otherwise ([unattended-game-runs.md](../reference/unattended-game-runs.md), "Fast battles"). The report's Pace column names the step and
 the drawing of each results set, and says so when a set's records name neither. With a fixed step the mission time does not depend on
-the PC, and the waits and cooldowns of behaviour trees run on it since #1708. No run has compared both paces with the repaired trees, so
-run a pair with a creature, a troll or a foot dwarf in real time until one has: `--fixed-step-ms 0 --draw`.
+the PC, and the waits and cooldowns of behaviour trees run on it since #1708. A run of 2026-12-04 (6e2fe094c) compared both paces with
+the repaired trees: four pairs (4 hill trolls and 20 dire wolf riders against 30 Gondor spearmen, Erebor foot against Mordor Uruks, Harad
+horse against Iron Pass ram riders), two battles at each pace. The same side won all 16 battles, the mean margins of a pair differ by 1 to
+6 men of 30, and the creature side's hits per mission second differ by 2 to 15 percent (the trolls 1.80 and 1.83). The dire wolf riders'
+fixed-step battles lasted longer (85 against 55 mission seconds). A fixed-step record stands in for a real-time one at that size; two
+battles a pace cannot show a smaller difference. Results: `E:/Temp/troop-duels/proof/trees_fast.jsonl` and `trees_real.jsonl`.
 
 **Run it.** Every results file comes with the role folder its battles were fought under. A record's
 `meta` is the checkout's role data, never proof of what the game read, so there is no default.
@@ -662,6 +666,15 @@ a fixed step and not drawn (the pace of step 3), so they also carry what that pa
 - **The band is too narrow.** It should hold 80 percent of the battles and holds about half, since it has the model's dice and
   not what the model leaves out. Read 60 to 40 as "near even". Of the 168 battles of foot and shooters the side that the
   simulator names was ahead in 75 percent.
+- **Wider dice do not repair the band** (2026-12-03). The simulated margins of one pair already spread 9.0 men, more than the
+  7.9 of a recorded pair. What misses is the middle: over the 87 pairs and role sets it is off by about 9.6 men (9.5 on the 45
+  battles of 2026-12-03 that no number was read from). A larger `model_error` moves the middle too. From 0.20 to 0.40 the band
+  of foot and shooters rises from 52 to 68 percent while the error rises from 11.1 to 11.6 men, and on the 45 unseen battles
+  from 9.7 to 11.1 men with a worse Brier score (0.063 to 0.083), so it stays 0.20. A band of 1.28 times the root of the
+  simulated spread squared plus 6 men squared holds 79 percent of the 168 battles and 96 percent of the 45 unseen ones: read a
+  forecast's margin as its middle plus or minus about 14 men. On 36 later shooter duels (2026-12-04, after #1727; 29 in the
+  scored kinds) the same band held 86 percent, the simulator was off by 11.7 men and the calculator by 8.5. The scripts and
+  their output are in `E:/Temp/troop-duels/band`.
 - **Riders:** the simulator names the side that is ahead in 20 of 23 battles, but its margin is off by 13 men of 30. Read the
   side and not the numbers. **Machines** (a chariot, a ram) have four pairs.
 - **Archers against archers:** the launch speed of the bow decides these duels more than the model says. Over 17 pairs the error goes
@@ -678,9 +691,8 @@ in the simulator), stamina, knockdown, friendly hits, the missile accuracy of a 
 The report's own table lists these. In short: the AI's aim, block and parry; hit location; the seconds one
 blow really takes (only the mean interval of a man's blows in a group is measured); formations, morale and routing;
 terrain, light and weather; auras, conditional rows, stamina, knockdown, poison, bane, set spear and
-reach; item modifiers, perks and captains; the TAOM combat services (crush through, cleaving
-blows, troll strikes, signature strikes, the troll shield floor); and the race abilities (berserk,
-bloodlust, stand fast and the others in `race_abilities.json`). A rider charges once. The armour a
+reach; item modifiers, perks and captains; and the TAOM combat services (crush through, including `holdBlock`
+and `frenzy`, cleaving blows, troll strikes, signature strikes, the troll shield floor). A rider charges once. The armour a
 shield on the back adds to a hit from behind and the passive attack scaling of a couch are not
 modelled, and a horse charge is taken as blunt. A shield that blocks no missile (`CanBlockRanged`)
 is taken to block them, and a missile's launch speed (the 500 cap before the drag) is not read.

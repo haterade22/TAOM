@@ -55,7 +55,6 @@ public class SignatureMissionGateTests
     [DataRow(GateFile, "AllowsKind(mission.CombatType == Mission.MissionCombatType.Combat, HasPracticeController(mission), HasTournament(mission));")]
     [DataRow(GateFile, "mission != null && !GameNetwork.IsSessionActive && IsCombatOutsideArena(mission);")]
     [DataRow("Main/Features/SignatureStrikes/Hooks/SignatureStrikesMissionLogic.cs", "_eligible ??= SignatureMissionGate.IsEligible(Mission, _logger);")]
-    [DataRow("Main/Features/RaceAbilities/Hooks/RaceAbilitiesMissionLogic.cs", "var eligible = mcm && json && SignatureMissionGate.IsEligible(Mission);")]
     [DataRow("Main/Features/DwarfAttacks/DwarfAttacksMissionBehavior.cs", "_eligible = mission != null && SignatureMissionGate.IsCombatOutsideArena(mission);")]
     public void EveryArenaGate_HandsTheArenaBehavioursToTheRule(string file, string link)
     {

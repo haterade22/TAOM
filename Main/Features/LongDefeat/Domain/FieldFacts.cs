@@ -92,7 +92,7 @@ internal readonly record struct LdScaleSample(string TroopId, float HealthLimit,
 internal readonly record struct LdStatReading(string Stat, float Base, float Actual);
 
 /// <summary>
-/// One standing human attacker with no live race ability, read for the affix proof: its troop and one reading per property asked for. An empty
+/// One standing human attacker with no live hero aura or hero-ability buff, read for the affix proof: its troop and one reading per property asked for. An empty
 /// <c>TroopId</c> means no such attacker stood.
 /// </summary>
 internal sealed record LdStatSample(string TroopId, IReadOnlyList<LdStatReading> Readings)
@@ -105,7 +105,7 @@ internal sealed record LdStatSample(string TroopId, IReadOnlyList<LdStatReading>
 /// <summary>
 /// One standing human of the player's side as the effects adapter read it for the boon proof: its troop, its health limit and the maximum its character gives it (their ratio is the
 /// health factor in force), and one reading per driven property asked for, each against the stat model's own answer with the boons left out. An empty <c>TroopId</c> means no
-/// such soldier stood: none of the group, or only runners and soldiers with a live race ability.
+/// such soldier stood: none of the group, or only runners and soldiers with a live hero aura or hero-ability buff.
 /// </summary>
 internal sealed record LdTargetSample(string TroopId, float HealthLimit, float CharacterMax, IReadOnlyList<LdStatReading> Readings)
 {

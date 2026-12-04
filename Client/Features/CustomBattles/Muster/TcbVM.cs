@@ -31,11 +31,12 @@ namespace TAOM.Client.Features.CustomBattles.Muster
         private TcbSideVM _active = null!;   // set in the constructor through Activate
 
         /// <param name="kingdomBanners">Culture id to its kingdom's banner code (IBannerConfigProvider), each army's first banner.</param>
-        public TcbVM(IReadOnlyDictionary<string, string>? kingdomBanners = null)
+        /// <param name="roleName">The troop role of a soldier in words (#1722), or null; then the list of troops names the engine's class.</param>
+        public TcbVM(IReadOnlyDictionary<string, string>? kingdomBanners = null, Func<BasicCharacterObject, string?>? roleName = null)
         {
             var factions = CustomBattleData.Factions.Where(f => f != null).ToList();
-            Player = new TcbSideVM(new TextObject("{=taom_tcb_your_army}Your army").ToString(), true, factions, 0, OnChanged, Activate, kingdomBanners);
-            Enemy = new TcbSideVM(new TextObject("{=taom_tcb_enemy_army}Enemy army").ToString(), false, factions, factions.Count > 1 ? 1 : 0, OnChanged, Activate, kingdomBanners);
+            Player = new TcbSideVM(new TextObject("{=taom_tcb_your_army}Your army").ToString(), true, factions, 0, OnChanged, Activate, kingdomBanners, roleName);
+            Enemy = new TcbSideVM(new TextObject("{=taom_tcb_enemy_army}Enemy army").ToString(), false, factions, factions.Count > 1 ? 1 : 0, OnChanged, Activate, kingdomBanners, roleName);
             Field = new TcbFieldVM(OnChanged);
             Activate(Player);
             CustomBattleMuster.Log($"screen open: {factions.Count} factions");
@@ -203,6 +204,7 @@ namespace TAOM.Client.Features.CustomBattles.Muster
 
         private readonly Action _changed;
         private readonly Action<TcbSideVM> _activate;
+        private readonly Func<BasicCharacterObject, string?>? _roleName;
         private TcbFactionVM? _faction;
         private TcbCharacterVM? _commander;
         private readonly MusterBannerDesign _design = new MusterBannerDesign();
@@ -219,10 +221,11 @@ namespace TAOM.Client.Features.CustomBattles.Muster
         private readonly Dictionary<BasicCharacterObject, TcbTroopVM> _troopVMs = new Dictionary<BasicCharacterObject, TcbTroopVM>();
 
         public TcbSideVM(string label, bool isPlayer, List<BasicCultureObject> factions, int initial, Action changed, Action<TcbSideVM> activate,
-            IReadOnlyDictionary<string, string>? kingdomBanners = null)
+            IReadOnlyDictionary<string, string>? kingdomBanners = null, Func<BasicCharacterObject, string?>? roleName = null)
         {
             Label = label.ToUpperInvariant();
             IsPlayer = isPlayer;
+            _roleName = roleName;
             _changed = changed;
             _activate = activate;
             Factions = new MBBindingList<TcbFactionVM>();
@@ -404,7 +407,7 @@ namespace TAOM.Client.Features.CustomBattles.Muster
             foreach (var c in list)
             {
                 if (!_troopVMs.TryGetValue(c, out var vm))
-                    _troopVMs[c] = vm = new TcbTroopVM(c, AddUnit, c.IsHero ? (_famous.Contains(c.StringId) ? new TextObject("{=taom_tcb_famous_hero}Famous hero").ToString() : new TextObject("{=taom_tcb_lord}Lord").ToString()) : null);
+                    _troopVMs[c] = vm = new TcbTroopVM(c, AddUnit, c.IsHero ? (_famous.Contains(c.StringId) ? new TextObject("{=taom_tcb_famous_hero}Famous hero").ToString() : new TextObject("{=taom_tcb_lord}Lord").ToString()) : null, _roleName);
                 Troops.Add(vm);
             }
         }
@@ -670,12 +673,12 @@ namespace TAOM.Client.Features.CustomBattles.Muster
         private readonly Action<TcbTroopVM> _add;
         private ImageIdentifierVM? _image;
 
-        public TcbTroopVM(BasicCharacterObject troop, Action<TcbTroopVM> add, string? heroInfo)
+        public TcbTroopVM(BasicCharacterObject troop, Action<TcbTroopVM> add, string? heroInfo, Func<BasicCharacterObject, string?>? roleName = null)
         {
             Troop = troop;
             _add = add;
             Name = TcbVM.Clean(troop);
-            Info = heroInfo ?? new TextObject("{=taom_tcb_tier_class}{TIER}  ·  {CLASS}").SetTextVariable("TIER", TcbVM.Tier(troop)).SetTextVariable("CLASS", TcbTroopVM.ClassName(troop.DefaultFormationClass)).ToString();
+            Info = heroInfo ?? new TextObject("{=taom_tcb_tier_class}{TIER}  ·  {CLASS}").SetTextVariable("TIER", TcbVM.Tier(troop)).SetTextVariable("CLASS", roleName?.Invoke(troop) ?? ClassName(troop.DefaultFormationClass)).ToString();
             IsHero = troop.IsHero;
         }
 
@@ -686,6 +689,9 @@ namespace TAOM.Client.Features.CustomBattles.Muster
         [DataSourceProperty] public ImageIdentifierVM? Image => _image ??(_image = TcbVM.Portrait(Troop));
 
         public void ExecuteAdd() => _add?.Invoke(this);
+
+        /// <summary>Its own, so that UIExtenderEx hooks this method for the role marks and not the one of every view model.</summary>
+        public override void OnFinalize() => base.OnFinalize();
 
         internal static string ClassName(FormationClass c)
         {
@@ -755,6 +761,9 @@ namespace TAOM.Client.Features.CustomBattles.Muster
             _count = Math.Max(ArmySpec.MinimumCount(_banner, _captain, _horn), Math.Min(ArmySpec.MaxTroops, _count + n));
             Notify();
         }
+
+        /// <summary>Its own, for the same reason as <see cref="TcbTroopVM.OnFinalize"/>.</summary>
+        public override void OnFinalize() => base.OnFinalize();
 
         public void ExecutePlus() => Add(TcbVM.Step());
         public void ExecuteMinus() => Add(-TcbVM.Step());

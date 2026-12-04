@@ -990,7 +990,7 @@ claim = "a mark given to a melee company keeps its movement order and is harmles
 claim = "a queued Move on a cavalry company that is running its smart charge cycle after a mark cancels the cycle, and the player's mark wins over the cycle's own target (Patch31b re-points the cycle at the marked company)"
 
 [[human]]
-claim = "the gold outline on the soldiers of the selected companies and the red outline on a marked or charged enemy company show while the panel is open or the show-indicators key (default Left Alt) is held, and every outline is gone at once when the panel closes or the Outlines setting goes off; a banner bearer or a soldier with a race ability glow keeps one outline or the other, not both"
+claim = "the gold outline on the soldiers of the selected companies and the red outline on a marked or charged enemy company show while the panel is open or the show-indicators key (default Left Alt) is held, and every outline is gone at once when the panel closes or the Outlines setting goes off; a banner bearer or a hero with an ability outline keeps one outline or the other, not both"
 
 [[human]]
 claim = "a mark given by a left click on an enemy company, with the order panel opened by toggle, marks the company, then the panel shuts as it does in the base game and the held keys disarm; the red outline shows with Left Alt held or when the panel is opened again. A panel opened by hold stays open after the click"

@@ -199,6 +199,23 @@ class TraitMergePortTests(unittest.TestCase):
         self.assertEqual(over["damagePerSecond"], 3.0)
         self.assertEqual(over["seconds"], 5)
 
+    def test_hold_block_combines_by_or_and_frenzy_is_unscaled_and_bounded(self):
+        self.assertTrue(TR.combine({"holdBlock": True}, 1.5, {}, 1.0)["holdBlock"])
+        self.assertFalse(TR.combine({"holdBlock": False}, 1.0, {"holdBlock": False}, 1.0)["holdBlock"])
+        self.assertNotIn("holdBlock", TR.combine({}, 1.0, {}, 1.0))
+
+        frenzy = TR.combine({"frenzy": {"belowHealthPercent": 50}}, 1.75, {}, 1.0)["frenzy"]
+        self.assertEqual(frenzy["belowHealthPercent"], 50.0)
+        second = TR.combine({"frenzy": {"belowHealthPercent": 40}}, 1.5, {"frenzy": {"belowHealthPercent": 60}}, 1.5)["frenzy"]
+        self.assertEqual(second["belowHealthPercent"], 60.0)
+
+        self.assertEqual(TR.bounded({"frenzy": {"belowHealthPercent": 5}})["frenzy"]["belowHealthPercent"], 10.0)
+        self.assertEqual(TR.bounded({"frenzy": {"belowHealthPercent": 95}})["frenzy"]["belowHealthPercent"], 90.0)
+
+        data = roles()
+        data.hand["races"]["berserker"] = {"frenzy": {"belowHealthPercent": 50}}
+        self.assertEqual(TR.resolve(data, "x_shock", "gund", "berserker").traits["frenzy"], {"belowHealthPercent": 50.0})
+
 
 class ShippedParityTests(unittest.TestCase):
     """The literals ShippedTroopRolesResolveTests.cs pins, through this port, for the data in this tree."""
@@ -1275,9 +1292,6 @@ class ReportTests(unittest.TestCase):
         text = dict(R.UNKNOWNS)["Attack choice"]
         self.assertIn("kills", text)
         self.assertNotIn("most damage a second", text)
-
-    def test_unknowns_name_the_race_abilities(self):
-        self.assertIn("Race abilities", [topic for topic, _ in R.UNKNOWNS])
 
     def test_html_states_how_the_reference_armour_is_taken(self):
         doc = {"meta": {"troops_rated": 0, "troops_with_role": 0, "mode": "custom", "moduledata": "x", "specialty_tiers": {},

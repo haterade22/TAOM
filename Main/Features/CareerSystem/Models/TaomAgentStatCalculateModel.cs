@@ -24,7 +24,7 @@ namespace TAOM.Features.CareerSystem.Models;
 // Thin boundary per gamemodels.md rule 4: the career decisions live in ICareerAgentStatService (#142).
 //
 // This one AgentStatCalculateModel slot carries the career, mount-lock, culture aggression, the #892 horse-stand polearm
-// favour (a post-pass right after the aggression one), cavalry charge, race ability
+// favour (a post-pass right after the aggression one), cavalry charge, hero aura and hero-ability buff
 // and creature siege detachment rules; their order and history are in the TaomAgentStatCalculateModel row of
 // docs/reference/gamemodel-registry.md. The Rhun war chariot has no mount-lock (upstream-chariot-pack parity, #279).
 public class TaomAgentStatCalculateModel : SandboxAgentStatCalculateModel
@@ -72,9 +72,9 @@ public class TaomAgentStatCalculateModel : SandboxAgentStatCalculateModel
             ? false
             : base.CanAgentRideMount(agent, targetMount);
 
-    // Race Abilities: a live ability's knockdown, knock-back and dismount resistance. The engine floors a
+    // Hero auras and hero-ability buffs: knockdown, knock-back and dismount resistance. The engine floors a
     // soldier when the hit beats HealthLimit x (resistance - penetration) (MissionCombatMechanicsHelper).
-    // A troop role's resistance (#1652) follows the ability's step; the player's career counter (#769 E10) raises it last, for the leader's own troops. The engine's weapon, charge
+    // A troop role's resistance (#1652) follows this step; the player's career counter (#769 E10) raises it last, for the leader's own troops. The engine's weapon, charge
     // and dismount knockdown checks all read this; Hammerhand's bashes and kicks get the counter through
     // CombatMechanicsHooks.BuildShieldBashContext instead. TAOM's forced knockdowns never do (Sauron's overhead slam, the
     // elephant-like creature attacks: elephant, mumakil trample and tusk swing, war ram, great elk, Animalia elk and
@@ -135,8 +135,8 @@ public class TaomAgentStatCalculateModel : SandboxAgentStatCalculateModel
         WeaponChoiceHooks.ApplyStats(agent, agentDrivenProperties);
         TroopRoleHooks.ApplyStats(agent, agentDrivenProperties);
 
-        // Race Abilities: a live ability's speeds and AI temperament, after the aggression pass so it scales
-        // the culture's values; inert unless the soldier's ability is running or he carries a hero aura (#1127).
+        // Hero auras (#1127) and hero-ability buffs (#1359): speeds and AI temperament, after the aggression pass
+        // so it scales the culture's values; inert unless the soldier carries an aura or a buff.
         RaceAbilityHooks.ApplyStats(agent, agentDrivenProperties);
         // Stamina (#1497): a tired soldier's slower arm and legs, on top of every value above; inert for a Fresh soldier and a mount.
         StaminaHooks.ApplyStats(agent, agentDrivenProperties);

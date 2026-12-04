@@ -53,15 +53,20 @@ public static class TraitValidator
     /// </summary>
     public const float MissileWardMax = 0.75f;
 
+    /// <summary>The allowed health percent threshold for <c>frenzy</c> (#1727): strictly below this share of max health triggers crush-through.</summary>
+    public const float FrenzyMin = 10f;
+
+    public const float FrenzyMax = 90f;
+
     private const string CombatMechanicsFile = "combat_mechanics/combat_mechanics_config.json";
 
     private const string DreadAuraFile = "dread_aura/dread_aura_config.json";
 
     /// <summary>The traits a dynamic entry may carry: the ones read at each use, which are a per-blow percent and a per-ask answer.</summary>
-    private static readonly string[] DynamicTraits = { nameof(TraitSet.Might), nameof(TraitSet.Resist), nameof(TraitSet.HoldNerve) };
+    private static readonly string[] DynamicTraits = { nameof(TraitSet.Might), nameof(TraitSet.Resist), nameof(TraitSet.HoldNerve), nameof(TraitSet.HoldBlock) };
 
     /// <summary>
-    /// The extra check of an entry that has a dynamic key (#1652 slice 3): it may carry might, resist and <c>holdNerve: true</c> only, and
+    /// The extra check of an entry that has a dynamic key (#1652 slice 3, #1727): it may carry might, resist, <c>holdNerve: true</c> and <c>holdBlock: true</c> only, and
     /// at least one of them must do something. Every other trait acts through a mechanism that is not asked at each use (a rally pulse, a
     /// stamina pool read once, a chance rolled by a hook), so it would hold or fail at the wrong time. Found by reflection over
     /// <see cref="TraitSet"/>, so a trait added later is refused here until it is given a mechanism. Null when the entry is fine.
@@ -70,12 +75,12 @@ public static class TraitValidator
     {
         foreach (var property in typeof(TraitSet).GetProperties())
             if (Array.IndexOf(DynamicTraits, property.Name) < 0 && property.GetValue(set) != null)
-                return property.Name + " cannot be in an entry with a dynamic condition: only might, resist and holdNerve are asked at each use";
+                return property.Name + " cannot be in an entry with a dynamic condition: only might, resist, holdNerve and holdBlock are asked at each use";
         if (HasShockField(set.Resist, out var shockField))
             return "resist." + shockField + " cannot be in an entry with a dynamic condition: only the damage percents of resist are asked at each use";
-        return set.Might != null || set.Resist != null || set.HoldNerve == true
+        return set.Might != null || set.Resist != null || set.HoldNerve == true || set.HoldBlock == true
             ? null
-            : "an entry with a dynamic condition needs might, resist or holdNerve: true, or it does nothing";
+            : "an entry with a dynamic condition needs might, resist, holdNerve: true or holdBlock: true, or it does nothing";
     }
 
     /// <summary>True when the row names any of the five baked resistances or the poison resistance (non-zero), and which: the first in the row's order.</summary>
@@ -150,6 +155,7 @@ public static class TraitValidator
         ?? ChargeDefenceProblem(set.ChargeDefence)
         ?? TerrorProblem(set.Terror)
         ?? RecklessProblem(set.Reckless)
+        ?? FrenzyProblem(set.Frenzy)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -362,6 +368,10 @@ public static class TraitValidator
             return "reckless.chance must be above 0";
         return row.MaxSeconds >= row.Seconds ? null : "reckless.maxSeconds must not be below reckless.seconds";
     }
+
+    /// <summary>A frenzy row (#1727): belowHealthPercent must be finite and within 10 to 90.</summary>
+    private static string? FrenzyProblem(FrenzyRow? row) =>
+        row == null ? null : Ranged(row.BelowHealthPercent, "frenzy.belowHealthPercent", FrenzyMin, FrenzyMax);
 
     private static string? Ranged(float value, string name, float min, float max) =>
         FiniteFloatValidator.IsFiniteInRange(value, min, max)

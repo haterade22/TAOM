@@ -11,16 +11,16 @@ namespace TAOM.Features.CareerSystem.Hooks;
 /// What the morale, stat and combat seams ask of the player's career counters (#769 E10): the fear a foe's
 /// drain lays on the leader's non-hero troops, their knockdown resistance, and a chance to hold against a
 /// crush-through. One call per seam, so each model body stays a nested delegate (gamemodels.md rule 4) and
-/// the four fear sites each add one wrapper. The caller hands in the <see cref="ICareerAgentStatService"/> it
+/// the two fear sites each add one wrapper. The caller hands in the <see cref="ICareerAgentStatService"/> it
 /// already holds, as <c>RefugeDamageHooks.Reduce</c> and <c>SignatureStrikeVerdicts.Decide</c> are given theirs:
 /// no lookup happens here, per blow or per drain.
 ///
 /// <b>Why not the morale model.</b> BattleMoraleModel.CalculateMoraleChangeToCharacter also scales the morale
-/// a soldier GAINS from kills, so the counter wraps its result at the four DRAIN sites instead.
+/// a soldier GAINS from kills, so the counter wraps its result at the two DRAIN sites instead.
 ///
 /// <b>Where each runs.</b> <see cref="ScaleFearDrain(ICareerAgentStatService?, Agent?, float)"/> runs at the
-/// four drain sites (the Dread Aura pulse, <c>MoraleShock.LossOf</c> for the signature strikes, the hero abilities, the
-/// troll's roar and the role effects of #1690, the race ability deaths and auras) in every mission, Custom Battle
+/// two drain sites (the Dread Aura pulse, and <c>MoraleShock.LossOf</c> for the signature strikes, the hero abilities,
+/// the troll's roar and the role effects of #1690) in every mission, Custom Battle
 /// included, where the leader share falls through because a Custom Battle origin is not a party. After the leader's
 /// share (and also when none applies), <see cref="VictimFearFactor"/> multiplies the drain by the victim's own factor
 /// (his role's fear resistance times his Unsteadied share), so every fear that passes here scales once in one place.

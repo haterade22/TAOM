@@ -228,7 +228,6 @@ a dwarf rule takes Erebor's row. These keep no row, as none has one for Arthedai
 | `hall_of_fire/hall_of_fire.json` | `sturgia` | Erebor's |
 | `voice_accents/voice_accents.json` | `imperial` | Erebor's |
 | `lord_banners/lord_banner_cultures.json` | `["sturgia"]` | Erebor's |
-| `race_abilities/race_abilities.json` | no row | the `dwarf` race row gives every dwarf Stand Fast, every Ered Luin troop is `race="dwarf"`, and Erebor has no culture row either |
 | Postern Gate (`PosternGateDefinition.cs`) | the Hidden Door, with `erebor` | the dwarf variant |
 | Inn Rounds | `inn_rounds.json` `beer`; `str_taom_round_drink.eredluin` "blue-mountain stout" | |
 | Liege titles | King and Queen of Ered Luin (`str_liege_title.eredluin`, `str_liege_title_female.eredluin`, tag `TaomEredLuinCultureTag`) | |

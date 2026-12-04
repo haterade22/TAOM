@@ -2,12 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bannerlord.UIExtenderEx.ViewModels;
-using TAOM.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Features.TroopRoles.Domain;
 using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.Generic;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
+using TaleWorlds.Localization;
 
 namespace TAOM.Features.TroopRoles.UI;
 
@@ -19,6 +20,7 @@ namespace TAOM.Features.TroopRoles.UI;
 /// <see cref="BasicTooltipViewModel"/>: the role name, tier lines and trait lines are built at hover.
 /// Only the code, the mark and the list of effect marks are built for each card or row. With the switch off, or for a troop with no role, no code shows and the
 /// engine's type icon stays. A throw hides the codes and marks and leaves the type icon.
+/// A window whose engine prefab draws the icon itself passes <c>hideTypeIcon</c>, which empties it last, once everything else of the card is built.
 /// </summary>
 internal abstract class TroopRoleCardMixin<TViewModel> : BaseViewModelMixin<TViewModel>
     where TViewModel : ViewModel
@@ -30,7 +32,8 @@ internal abstract class TroopRoleCardMixin<TViewModel> : BaseViewModelMixin<TVie
     private TroopRoleDescriber? _describer;
     private TroopRoleSubject? _troop;
 
-    protected TroopRoleCardMixin(TViewModel viewModel, Func<TViewModel, BasicCharacterObject?> readCharacter, string siteName) : base(viewModel)
+    protected TroopRoleCardMixin(TViewModel viewModel, Func<TViewModel, BasicCharacterObject?> readCharacter, string siteName,
+        Action<TViewModel>? hideTypeIcon = null) : base(viewModel)
     {
         _siteName = siteName;
         RoleCodeHint = new BasicTooltipViewModel(BuildTooltip);
@@ -47,7 +50,7 @@ internal abstract class TroopRoleCardMixin<TViewModel> : BaseViewModelMixin<TVie
             var character = readCharacter(viewModel);
             if (character == null)
                 return;
-            var troop = new TroopRoleSubject(character.StringId, CharacterCulture.IdOf(character), character.Race, character.IsHero, CharacterWeaponClasses.MaskOf(character));
+            var troop = TroopRoleWords.SubjectOf(character);
             var code = describer.RoleCode(troop);
             if (code == null)
                 return;
@@ -70,6 +73,7 @@ internal abstract class TroopRoleCardMixin<TViewModel> : BaseViewModelMixin<TVie
                 AssassinCodeColor = describer.AssassinCodeColor(troop);
                 HasAssassinCode = true;
             }
+            hideTypeIcon?.Invoke(viewModel);
         }
         catch (Exception ex)
         {
@@ -137,8 +141,11 @@ internal abstract class TroopRoleCardMixin<TViewModel> : BaseViewModelMixin<TVie
     /// <summary>A mark and the 2 units after it, for each mark.</summary>
     internal static float MarksWidth(int count, float size) => count * (size + 2f);
 
-    /// <summary>About 11 px a capital at font size 16, and 2 over: the codes are two or three capitals.</summary>
-    internal static float WidthOf(string code) => code.Length * 11f + 2f;
+    /// <summary>The widest code of two capitals (DW) is 27 units at font size 16. A box that is too narrow makes the engine draw that code smaller.</summary>
+    internal static float WidthOf(string code) => code.Length * 13f + 2f;
+
+    /// <summary>What the engine's icon widget draws nothing for.</summary>
+    protected static StringItemWithHintVM NoIcon() => new StringItemWithHintVM("", TextObject.GetEmpty());
 
     private List<TooltipProperty> BuildTooltip()
     {

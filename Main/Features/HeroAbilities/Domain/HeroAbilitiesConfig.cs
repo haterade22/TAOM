@@ -34,7 +34,7 @@ public sealed class HeroKitConfig
 }
 
 /// <summary>
-/// One timed ability. It fires like a race ability (every Requires trigger holds and one AnyOf does), gives its
+/// One timed ability. It fires when every Requires trigger holds and one AnyOf does, gives its
 /// allies in Radius the AllyEffects, the hero both effect sets, and shocks the enemies in EnemyShockRadius.
 /// </summary>
 public sealed class HeroAbilityConfig
