@@ -7,7 +7,7 @@
 # first-day skip included. The outcome log writes one line per day number and result per game process.
 issue = 1715
 title = "Realms AI claims run each clan on its own weekday"
-fixed_in = "74a56b064"   # trunk before the first-day skip: older builds fail their first claim day on the compile cost
+fixed_in = "80d81d3dd"   # the first-day skip: older builds fail their first claim day on the compile cost
 logs = ["taom"]
 
 [[check]]
