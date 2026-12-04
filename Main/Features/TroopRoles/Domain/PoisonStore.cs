@@ -12,6 +12,9 @@ public interface IPoisonWorld<in TAgent>
 
     float HealthOf(TAgent agent);
 
+    /// <summary>The share of a poison this man takes: the game's damage setting for the player, one for everybody else.</summary>
+    float WoundShareOf(TAgent agent);
+
     /// <summary>The victim's poison resistance percent: below zero is a weakness.</summary>
     float ResistPercentOf(TAgent agent);
 
@@ -23,7 +26,7 @@ public interface IPoisonWorld<in TAgent>
 /// The poison of #1652 slice 9: up to <see cref="Capacity"/> victims, one entry each. The engine's hit callback runs on a thread native chooses
 /// (docs/reference/engine/mission-frame-threads-and-native-costs.md), so it only <see cref="Post"/>s into a small inbox under a lock; the main thread
 /// moves the inbox into the entries (<see cref="Drain"/>) and lowers health (<see cref="Tick"/>), so no engine write happens off the main thread and no entry is
-/// touched by two threads. A victim is found by his agent index in a table of <see cref="IndexSlots"/> (the engine's index is at most 2046) and then verified by
+/// touched by two threads. A victim is found by his agent index in a table of <see cref="IndexSlots"/> and then verified by
 /// object reference, so an index the engine hands to the next agent never inherits poison. A new hit on a poisoned victim keeps the higher rate and the longer
 /// time; with all entries in use a new victim replaces the one with the least time left. Everything is allocated once per process and emptied by
 /// <see cref="Clear"/> at the mission's end. The engine's health setter rounds a value up to a whole number (<c>Agent.Health</c>, <c>MathF.Ceiling</c>), so a tick
@@ -35,8 +38,8 @@ public sealed class PoisonStore<TAgent>
     /// <summary>Entries and inbox places. A battle of three hundred measured 10 to 14 damage-model calls a second, so the inbox, drained every frame, never fills.</summary>
     public const int Capacity = 128;
 
-    /// <summary>An agent index travels in 11 bits above -1 (<c>CompressionMission.AgentCompressionInfo</c>), so it is at most 2046.</summary>
-    public const int IndexSlots = 2048;
+    /// <summary>One slot for each agent index (<see cref="AuraBoostTable{TKey}.AgentIndexBits"/>).</summary>
+    public const int IndexSlots = 1 << AuraBoostTable<object>.AgentIndexBits;
 
     /// <summary>The longest time one tick may pay for: a frame that ran long does not pay a whole second of poison at once.</summary>
     public const float MaxElapsedSeconds = 2f;
@@ -49,6 +52,7 @@ public sealed class PoisonStore<TAgent>
     private int _pending;
     private int _active;
     private int _stoodDown;
+    private float _now;
     private long _hits;
     private long _dropped;
     private long _victims;
@@ -100,6 +104,7 @@ public sealed class PoisonStore<TAgent>
     /// <summary>Moves the inbox into the entries. The main thread only. The clock of a new entry starts at <paramref name="now"/>.</summary>
     public void Drain(float now)
     {
+        _now = now;
         if (Volatile.Read(ref _pending) == 0)
             return;
         int count;
@@ -123,6 +128,7 @@ public sealed class PoisonStore<TAgent>
     /// </summary>
     public void Tick(float now, IPoisonWorld<TAgent> world)
     {
+        _now = now;
         for (var slot = 0; slot < Capacity; slot++)
             if (_entries[slot].Agent != null)
                 Step(slot, now, world);
@@ -162,8 +168,11 @@ public sealed class PoisonStore<TAgent>
         Interlocked.Exchange(ref _healthMilli, 0);
     }
 
-    /// <summary>The entry of this agent at this index, for a test: false when the index holds none or holds another object's.</summary>
-    internal bool TryGetEntry(int index, TAgent agent, out float damagePerSecond, out float remainingSeconds)
+    /// <summary>
+    /// The poison this agent has at this index, before his resistance, and the seconds it still runs at the last <see cref="Drain"/> or <see cref="Tick"/>: false when the index holds none or holds another
+    /// object's. The entry itself counts whole ticks, so the time since its last one comes off here, or a screen would see the seconds stand still and then jump. Main thread.
+    /// </summary>
+    public bool TryGetEntry(int index, TAgent agent, out float damagePerSecond, out float remainingSeconds)
     {
         damagePerSecond = 0f;
         remainingSeconds = 0f;
@@ -173,7 +182,7 @@ public sealed class PoisonStore<TAgent>
         if (!ReferenceEquals(entry.Agent, agent))
             return false;
         damagePerSecond = entry.Dps;
-        remainingSeconds = entry.Remaining;
+        remainingSeconds = Math.Max(0f, entry.Remaining - Math.Max(0f, _now - entry.Last));
         return true;
     }
 
@@ -192,7 +201,7 @@ public sealed class PoisonStore<TAgent>
             if (ReferenceEquals(held.Agent, hit.Agent))
             {
                 held.Dps = Math.Max(held.Dps, hit.Dps);
-                held.Remaining = Math.Max(held.Remaining, hit.Seconds);
+                held.Remaining = Math.Max(held.Remaining, hit.Seconds + Math.Min(MaxElapsedSeconds, Math.Max(0f, now - held.Last)));
                 _entries[slot] = held;
                 return;
             }
@@ -262,7 +271,7 @@ public sealed class PoisonStore<TAgent>
             Free(slot);
             return;
         }
-        var owed = entry.Carry + entry.Dps * PoisonRules.ResistFactor(world.ResistPercentOf(agent)) * Math.Min(elapsed, entry.Remaining);
+        var owed = entry.Carry + entry.Dps * PoisonRules.ResistFactor(world.ResistPercentOf(agent)) * world.WoundShareOf(agent) * Math.Min(elapsed, entry.Remaining);
         if (!(owed >= 0f) || float.IsInfinity(owed))
             owed = 0f;
         var whole = (float)Math.Floor(owed);

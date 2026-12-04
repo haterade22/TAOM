@@ -40,6 +40,8 @@ public enum SaveLoadPhase
     // original throw site inside FileDriver.Save (the #292 GameData.Write class), so a bad
     // WRITE is caught when it happens instead of being discovered at the next load.
     SaveBegin,
+    /// <summary>The campaign is bytes in memory; the file write starts next (#1713).</summary>
+    SaveSerialized,
     SaveWriteFault,
     SaveStatusFault,
     SaveCompleted,

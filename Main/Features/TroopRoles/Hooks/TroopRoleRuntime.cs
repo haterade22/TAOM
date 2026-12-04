@@ -27,6 +27,8 @@ public sealed class TroopRoleRuntime
     private volatile bool _anyLed;
 
     private readonly object _baneGate = new object();
+    private readonly object _unsteadyRollGate = new object();
+    private readonly Random _unsteadyRandom = new Random();
     private volatile ConditionsBox _conditions = new ConditionsBox(MissionConditions.Neutral);
     private volatile BaneTable<ItemObject>? _banes;
 
@@ -47,6 +49,11 @@ public sealed class TroopRoleRuntime
         Logger = logger;
         Telemetry = telemetry;
         _cache = new TroopRoleCache<BasicCharacterObject>(Resolve);
+        UnsteadyRollOf = () =>
+        {
+            lock (_unsteadyRollGate)
+                return (float)_unsteadyRandom.NextDouble();
+        };
     }
 
     public TroopRoleResolver Resolver { get; }
@@ -76,7 +83,7 @@ public sealed class TroopRoleRuntime
 
     /// <summary>
     /// The poisoned victims (#1652 slice 9): the hit callback posts into it from any thread, the poison runner moves the hits in and lowers health on the main thread.
-    /// Allocated once per process (about 18 KB: 128 entries, 2048 index slots, two arrays of 128 hits); <see cref="Clear"/> empties it and lets every agent go.
+    /// Allocated once per process (about 140 KB: 128 entries, 32,768 index slots, two arrays of 128 hits); <see cref="Clear"/> empties it and lets every agent go.
     /// </summary>
     public PoisonStore<Agent> Poison { get; } = new PoisonStore<Agent>();
 
@@ -85,6 +92,12 @@ public sealed class TroopRoleRuntime
     /// the main thread, and the armour hook reads the dents on any thread. Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.
     /// </summary>
     public RoleEffectStore<Agent> Effects { get; } = new RoleEffectStore<Agent>();
+
+    /// <summary>The chariot wheel sweep registry, cooldowns and blow queue (#1719). Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.</summary>
+    public WheelsStore<Agent> Wheels { get; } = new WheelsStore<Agent>();
+
+    /// <summary>Reckless beasts' kill inbox, timers and lock-free active snapshot. Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.</summary>
+    public RecklessStore<Agent> Reckless { get; } = new RecklessStore<Agent>();
 
     /// <summary>The mission's check counts; the hooks add to it from any thread, and <see cref="Clear"/> resets it.</summary>
     public TroopRoleTelemetry Telemetry { get; }
@@ -148,6 +161,18 @@ public sealed class TroopRoleRuntime
     /// <summary>The roll of a stun (#1690), from 0 to 1. The engine's random source, as the sibling rolls of these hooks take it. A test sets its own.</summary>
     internal Func<float> RollOf { get; set; } = () => MBRandom.RandomFloat;
 
+    /// <summary>
+    /// What a live ability on the man and his leader's career multiply his knockdown resistance by (#1719), for a TAOM rule with a chance of its own that asks no stat model, as
+    /// the shield bash reads them. Null for a man who shrugs every blow off. One until <see cref="TroopRolesModule"/> sets it. Main thread.
+    /// </summary>
+    internal Func<Agent, float?> PersonalKnockDownFactorOf { get; set; } = _ => 1f;
+
+    /// <summary>The roll of an unsteady hit (#1719), from 0 to 1, from a private generator behind its own lock so a worker thread never touches MBRandom. A test sets its own.</summary>
+    internal Func<float> UnsteadyRollOf { get; set; }
+
+    /// <summary>True for a monster that troll skills never floor (#1719). False until <see cref="TroopRolesModule"/> wires <c>TrollSkillService.IsKnockdownImmune</c>.</summary>
+    internal Func<string?, bool> IsKnockdownImmuneMonster { get; set; } = _ => false;
+
     /// <summary>True when the mount agent stands on a war machine's item (<see cref="TroopRoleResolver.IsWarMachineMount"/>).</summary>
     internal bool IsWarMachineMount(Agent? mount) => Resolver.IsWarMachineMount(MountItemOf(mount));
 
@@ -172,6 +197,8 @@ public sealed class TroopRoleRuntime
     public void Warm(Agent agent)
     {
         var own = ProfileOf(agent.Character).Traits;
+        if (own.Wheels != null)
+            Wheels.Register(agent, own.Wheels);
         if (!(CareerShareOf(agent) is { } share))
             return;
         if (!_sums.TryGetValue((own, share), out var sum))
@@ -204,6 +231,7 @@ public sealed class TroopRoleRuntime
     /// <summary>Opens the gate, once the conditions are set and the cache is warm. The Role Effects option is read here, once a mission. Main thread.</summary>
     public void GoLive()
     {
+        Epoch++;
         EffectsLive = Settings.RoleEffectsEnabled && Resolver.HasAnyEffect;
         Live = true;
     }
@@ -225,6 +253,12 @@ public sealed class TroopRoleRuntime
             _cache.Get(character);
     }
 
+    /// <summary>Moves when a battle goes live and when it ends: what was read of a hero under another number is out of date. Main thread.</summary>
+    public int Epoch { get; private set; }
+
+    /// <summary>The engine has named this character the general of a side in this battle.</summary>
+    public bool IsGeneral(BasicCharacterObject character) => _generals.ContainsKey(character);
+
     /// <summary>How many heroes the engine has named the general of a side this mission: each one resolves as a commander. A troop named general keeps his troop role and does not count.</summary>
     public int CommanderCount()
     {
@@ -237,6 +271,7 @@ public sealed class TroopRoleRuntime
 
     public void Clear()
     {
+        Epoch++;
         Live = false;
         EffectsLive = false;
         _conditions = new ConditionsBox(MissionConditions.Neutral);
@@ -251,6 +286,8 @@ public sealed class TroopRoleRuntime
         Boosts.Clear();
         Poison.Clear();
         Effects.Clear();
+        Wheels.Clear();
+        Reckless.Clear();
         _banes?.ForgetItems();
         Telemetry.Reset();
     }

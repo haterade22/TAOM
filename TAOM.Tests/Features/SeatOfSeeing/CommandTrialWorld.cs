@@ -20,6 +20,7 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
     internal float HeroDriftPerSecond;
     internal bool ViewFrozen;
     internal bool HeroGone;
+    internal bool NoCamera;
     internal float? ClockFailsFrom;
 
     internal readonly List<string> Screenshots = new();
@@ -43,7 +44,7 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
 
     public Vec3f? HeroPosition() => HeroGone ? null : new Vec3f(Hero.X + _heroDrift, Hero.Y, Hero.Z);
 
-    public Vec3f? ViewPosition() => new Vec3f(View.X, View.Y, View.Z + LiftOfTheCamera);
+    public Vec3f? ViewPosition() => NoCamera ? null : new Vec3f(View.X, View.Y, View.Z + LiftOfTheCamera);
 
     public float GroundHeight(float x, float y) => GroundZ;
 
@@ -54,8 +55,12 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
         Deployment = false;
     }
 
+    internal bool ThrowInScreenshot;
+
     public void Screenshot(string fileName)
     {
+        if (ThrowInScreenshot)
+            throw new InvalidOperationException("screenshot failed");
         Screenshots.Add(fileName);
         ScreenshotTimes.Add(Time);
         _realExtra += ScreenshotCostSeconds;

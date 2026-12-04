@@ -146,7 +146,8 @@ inert even with a stale toggle. Pinned by
 speedRef    = charger Monster relative_speed_limit_for_charge if sane, else 4.3 (Native horse)
 speedFactor = clamp01(chargeVelocity / speedRef)
 weightRatio = (chargerWeight + riderWeight) / max(victimWeight, 1)        // Monster.Weight from monsters.xml
-Branch A: weightRatio >= auto (MCM, default 6) && speedFactor >= 0.4   -> knock down (ignores the 0.7-dot gate)
+Branch A: weightRatio >= auto (MCM, default 6) && speedFactor >= 0.4   -> knock down (ignores the 0.7-dot gate),
+          unless a shieldbearer in a shield wall or square holds the horse (role-effects.md, #1720): then Branch B
 Branch B: requires BlowFlags.KnockBack (0.7-dot parity);
           pen = penetration (MCM, 0.4) x clamp(weightRatio / neutral (MCM, 6.0), minFactor (MCM, 1.0), 2.5) x speedFactor
           knock down iff damage >= maxHealth x max(0, knockDownRes x raceResist - pen)

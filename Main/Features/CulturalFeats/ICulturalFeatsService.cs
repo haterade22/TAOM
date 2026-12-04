@@ -83,6 +83,8 @@ public interface ICulturalFeatsService
 
     float GarrisonMusterBonus(ICultureFeatAdapter? culture);
 
+    float StrongholdBonus(ICultureFeatAdapter? culture);
+
     // ── VolunteerRespawn ──────────────────────────────────────────────
     /// <summary>Applies Dunland/Gundabad/Dol Guldur/Mordor village volunteer-respawn-rate factors. Called once per notable per daily tick — caller must clamp to [0,1] (probability semantics).</summary>
     void ApplyVolunteerRespawnFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result);

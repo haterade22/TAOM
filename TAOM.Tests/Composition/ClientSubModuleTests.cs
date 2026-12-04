@@ -166,7 +166,41 @@ public class ClientSubModuleTests
         Assert.IsTrue(baseCall >= 0 && step > baseCall, "the base call comes first, then the guarded final pass");
     }
 
+    [TestMethod]
+    public void OnApplicationTick_TicksTheMapWarmupService()
+    {
+        var source = Collapse(RepoPaths.ReadSource("Client/ClientSubModule.cs", stripComments: true));
+
+        StringAssert.Contains(source, "private MapWarmupService? _mapWarmup;");
+        StringAssert.Contains(source, "private bool _mapWarmupResolved;");
+        var body = MethodBody(source, "protected override void OnApplicationTick(");
+        var baseCall = body.IndexOf("base.OnApplicationTick(dt);", StringComparison.Ordinal);
+        var warmup = body.IndexOf(
+            "if (!_mapWarmupResolved) { _mapWarmupResolved = true; _mapWarmup = MapWarmupService.ResolveOnce(IoC.Resolve<MapWarmupService>, IoC.Resolve<IModLogger>); } _mapWarmup?.Tick();",
+            StringComparison.Ordinal);
+        var autorun = body.IndexOf("if (!_autorunResolved)", StringComparison.Ordinal);
+        Assert.IsTrue(baseCall >= 0 && warmup > baseCall, "the base tick runs first, then the once-resolved map warm-up tick");
+        Assert.IsTrue(autorun > warmup, "the map warm-up ticks before the autorun block so an autorun fault cannot skip it");
+    }
+
     private static string Collapse(string source) => Regex.Replace(source, @"\s+", " ");
+
+    private static string MethodBody(string source, string signature)
+    {
+        var start = source.IndexOf(signature, StringComparison.Ordinal);
+        Assert.AreNotEqual(-1, start, "ClientSubModule has no " + signature + " override.");
+        var open = source.IndexOf('{', start);
+        Assert.AreNotEqual(-1, open, "No opening brace after " + signature);
+        var depth = 0;
+        for (var i = open; i < source.Length; i++)
+        {
+            if (source[i] == '{')
+                depth++;
+            else if (source[i] == '}' && --depth == 0)
+                return source.Substring(open, i - open + 1);
+        }
+        throw new InvalidOperationException("Unbalanced braces after " + signature);
+    }
 
     // Each move batch (B4a to B5) adds its rows here. This is the container round trip: DryIoc's
     // constructor selection fails at Register time, which no other test exercises for the client.
@@ -183,6 +217,7 @@ public class ClientSubModuleTests
         {
             typeof(TAOM.Adapters.IFactionMapWidgetAdapter),
             typeof(TAOM.Adapters.IFrontEndSpriteTableAdapter),
+            typeof(TAOM.Adapters.ISpriteSheetAdapter),
             typeof(TAOM.Adapters.IThumbnailCacheAdapter),
             typeof(TAOM.Features.CustomBattles.ICustomBattleFactionSelectionFactory),
             typeof(TAOM.Features.WarOfTheRingMomentum.UI.IMomentumUIService),
@@ -200,6 +235,7 @@ public class ClientSubModuleTests
             typeof(TAOM.Features.FordsOfWar.Autorun.IFordsAutorunHost),
             typeof(TAOM.Features.LongDefeat.ILongDefeatGameManagerFactory),
             typeof(TAOM.Features.LongDefeat.Autorun.ILongDefeatAutorunHost),
+            typeof(TAOM.Client.Features.MapTour.MapTourControl),
             typeof(TAOM.Features.Autorun.Scenario.ICampaignAutorunHost),
             typeof(TAOM.Features.SupplyLines.ISupplyRouteVisualService),
             typeof(TAOM.Features.FieldCamp.ICampVisualService),
@@ -211,6 +247,8 @@ public class ClientSubModuleTests
             typeof(TAOM.Adapters.IEventWindowAdapter),
             typeof(TAOM.Features.ImeGuard.IImeWindowAdapter),
             typeof(TAOM.Adapters.ITutorialSystemAdapter),
+            typeof(TAOM.Client.Features.MapWarmup.IMapWarmupHost),
+            typeof(TAOM.Client.Features.MapWarmup.MapWarmupService),
         };
         var actual = container.GetServiceRegistrations().Select(r => r.ServiceType).ToArray();
         CollectionAssert.AreEquivalent(expected, actual);

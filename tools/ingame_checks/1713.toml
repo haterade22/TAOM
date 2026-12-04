@@ -1,0 +1,21 @@
+# In-game checks for #1713, read by tools/ingame_verdict.py. The lines come from
+# Main/Features/SaveSlimming/SaveProbeService.cs and SaveSlimmingService.cs.
+issue = 1713
+title = "A save without the empty links between factions"
+fixed_in = "a71ad0ba5"   # trunk before the change: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.save-slimming.compare"
+needs = "a single-player campaign in which taom.save_probe <day> compare ran (docs/features/save-slimming.md has the command)"
+reached = ['\[SaveProbe\] armed day=\d+ files=\S+_full, ']
+pass = ['\[Check\] id=taom\.save-slimming\.compare result=pass full_ms=']
+fail = ['\[Check\] id=taom\.save-slimming\.compare result=fail ']
+absence = "not-reached"
+
+[[check]]
+id = "taom.save-slimming.load"
+needs = "a load of the filtered save that taom.save_probe compare keep wrote"
+reached = ['\[SaveSlimming\] load links=.* filtered=yes\b']
+pass = ['\[Check\] id=taom\.save-slimming\.load result=pass filtered=yes\b']
+fail = ['\[Check\] id=taom\.save-slimming\.load result=fail ']

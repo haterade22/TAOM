@@ -60,10 +60,18 @@ frame_p99_ms, frame_slowest_ms, frame_slowest_at (seconds after the charge), fra
 off in memory. Run each in a game of its own and compare the two lines: the difference is the cost of the feature. Each passes when it measured the state its name says and the field
 held 900 soldiers; no frame time fails a step.
 
-The roles_full step (#1690, the same rules) is that watch over the largest field the default slot budget of Large Battles holds: 950 Gundabad troops against 900 Rohirrim, all of them but the
-95 riders with a role effect. It passes when the field held 1,700 soldiers. Its control is a run of the same step with every effect row (bleed, sunder, stun,
-suppress, demoralize, slow) and the careers block taken out of the deployed troop_roles.json. The option Enable Role Effects is no control: a trial reads it as on. The step's line says which one
+The roles_full step (#1690, the same rules) is that watch over the largest field the default slot budget of Large Battles holds: 950 Gundabad troops against 900 Rohirrim, all of them
+with a role effect. It passes when the field held 1,700 soldiers. Its control is a run of the same step with every effect row (bleed, sunder, stun,
+puncture, suppress, demoralize, slow, wheels, unsteady, chargeDefence, fearless, reckless) and the careers block taken out of the deployed troop_roles.json. The option Enable Role Effects is no control: a trial reads it as on. The step's line says which one
 a run was: effects=on or effects=off.
+
+The warg_full step (#1717, the same rules, alone or with enter, and never beside another roles step) is that watch with beasts among the soldiers: 180 Nurn Warg Raiders and 700 Mordor orcs on foot against 880 Rohirrim
+on foot, with the slot total of roles_full. It turns the tick profiler on in its full mode for the run (the arm comes before the game starts, so the install reads it), so the [TickProfile] lines name each behaviour, and
+once a second it counts the live wargs and the bites; every 5 real seconds it writes a [SeatTrial] warg_window line with the frame time, the live wargs and the bites of that window. It passes when the watch had frames, the field
+held 1,620 soldiers, 150 wargs stood on it and they bit. The run fails when the log holds no [TickProfile] line that names BehaviorTreeMissionLogic (the profiler was not armed, so the run cannot show where the frame went) or holds an [ERROR] line of the wargs ([Warg]).
+tools/warg_scan_windows.py sets the windows after the first bite beside the [TickProfile] and [MissionPerf] lines of the same seconds. Run it on a build before the warg scan change (#1717) and on one after, each in a game of its own.
+
+The roles_show step (alone: enter leaves the view in the Seat, where the crosshair plate never shows) films and pictures the battle interface: it fields 220 Gondor troops with a Fountain Guard hero against 270 Gundabad troops, opens the order panel twice, lets the hero fight on the AI while aiming at the nearest enemy and keeping him alive, pauses on player control to look at nearby soldiers for the crosshair plate, saves hud_roles_show_*.png pictures and passes when the hero held at least two effects at once, focused a soldier within 10 m for at least a second and opened the panel twice.
 
 The roles_spears step (#1652 slice 10, alone, or with enter, and never beside another roles step) measures the reach trait: it fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen, orders the charge,
 watches about 90 real seconds or until a side has lost 70 percent, saves hud_roles_spears.png and reports reach_thrusts, reach_asks and reach_knockbacks. It is a measurement: it passes when it ran
@@ -104,14 +112,24 @@ levels left out (not_shown) when N is smaller than a name has (arm key mesh_prob
 when --mesh-probe-levels is not given (arm key mesh_probe_min_levels). With either flag the step also fails with reason=levels when level 0 has no mesh, a name has no authored level, or an authored level has no face, and with reason=material
 when any mesh has no material or the engine's default one, unless its name is in --mesh-probe-allow-default (a comma list, or the flag repeated; arm key mesh_probe_allow_default; every name must be in --mesh-probe). All three flags need --mesh-probe.
 
+The far_cost step (docs/features/mission-perf-heartbeat.md, "The far_cost step") fields the 950 against 900 armies of roles_full with AI paused and the Seat camera fixed (--steps far_cost, alone or with enter),
+times 41 windows (five rounds of A S A L A H30 A H0 plus a closing A, 8 s each with the first 2 s dropped), defaults --live-limit to 540 s, copies engine_config.txt before the start and, after the game ends in any way
+once no game process of this run is alive, atomically writes those bytes back whenever the file differs (logging one line with the first differing option without failing the run by that alone; a restore failure fails the run
+and names engine_config.before.txt in the run folder), and prints each arm's difference to the mean of its two neighbouring A windows (by window number) with the A spread, "no change on this PC" naming the options and their
+values when an arm lowers nothing, and "no difference" below twice that spread.
+
 This reuses the Fords runner (tools/run_fords_autorun.py): its preflight, idle gate, launch recipe, dialog handling, crash scan and
 log collection. It only changes the arm variable, the done and status files, the arm text and the judge. The standing permission
 and its gate are in docs/reference/unattended-game-runs.md. A builder never launches this; the orchestrator does.
 """
 import argparse
 import functools
+import math
+import os
 import re
+import statistics
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -126,6 +144,7 @@ RUNS_ROOT = r"E:\Temp\command-trial-runs"
 
 DEFAULT_SCENE = "battle_terrain_a"
 DEFAULT_LIVE_LIMIT = 420
+FAR_COST_LIVE_LIMIT = 540
 
 # The step names of Main/Features/SeatOfSeeing/Domain/SeatTrialRows.cs, in its order. A later Seat stage adds its rows to both; another
 # feature adds a tuple of its own beside this one and joins it into STEPS, each tied to its row list by a test.
@@ -220,14 +239,20 @@ DUEL_STEPS = ("roles_duel",)
 SLOW_STEPS = ("roles_slow",)
 # roles_full (#1690) fields 950 Gundabad troops against 900 Rohirrim, the most the default slot budget holds, and times every frame as roles_thousand does; it follows roles_slow in the rows list.
 FULL_STEPS = ("roles_full",)
-ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + FULL_STEPS + BRACE_STEPS
+# warg_full (#1717) fields 180 warg riders and 700 orcs on foot against 880 Rohirrim on foot, with the tick profiler in its full mode, and counts the live wargs and their bites in every window; it follows roles_full in the rows list.
+WARG_FULL_STEPS = ("warg_full",)
+# roles_show fields 220 Gondor troops with a Fountain Guard hero against 270 Gundabad troops for pictures of the effect bar, company marks and crosshair plate; it follows warg_full in the rows list.
+SHOW_STEPS = ("roles_show",)
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + FULL_STEPS + WARG_FULL_STEPS + SHOW_STEPS + BRACE_STEPS
 # The chariot step, the step name of Main/Features/Chariot/ChariotTrialRows.cs: six chariot riders in the player's army against the crew battle's melee enemy,
 # held, charged and held again while the Seat follows one of them from close by. It runs only when --steps names it, beside enter and no other step.
 CHARIOT_STEPS = ("chariot_gaits",)
 # The mesh probe step (#1676), the step name of Main/Features/MeshProbe/MeshProbeTrialRows.cs: it asks the game for the metameshes the --mesh-probe flag names, draws the ones that exist in front of the camera and
 # saves a picture. It runs only when --steps names it, in the usual battle, and needs the names.
 MESH_PROBE_STEPS = ("mesh_probe",)
-KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS + CHARIOT_STEPS + MESH_PROBE_STEPS
+# The far_cost step, the step name of Main/Features/MissionPerf/FarCostTrialRows.cs: times 41 windows (five rounds of A S A L A H30 A H0 plus a closing A) over the 950 vs 900 field with AI paused.
+FAR_COST_STEPS = ("far_cost",)
+KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS + CHARIOT_STEPS + MESH_PROBE_STEPS + FAR_COST_STEPS
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")
 
@@ -248,6 +273,11 @@ MESH_PROBE_COUNTS = (
     ("--mesh-probe-min-levels", "mesh_probe_min_levels", "mesh_probe_min_levels", 1, 8, "mesh_probe: fail when a named metamesh has fewer authored distance versions (LODs) than this"),
 )
 
+# A [TickProfile] line of the full mode names the behaviours in its top list (Main/Features/MissionPerf/TickProfileLines.cs). The warg_full step needs one that names the tree logic: with the profiler off the list is
+# "top=none" and the run measured nothing it was built for.
+TICK_PROFILE_NAMES_TREES = re.compile(r"\[TickProfile\] .*\btop=(?:[^\s,]+,)*BehaviorTreeMissionLogic:")
+# An [ERROR] line of the wargs (Main/Features/Warg/WargAttackService.cs, WargMissionBehavior.cs), read on a warg_full run.
+WARG_ERROR = re.compile(r"\] \[ERROR\] \[Warg\]")
 STEP_LINE = re.compile(r"\[SeatTrial\] step=(\w+) result=(PASS|FAIL)\b")
 SEAT_CHECK_FAIL = re.compile(r"\bid=(taom\.seat-of-seeing\.[a-z0-9.-]+) result=fail\b")
 MARSHAL_CHECK_FAIL = re.compile(r"\bid=(taom\.marshals-word\.[a-z0-9.-]+) result=fail\b")
@@ -287,6 +317,15 @@ MARSHAL_ERROR = re.compile(
 SESSION_SUMMARY = re.compile(r"\[Session\] summary reason=\S+ .*?\bswallowed=(\d+) shield_swallowed=(\d+)(?:.*?\berrors=(\d+))?")
 SESSION_SITE = re.compile(r"\[Session\] swallowed feature=(\S+) site=(\S+) n=(\d+)")
 UNLOAD_LINE = "[Shutdown] clean module unload"
+FAR_COST_WINDOW_LINE = re.compile(
+    r"\[SeatTrial\] far_cost_window step=far_cost arm=(A|S|L|H30|H0) number=(\d+) frames=(\d+) "
+    r"frame_mean_ms=(\S+) frame_p95_ms=(\S+) main_ms=(\S+) render_ms=(\S+) cpu_ms=(\S+) "
+    r"shadow_type=(-?\d+) anim=(-?\d+) char_detail=(-?\d+) cloth=(-?\d+) ragdolls=(-?\d+) particle=(-?\d+) "
+    r"hidden=(\d+) bands=(\d+,\d+,\d+,\d+,\d+)(?: (no change on this PC)(?: \([^)]*\))?)?"
+)
+FAR_COST_ARMS = ("S", "L", "H30", "H0")
+FAR_COST_METRICS = ("frame_mean_ms", "frame_p95_ms", "main_ms", "render_ms", "cpu_ms")
+FAR_COST_OPTION_NAMES = ("shadow_type", "anim", "char_detail", "cloth", "ragdolls", "particle")
 
 
 def session_swallowed(log_text):
@@ -304,6 +343,179 @@ def session_swallowed(log_text):
     if sites:
         text += " (" + ", ".join(f"{feature}.{site}={count}" for (feature, site), count in sites.items()) + ")"
     return text
+
+
+def parse_far_cost_windows(log_text):
+    """Parsed [SeatTrial] far_cost_window rows in window-number order."""
+    windows = []
+    for line in (log_text or "").splitlines():
+        match = FAR_COST_WINDOW_LINE.search(line)
+        if match is None:
+            continue
+        windows.append({
+            "arm": match.group(1),
+            "number": int(match.group(2)),
+            "frames": int(match.group(3)),
+            "frame_mean_ms": float(match.group(4)),
+            "frame_p95_ms": float(match.group(5)),
+            "main_ms": float(match.group(6)),
+            "render_ms": float(match.group(7)),
+            "cpu_ms": float(match.group(8)),
+            "options": tuple(int(match.group(i)) for i in range(9, 15)),
+            "hidden": int(match.group(15)),
+            "bands": tuple(int(x) for x in match.group(16).split(",")),
+            "no_change": match.group(17) is not None,
+        })
+    windows.sort(key=lambda row: row["number"])
+    return windows
+
+
+def format_far_cost_arm_options(arm, options):
+    """Named option=value pairs for the options an arm tests (S: shadow_type; L: the five Lighten the Host options)."""
+    if options is None or len(options) != len(FAR_COST_OPTION_NAMES):
+        return ""
+    indices = (0,) if arm == "S" else (1, 2, 3, 4, 5) if arm == "L" else ()
+    return " ".join(f"{FAR_COST_OPTION_NAMES[i]}={options[i]}" for i in indices)
+
+
+def summarize_far_cost(windows, metric="frame_mean_ms"):
+    """Per-arm mean difference to its neighbouring A windows, the A spread (sample stdev), and the 2-spread verdict."""
+    by_number = {w["number"]: w for w in windows}
+    a_rows = [w for w in windows if w["arm"] == "A"]
+    a_vals = [w[metric] for w in a_rows if math.isfinite(w[metric])]
+    a_mean = statistics.fmean(a_vals) if a_vals else None
+    a_spread = statistics.stdev(a_vals) if len(a_vals) >= 2 else None
+    a_opts = {w["options"] for w in a_rows if w.get("options") is not None}
+    arms = {}
+    for arm in FAR_COST_ARMS:
+        arm_rows = [w for w in windows if w["arm"] == arm]
+        diffs = []
+        omitted = 0
+        for row in arm_rows:
+            if not math.isfinite(row[metric]):
+                omitted += 1
+                continue
+            left = by_number.get(row["number"] - 1)
+            right = by_number.get(row["number"] + 1)
+            if (left is None or right is None
+                    or left["arm"] != "A" or right["arm"] != "A"
+                    or not math.isfinite(left[metric]) or not math.isfinite(right[metric])):
+                omitted += 1
+                continue
+            diffs.append(row[metric] - 0.5 * (left[metric] + right[metric]))
+        delta = statistics.fmean(diffs) if diffs else None
+        no_change = (arm in ("S", "L") and bool(arm_rows)
+                     and all(row.get("no_change") or (len(a_opts) == 1 and row.get("options") in a_opts) for row in arm_rows))
+        options_text = ""
+        if no_change:
+            verdict = "no change on this PC"
+            first_opts = next((row.get("options") for row in arm_rows if row.get("options") is not None), None)
+            options_text = format_far_cost_arm_options(arm, first_opts)
+        elif delta is None or a_spread is None:
+            verdict = "inconclusive"
+        elif delta == 0.0 or abs(delta) < 2.0 * a_spread:
+            verdict = "no difference"
+        elif delta < 0.0:
+            verdict = "faster"
+        else:
+            verdict = "slower"
+        arms[arm] = {"count": len(diffs), "omitted": omitted, "delta": delta, "verdict": verdict, "options_text": options_text}
+    return {"metric": metric, "windows": len(windows), "a_count": len(a_vals), "a_mean": a_mean, "a_spread": a_spread, "arms": arms}
+
+
+def format_far_cost_report(windows):
+    """Printable summary of far_cost arm deltas against neighbouring A windows and the A spread."""
+    if not windows:
+        return ""
+    lines = [f"---- far_cost summary ({len(windows)} windows) ----"]
+    for metric in FAR_COST_METRICS:
+        summary = summarize_far_cost(windows, metric)
+        a_mean = f"{summary['a_mean']:.2f}" if summary["a_mean"] is not None else "na"
+        a_spread = f"{summary['a_spread']:.2f}" if summary["a_spread"] is not None else "na"
+        lines.append(f"metric={metric} a_count={summary['a_count']} a_mean={a_mean} a_spread={a_spread}")
+        for arm in FAR_COST_ARMS:
+            row = summary["arms"][arm]
+            delta = f"{row['delta']:+.2f}" if row["delta"] is not None else "na"
+            opts = f" ({row['options_text']})" if row.get("options_text") else ""
+            note = f" omitted={row['omitted']} (missing neighbour)" if row["omitted"] else ""
+            lines.append(f"  arm={arm:<3} n={row['count']} delta={delta} a_spread={a_spread} verdict={row['verdict']}{opts}{note}")
+    return "\n".join(lines)
+
+
+def write_bytes_atomically(target, data):
+    """Write data to a temporary file beside target, flush, and replace target so a stop in the middle cannot leave half a file."""
+    target = Path(target)
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=str(target.parent), prefix=target.name + ".", suffix=".tmp", delete=False) as handle:
+            tmp_path = Path(handle.name)
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, target)
+        tmp_path = None
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+
+
+def first_engine_config_diff(before_bytes, after_bytes):
+    """One-line description of the first differing line between before and after bytes, or None when identical."""
+    if before_bytes == after_bytes:
+        return None
+    if after_bytes is None:
+        return "missing or unreadable after the run"
+    before_lines = before_bytes.decode("utf-8", errors="replace").splitlines()
+    after_lines = after_bytes.decode("utf-8", errors="replace").splitlines()
+    for index in range(max(len(before_lines), len(after_lines))):
+        old = before_lines[index] if index < len(before_lines) else "<eof>"
+        new = after_lines[index] if index < len(after_lines) else "<eof>"
+        if old != new:
+            return f"line {index + 1}: before={old!r}, after={new!r}"
+    return "byte difference"
+
+
+def restore_engine_config(config_path, before_bytes, backup_path, say=None, game_alive=False, after_copy_path=None):
+    """Restore engine_config.txt from before_bytes if it differs and no game process of this run is alive.
+    Returns None when unchanged or restored, else a failure reason naming backup_path."""
+    if before_bytes is None:
+        return "engine_config.txt was missing or unreadable before the run started"
+    if config_path is None:
+        return f"could not restore engine_config.txt (path unknown); restore from {backup_path}"
+    after_bytes = None
+    try:
+        after_bytes = Path(config_path).read_bytes()
+    except OSError:
+        after_bytes = None
+    if after_bytes is not None and after_copy_path is not None:
+        try:
+            Path(after_copy_path).write_bytes(after_bytes)
+        except OSError:
+            pass
+    diff = first_engine_config_diff(before_bytes, after_bytes)
+    if diff is None:
+        return None
+    if game_alive:
+        return f"could not restore engine_config.txt because the game process is still alive ({diff}); restore from {backup_path}"
+    try:
+        write_bytes_atomically(config_path, before_bytes)
+    except OSError as error:
+        return f"could not restore engine_config.txt ({error}); restore from {backup_path}"
+    if say is not None:
+        say(f"restored engine_config.txt ({diff})")
+    return None
+
+
+def apply_engine_config_restore(code, why, restore_problem):
+    """Attach a restore failure to the run verdict; a clean restore or unchanged file never fails a passing run."""
+    if restore_problem is None:
+        return code, why
+    if code == 0:
+        return 1, restore_problem
+    return code, f"{why}; {restore_problem}"
 
 
 def wall_limit(battles, live_limit):
@@ -339,6 +551,9 @@ def log_problem(log_text, steps, checkout, duels=1):
         for step in steps:
             if len(results[step]) != duels:
                 return f"the log has {len(results[step])} {step} lines for {duels} battles"
+    if "warg_full" in steps and not any(TICK_PROFILE_NAMES_TREES.search(line) for line in lines):
+        return ("warg_full ran with no [TickProfile] line that names BehaviorTreeMissionLogic: the tick profiler did not run in its full mode "
+                "(CommandTrialRun.Arm turns it on before the game starts), so the run cannot show where the frame went")
     block = runner.crash_report_line(log_text, None)
     if block is not None:
         return "the TAOM log holds a CrashReport block: " + block[:200]
@@ -348,6 +563,10 @@ def log_problem(log_text, steps, checkout, duels=1):
               if SEAT_ERROR.search(line) or MARSHAL_ERROR.search(line) or STAMINA_ERROR.search(line) or ROLES_ERROR.search(line)]
     if errors:
         return f"{len(errors)} [ERROR] line(s) of the Seat, Marshal's Word, the trial, stamina or troop roles in the log, the first: " + errors[0][:200]
+    if "warg_full" in steps:
+        warg_errors = [line.strip() for line in lines if WARG_ERROR.search(line)]
+        if warg_errors:
+            return f"{len(warg_errors)} [ERROR] line(s) of the wargs in the log, the first: " + warg_errors[0][:200]
     return None
 
 
@@ -374,7 +593,7 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None, duels=1)
 
 def normalised_steps(text):
     """The steps in the table's order, names lower-cased and trimmed, duplicates dropped. None means every step of STEPS, which holds no crew and no stamina step.
-    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step, the warg step or the chariot step beside any step but enter, or a stamina step beside any step but another stamina step, or the roles step beside any step but enter (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
+    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step, the warg step or the chariot step beside any step but enter, or a stamina step beside any step but another stamina step, or the roles step beside any step but enter, or roles_show beside enter (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
     if text is None:
         return STEPS
     names = {name.strip().lower() for name in text.split(",") if name.strip()}
@@ -400,11 +619,16 @@ def normalised_steps(text):
     outside = sorted(names - set(STAMINA_STEPS))
     if names & set(STAMINA_STEPS) and outside:
         raise ValueError("a stamina step runs beside other stamina steps only, in a battle of its own; it cannot share it with: " + ", ".join(outside))
+    if names & set(SHOW_STEPS) and "enter" in names:
+        raise ValueError("roles_show runs alone: enter leaves the view in the Seat, where the crosshair plate never shows")
     roles_beside = sorted(names - set(ROLES_STEPS) - {"enter"})
     if names & set(ROLES_STEPS) and roles_beside:
         raise ValueError("a roles step runs with enter only, in a battle of its own; it cannot share it with: " + ", ".join(roles_beside))
     if len(names & set(ROLES_STEPS)) > 1:
         raise ValueError("the roles steps each run in a battle of their own, with armies of their own; they cannot share one: " + ", ".join(step for step in ROLES_STEPS if step in names))
+    far_cost_beside = sorted(names - set(FAR_COST_STEPS) - {"enter"})
+    if names & set(FAR_COST_STEPS) and far_cost_beside:
+        raise ValueError("the far_cost step runs alone or with enter only, in a battle of its own; it cannot share it with: " + ", ".join(far_cost_beside))
     return tuple(step for step in KNOWN_STEPS if step in names)
 
 
@@ -503,17 +727,31 @@ def allow_default_names(known):
     return names
 
 
+class _ExplicitLiveLimit(argparse.Action):
+    """Marks when --live-limit was passed on the command line so step-specific defaults do not override it."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        namespace._live_limit_explicit = True
+
+
+def default_live_limit(steps):
+    """Default live_limit_seconds for the chosen steps: FAR_COST_LIVE_LIMIT when far_cost is chosen, else DEFAULT_LIVE_LIMIT."""
+    return FAR_COST_LIVE_LIMIT if "far_cost" in steps else DEFAULT_LIVE_LIMIT
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], epilog=EPILOG)
     parser.add_argument("--scene", default=DEFAULT_SCENE)
-    parser.add_argument("--live-limit", type=runner.positive_seconds, default=DEFAULT_LIVE_LIMIT, help="real seconds with a mission open before the game ends the run (default %(default)s)")
+    parser.add_argument("--live-limit", type=runner.positive_seconds, default=DEFAULT_LIVE_LIMIT, action=_ExplicitLiveLimit, help=f"real seconds with a mission open before the game ends the run (default %(default)s, or {FAR_COST_LIVE_LIMIT} for far_cost)")
     parser.add_argument("--steps", help="a comma list of steps (default: all of " + ", ".join(STEPS) + "). The crew steps run only when named, each with enter: "
                         + ", ".join(CREW_STEPS) + ". The stamina steps run only when named, beside each other and no other step: " + ", ".join(STAMINA_STEPS)
                         + ". The spider step runs only when named, with enter and no other step: " + ", ".join(SPIDER_STEPS)
                         + ". The warg step runs only when named, with enter and no other step: " + ", ".join(WARG_STEPS)
-                        + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run: " + ", ".join(ROLES_STEPS)
+                        + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run (" + ", ".join(SHOW_STEPS) + " runs alone): " + ", ".join(ROLES_STEPS)
                         + ". The chariot step runs only when named, with enter and no other step: " + ", ".join(CHARIOT_STEPS)
-                        + ". The mesh probe step runs only when named, with enter and --mesh-probe: " + ", ".join(MESH_PROBE_STEPS))
+                        + ". The mesh probe step runs only when named, with enter and --mesh-probe: " + ", ".join(MESH_PROBE_STEPS)
+                        + ". The far_cost step runs only when named, alone or with enter and no other step: " + ", ".join(FAR_COST_STEPS))
     parser.add_argument("--duel", type=duel_row, action="append", metavar="A,COUNT,B,COUNT[,SIDE]",
                         help=f"roles_duel: one battle, two troop ids with their counts (1 to {MAX_DUEL_COUNT}) and the side A stands on, player (the defenders, the default) or enemy (the attackers); "
                              "repeat it for more battles in the same game")
@@ -561,6 +799,8 @@ def main(argv=None):
         parser.error(problem)
     known.steps = ",".join(steps) if known.steps else None
     battles = len(known.duel or ())
+    if not getattr(known, "_live_limit_explicit", False):
+        known.live_limit = default_live_limit(steps)
 
     # The checkout is read once, here, before the game starts: the judge uses this state, so a commit or an edit made during the run is not seen.
     checkout, refusal = autorun_build.read_checkout_for_launch()
@@ -575,9 +815,100 @@ def main(argv=None):
     runner.DONE_FILE = DONE_FILE
     runner.STATUS_FILE = STATUS_FILE
     runner.RUNS_ROOT = RUNS_ROOT
-    runner.arm_text_for = arm_text_for
-    runner.judge = functools.partial(judge, steps=steps, checkout=checkout, duels=battles)
-    return runner.main(rest)
+    if "far_cost" not in steps:
+        runner.arm_text_for = arm_text_for
+        runner.judge = functools.partial(judge, steps=steps, checkout=checkout, duels=battles)
+        return runner.main(rest)
+
+    config_state = {"folder": None, "path": None, "before": None, "proc": None, "say": None, "handled": False, "problem": None}
+    orig_reset = runner.reset_safely_exited
+    orig_safe_watch = runner.safe_watch
+    orig_show = runner.show_results
+    orig_final_verdict = runner.final_verdict
+
+    def far_cost_arm_text(out, args):
+        config_state["folder"] = Path(out)
+        config_state["path"] = None
+        config_state["before"] = None
+        config_state["proc"] = None
+        config_state["say"] = None
+        config_state["handled"] = False
+        config_state["problem"] = None
+        return arm_text_for(out, args)
+
+    def far_cost_reset(config_path, say):
+        config_state["say"] = say
+        if config_state["proc"] is not None:
+            return
+        orig_reset(config_path, say)
+        if config_state["before"] is None and config_state["folder"] is not None:
+            config_state["path"] = Path(config_path)
+            try:
+                data = Path(config_path).read_bytes()
+                config_state["before"] = data
+                (config_state["folder"] / "engine_config.before.txt").write_bytes(data)
+                say("copied engine_config.txt before start")
+            except OSError as error:
+                say(f"could not copy engine_config.txt before start ({error})")
+
+    def far_cost_safe_watch(proc, folder, wall_limit, say):
+        config_state["proc"] = proc
+        config_state["say"] = say
+        return orig_safe_watch(proc, folder, wall_limit, say)
+
+    def far_cost_show(done_text, log_copy, report_json, say):
+        orig_show(done_text, log_copy, report_json, say)
+        if log_copy is not None:
+            text = log_copy.read_text(encoding="utf-8", errors="replace")
+            report = format_far_cost_report(parse_far_cost_windows(text))
+            if report:
+                print(report)
+
+    def finish_engine_config(stop_if_alive=False):
+        if config_state["handled"]:
+            return config_state["problem"]
+        config_state["handled"] = True
+        say = config_state["say"] or print
+        proc = config_state["proc"]
+        if stop_if_alive and proc is not None and proc.poll() is None:
+            runner.stop_own_tree(proc, say)
+        game_alive = proc is not None and proc.poll() is None
+        folder = config_state["folder"]
+        backup_path = (folder / "engine_config.before.txt") if folder is not None else Path("engine_config.before.txt")
+        after_path = (folder / "engine_config.after.txt") if folder is not None else None
+        config_state["problem"] = restore_engine_config(
+            config_state["path"],
+            config_state["before"],
+            backup_path,
+            say=say,
+            game_alive=game_alive,
+            after_copy_path=after_path,
+        )
+        return config_state["problem"]
+
+    def far_cost_final_verdict(judged, crash, game_alive, exit_code):
+        code, why = orig_final_verdict(judged, crash, game_alive, exit_code)
+        return apply_engine_config_restore(code, why, finish_engine_config(stop_if_alive=False))
+
+    runner.arm_text_for = far_cost_arm_text
+    runner.judge = functools.partial(judge, steps=steps, checkout=checkout)
+    runner.reset_safely_exited = far_cost_reset
+    runner.safe_watch = far_cost_safe_watch
+    runner.show_results = far_cost_show
+    runner.final_verdict = far_cost_final_verdict
+    try:
+        return runner.main(rest)
+    finally:
+        try:
+            if config_state["before"] is not None and not config_state["handled"]:
+                problem = finish_engine_config(stop_if_alive=True)
+                if problem:
+                    (config_state["say"] or print)(f"FAIL: {problem}")
+        finally:
+            runner.reset_safely_exited = orig_reset
+            runner.safe_watch = orig_safe_watch
+            runner.show_results = orig_show
+            runner.final_verdict = orig_final_verdict
 
 
 if __name__ == "__main__":

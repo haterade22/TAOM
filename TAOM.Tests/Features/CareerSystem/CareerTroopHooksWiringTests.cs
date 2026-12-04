@@ -166,4 +166,39 @@ public class CareerTroopHooksWiringTests
         // Custom Battle agent origins are not parties, so no career hero ever resolves there.
         Assert.IsFalse(ReadSource(path, stripComments: true).Contains("CareerTroopHooks"), path);
     }
+
+    [TestMethod]
+    public void ScaleFearDrain_AppliesVictimFearFactorAfterTheLeadersShare_AndAlsoWithoutOne()
+    {
+        var source = Squash(ReadSource("Main/Features/CareerSystem/Hooks/CareerTroopHooks.cs", stripComments: true));
+
+        StringAssert.Contains(source, "internal static Func<Agent, float>? VictimFearFactor");
+        StringAssert.Contains(source,
+            "var scaled = TryResolve(stats, nameof(ScaleFearDrain), victim, out var leader, out var troopClass) ? ScaleFearDrain(stats, leader, troopClass, drain) : drain; "
+            + "return victim == null ? scaled : ApplyVictimFearFactor(stats, victim, scaled);");
+        Assert.IsFalse(File.Exists(RepoPath("Main/Features/DreadAura/Hooks/DreadFearHooks.cs")), "DreadFearHooks is retired");
+    }
+
+    [TestMethod]
+    public void NoDrainSite_MultipliesByTheRolesFearFactorTwice_AndSwayKeepsItsOwnBecauseItSkipsScaleFearDrain()
+    {
+        foreach (var path in new[]
+        {
+            "Main/Features/DreadAura/Hooks/DreadPulseRunner.cs",
+            "Main/Features/DreadAura/Hooks/MoraleShock.cs",
+            "Main/Features/RaceAbilities/Hooks/RaceAbilityDeaths.cs",
+            "Main/Features/RaceAbilities/Hooks/RaceAbilityTicker.cs",
+            "Main/Features/TroopRoles/Hooks/RoleEffectRunner.cs",
+        })
+        {
+            var source = ReadSource(path, stripComments: true);
+            Assert.IsFalse(source.Contains("DreadFearHooks"), path + " must not call the deleted DreadFearHooks");
+            Assert.IsFalse(source.Contains("FearFactor("), path + " passes ScaleFearDrain and must not multiply by FearFactor again");
+        }
+
+        var sway = ReadSource("Main/Features/TroopRoles/Hooks/SwayRunner.cs", stripComments: true);
+        Assert.IsFalse(sway.Contains("ScaleFearDrain"), "SwayRunner does not pass ScaleFearDrain, so it keeps its own multiply");
+        StringAssert.Contains(sway, "_runtime.Service.FearFactor(");
+        StringAssert.Contains(ReadSource("Main/Features/CareerSystem/Diagnostics/CareerPerkConsumerMap.cs", stripComments: true), "VictimFearFactor");
+    }
 }

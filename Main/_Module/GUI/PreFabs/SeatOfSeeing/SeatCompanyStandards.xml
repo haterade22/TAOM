@@ -53,6 +53,13 @@
                                                           FormationClassValue="@Glyph" Brush="Seat.Standard.Glyph" />
                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="15" HorizontalAlignment="Center"
                                 VerticalAlignment="Top" MarginTop="59" DoNotAcceptEvents="true" IntText="@Count" Brush="Seat.Standard.Count" />
+
+                    <!-- The company's role picture and marks, to the right of the standard (#1722) -->
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="1" HorizontalAlignment="Right" DoNotAcceptEvents="true">
+                      <Children>
+                        <TaomCompanyMarksStrip DataSource="{Marks}" DoNotAcceptEvents="true" />
+                      </Children>
+                    </Widget>
                   </Children>
                 </Widget>
               </Children>

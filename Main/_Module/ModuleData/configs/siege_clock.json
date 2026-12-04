@@ -2,5 +2,9 @@
   "starveClock": true,
   "townSiegeRation": 0.25,
   "townFoodStockBonus": 900,
-  "besiegerSiegeForage": 0.55
+  "besiegerSiegeForage": 0.7,
+  "stormCaution": 3,
+  "stormCautionDaysCastle": 21,
+  "stormCautionDaysTown": 42,
+  "aiWallHitFactor": 0.06
 }

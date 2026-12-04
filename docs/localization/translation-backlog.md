@@ -602,13 +602,13 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the `LightenTheHost` block.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- The option names (Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail) follow the game's own Options screen in each language.
+- The option names (Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail, Shadow Type) follow the game's own Options screen in each language.
 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_mcm_group_lighten_the_host` | Lighten the Host | MCM group name under Performance |
 | `taom_mcm_EnableLightenTheHost` | Lighten the Host | MCM switch |
-| `taom_mcm_EnableLightenTheHost_hint` | When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off. | MCM hint |
+| `taom_mcm_EnableLightenTheHost_hint` | When a field battle grows to the host size below, lower six of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail and Shadow Type, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off. | MCM hint |
 | `taom_mcm_LightenTheHostAgentThreshold` | Host Size (agents) | MCM slider |
 | `taom_mcm_LightenTheHostAgentThreshold_hint` | How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500. | MCM hint |
 | `taom_mcm_LightenTheHostAnimationSampling` | Animation Sampling in Great Battles | MCM dropdown |
@@ -621,6 +621,8 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_mcm_LightenTheHostRagdolls_hint` | The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3. | MCM hint |
 | `taom_mcm_LightenTheHostParticleDetail` | Particle Detail in Great Battles | MCM dropdown |
 | `taom_mcm_LightenTheHostParticleDetail_hint` | The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostShadowType` | Shadow Type in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostShadowType_hint` | The Shadow Type option used while a battle is lightened. 'Static Only' keeps the shadows of buildings and trees and takes away the moving ones of soldiers; 'None' takes away all shadows. 'Leave as is' keeps yours. Default Leave as is. | MCM hint |
 
 ## Company cards and Large Battles MCM hints, changed English
 
@@ -662,14 +664,15 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- Placeholders: `{TIER}` is "Uncommon", "Rare" or "Legendary" (the three tier keys below; #1671 replaced "Specialist" by the first two); `{ROLES}` is one role or a comma-joined list of roles (vanilla's comma, `kfdxjIad`); `{WEIGHT}` is a weight name such as "Heavy". Keep each exactly.
+- Placeholders: `{TIER}` is "Uncommon", "Rare", "Legendary" or "Unique" (the four tier keys below; #1671 replaced "Specialist" by the first two, and #1716 added "Unique"); `{ROLES}` is one role or a comma-joined list of roles (vanilla's comma, `kfdxjIad`); `{WEIGHT}` is a weight name such as "Heavy". Keep each exactly.
 - Length: the marker row under "Role" is 290 px wide at 18 px; "Legendary role" is about 102 px in English.
 
 | Key | English source | Context |
 | --- | --- | --- |
-| `taom_troop_tier_uncommon` | Uncommon | A tier name, the lowest of the three (#1671; shown in green) |
-| `taom_troop_tier_rare` | Rare | A tier name, the middle one (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
-| `taom_troop_tier_legendary` | Legendary | A tier name, the highest of the three |
+| `taom_troop_tier_uncommon` | Uncommon | A tier name, the lowest of the four (#1671; shown in green) |
+| `taom_troop_tier_rare` | Rare | A tier name, the second of four (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
+| `taom_troop_tier_legendary` | Legendary | A tier name, the third of four |
+| `taom_troop_tier_unique` | Unique | A tier name, the highest (#1716); the row of a culture's unique troops reads "Unique: Beast, Assassin, <troop names>" |
 | `taom_troop_tier_marker` | {TIER} role | The coloured row under "Role" on a troop's encyclopedia page, as in "Legendary role" |
 | `taom_troop_tier_row` | {TIER}: {ROLES} | A hover line on a troop page and a row on a kingdom page, as in "Legendary: Melee Infantry, Shieldbearer" |
 | `taom_troop_specialty_weight` | {WEIGHT} troops | A weight named as a role, as in "Rare: Heavy troops" |
@@ -819,68 +822,98 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- Placeholders: `{STEP}` and `{CAP}` are numbers with at most one decimal, written with a point; `{SECONDS}` and `{PERCENT}` are whole numbers. Keep each one exactly, and keep a `%` that follows it.
+- Placeholders: `{STEP}` and `{CAP}` are numbers with at most two decimals, written with a point; `{SECONDS}` and `{PERCENT}` are whole numbers. Keep each one exactly, and keep a `%` that follows it.
 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_troop_roles_mcm_effects` | Enable Role Effects | Mod options switch label, in the group Troop Roles |
-| `taom_troop_roles_mcm_effects_hint` | Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. You never bleed, your armour is never dented and your mount is never slowed. Takes effect in the next battle. | The hint of that switch |
-| `taom_troop_trait_bleed` | Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second | A trait line under "Role" on a troop's encyclopedia page, for Berserkers, and with smaller numbers for spearmen and pikemen. `{STEP}` and `{CAP}` are health a second, `{SECONDS}` is a time |
-| `taom_troop_trait_sunder` | Dents armour: each melee hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it | A trait line as above, for Shock Infantry. `{STEP}` and `{CAP}` are percents of the armour |
+| `taom_troop_roles_mcm_effects_hint` | Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. Riders can unsteady a man on foot when they charge him or strike him from the saddle: for a few seconds he fears more and hits weaker. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented, your mount is slowed and a charge leaves you unsteadied, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle. | The hint of that switch |
+| `taom_troop_trait_bleed` | Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second | A trait line under "Role" on a troop's encyclopedia page, for Berserkers. `{STEP}` and `{CAP}` are health a second, `{SECONDS}` is a time |
+| `taom_troop_trait_sunder` | Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it | A trait line as above, for Shock Infantry. `{STEP}` and `{CAP}` are percents of the armour |
 | `taom_troop_trait_stun` | Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down | A trait line as above, for Shock Infantry |
-| `taom_troop_trait_suppress` | Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less | A trait line as above, for the archer roles. `{STEP}` and `{CAP}` are morale a second; "seasoned" means men of a high tier |
+| `taom_troop_trait_suppress` | Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less. A shield wall shuts it out | A trait line as above, for the archer roles. `{STEP}` and `{CAP}` are morale a second; "seasoned" means men of a high tier |
+| `taom_troop_trait_puncture` | Puncture: each wound by a point, a thrust, an arrow or a bolt, costs the man {STEP} health a second for {SECONDS} s, and more raise it to {CAP} a second | A trait line as above, for spears, pikes and crossbows (2026-12-03, [#1719](https://github.com/haterade22/TAOM/issues/1719)). "Punctures" is a deep thrust that bleeds a little |
+| `taom_troop_trait_wheels` | Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart | A trait line as above, for chariots (#1719). Knockdown is the effect's name on every screen, as Stun and Puncture are. |
+| `taom_troop_trait_charge_defence` | Stands against horses: behind his shield in a Shield Wall or a Square, the weight of a horse alone does not floor him from the front | A trait line of Shieldbearers (#1720). Shield Wall and Square are the game's formation orders; use the game's own names. The force of the charge can still floor him. |
+| `taom_troop_trait_fearless` | Fearless: nothing lowers his morale, and he never routs | A trait line of the beasts (#1719). To rout is to break and flee in fear; he still obeys a retreat order. |
+| `taom_troop_trait_reckless` | Reckless: each kill gives him {MORALE} morale, and the bolder he is, the sooner it makes him reckless for {SECONDS} s: he obeys no order, hits {DAMAGE}% harder and swings {SWING}% faster, and each kill adds {MORE} s, up to {CAP} s in all | A trait line of the beasts (#1719). `{MORE}` and `{CAP}` are seconds. |
+| `taom_effect_msg_reckless` | {TROOP} is reckless: he obeys no order until his rage ends | A battle message (#1719). `{TROOP}` is the troop's name. |
+| `taom_troop_trait_terror` | Terror: a kill shakes the dead man's comrades {PERCENT}% more | A trait line of the beasts (#1720). It is about the morale of the men beside the dead man, not about the dead man. |
+| `taom_troop_trait_thick_skin` | Thick skin: weapons and missiles do {PERCENT}% less damage | A trait line of a race that takes less damage from every blow (#1720): trolls, and where the race data says so also others. |
+| `taom_troop_trait_woodland_forest` | Woodland cover: {PERCENT}% less damage from missiles in a forest | A trait line of archers and rangers (#1720). Forest is the ground of the battle. |
+| `taom_troop_trait_woodland_forest_night` | Woodland cover: {PERCENT}% less damage from missiles in a forest or at night | The same line for goblin archers: the cover also holds in a night battle. |
+| `taom_troop_trait_unsteady` | Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker | A trait line of the riders (#1719). Unsteadied is the effect's name on every screen. |
 | `taom_troop_trait_demoralize` | Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less | A trait line as above, for orcs, goblins and Uruks |
 | `taom_troop_trait_slow` | Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away | A trait line as above, for spearmen, pikemen and skirmishers. 'Mount' is any animal that a man rides: a horse, a camel, a warg, a spider, a ram or an elk. The last sentence says where a player sees it: not in a closed formation of riders |
 | `taom_troop_trait_shield_wall` | Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall | A trait line as above, for Shieldbearers: it holds while the order Shield Wall stands. `{PERCENT}` is the share of a missile's damage that he does not take |
 | `taom_career_battle_hero` | Your career adds to your own hits: | A heading on the career screen, in 'Active Effects'. The effect lines of the hero's own blows and missiles follow it (the `taom_troop_trait_*` lines) |
 | `taom_career_battle_troops` | Your career adds to the hits of your party's soldiers: | The second heading there. The effects that the career adds to each soldier of the party, beside the ones of his own troop role |
+| `taom_effect_bar_name_bleed` | Bleeding | The name of an effect on the player, in the effect bar of a battle. At most about 16 letters fit |
+| `taom_effect_bar_name_poison` | Poisoned | The name of an effect on the player, in the effect bar of a battle. At most about 16 letters fit |
+| `taom_effect_bar_name_sunder` | Armour dented | The name of an effect on the player, in the effect bar of a battle. At most about 16 letters fit |
+| `taom_effect_bar_name_slow` | Mount slowed | The name of an effect on the player, in the effect bar of a battle. At most about 16 letters fit |
+| `taom_effect_bar_name_unsteady` | Unsteadied | A row of the player's effect bar as the four beside it (#1719). The same word as in the trait line of the riders. At most about 16 letters fit. |
+| `taom_effect_bar_strength_dps` | {VALUE} health a second | The second line of a row in the effect bar, small. `{VALUE}` is a number |
+| `taom_effect_bar_strength_sunder` | {VALUE}% less armour | The second line of a row in the effect bar, small. `{VALUE}` is a number |
+| `taom_effect_bar_strength_slow` | {VALUE}% slower | The second line of a row in the effect bar, small. `{VALUE}` is a number |
+| `taom_effect_bar_strength_unsteady` | {VALUE}% weaker blows | How much weaker the player's own melee blows are. {VALUE} is a whole percent. |
+| `taom_effect_bar_seconds` | {SECONDS} s | The time left of an effect in the effect bar. `{SECONDS}` is a whole number, `s` is seconds |
+| `taom_effect_bar_msg_bleed` | You are bleeding | One line in the message log when the effect starts |
+| `taom_effect_bar_msg_poison` | You are poisoned | One line in the message log when the effect starts |
+| `taom_effect_bar_msg_sunder` | Your armour is dented | One line in the message log when the effect starts |
+| `taom_effect_bar_msg_slow` | Your mount is slowed | One line in the message log when the effect starts |
+| `taom_effect_bar_msg_unsteady` | You are unsteadied | The message when that row starts, as its four neighbours. |
 
-## Garrisons: rank, quarters, levy and the six garrison traits (#1688)
+## Garrisons: rank, quarters, levy and the seven garrison traits (#1688)
 
 - Status: pending project-lead translation pass. The 12 language files hold English seed rows.
 - Source: [#1688](https://github.com/haterade22/TAOM/issues/1688), [garrison-strength.md](../features/garrison-strength.md), [cultural-feats.md](../features/cultural-feats.md).
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- No placeholders. The six trait names in brackets on the cards are the feat names: use the same word in both.
+- No placeholders. The seven trait names in brackets on the cards are the feat names: use the same word in both.
 
 | Key | English source | Context |
 | --- | --- | --- |
-| `taom_faction_anduin_vale_bonus_2` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Anduin Vale |
+| `taom_faction_anduin_vale_bonus_2` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Anduin Vale |
 | `taom_faction_clans_of_dunland_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Clans of Dunland |
 | `taom_faction_clans_of_dunland_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, Clans of Dunland |
 | `taom_faction_dominion_of_isengard_bonus_11` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Dominion of Isengard |
 | `taom_faction_dominion_of_isengard_bonus_12` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Dominion of Isengard |
+| `taom_faction_dominion_of_isengard_bonus_13` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Dominion of Isengard |
 | `taom_faction_dominion_of_mordor_bonus_12` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Dominion of Mordor |
 | `taom_faction_dominion_of_mordor_bonus_13` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Dominion of Mordor |
 | `taom_faction_goblins_of_goblin_town_bonus_6` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Goblins of Goblin Town |
 | `taom_faction_goblins_of_goblin_town_bonus_7` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Goblins of Goblin Town |
+| `taom_faction_goblins_of_goblin_town_bonus_8` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Goblins of Goblin Town |
+| `taom_faction_goblins_of_blue_craig_bonus_6` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Goblins of Blue Craig |
 | `taom_faction_golden_realm_of_rhun_bonus_7` | +15% garrison wages (Paid Guards) | Faction card bonus line, Golden-Realm of Rhun |
 | `taom_faction_havens_of_umbar_bonus_7` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Havens of Umbar |
 | `taom_faction_havens_of_umbar_bonus_8` | +15% garrison wages (Paid Guards) | Faction card bonus line, Havens of Umbar |
-| `taom_faction_high_kingdom_of_lindon_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, High Kingdom of Lindon |
+| `taom_faction_high_kingdom_of_lindon_bonus_6` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, High Kingdom of Lindon |
 | `taom_faction_high_kingdom_of_lindon_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, High Kingdom of Lindon |
 | `taom_faction_khudorom_of_khand_bonus_8` | -20% garrison food use (Lean Rations) | Faction card bonus line, Khudorom of Khand |
-| `taom_faction_kingdom_of_angaladh_bonus_2` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Angáladh |
+| `taom_faction_kingdom_of_angaladh_bonus_2` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Angáladh |
 | `taom_faction_kingdom_of_arthedain_bonus_5` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Arthedain |
-| `taom_faction_kingdom_of_cardolan_bonus_5` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Cardolan |
+| `taom_faction_kingdom_of_cardolan_bonus_5` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Cardolan |
 | `taom_faction_kingdom_of_dale_bonus_7` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Kingdom of Dale |
 | `taom_faction_kingdom_of_dorwinion_bonus_2` | +15% garrison wages (Paid Guards) | Faction card bonus line, Kingdom of Dorwinion |
 | `taom_faction_kingdom_of_erebor_bonus_8` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Kingdom of Erebor |
 | `taom_faction_kingdom_of_ered_duin_bonus_6` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Kingdom of Ered Luin |
-| `taom_faction_kingdom_of_imladris_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Imladris |
+| `taom_faction_kingdom_of_imladris_bonus_6` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Imladris |
 | `taom_faction_kingdom_of_imladris_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, Kingdom of Imladris |
 | `taom_faction_kingdom_of_lasgalen_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Lasgalen |
 | `taom_faction_kingdom_of_lasgalen_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, Kingdom of Lasgalen |
-| `taom_faction_kingdom_of_lothlorien_bonus_7` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Lothlorien |
+| `taom_faction_kingdom_of_lothlorien_bonus_7` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Lothlorien |
 | `taom_faction_kingdom_of_moria_bonus_7` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Orcs of the Misty Mountains |
 | `taom_faction_kingdom_of_moria_bonus_8` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Orcs of the Misty Mountains |
-| `taom_faction_kingdom_of_rhudaur_bonus_5` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Rhudaur |
+| `taom_faction_kingdom_of_rhudaur_bonus_5` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Rhudaur |
 | `taom_faction_kingdom_of_rohan_bonus_8` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Rohan |
 | `taom_faction_kingdom_of_rohan_bonus_9` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Kingdom of Rohan |
-| `taom_faction_kingdom_of_south_rhovanion_bonus_4` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of South Rhovanion |
+| `taom_faction_kingdom_of_south_rhovanion_bonus_4` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of South Rhovanion |
 | `taom_faction_overlordship_of_dol_guldur_bonus_8` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Overlordship of Dol Guldur |
 | `taom_faction_overlordship_of_dol_guldur_bonus_9` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Overlordship of Dol Guldur |
+| `taom_faction_overlordship_of_dol_guldur_bonus_10` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Overlordship of Dol Guldur |
 | `taom_faction_overlordship_of_gundabad_bonus_10` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Overlordship of Gundabad |
 | `taom_faction_overlordship_of_gundabad_bonus_9` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Overlordship of Gundabad |
 | `taom_faction_stewardship_of_gondor_bonus_8` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Stewardship of Gondor |
@@ -898,8 +931,56 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_feat_garr_fr_desc` | Garrisons eat 20% less food. | Culture feat text |
 | `taom_feat_garr_mu` | Ready Muster | Culture feat name, also a line of the daily garrison change tooltip |
 | `taom_feat_garr_mu_desc` | Undermanned garrisons gain 1 more recruit a day. | Culture feat text |
+| `taom_feat_garr_ls` | Last Stronghold | Culture feat name |
+| `taom_feat_garr_ls_desc` | Forts in the homeland gain 50% more from their walls in simulated assaults, and their people eat 50% less in a siege. | Culture feat text |
 | `taom_garrison_rank_standard` | Fortress garrison | Line of the garrison size limit tooltip, a fort of no special rank |
 | `taom_garrison_rank_key` | Key fortress | Line of the garrison size limit tooltip, a key fort of the realm |
 | `taom_garrison_rank_crown` | Crown of the realm | Line of the garrison size limit tooltip, the realm's first fort |
 | `taom_garrison_wage_relief` | Garrison quarters | Line of the garrison wage tooltip: free lodging lowers the pay |
 | `taom_garrison_recruits` | Local levy | Line of the daily garrison change tooltip: local men who join |
+
+## Rohan troop name, changed English (#1716, 2026-12-03)
+
+- Status: pending project-lead translation pass.
+- Source: [#1716](https://github.com/haterade22/TAOM/issues/1716), [troop-roles.md](../features/troop-roles.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/troops/troops_rohan.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The English changed from `[Rohan] West Emnet Heavy Shock Cavalry` to `[Rohan] West Emnet Heavy Cavalry` (the troop is Melee Cavalry by its kit). The 12 language rows (`std_taom_troop_name_strings_*.xml`) and the 12 cache entries (`tools/translation_cache/*.json`) still hold the translation of the old name. Both belong to the project lead's pass: reset the rows to the new English and drop the cache entries in one commit.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `aom_rohan_westemnet_kings_own_rider_name` | [Rohan] West Emnet Heavy Cavalry | Troop name of `rohan_westemnet_kings_own_rider` (was `[Rohan] West Emnet Heavy Shock Cavalry`) |
+
+## Dynamic Shadow Motion Fix setting (#1707)
+
+- Status: pending project-lead translation pass. The 12 language files hold English seed rows.
+- Source: [#1707](https://github.com/haterade22/TAOM/issues/1707), [motion-matrix-fix.md](../features/motion-matrix-fix.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_crash_MotionMatrixFix` | Dynamic Shadow Motion Fix | MCM setting name, CrashReport page, group Master |
+| `taom_mcm_crash_MotionMatrixFix_hint` | With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF. | MCM hint for Dynamic Shadow Motion Fix |
+
+## Host Size Limit (#1641)
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1641](https://github.com/haterade22/TAOM/pull/1641).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR. The rows exist as English placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_battle_size` | Battle Size | Mod Options group heading |
+| `taom_mcm_NativeAgentCapacity` | Host Size Limit | Setting name in that group |
+| `taom_mcm_NativeAgentCapacity_hint` | The most people the game engine can hold in one battle. The game's own limit is 2,040. A higher value makes TAOM change that limit in the engine when the game starts, in single player only; it stays at 2,040 in multiplayer and when a co-op mod is enabled. On its own it adds no troops: the battle size option and reinforcements decide how many fight. Each battle needs more memory for the limit alone: about 17 MB more at 4,080, 34 MB at 6,120, 51 MB at 8,160, 85 MB at 12,240, 119 MB at 16,320 and 153 MB at 20,400, and every soldier in the battle needs more. A battle with many thousands of soldiers also needs much more processor time: it can run slowly or stutter, even on a fast computer. Keep the Skeleton Buffer Guard option on: without it, a few thousand soldiers in view can freeze the battle. If the game was updated and TAOM has no data for the new engine, the limit stays at 2,040 and the TAOM log says why. Takes effect at the next launch. Default Off. | Setting tooltip; keep the numbers |
+| `taom_agentcap_breaker_title` | Host Size Limit | Title of the notice after a launch that did not finish the change |
+| `taom_agentcap_breaker_text` | The change to the game engine did not finish last time, so Host Size Limit is off for this launch. The next launch tries again. Set it to Off in the TAOM settings to stop the tries. | Text of that notice; name the setting as translated above |
+| `taom_agentcap_exit_title` | TAOM | Title of the box shown before the game closes |
+| `taom_agentcap_exit_text` | TAOM could not finish a change to the game engine. The game must close now. Start it again; if this repeats, set Host Size Limit to Off and send the TAOM log. | Text of that box; name the setting as translated above |

@@ -164,6 +164,7 @@ public class CombatMechanicsModelInvariantsTests
     [DataRow("ApplyGeneralDamageModifiers", "_combat.ShieldPierceFloor(in attackInformation, in collisionData, base.ApplyGeneralDamageModifiers(in attackInformation, in collisionData, baseDamage))")]
     [DataRow("DecideMountRearedByBlow", "TroopRoleHooks.SetSpearRears(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)")]
     [DataRow("CanWeaponKnockback", "TroopRoleHooks.ReachAllowsKnockback(attackerAgent, attackerWeapon, in blow, in collisionData)")]
+    [DataRow("ApplyDamageScaling", "TroopRoleHooks.RecklessDamage(in attackInformation, in collisionData,")]
     [DataRow("GetKnockBackPenetration", "TroopRoleHooks.ReachPenetration(attackerAgent, attackerWeapon, in blow, in collisionData, base.GetKnockBackPenetration(attackerAgent, attackerWeapon, in blow, in collisionData))")]
     public void ModelSource_HandsEachSeamItsOwnAgents(string overrideName, string call)
     {

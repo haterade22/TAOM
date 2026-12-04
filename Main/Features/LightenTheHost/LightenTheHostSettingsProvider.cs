@@ -12,7 +12,13 @@ public sealed class LightenTheHostSettingsProvider : ILightenTheHostSettingsProv
 
     private TaomSettings? Settings => _settings ??= TaomSettings.Instance;
 
-    public bool IsEnabled => Settings?.EnableLightenTheHost ?? false;
+    public LightenTheHostSettingsProvider() { }
+    internal LightenTheHostSettingsProvider(TaomSettings settings) => _settings = settings;
+
+    /// <summary>True for the length of a far_cost trial run so Lighten the Host does not alter options or write engine_config.txt.</summary>
+    internal static bool TrialOff { get; set; }
+
+    public bool IsEnabled => !TrialOff && (Settings?.EnableLightenTheHost ?? false);
 
     public int AgentThreshold => Settings?.LightenTheHostAgentThreshold ?? LightenTheHostRules.DefaultAgentThreshold;
 
@@ -30,6 +36,7 @@ public sealed class LightenTheHostSettingsProvider : ILightenTheHostSettingsProv
             HostGraphicsOption.ClothSimulation => s.LightenTheHostClothSimulation,
             HostGraphicsOption.Ragdolls => s.LightenTheHostRagdolls,
             HostGraphicsOption.ParticleDetail => s.LightenTheHostParticleDetail,
+            HostGraphicsOption.ShadowType => s.LightenTheHostShadowType,
             _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
         };
         return dropdown?.SelectedIndex;

@@ -43,9 +43,13 @@ public class TaomBattleMoraleModel : SandboxBattleMoraleModel
         => _morale.InitialMorale(AgentAggressionApplier.CultureOf(agent), TroopTier.Of(agent.Character), base.GetEffectiveInitialMorale(agent, baseMorale));
 
     /// <summary>
-    /// Morale sway (#1652 slices 5 and 6): what a death costs the dying soldier's friends and gives the killer's side, scaled by the two cultures' sway rows
-    /// and the dying side's numbers. One expression over the engine's answer, gated by Troop Roles only: the Culture Doctrine's switches play no part.
+    /// Morale sway (#1652 slices 5 and 6): what a death costs the dying soldier's friends and gives the killer's side, scaled by the two cultures' sway rows,
+    /// the dying side's numbers and the killer's terror (#1720). One expression over the engine's answer, gated by Troop Roles only: the Culture Doctrine's switches play no part.
     /// </summary>
     public override (float affectedSideMaxMoraleLoss, float affectorSideMaxMoraleGain) CalculateMaxMoraleChangeDueToAgentIncapacitated(Agent affectedAgent, AgentState affectedAgentState, Agent affectorAgent, in KillingBlow killingBlow)
         => TroopRoleHooks.IncapacitatedMorale(base.CalculateMaxMoraleChangeDueToAgentIncapacitated(affectedAgent, affectedAgentState, affectorAgent, in killingBlow), affectedAgent, affectorAgent);
+
+    /// <summary>Fearless beasts: neither engine death morale nor any fear drain through the model moves his morale.</summary>
+    public override float CalculateMoraleChangeToCharacter(Agent agent, float maxMoraleChange)
+        => TroopRoleHooks.IsFearless(agent) ? 0f : base.CalculateMoraleChangeToCharacter(agent, maxMoraleChange);
 }

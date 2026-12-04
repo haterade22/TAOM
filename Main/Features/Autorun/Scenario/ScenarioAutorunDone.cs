@@ -11,6 +11,9 @@ internal sealed record ScenarioRunFacts(string Reason, int DayStart, int DayEnd,
     public string Verdict { get; init; } = "-";
 
     public double MissionSeconds { get; init; }
+
+    /// <summary>Why the map tour ended, or "-" when the run ended before the tour did (it never started, or the wall limit came first); only a plan with a map tour reads it.</summary>
+    public string MapTour { get; init; } = "-";
 }
 
 /// <summary>
@@ -43,6 +46,8 @@ internal static class ScenarioAutorunDone
         {
             Line(text, "days_run", Int(ScenarioRules.DaysRun(facts.DayStart, facts.DayEnd)));
             Line(text, "days_wanted", Int(plan.Days));
+            if (plan.MapTour != null)
+                Line(text, "map_tour", facts.MapTour);
         }
 
         Line(text, "inquiries_hidden", Int(facts.InquiriesHidden));

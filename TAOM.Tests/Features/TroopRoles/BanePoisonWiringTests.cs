@@ -125,7 +125,7 @@ public class BanePoisonWiringTests
         var source = Source(HitLogicPath);
 
         StringAssert.Contains(source, "public sealed class TroopRoleHitLogic : MissionLogic");
-        StringAssert.Contains(source, "TroopRoleHooks.NoteScoreHit(affectedAgent, affectorAgent, isBlocked, isSiegeEngineHit, in collisionData, damagedHp)");
+        StringAssert.Contains(source, "TroopRoleHooks.NoteScoreHit(affectedAgent, affectorAgent, isBlocked, isSiegeEngineHit, in collisionData, damagedHp, blow.DamageType)");
         Assert.IsFalse(Regex.IsMatch(source, @"\b(if|foreach|for|while|lock)\b"), "no decision and no state in the callback");
         StringAssert.Contains(source, "public override void OnScoreHit(Agent affectedAgent, Agent affectorAgent, WeaponComponentData attackerWeapon, bool isBlocked, bool isSiegeEngineHit, in Blow blow,");
     }
@@ -189,8 +189,8 @@ public class BanePoisonWiringTests
     {
         var source = Source(RunnerPath);
 
-        StringAssert.Contains(source,
-            "AgentSlotIdentity.IsCurrentOccupant(agent) && DreadAgentGate.CanAffect(agent) && !agent.IsMainAgent && agent.CurrentMortalityState == Agent.MortalityState.Mortal");
+        StringAssert.Contains(source, "bool IPoisonWorld<Agent>.IsLive(Agent agent) => EffectVictims.CanAffect(agent);");
+        StringAssert.Contains(source, "float IPoisonWorld<Agent>.WoundShareOf(Agent agent) => EffectVictims.WoundShareOf(agent);");
     }
 
     [TestMethod]

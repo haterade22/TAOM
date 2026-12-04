@@ -12,8 +12,11 @@ namespace TAOM.Adapters;
 /// during a battle (v1.5.7): each selector change calls <c>NativeOptionData.Commit</c>, which is
 /// <c>NativeOptions.SetConfig</c> (<c>StringOptionDataVM.UpdateValue</c>, <c>NativeOptionData.cs:20-23</c>);
 /// Done then runs <c>OptionsVM.ApplyChangedOptions</c>, which calls <c>NativeOptions.Apply</c> with one
-/// flag per option kind that needs a refresh, none of which is one of these five (OptionsVM.cs:880-940),
-/// and <c>NativeOptions.SaveConfig</c> (:941). Vanilla calls <c>ApplyConfigChanges</c> only to revert a
+/// flag per option kind that needs a refresh, none of which is one of these six (OptionsVM.cs:880-940),
+/// and <c>NativeOptions.SaveConfig</c> (:941). In v1.5.7 native code, <c>NativeOptions.Apply</c>
+/// (and <c>ApplyConfigChanges</c>, as well as engine shutdown) always writes <c>engine_config.txt</c>
+/// with the live values regardless of arguments; <c>persist</c> controls whether <c>SaveConfig</c> is
+/// also called to check the save result. Vanilla calls <c>ApplyConfigChanges</c> only to revert a
 /// display mode change (:869, :876), so this adapter does not.
 /// </summary>
 public sealed class HostGraphicsOptionsAdapter : IHostGraphicsOptionsAdapter
@@ -39,6 +42,7 @@ public sealed class HostGraphicsOptionsAdapter : IHostGraphicsOptionsAdapter
         HostGraphicsOption.ClothSimulation => NativeOptions.NativeOptionsType.ClothSimulation,
         HostGraphicsOption.Ragdolls => NativeOptions.NativeOptionsType.NumberOfRagDolls,
         HostGraphicsOption.ParticleDetail => NativeOptions.NativeOptionsType.ParticleDetail,
+        HostGraphicsOption.ShadowType => NativeOptions.NativeOptionsType.ShadowmapType,
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
     };
 }

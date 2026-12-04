@@ -2263,3 +2263,30 @@ A siege stood still for 21 s in `ManagedScriptHolder.TickComponents` and then we
 - **Why missed:** the first read looked for a long loop in each `OnTickParallel` body and passed over recursion in a helper. The first list of components was also typed by hand and left this one out.
 - **Prevent:** when a stall is inside a parallel tick, list every override of that tick from the decompile with a script, and follow each helper for recursion and for input that grows with the battle size. If the suspect is managed arithmetic, time the installed method before you name a cause. Check that a long frame is not the ESC menu first (`[FactionUI] front-end images loaded`).
 - **Source:** [ladder-queue.md](../../features/ladder-queue.md), "Measurements".
+
+### Applying a graphics option always saves the player's options file (2026-12-03)
+
+**What happened:** a test step (#1718) lowered options with `NativeOptions.SetConfig` and `Apply`, and four texts said that `engine_config.txt` is never written. The native apply ends with the save of that file, whatever its arguments are, and the engine's shutdown saves it too.
+
+**Why missed:** our adapter's parameter `persist: false` leaves out `SaveConfig`, and the managed wrapper shows no save. The claim was copied from Lighten the Host without a look at the native function.
+
+**Prevent:** Before code changes an engine option for a time, keep the player's values in a file of our own first (Lighten the Host) or put the options file back from outside (the trial runner). For a claim that the engine does not write something, read the native function: `python tools/native_decompile.py --engine-method <name>`.
+
+**Source:** [rca-far-cost-options-file-2026-12-03.md](../rca-far-cost-options-file-2026-12-03.md), #1718.
+
+### A blow of 0 damage gives no reaction, and the engine's charge has its own speed limits (#1719, 2026-12-03)
+The first build of the chariot wheels gave a knockdown blow with 0 damage, so that the wheels floor a man and do not hurt him. `Agent.HandleBlow` (v1.5.7, `Agent.cs:5486`) returns at `InflictedDamage <= 0` before it handles the flags, so no man would have fallen. The design also said that a chariot floors by charge from 1.72 m a second. That number is the threshold of TAOM's own `ChargeKnockdownService`; the engine raises no charge unless the mount runs above 1.36 times its monster's `relative_speed_limit_for_charge` and closes above that limit (native `0x67D5F0`: 5.85 and 4.3 m a second for the chariot).
+- **Why missed:** the flags were read and the early return above them was not. The speed came from a rule of ours that runs after the engine's own test.
+- **Prevent:** a blow that must only move a man still needs at least 1 damage, read again against his health when it is given. Before you state from which speed or distance an engine event happens, read the engine's test that raises it, and not the hook that answers it.
+- **Source:** [role-effects.md](../../features/role-effects.md), "Knockdown by the wheels".
+
+### A trait row that names a function reaches only the troops that the trait's own gate lets in (#1719, 2026-12-03)
+The beasts' rage was given to the function `beast`, and the text said 11 troops. Three of them are riderless spiders, which are not `IsHuman` for the engine, so `DreadAgentGate.CanAffect` refused each of their kills. Their bite also passes no damage model. The page, the doc and the in-game check promised a rage that could not start. It is the third time that the riderless spiders fall through an `IsHuman` test ("An agent that stands in for a troop", above).
+- **Why missed:** the row was counted in the data, and the gate was read for trolls.
+- **Prevent:** for each new trait, list the troops of its row and walk one of each body kind (man, troll, rider, riderless creature, hero) through the gate and the damage path before you write a count into a text.
+- **Source:** [role-effects.md](../../features/role-effects.md), "Fearless beasts and their rage".
+
+### Give state back to the engine before you delete the record that remembers it (#1719, 2026-12-03)
+The end of a rage took the beast off the list first and then gave its group flag back. An exception in the native call left a troll with no flag and no record, and the stand-down, which walks the list, could not help him.
+- **Prevent:** order the end as: restore on the engine's side, remove the record, publish, then the work that reads the published list. Pin it with a fake whose restore throws once and a stand-down after it.
+- **Source:** `RecklessStore.EndLive`.

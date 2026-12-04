@@ -1,0 +1,17 @@
+{
+  "measure_seconds": 8,
+  "settle_seconds": 4,
+  "heights": [15, 120],
+  "stops": [
+    {"name": "dale", "x": 1038.1, "y": 1142.8},
+    {"name": "dorwinion", "x": 1175.0, "y": 1026.7},
+    {"name": "arthedain", "x": 465.0, "y": 1162.7},
+    {"name": "rhun", "x": 1289.5, "y": 1016.9},
+    {"name": "dunland", "x": 578.4, "y": 889.7},
+    {"name": "gondor", "x": 863.0, "y": 589.6},
+    {"name": "mordor", "x": 1073.7, "y": 603.1},
+    {"name": "lindon", "x": 199.3, "y": 1054.9},
+    {"name": "harad", "x": 876.9, "y": 437.4},
+    {"name": "empty", "x": 900.0, "y": 1400.0}
+  ]
+}

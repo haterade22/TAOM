@@ -6,6 +6,7 @@ using TAOM.Features.TroopRoles;
 using TAOM.Features.TroopRoles.Domain;
 using TAOM.Tests.Features.TroopRoles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using TAOM.Features.FactionUI.FactionScreen;
 using TAOM.Features.FactionUI.UI.FactionScreen;
 using static TAOM.Tests.Infrastructure.RepoPaths;
@@ -55,6 +56,27 @@ public class FactionTroopRolesTests
         Assert.AreEqual("Melee Infantry", rows[0].Roles);
         Assert.AreEqual("Shock Infantry, Heavy troops", rows[1].Roles);
         Assert.AreEqual("#FF8000FF", rows[0].Color);
+    }
+
+    [TestMethod]
+    [TestCategory("RequiresGame")]
+    public void RowsFor_CultureWithUniqueTroops_ShowsTheUniqueRowFirst_WithTheRolesAndTheTroopNames()
+    {
+        var config = CulturedConfig();
+        config.SpecialtyTiers[TroopRoleTier.Unique] = 1.75f;
+        config.Troops["u"] = new TroopRoleRow(TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
+        config.UniqueTroopIds.Add("u");
+        config.UniqueTroops["c"] = new List<string> { "u" };
+        var names = NSubstitute.Substitute.For<TAOM.Adapters.ITroopNameAdapter>();
+        names.NameOf("u").Returns("[Realm] Royal Warden");
+        var source = new FactionTroopRoles(new TroopRoleDescriber(TroopRolesTestData.Resolver(config), new TroopRoleService(),
+            new TroopRoleSettingsProvider(new TaomSettings()), names));
+
+        var rows = source.RowsFor("c");
+
+        CollectionAssert.AreEqual(new[] { "Unique", "Legendary", "Rare" }, rows.Select(r => r.TierName).ToList());
+        Assert.AreEqual("Royal Warden", rows[0].Roles);
+        Assert.AreEqual("#FF3B2EFF", rows[0].Color);
     }
 
     [TestMethod]

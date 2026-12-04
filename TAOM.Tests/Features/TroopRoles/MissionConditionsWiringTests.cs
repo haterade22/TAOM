@@ -132,7 +132,7 @@ public class MissionConditionsWiringTests
     {
         var source = RepoPaths.ReadSource(DescriberPath, stripComments: true);
 
-        StringAssert.Contains(source, "_resolver.ResolveHero(troop.TroopId, troop.CultureId, troop.Race, isCommander: false, MissionConditions.Neutral)");
+        StringAssert.Contains(source, "_resolver.ResolveHero(troop.TroopId, troop.CultureId, troop.Race, troop.IsCommander, MissionConditions.Neutral)");
         StringAssert.Contains(source, "_resolver.Resolve(troop.TroopId, troop.CultureId, troop.Race, MissionConditions.Neutral)");
     }
 

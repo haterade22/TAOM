@@ -472,7 +472,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
     [SettingPropertyBool("{=taom_troop_roles_mcm_effects}Enable Role Effects", Order = 3, RequireRestart = false,
-        HintText = "{=taom_troop_roles_mcm_effects_hint}Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. You never bleed, your armour is never dented and your mount is never slowed. Takes effect in the next battle.")]
+        HintText = "{=taom_troop_roles_mcm_effects_hint}Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. Riders can unsteady a man on foot when they charge him or strike him from the saddle: for a few seconds he fears more and hits weaker. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented, your mount is slowed and a charge leaves you unsteadied, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle.")]
     public bool EnableRoleEffects { get; set; } = true;
 
     // --- Battle Balance / Troop Power ---
@@ -1195,7 +1195,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host", GroupOrder = 92)]
     [SettingPropertyBool("{=taom_mcm_EnableLightenTheHost}Lighten the Host", Order = 0, RequireRestart = false,
-        HintText = "{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off.")]
+        HintText = "{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower six of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail and Shadow Type, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off.")]
     public bool EnableLightenTheHost { get; set; } = false;
 
     [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
@@ -1232,6 +1232,12 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_LightenTheHostParticleDetail_hint}The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
     public Dropdown<string> LightenTheHostParticleDetail { get; set; } = new Dropdown<string>(
         TAOM.Features.LightenTheHost.LightenTheHostChoices.ParticleDetail, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultParticleDetail);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostShadowType}Shadow Type in Great Battles", Order = 7, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostShadowType_hint}The Shadow Type option used while a battle is lightened. 'Static Only' keeps the shadows of buildings and trees and takes away the moving ones of soldiers; 'None' takes away all shadows. 'Leave as is' keeps yours. Default Leave as is.")]
+    public Dropdown<string> LightenTheHostShadowType { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.ShadowType, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultShadowType);
 
     // --- Battle Tactics / Companion Roles ---
     // GroupOrder 22 was originally planned but SmartCavalryAI parallel port consumed it.
@@ -1718,8 +1724,8 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities", GroupOrder = 56)]
     [SettingPropertyBool("{=taom_mcm_EnableRaceAbilities}Enable Race Abilities", Order = 0, RequireRestart = false,
-        HintText = "{=taom_mcm_EnableRaceAbilities_hint}AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen.")]
-    public bool EnableRaceAbilities { get; set; } = true;
+        HintText = "{=taom_mcm_EnableRaceAbilities_hint}AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen. This setting was renamed when its default changed to off, so a value you saved earlier was reset: the effects of the troop roles do most of this work now. Switch it on here if you want both.")]
+    public bool RaceAbilitiesEnabled { get; set; } = false;
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
     [SettingPropertyBool("{=taom_mcm_RaceAbilityWarCries}War Cries", Order = 1, RequireRestart = false,
@@ -3534,6 +3540,16 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyBool("{=taom_mcm_CoopGuestLadder}Lords' Ladder for co-op players", Order = 2, RequireRestart = false,
         HintText = "{=taom_mcm_CoopGuestLadder_hint}When on, the co-op server runs the lord's gear ladder for each co-op player's hero: a player's armoury lists the rung the server keeps for that hero, takes the lord's materials for it and fits the claimed piece, and a battle a co-op player wins can yield lord's materials, given to the party once it is free and out of battle. The rung quests are not offered to co-op players. The co-op server process reads this switch each time a player uses an armoury or a battle ends; a player's own value is not read. A dedicated server takes it from taom-server-settings.json (CoopGuestLadder), which it reads once at start, so change it there and restart the server. Off: co-op players see no ladder at the armoury and find no new lord's materials after battles; materials already found are still given. Default: on.")]
     public bool CoopGuestLadder { get; set; } = TAOM.Features.ArmourAcquisition.ArmourAcquisitionSettingsProvider.DefaultCoopGuestLadder;
+
+    /// <summary>
+    /// Read once, at the first main menu, by AgentCapacityApplyService through AgentCapacitySettingsProvider
+    /// (docs/features/native-agent-capacity.md). AgentCapacityChoice resolves the index, so the option ORDER is load-bearing.
+    /// </summary>
+    [SettingPropertyGroup("{=taom_mcm_group_battle_size}Battle Size")]
+    [SettingPropertyDropdown("{=taom_mcm_NativeAgentCapacity}Host Size Limit", Order = 0, RequireRestart = true,
+        HintText = "{=taom_mcm_NativeAgentCapacity_hint}The most people the game engine can hold in one battle. The game's own limit is 2,040. A higher value makes TAOM change that limit in the engine when the game starts, in single player only; it stays at 2,040 in multiplayer and when a co-op mod is enabled. On its own it adds no troops: the battle size option and reinforcements decide how many fight. Each battle needs more memory for the limit alone: about 17 MB more at 4,080, 34 MB at 6,120, 51 MB at 8,160, 85 MB at 12,240, 119 MB at 16,320 and 153 MB at 20,400, and every soldier in the battle needs more. A battle with many thousands of soldiers also needs much more processor time: it can run slowly or stutter, even on a fast computer. Keep the Skeleton Buffer Guard option on: without it, a few thousand soldiers in view can freeze the battle. If the game was updated and TAOM has no data for the new engine, the limit stays at 2,040 and the TAOM log says why. Takes effect at the next launch. Default Off.")]
+    public Dropdown<string> NativeAgentCapacity { get; set; } = new Dropdown<string>(
+        new[] { "Off (2,040)", "4,080", "6,120", "8,160", "12,240", "16,320", "20,400" }, 0);
 
     // --- Cheat Menu (docs/features/cheat-menu.md) ---
 

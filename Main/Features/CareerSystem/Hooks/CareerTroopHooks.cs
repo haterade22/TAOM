@@ -21,7 +21,10 @@ namespace TAOM.Features.CareerSystem.Hooks;
 /// <b>Where each runs.</b> <see cref="ScaleFearDrain(ICareerAgentStatService?, Agent?, float)"/> runs at the
 /// four drain sites (the Dread Aura pulse, <c>MoraleShock.LossOf</c> for the signature strikes, the hero abilities, the
 /// troll's roar and the role effects of #1690, the race ability deaths and auras) in every mission, Custom Battle
-/// included, where it falls through because a Custom Battle origin is not a party.
+/// included, where the leader share falls through because a Custom Battle origin is not a party. After the leader's
+/// share (and also when none applies), <see cref="VictimFearFactor"/> multiplies the drain by the victim's own factor
+/// (his role's fear resistance times his Unsteadied share), so every fear that passes here scales once in one place.
+/// Two fixed drains do not pass: Winged Terror of The Long Defeat and the horn call of a Custom Battle.
 /// <see cref="KnockDownResistance(ICareerAgentStatService?, Agent?, float)"/> runs under the campaign stat model and in
 /// Hammerhand's bash and kick decision in every mission, Custom Battle included, where it falls through for the same
 /// reason; <see cref="ApplyCrushHold(ICareerAgentStatService?, Agent?, bool)"/> runs only under the campaign models (the
@@ -45,6 +48,10 @@ namespace TAOM.Features.CareerSystem.Hooks;
 /// </summary>
 public static class CareerTroopHooks
 {
+    /// <summary>The largest victim fear factor accepted from <see cref="VictimFearFactor"/>: up to four times the drain.</summary>
+    public const float MaxVictimFearFactor = 4f;
+
+    private static volatile Func<Agent, float>? _victimFearFactor;
     private static readonly object RollGate = new object();
     private static readonly Random HoldRandom = new Random();
     private static readonly Func<float> RandomRoll = () =>
@@ -52,11 +59,27 @@ public static class CareerTroopHooks
         lock (RollGate) return (float)HoldRandom.NextDouble();
     };
 
-    /// <summary>The enemy's fear drain on <paramref name="victim"/>, shrunk by its leader's TroopFearResistance.</summary>
+    /// <summary>
+    /// The victim's own fear factor, set by Troop Roles and multiplied into every drain after the leader's share, also when no leader share applies.
+    /// Unset, out of 0 to <see cref="MaxVictimFearFactor"/> or throwing leaves the drain unchanged.
+    /// </summary>
+    internal static Func<Agent, float>? VictimFearFactor
+    {
+        get => _victimFearFactor;
+        set => _victimFearFactor = value;
+    }
+
+    /// <summary>
+    /// The enemy's fear drain on <paramref name="victim"/>, shrunk by its leader's TroopFearResistance and then scaled by <see cref="VictimFearFactor"/>.
+    /// </summary>
     public static float ScaleFearDrain(ICareerAgentStatService? stats, Agent? victim, float drain)
-        => TryResolve(stats, nameof(ScaleFearDrain), victim, out var leader, out var troopClass)
+    {
+        var scaled = TryResolve(stats, nameof(ScaleFearDrain), victim, out var leader, out var troopClass)
             ? ScaleFearDrain(stats, leader, troopClass, drain)
             : drain;
+        return victim == null ? scaled : ApplyVictimFearFactor(stats, victim, scaled);
+    }
+
 
     /// <summary>
     /// The knockdown resistance of <paramref name="agent"/>, raised by its leader's TroopKnockdownResistance. The
@@ -87,6 +110,23 @@ public static class CareerTroopHooks
         catch (Exception ex)
         {
             stats.ReportHookFault(nameof(ScaleFearDrain), ex);
+            return drain;
+        }
+    }
+
+    /// <summary>Multiplies <paramref name="drain"/> by <see cref="VictimFearFactor"/> when set and in 0 to <see cref="MaxVictimFearFactor"/>; fails open and reports the first fault when a service is present.</summary>
+    internal static float ApplyVictimFearFactor(ICareerAgentStatService? stats, Agent victim, float drain)
+    {
+        var hook = _victimFearFactor;
+        if (hook == null) return drain;
+        try
+        {
+            var factor = hook(victim);
+            return factor >= 0f && factor <= MaxVictimFearFactor ? drain * factor : drain;
+        }
+        catch (Exception ex)
+        {
+            stats?.ReportHookFault(nameof(VictimFearFactor), ex);
             return drain;
         }
     }

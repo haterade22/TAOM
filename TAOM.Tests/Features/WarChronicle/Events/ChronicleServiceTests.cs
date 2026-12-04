@@ -678,12 +678,29 @@ public class ChronicleServiceTests
         Day(49);
         _f.World.Besiegers["town_V2"] = "isengard";
         Day(69);
-        Day(88);
-        Assert.AreEqual(ChronicleEventState.Active, _f.StateOf("hornburg"), "one extra window of overtime at most");
+        Day(143);
+        Assert.AreEqual(ChronicleEventState.Active, _f.StateOf("hornburg"), "a siege of weeks is still being fought");
 
-        Day(89);
+        Day(144);
 
-        Assert.AreEqual(ChronicleEventState.Held, _f.StateOf("hornburg"));
+        Assert.AreEqual(ChronicleEventState.Held, _f.StateOf("hornburg"), "75 days of overtime at most");
+    }
+
+    [TestMethod]
+    public void WindowClose_ATownThatFallsAfterALongSiege_IsFell_NotHeld()
+    {
+        _f.Events.Add(SiegeDef());
+        Launch(0);
+        Day(49);
+        Day(68);
+        _f.World.Besiegers["town_V2"] = "isengard";
+        for (var day = 69; day < 110; day++)
+            Day(day);
+
+        _f.World.Owners["town_V2"] = "isengard";
+        Day(110);
+
+        Assert.AreEqual(ChronicleEventState.Fell, _f.StateOf("hornburg"), "a siege of 42 days that began on the last day of the window");
     }
 
     [TestMethod]

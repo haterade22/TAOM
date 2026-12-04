@@ -23,6 +23,7 @@ namespace TAOM.Tests.Features.TroopRoles;
 public class TroopRoleCodeTests
 {
     private const string MixinPath = "Client/Features/TroopRoles/UI/EncyclopediaUnitRoleCodeMixin.cs";
+    private const string BaseMixinPath = "Client/Features/TroopRoles/UI/TroopRoleCardMixin.cs";
     private const string TreeNodePath = "Main/_Module/GUI/PreFabs/Encyclopedia/EncyclopediaSubPages/EncyclopediaUnitTreeNodeItem.xml";
     private const string ThemedPagePath = "Main/_Module/GUI/PreFabs/FactionUI/TAOMEncyclopediaUnitPage.xml";
     private static readonly string[] CardPrefabPaths = { TreeNodePath, ThemedPagePath };
@@ -226,21 +227,24 @@ public class TroopRoleCodeTests
     public void Mixin_IsAViewModelMixinOnTheUnitVM_AndTakesTheWordsFromTheDescriber()
     {
         var source = RepoPaths.ReadSource(MixinPath, stripComments: true);
+        var baseSource = RepoPaths.ReadSource(BaseMixinPath, stripComments: true);
 
         StringAssert.Contains(source, "[ViewModelMixin]");
-        StringAssert.Contains(source, "internal sealed class EncyclopediaUnitRoleCodeMixin : BaseViewModelMixin<EncyclopediaUnitVM>");
+        StringAssert.Contains(source, "internal sealed class EncyclopediaUnitRoleCodeMixin : TroopRoleCardMixin<EncyclopediaUnitVM>");
         StringAssert.Contains(source, "AccessTools.Field(typeof(EncyclopediaUnitVM), \"_character\")");
-        Assert.AreEqual(1, Regex.Matches(source, "IoC.Resolve").Count, "resolved once, in the constructor");
-        StringAssert.Contains(source, "describer.RoleCode(");
-        StringAssert.Contains(source, "describer.RoleCodeColor(");
-        StringAssert.Contains(source, "describer.AssassinCode(");
-        StringAssert.Contains(source, "describer.AssassinCodeColor(");
-        StringAssert.Contains(source, "_describer.RoleName(");
-        StringAssert.Contains(source, "_describer.AssassinLine(");
-        StringAssert.Contains(source, "_describer.TierLines(");
-        StringAssert.Contains(source, "_describer.TraitLines(");
-        Assert.IsFalse(source.Contains("OnPropertyChangedWithValue(null"), "a null value throws in UIExtenderEx 2.13.3");
-        Assert.IsTrue(Regex.IsMatch(source, @"catch \(Exception ex\)\s*\{\s*Outcomes\.Swallowed\(""TroopRoles"", ""EncyclopediaUnitRoleCodeMixin"", ex\);"), "a throw is counted, never lost");
+        StringAssert.Contains(source, "nameof(EncyclopediaUnitRoleCodeMixin)");
+        StringAssert.Contains(baseSource, "internal abstract class TroopRoleCardMixin<TViewModel> : BaseViewModelMixin<TViewModel>");
+        Assert.AreEqual(1, Regex.Matches(baseSource, "IoC.Resolve").Count, "resolved once, in the constructor");
+        StringAssert.Contains(baseSource, "describer.RoleCode(");
+        StringAssert.Contains(baseSource, "describer.RoleCodeColor(");
+        StringAssert.Contains(baseSource, "describer.AssassinCode(");
+        StringAssert.Contains(baseSource, "describer.AssassinCodeColor(");
+        StringAssert.Contains(baseSource, "_describer.RoleName(");
+        StringAssert.Contains(baseSource, "_describer.AssassinLine(");
+        StringAssert.Contains(baseSource, "_describer.TierLines(");
+        StringAssert.Contains(baseSource, "_describer.TraitLines(");
+        Assert.IsFalse(baseSource.Contains("OnPropertyChangedWithValue(null"), "a null value throws in UIExtenderEx 2.13.3");
+        Assert.IsTrue(Regex.IsMatch(baseSource, @"catch \(Exception ex\)\s*\{\s*Outcomes\.Swallowed\(""TroopRoles"", _siteName, ex\);"), "a throw is counted, never lost");
     }
 
     [TestMethod]
@@ -248,11 +252,11 @@ public class TroopRoleCodeTests
     public void Mixin_ExposesTheBoundProperties_EachADataSourceProperty()
     {
         var type = typeof(TAOM.Features.TroopRoles.UI.EncyclopediaUnitRoleCodeMixin);
-        var names = type.GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly)
+        var names = type.GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
             .Where(p => p.GetCustomAttributes(typeof(TaleWorlds.Library.DataSourceProperty), false).Length > 0)
             .Select(p => p.Name).OrderBy(n => n).ToArray();
 
-        CollectionAssert.AreEqual(new[] { "HasAssassinCode", "HasRoleCode", "RoleCode", "RoleCodeColor", "RoleCodeHint", "RoleCodeWidth", "AssassinCode", "AssassinCodeColor", "AssassinCodeWidth", "ShowTypeIcon" }.OrderBy(n => n).ToArray(), names);
+        CollectionAssert.AreEqual(new[] { "HasAssassinCode", "HasRoleCode", "RoleCode", "RoleCodeColor", "RoleCodeHint", "RoleCodeWidth", "AssassinCode", "AssassinCodeColor", "AssassinCodeWidth", "ShowTypeIcon", "HasRoleMarks", "RoleMarks", "RoleMarksWidth", "RoleMarksSmallWidth" }.OrderBy(n => n).ToArray(), names);
     }
 
     private static XmlDocument Prefab(string path)
@@ -308,7 +312,7 @@ public class TroopRoleCodeTests
             Assert.AreEqual("@AssassinCodeColor", mark!.GetAttribute("Brush.FontColor"), path);
             Assert.AreEqual("@HasAssassinCode", ((XmlElement)mark.ParentNode!.ParentNode!).GetAttribute("IsVisible"), path);
             var hints = doc.SelectNodes("//HintWidget[@DataSource='{RoleCodeHint}']")!;
-            Assert.AreEqual(2, hints.Count, path + ": one hover on the role code and one on the mark");
+            Assert.AreEqual(3, hints.Count, path + ": one hover on the role code, one on the mark and one over the row of effect marks (#1722)");
             foreach (XmlElement hint in hints)
             {
                 Assert.AreNotEqual("true", ((XmlElement)hint.ParentNode!.ParentNode!).GetAttribute("DoNotAcceptEvents"), path + ": a hint's parent must accept events (PrefabHintParentGateTests)");
@@ -336,8 +340,7 @@ public class TroopRoleCodeTests
     [TestMethod]
     public void Prefab_TheTwoCardTemplatesHoldTheSameRoleCodeWidgets()
     {
-        // No included prefab in this repo binds its parent's data source from inside an ItemTemplate, so the widgets are written in both templates.
-        // This keeps the two copies from drifting: the same bindings, in the same shape, under the card button.
+        // The two cards have other sizes and offsets, so the widgets are written in both templates. This keeps the two copies from drifting: the same bindings, in the same shape, under the card button.
         string Shape(string path)
         {
             var holder = (XmlElement)Prefab(path).SelectSingleNode("//TextWidget[@Text='@RoleCode']")!.ParentNode!.ParentNode!.ParentNode!.ParentNode!;
@@ -380,5 +383,113 @@ public class TroopRoleCodeTests
             Assert.IsNotNull(doc.SelectSingleNode("//Widget[@DataSource='{TierIconData}']"), path + ": the tier icon");
             Assert.IsNotNull(doc.SelectSingleNode("//Widget[@IsVisible='@HasSpecialResourceCost']"), path + ": the special-resource badge");
         }
+    }
+
+    private static XmlElement MarksHolder(XmlDocument doc) => (XmlElement)doc.SelectSingleNode("//ButtonWidget[@IsVisible='@HasRoleMarks']")!;
+
+    [TestMethod]
+    public void Mixin_BuildsTheMarksOnceInTheConstructor_FromTheKeysOnly_AtMostFour()
+    {
+        var source = RepoPaths.ReadSource(BaseMixinPath, stripComments: true);
+        var start = source.IndexOf("protected TroopRoleCardMixin(", StringComparison.Ordinal);
+        var constructor = source.Substring(start, source.IndexOf("[DataSourceProperty]", StringComparison.Ordinal) - start);
+
+        StringAssert.Contains(source, "internal const int MaxMarks = 4;");
+        StringAssert.Contains(constructor, "describer.Marks(troop).Select(pair => pair.Key).Take(MaxMarks)");
+        StringAssert.Contains(constructor, "new TroopMarkVM(TroopMarkLook.IconOf(effect), null)");
+        Assert.IsFalse(source.Contains("OnPropertyChanged"), "a card's list is built once and never refreshed");
+        Assert.IsFalse(RepoPaths.ReadSource(MixinPath, stripComments: true).Contains("OnPropertyChanged"), "the unit mixin never refreshes either");
+    }
+
+    [TestMethod]
+    public void Prefab_BothCardsHoldTheMarksRow_AtTheLowerLeft_WithAFixedSize()
+    {
+        foreach (var path in CardPrefabPaths)
+        {
+            var holder = MarksHolder(Prefab(path));
+
+            Assert.IsNotNull(holder, path + ": the marks row");
+            Assert.AreEqual("Left", holder.GetAttribute("HorizontalAlignment"), path);
+            Assert.AreEqual("Bottom", holder.GetAttribute("VerticalAlignment"), path);
+            Assert.AreEqual("ExecuteLink", holder.GetAttribute("Command.Click"), path + ": a click on the marks opens the troop, as a click beside them does");
+            Assert.AreEqual("Fixed", holder.GetAttribute("WidthSizePolicy"), path + ": a hint widget stretched inside a cover-children parent fills the card (GauntletStretchInCoverRatchetTests)");
+            Assert.AreEqual("Fixed", holder.GetAttribute("HeightSizePolicy"), path);
+        }
+    }
+
+    [TestMethod]
+    public void Prefab_TheInlineCardHoldsMarksOf24WithTwoBetween_UnderTheRoleCode_AndTheUpgradeIconStandsAboveThem()
+    {
+        var doc = Prefab(ThemedPagePath);
+        var holder = MarksHolder(doc);
+        var image = (XmlElement)holder.SelectSingleNode(".//FactionImageWidget")!;
+        var upgrade = (XmlElement)doc.SelectSingleNode("//ButtonWidget[@IsVisible='@IsAlternativeUpgrade']")!;
+
+        Assert.AreEqual("@RoleMarksWidth", holder.GetAttribute("SuggestedWidth"));
+        Assert.AreEqual("24", image.GetAttribute("SuggestedWidth"));
+        Assert.AreEqual("24", image.GetAttribute("SuggestedHeight"));
+        Assert.AreEqual("2", image.GetAttribute("MarginRight"));
+        Assert.AreEqual("@ImageId", image.GetAttribute("ImageId"));
+        Assert.AreEqual("true", image.GetAttribute("DoNotAcceptEvents"));
+        var codeRow = (XmlElement)doc.SelectSingleNode("//ListPanel[Children/Widget[@IsVisible='@HasRoleCode']]")!;
+        Assert.AreEqual(codeRow.GetAttribute("MarginLeft"), holder.GetAttribute("MarginLeft"), "the marks stand in the corner under the role code (Mike, 2026-12-03)");
+        Assert.AreEqual(holder.GetAttribute("MarginLeft"), upgrade.GetAttribute("MarginLeft"));
+        Assert.AreEqual("Bottom", upgrade.GetAttribute("VerticalAlignment"));
+        Assert.IsTrue(float.Parse(upgrade.GetAttribute("MarginBottom")) >= float.Parse(holder.GetAttribute("MarginBottom")) + float.Parse(holder.GetAttribute("SuggestedHeight")), "the alternative-upgrade icon of the same corner stands above the row");
+        Assert.IsTrue(float.Parse(upgrade.GetAttribute("MarginBottom")) + float.Parse(upgrade.GetAttribute("SuggestedHeight")) <= 110 - 7 - 24, "and under the role code");
+    }
+
+    [TestMethod]
+    public void Prefab_TheTreeNodeCardHoldsSmallerMarks_ForItsNarrowerButton()
+    {
+        var holder = MarksHolder(Prefab(TreeNodePath));
+        var image = (XmlElement)holder.SelectSingleNode(".//FactionImageWidget")!;
+
+        Assert.AreEqual("@RoleMarksSmallWidth", holder.GetAttribute("SuggestedWidth"));
+        Assert.AreEqual("18", image.GetAttribute("SuggestedWidth"));
+        Assert.AreEqual("2", image.GetAttribute("MarginRight"));
+        Assert.AreEqual("@ImageId", image.GetAttribute("ImageId"));
+    }
+
+    [TestMethod]
+    public void Prefab_TheMarksRowHasOneHover_TheRoleCodesOwn_UnderAParentThatAcceptsEvents()
+    {
+        foreach (var path in CardPrefabPaths)
+        {
+            var holder = MarksHolder(Prefab(path));
+            var hints = holder.SelectNodes(".//HintWidget")!;
+            var list = (XmlElement)holder.SelectSingleNode("Children/ListPanel")!;
+
+            Assert.AreEqual(1, hints.Count, path + ": one hover for the row");
+            var hint = (XmlElement)hints[0]!;
+            Assert.AreEqual("{RoleCodeHint}", hint.GetAttribute("DataSource"), path);
+            Assert.AreEqual("ExecuteBeginHint", hint.GetAttribute("Command.HoverBegin"), path);
+            Assert.AreEqual("ExecuteEndHint", hint.GetAttribute("Command.HoverEnd"), path);
+            Assert.AreSame(holder, hint.ParentNode!.ParentNode, path);
+            Assert.AreNotEqual("true", holder.GetAttribute("DoNotAcceptEvents"), path + ": a hint's parent must accept events (PrefabHintParentGateTests)");
+            Assert.AreEqual("{RoleMarks}", list.GetAttribute("DataSource"), path);
+            Assert.AreEqual("true", list.GetAttribute("DoNotAcceptEvents"), path + ": the pictures leave the hover to the hint");
+        }
+    }
+
+    [TestMethod]
+    public void Prefab_TheMarksRowTakesNoRoomWithoutMarks_AndIsNotInsideTheCodeRow()
+    {
+        foreach (var path in CardPrefabPaths)
+        {
+            var holder = MarksHolder(Prefab(path));
+
+            Assert.AreEqual("@HasRoleMarks", holder.GetAttribute("IsVisible"), path);
+            Assert.IsNull(holder.SelectSingleNode("ancestor::ListPanel[.//TextWidget[@Text='@RoleCode']]"), path + ": not inside the code row");
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("RequiresGame")]
+    public void MarksWidth_IsEachMarkAndTheTwoAfterIt_AndNothingForNone()
+    {
+        Assert.AreEqual(0f, TAOM.Features.TroopRoles.UI.EncyclopediaUnitRoleCodeMixin.MarksWidth(0, 24f));
+        Assert.AreEqual(104f, TAOM.Features.TroopRoles.UI.EncyclopediaUnitRoleCodeMixin.MarksWidth(4, 24f));
+        Assert.AreEqual(80f, TAOM.Features.TroopRoles.UI.EncyclopediaUnitRoleCodeMixin.MarksWidth(4, 18f));
     }
 }

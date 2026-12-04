@@ -251,6 +251,15 @@ public class TickProfileLinesTests
             new List<string>(TickProfileLines.SettingFallbackLines(8, 8, 5000, 250d)));
 
     [TestMethod]
+    public void SettingFallbackLines_TopNForcedByTrial_OmitsTopNWarningAndKeepsHitchWarning()
+    {
+        Assert.AreEqual(0, TickProfileLines.SettingFallbackLines(8, 20, 250, 250d, topNForcedByTrial: true).Count);
+        CollectionAssert.AreEqual(
+            new[] { "[TickProfiler] MCM 'Hitch Threshold (ms)' reads 10, out of range, so 250 ms is used" },
+            new List<string>(TickProfileLines.SettingFallbackLines(8, 20, 10, 250d, topNForcedByTrial: true)));
+    }
+
+    [TestMethod]
     public void StatusLines_NeverContainADataTag()
     {
         var lines = new[]

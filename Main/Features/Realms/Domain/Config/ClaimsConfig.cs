@@ -45,7 +45,7 @@ public sealed class ClaimsConfig
     /// <summary>Relation change with the holder when their title is usurped.</summary>
     public int UsurpRelation { get; set; } = -20;
 
-    /// <summary>Whether AI clan leaders buy claims (in gold) and usurp, on the weekly tick.</summary>
+    /// <summary>Whether AI clan leaders buy claims (in gold) and usurp, each clan once a week.</summary>
     public bool AiEnabled { get; set; } = true;
 
     /// <summary>Chance per week that an AI clan leader looks for a claim to buy.</summary>

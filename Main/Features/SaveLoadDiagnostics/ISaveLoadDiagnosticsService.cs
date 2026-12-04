@@ -14,6 +14,12 @@ public interface ISaveLoadDiagnosticsService
     // Resets the same lifecycle state, then stamps SaveBegin.
     void BeginSaveAttempt(string saveName);
 
+    /// <summary>Stamps SaveSerialized: time, sizes, counts and memory of the save BeginSaveAttempt named (#1713). Game thread.</summary>
+    void LogSaveSerialized(SaveSerializedFacts facts, string memory);
+
+    /// <summary>The save that was serialized last, or null from the start of the next one until it is serialized.</summary>
+    (string Name, SaveSerializedFacts Facts)? LastSerialized { get; }
+
     void LogPhase(SaveLoadPhase phase, string detail);
 
     // ERROR-level stamp with the flattened exception chain (Aggregate/TargetInvocation

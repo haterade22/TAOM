@@ -6189,3 +6189,92 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Lens:** 6 findings, 1 MEDIUM, 5 LOW. The text said that villagers have a pack animal, and in v1.5.7 they have none. Corrected, also in the issue.
 - **Gemini:** 7 findings in each run, MEDIUM and LOW. Fixed: the test's category and its one scale, the old counts in documents and comments.
 - **Not taken:** a guard for the case that a later engine loses the scale site (the binding test fails first), an in-game manifest for a figure's size (a look settles it), and the dead on battle sites, which keep the engine's size beside props of that size.
+
+## Review (number assigned at merge): the map camera tour (#1709), tier-1 deep review in two rounds, Gemini and Codex blind (2026-12-03)
+
+- **Scope:** `Client/Features/MapTour/`, the tour's phase of the unattended runner, `tools/run_scenario.py`, two plans, their tests and documents.
+- **Lenses:** 5 and 2. Both found the same HIGH on their own: the camera flies through hills, and the engine changes the tilt and the zoom on the way. Repaired with a jump; a simulation over the live terrain agrees.
+- **Gemini and Codex:** first round 10 points (co-op, the judge, the lock), second round on the repaired tree 9 and 5. Not taken: the identity of a thread by its start time, a wider seam for the controller's refusals.
+- **RCA:** [rca-map-tour-2026-12-03.md](rca-map-tour-2026-12-03.md).
+- **In-game owed:** the first tour (#1709, `tools/ingame_checks/1709.toml`).
+
+## Review (number assigned at merge): the mesh level tool (#1676), tier-2 deep review, Gemini and Codex blind (2026-12-03)
+
+- **Scope:** `tools/tpac_mesh_levels.py`, `tools/data/mesh_levels.json`, the colour repair in `tools/mesh_package/arrays.py` and `tpac_write_mesh.py`, their tests and the page on packages without a Kit. Input: the live mumak package, read only.
+- **Lens:** Tooling and 5 in one agent, with a reader of its own for the package. No HIGH on the packages that the tool writes; MEDIUM on undo, cloth, a cut-off package and the order of names.
+- **Gemini and Codex:** the storage byte, the backup's name, half a manifest. All 13 points were built by Gemini and run here; the output on the live package did not change by a byte.
+- **In-game owed:** the probe battle, then the install (#1676).
+
+## Review (number assigned at merge): Shadow Type for great battles (#1103), tier-2, built by Gemini, Codex and Grok blind (2026-12-03)
+
+- **Scope:** the sixth option of `Main/Features/LightenTheHost/`, its setting, texts in 13 languages, pinned counts and documents.
+- **Codex and Grok:** no fault in the code. The hint said too little about "None", the player's own choice had no test, and the test steps never switched the option on. All fixed.
+- **In-game owed:** `tools/ingame_checks/1103.toml`.
+
+## Review (number assigned at merge): title claims on each clan's own day (#1715), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Main/Features/Realms/` (the claims schedule and its session setup), `Main/Core/Domain/StableHash.cs` with its two other callers, tests, documents, `tools/ingame_checks/1715.toml`.
+- **Lenses:** 5 and 2. No HIGH. A clan's weekday comes from its id, so it is the same on each machine and nothing new is saved.
+- **Gemini and Codex:** no HIGH. Fixed: the daily entry point had no test, the check had no machine-readable line, the pass limit contradicted the numbers for the debug build, and five texts still said "weekly".
+- **Not taken:** four more copies of the same text hash in features that this change does not touch, and a guard for a ledger that a newer version wrote.
+- **In-game owed:** `tools/ingame_checks/1715.toml`.
+
+## Review (number assigned at merge): picture sheets on demand (#1712), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `SpriteSheetHolds`, its adapter, `Patch189_*`, the career sigil of the battle HUD, the two sprite configuration files, tests and documents.
+- **Lenses:** 5 and 2 in one agent on the first version, and again on the repaired one with a second agent that tried to disprove its finding. No HIGH. MEDIUM: a co-op disconnect on the banner stage kept the old campaign in memory, so a game's end drops every holder now.
+- **Gemini and Codex:** no HIGH. One warning for each category, a check line that says what is loaded, tests on the real path of the loading window. One point was wrong: the engine shows its picture when the patch is missing, as the registry says.
+- **In-game owed:** `tools/ingame_checks/1712.toml`.
+
+## Review (number assigned at merge): the warg searches and the battle warg_full (#1717), tier-1 deep review, Gemini and Codex blind in two rounds (2026-12-03)
+
+- **Scope:** `SpatialGrid.AnyAgentInRadius` with its team mask, `NoEnemyCloseDecorator`, `WargBiteScan`, `AgentAdapter.AttackReach`, the trial step, its profiler settings, `tools/warg_scan_windows.py`, tests and documents.
+- **Lenses:** 5 and 2, one agent each, on the final version. No fault in play, LOW only. The engine does move live agents between teams in missions with ridden wargs; the comment said that it does not. No enemy is hidden by it. One condition guarded a state that no run reaches: taken out.
+- **Gemini and Codex:** no fault in the game code in either round. The comparison tool accepted a battle with a warg error or a lost last window, and a test read a shared equipment line in the wrong order. All fixed.
+- **Taken out here:** a wrapper that added one call for each soldier to the hottest search, from the repair of the builder.
+- **In-game owed:** `tools/ingame_checks/1717.toml`, two battles of `warg_full`.
+
+## Review (number assigned at merge): the siege storm rule, the AI wall hits and the trait Last Stronghold (#1688), tier-1 deep review in two rounds, most lenses of the second on outside models, one convergence pass (2026-12-03)
+
+- **Scope:** `Main/Features/SiegeClock/`, the lines of three GameModels, `HomelandStronghold` with its trait, data and cards, the siege and army lines of the war ledger with their analyzer, the siege window of the War Chronicle, and `tools/sim/siege_ai/siege_clock.py` with its gate.
+- **Round 1 (one fixed caution):** two Gemini runs and the Data flow, Engine compatibility and Tooling lenses. Confirmed HIGH, from Tooling: the simulator's check judged only the day on which a siege ends. The caution was then replaced by one that falls with the age of the siege, after four outside models attacked both plans and each gave a better one ([review page](garrison-siege-ai-2026-12-02.md) "Storm debate").
+- **Round 2:** on Claude the lenses 2, 5, 7 and Tooling. On outside models Standards and Completeness (Codex), Efficiency (Grok), Design and a consequence report (Gemini), two blind reviews (Gemini twice, Grok), and a blind check of the simulator's engine formulas (Kimi, no difference at any input that the simulator uses).
+- **Confirmed and fixed:** HIGH, Gemini's consequence report: six of the seven siege events of the War Chronicle would have ended as Held with the enemy still at the walls. MEDIUM: two ledger lines for one army that breaks up, a bad caution day that fell back to "never falls", storms joined to battles of a later siege, a card text that a player reads as wall hit points, two stale claims in the in-game check list, two GameModel overrides with a condition in the body, and a check that did not judge what the new levers are for. Codex checked 769 statements of the feature docs: 35 were wrong and 9 stale, all corrected.
+- **Refused:** the ledger's `na` fort kind in a storm (the reader gives none), a rule on the trait table that another test already ties to the data, and a saved pass in an offline report.
+- **Convergence pass:** no HIGH, eight LOW. Seven fixed, among them a wait of the chronicle that was one day too short for the slowest plan. Not changed: the card says "against AI armies" and leaves out simulated assaults, which the trait's description has.
+- **RCA:** [rca-siege-storm-2026-12-03.md](rca-siege-storm-2026-12-03.md), with the findings table.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+## Review (number assigned at merge): the save probe and the save filter (#1713), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Main/Features/SaveSlimming/`, its two adapters, the `SaveSerialized` line of the save diagnostics, `taom.save_probe`, `tools/inspect_sav.py --types`, tests and documents. The filter is off in this build.
+- **Lenses:** 5 and 2 in one agent. One HIGH: after a probe the player's saves went into the probe's file, which the probe deletes.
+- **Gemini and Codex:** neither found the HIGH. 28 points with overlaps (10, 12 and 6), MEDIUM and LOW: the second save of a pair after a failed first one, the time of the war check, a load check that a full save could pass, bytes behind the compressed stream, null blocks.
+- **Repair:** built by Gemini in two rounds and tested here. One point was wrong: the diagnostics have 24 targets in 22 patch classes, not 16.
+- **RCA:** [rca-save-probe-slot-2026-12-03.md](rca-save-probe-slot-2026-12-03.md).
+- **In-game owed:** `tools/ingame_checks/1713.toml`, before the filter can be switched on.
+
+## Review (number assigned at merge): the map warm-up (#1714), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Client/Features/MapWarmup/`, its tick in `ClientSubModule`, `Main/_Module/ModuleData/map_warmup.txt` with its allow list, `tools/map_warmup_list.py` and the scan that it runs, tests and documents.
+- **Lenses:** 5 and 2 in one agent, with five small programs on the real runtime. No HIGH. MEDIUM: a solo visit to the map fixed unpatched co-op getters into 373 methods; the filter missed the initialiser of a method's own type and one inside a small getter.
+- **Gemini and Codex:** no HIGH. The same filter hole, the gate's missing module files, a loop without an end on a cut event, a resolve that was tried again on each frame.
+- **Repair:** built by Gemini in two rounds and tested here. The new filter took 289 of 4,702 names out of the list.
+- **In-game owed:** `tools/ingame_checks/1714.toml`.
+
+## Review (number assigned at merge): the far soldiers step far_cost (#1718), tier-1 deep review, Codex, Gemini and Grok blind (2026-12-03)
+
+- **Scope:** `Client/Features/MissionPerf/Trial/*FarCost*`, `Main/Features/MissionPerf/FarCost*`, the Seat trial's script and teardown, `LightenTheHostSettingsProvider`, `tools/run_command_trial.py`, tests and documents. A developer's tool.
+- **Lenses:** 5 and 2 in one agent with the native code. One HIGH: the engine writes its options file on every apply, so a crash left the options lowered. No path reaches a normal player.
+- **Codex, Gemini and Grok:** the missing closing window, the 30 m cut, the restore off the mission tick, the neighbour windows. None could see the HIGH, because they do not read the engine.
+- **RCA:** [rca-far-cost-options-file-2026-12-03.md](rca-far-cost-options-file-2026-12-03.md).
+- **In-game owed:** `tools/ingame_checks/1718.toml`.
+
+## Review (number assigned at merge): the relief rule of the target ladder and the ledger key `rel` (#1688), tier-1 and tier-2 deep review, outside models on both (2026-12-03)
+
+- **Scope:** `feat/siege-values` on `99b47e203` (relief rule: `CastleReliefMinOdds`, `CoverOdds`) and `feat/siege-ledger` on `29b92b679` (key `rel` of the storm line).
+- **Relief rule:** Gemini in two blind runs, Grok in one, and the lenses data flow, engine compatibility and tooling. 0 CRITICAL, 0 HIGH. Confirmed and fixed: `ladder_sim.py --sweep` crashed at a castle limit above 1.0; scenarios h and i accepted a cover of 1.1, which the engine's 1.2 refuses; the owed game check still asked for one army for each siege; the shared C# and Python cases had no weak relief of a key castle or a last fort; a camp strength below 0 counted as covered; six sentences that did not fit the code or the engine.
+- **Refused, with a simulation of each:** `CoverOdds` 1.30 or 1.40, a lower limit for an army that already marches, and a cover that counts only armies that are not farther from the fort ([numbers](garrison-siege-ai-2026-12-02.md)).
+- **Ledger key:** built by Gemini as two diffs; reviewed blind by Codex and Kimi, then by the lenses data flow and tooling. 0 CRITICAL, 0 HIGH. Confirmed and fixed: a party that defends inside the fort counted as a relief beside the camp; an army member who has not joined yet counted with his whole army; a test could not see swapped bands; the docstring called `dstr` optional on a storm line. Three Harmony stubs in Gemini's test were replaced by the engine's own fields.
+- **RCA:** none needed (no HIGH, nothing reached a player).
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).

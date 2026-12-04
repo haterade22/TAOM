@@ -228,6 +228,10 @@
 	     the game started with no TAOM screens (#1710). A deploying build inside Visual Studio therefore builds and
 	     deploys the client itself. Inside Visual Studio a project reference only asks for a path, so the client does not
 	     build this project again. build.ps1 and `dotnet build TAOM.sln` build the client as their own project.
+	     No project reads TaomClientBuiltByCore. It keeps this client build apart from the solution's own: MSBuild runs a
+	     target once per project and set of global properties, and Visual Studio builds the whole solution in one session.
+	     Without it, Rebuild All cleans TAOM.Client.dll away and then skips the compile as already done (CS0006 in TAOM.Tests).
+	     The two builds share obj and bin and never overlap: the client references this project, so its own turn waits.
 	     The UpToDateCheckInput lines make Visual Studio build this project after an edit that is only in Client/ or only
 	     in _Module/, which its own check skips: F5 would start the game with the old files. Such a build compiles the
 	     core again and copies the module, as each deploying build does. -->
@@ -238,7 +242,7 @@
 	<Target Name="BuildClientAfterVisualStudioDeploy"
 	        AfterTargets="Build"
 	        Condition="'$(BuildingInsideVisualStudio)' == 'true' AND '$(ModuleId)' != '' AND Exists('$(GameFolder)') AND '$(DisableModuleCopy)' != 'true'">
-		<MSBuild Projects="..\Client\TAOM.Client.csproj" Targets="Build" />
+		<MSBuild Projects="..\Client\TAOM.Client.csproj" Targets="Build" Properties="TaomClientBuiltByCore=true" />
 	</Target>
 
 	<Import Project="..\GameReferences.targets" />

@@ -43,11 +43,17 @@ public class RoleEffectSlowTests
 
         public bool AreEnemies(FakeAgent attacker, FakeAgent victim) => !Friends.Contains(victim);
 
+        public bool IsPlayer(FakeAgent agent) => false;
+
+        public bool CanUnsteady(FakeAgent agent) => true;
+
         public float HealthOf(FakeAgent agent) => 100f;
 
         public void SetHealth(FakeAgent agent, float health)
         {
         }
+
+        public float WoundShareOf(FakeAgent agent) => 1f;
 
         public float MoraleOf(FakeAgent agent) => 50f;
 
@@ -56,6 +62,8 @@ public class RoleEffectSlowTests
         public void LowerMorale(FakeAgent agent, float by)
         {
         }
+
+        public bool BehindShieldWall(FakeAgent man, bool shieldStoppedIt) => false;
 
         public bool CanSlow(FakeAgent mount) => CanRebuild(mount) && !Heavy.Contains(mount);
 
@@ -219,16 +227,16 @@ public class RoleEffectSlowTests
     }
 
     [TestMethod]
-    public void ThePlayersMount_AFriendsMount_AndAHeavyOne_AreNotSlowed()
+    public void AMountWhoseRiderIsGone_AFriendsMount_AndAHeavyOne_AreNotSlowed()
     {
-        var player = Pair(0);
+        var gone = Pair(0);
         var friend = Pair(10);
         var chariot = Pair(20);
-        _world.Gone.Add(player.Rider);
+        _world.Gone.Add(gone.Rider);
         _world.Friends.Add(friend.Rider);
         _world.Heavy.Add(chariot.Mount);
 
-        foreach (var pair in new[] { player, friend, chariot })
+        foreach (var pair in new[] { gone, friend, chariot })
             PostOnRider(pair, Spear, Bleed);
 
         Assert.AreEqual(0, Frame(10f).Length);

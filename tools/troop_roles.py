@@ -5,7 +5,8 @@ A role is a weight (light, medium, heavy, extra_heavy, colossal) and a function 
 skirmisher, berserker, bowman, crossbowman, melee_cavalry, shock_cavalry, horse_archer, support,
 beast, machinery, beast_rider, outrider, mounted_skirmisher, pike, shieldbearer, dual_wielder,
 hybrid_archer, longbowman, charioteer). A function may have variants (#1691): small trait rows that some troops of it
-get in addition, by a rule of classifier.variants; the generated row names them. The game reads the roles from
+get in addition, by a rule of classifier.variants; the generated row names them. Shared variants (#1720) are the same for a
+troop of any function but the beast, by a rule of classifier.everyFunctionVariants (the veterans of tier 7 and 9). The game reads the roles from
 Main/_Module/ModuleData/troop_roles/troop_roles_generated.json, which this tool writes. The hand-kept
 file beside it, troop_roles.json, holds the weight limits, the overrides (berserker and the seven
 hand-assigned functions cannot be read from a kit) and the trait tables; this tool never writes that file.
@@ -44,7 +45,7 @@ outrider, mounted_skirmisher) each pass a sanity rule on the kit; the four that 
 refuse a launcher in every battle set.
 
 A culture row's "specialties" member (#1670) is checked here too, also with no game install: specialtyTiers
-names only uncommon, rare and legendary, each with a factor from 1 to 3; each role name is a function, a weight or
+names only uncommon, rare, legendary and unique, each with a factor from 1 to 3; each role name is a function, a weight or
 "assassin" and not a hero function, each tier a key of specialtyTiers that loads, a bandit culture carries its
 parent's whole row (note keys aside), and each specialty reaches a troop of the culture or its pair (for
 "assassin", a troop on the assassins list). The "assassins" block (#1670 slice 2) is a trait row, an optional
@@ -55,7 +56,8 @@ a function must also name each function specialised from it (FUNCTION_SOURCES) t
 pair has: a troop moved to longbowman leaves a row that names only bowman, and nothing in the game shows it. The
 variants (#1691) are checked too, also with no game install: classifier.variants and the functions' variants
 members name the same variants, each rule is legal, each variant reaches a troop, and a generated row names only
-variants its function has. A problem is exit 1.
+variants its function has. The "uniqueTroops" block (#1716) is a table of culture ids to lists of troop ids: the unique tier
+loads in specialtyTiers, each id is a troop of the culture that keys it, has a generated role and is named once. A problem is exit 1.
 
 Usage:
     python tools/troop_roles.py                    # dry run: counts and problems
@@ -109,10 +111,15 @@ HERO_FUNCTIONS = ("commander", "captain")
 # The assassin mark (#1670 slice 2): a third role name a culture's specialties may name, which is
 # neither a function nor a weight; the troops that carry it are listed in the "assassins" block.
 ASSASSIN = "assassin"
+# Functions that never receive shared variants from classifier.everyFunctionVariants / everyFunction.variants.
+SHARED_VARIANT_EXCLUDED = ("beast",)
 ASSASSINS = "assassins"
 ASSASSIN_MEMBERS = ("traits", "rangedTraits", "troops")
 # The tiers the game's SpecialtyConfigReader.ReadTiers loads, and the range of a factor it accepts.
-TIER_NAMES = ("uncommon", "rare", "legendary")
+TIER_NAMES = ("uncommon", "rare", "legendary", "unique")
+# The unique tier (#1716): a culture names it in specialties, and the uniqueTroops block lists single troops that take it.
+UNIQUE = "unique"
+UNIQUE_TROOPS = "uniqueTroops"
 TIER_FACTOR_RANGE = (1.0, 3.0)
 ARMOUR_SLOTS = ("Head", "Body", "Leg", "Gloves", "Cape")
 MOUNTED_GROUPS = ("Cavalry", "HorseArcher")
@@ -195,6 +202,32 @@ def variants_of(rules, function, weight, main, tier):
         tier_from = rule.get("tierFrom", 0)
         if isinstance(tier_from, int) and tier_from <= tier and rule.get("mainWeapon", main) == main and rule.get("weight", weight) == weight:
             found.append(name)
+    return sorted(found)
+
+
+def shared_variants_of(table, function, weight, main, tier):
+    """The names of the shared variants (classifier.everyFunctionVariants) a troop gets, sorted.
+    Excluded functions (beast) get none. Among matching rules that name tierFrom, only the highest
+    tierFrom wins, so tiered variants such as steadfast (7) and unshaken (9) never stack."""
+    if function in SHARED_VARIANT_EXCLUDED or not isinstance(table, dict):
+        return []
+    best_tier_name, best_tier = None, -1
+    found = []
+    for name, rule in table.items():
+        if name.startswith("_") or not isinstance(rule, dict):
+            continue
+        tier_from = rule.get("tierFrom")
+        if tier_from is not None and (isinstance(tier_from, bool) or not isinstance(tier_from, int) or tier_from > tier):
+            continue
+        if rule.get("mainWeapon", main) != main or rule.get("weight", weight) != weight:
+            continue
+        if tier_from is not None:
+            if tier_from > best_tier:
+                best_tier, best_tier_name = tier_from, name
+        else:
+            found.append(name)
+    if best_tier_name is not None:
+        found.append(best_tier_name)
     return sorted(found)
 
 
@@ -343,14 +376,24 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
                             f"weight and a function")
             return
         row = {"weight": weight, "function": function}
+        tier = rl.engine_tier(int(npc.get("level") or 1))
         rules = thresholds.get("variants")
-        if isinstance(rules, dict) and function in rules:
+        shared_rules = thresholds.get("everyFunctionVariants")
+        need_main = (isinstance(rules, dict) and function in rules) or (
+            isinstance(shared_rules, dict) and function not in SHARED_VARIANT_EXCLUDED
+            and any(isinstance(r, dict) and "mainWeapon" in r for k, r in shared_rules.items() if not k.startswith("_")))
+        main = None
+        if need_main:
             # Only a function with rules reads the kit again: _main_class raises on a character with no weapon.
             kit = tp.kit_of([s for _, s in rb.troop_battle_sets(npc, item_classes)])
             main = _main_class(kit) if any(kit.counts.get(c) for c in tp.WEAPON_CLASSES) else None
-            found = variants_of(rules, function, weight, main, rl.engine_tier(int(npc.get("level") or 1)))
-            if found:
-                row["variants"] = found
+        found = []
+        if isinstance(rules, dict) and function in rules:
+            found.extend(variants_of(rules, function, weight, main, tier))
+        if isinstance(shared_rules, dict):
+            found.extend(shared_variants_of(shared_rules, function, weight, main, tier))
+        if found:
+            row["variants"] = sorted(dict.fromkeys(found))
         roles[troop_id] = row
 
     for _, npc in troop_elements(moduledata):
@@ -379,6 +422,10 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
         seen.add(troop_id)
         read_kit(troop_id, npc, given)
     # Every character with a fixed role, in troops/ or outside it (a troll bandit, a Fords of War troll): the one place the row is built.
+    shared_rules = thresholds.get("everyFunctionVariants")
+    levels = {}
+    if isinstance(shared_rules, dict) and any("weight" in given for given in fixed.values()):
+        levels = {npc.get("id"): npc.get("level") for _, npc in character_files(moduledata)}
     for troop_id, given in fixed.items():
         if troop_id in skip:
             continue
@@ -389,8 +436,12 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
         sanity = _hand_role_problem(troop_id, override.get("function"), None, item_classes, given, "weight" in override)
         if sanity:
             problems.append(sanity)
-        roles[troop_id] = {"weight": override.get("weight") or given["weight"],
-                           "function": override.get("function") or given["function"]}
+        row = {"weight": override.get("weight") or given["weight"], "function": override.get("function") or given["function"]}
+        # His kit is not read, so a shared rule that asks for a main weapon does not reach him; the veterans' rules ask for the tier alone.
+        found = shared_variants_of(shared_rules, row["function"], row["weight"], None, rl.engine_tier(int(levels.get(troop_id) or 1)))
+        if found:
+            row["variants"] = found
+        roles[troop_id] = row
     unseen = [name for name in overrides if name not in seen]
     roleless = {npc.get("id"): _roleless_entry(relative) for relative, npc in character_files(moduledata)} if unseen else {}
     for name in unseen:
@@ -645,7 +696,7 @@ def _tier_problems(block):
         if name.startswith("_"):
             continue
         if name not in TIER_NAMES:
-            problems.append(f"specialtyTiers.{name}: the game loads only uncommon, rare or legendary")
+            problems.append(f"specialtyTiers.{name}: the game loads only uncommon, rare, legendary or unique")
         elif isinstance(factor, bool) or not isinstance(factor, (int, float)) or not low <= factor <= high:
             problems.append(f"specialtyTiers.{name}: {json.dumps(factor)} is not a number from 1 to 3")
         else:
@@ -654,15 +705,16 @@ def _tier_problems(block):
 
 
 def _filters(row):
-    """(index, function names) of each conditional entry of a culture row that carries a functions filter."""
+    """(index, function names) of each conditional entry of a culture row that carries a functions filter. An entry that also lists its
+    troops (#1720) names each man it reaches, so it cannot miss one by his function and is left out."""
     entries = row.get("conditional") if isinstance(row, dict) else None
     return [(i, e["functions"]) for i, e in enumerate(entries if isinstance(entries, list) else [])
-            if isinstance(e, dict) and isinstance(e.get("functions"), list)]
+            if isinstance(e, dict) and isinstance(e.get("functions"), list) and "troops" not in e]
 
 
 def _conditional(row):
     """The conditional entries of a culture row, as written. A note key is not left out: the game refuses an entry
-    with any member but when, traits and functions (ConditionalRowsReader.ReadEntry), so a note on one side of a
+    with any member but when, traits, functions and troops (ConditionalRowsReader.ReadEntry), so a note on one side of a
     bandit pair is a difference. A row with no list of entries has none."""
     entries = row.get("conditional") if isinstance(row, dict) else None
     return entries if isinstance(entries, list) else []
@@ -703,6 +755,26 @@ def conditional_filter_problems(hand, roles, cultures, parents) -> list:
                 if named and special not in names and count:
                     problems.append(f"cultures.{culture}.conditional[{index}].functions names {', '.join(named)} and not {special}: "
                                     f"{special} troops of {' or '.join(sorted(group))} that miss the row: {count}")
+        for index, entry in enumerate(_conditional(row)):
+            if not isinstance(entry, dict) or "troops" not in entry:
+                continue
+            troops = entry["troops"]
+            if not isinstance(troops, list) or not troops:
+                problems.append(f"cultures.{culture}.conditional[{index}].troops: needs a non-empty list of troop ids")
+                continue
+            seen = set()
+            for i, troop_id in enumerate(troops):
+                where = f"cultures.{culture}.conditional[{index}].troops[{i}]"
+                if not isinstance(troop_id, str) or not troop_id.strip():
+                    problems.append(f"{where}: {json.dumps(troop_id)} is not a troop id")
+                elif troop_id in seen:
+                    problems.append(f"{where}: {troop_id} is named twice")
+                else:
+                    seen.add(troop_id)
+                    if troop_id not in roles:
+                        problems.append(f"{where}: {troop_id} has no generated role")
+                    elif cultures.get(troop_id) not in group:
+                        problems.append(f"{where}: {troop_id} is a troop of {cultures.get(troop_id)!r}, not of {' or '.join(sorted(group))}")
     return problems + parity
 
 
@@ -740,6 +812,51 @@ def repo_specialty_problems(moduledata, hand, roles) -> list:
                 + pair_member_problems(hand, parents))
     if roles is None:
         problems.append(f"{GENERATED_FILE} is missing, so no specialty was counted against the troops")
+    return problems
+
+
+def unique_troop_problems(hand, roles, cultures) -> list:
+    """The problems of hand["uniqueTroops"] (#1716): a table of culture ids to lists of troop ids, the unique tier loaded in
+    specialtyTiers (the game skips the whole block without it), every id a troop of the culture that keys it, with a generated role
+    (roles is {troop id: role}, or None when there is nothing to count, which leaves out that check only), and no id named twice in
+    the block. cultures is {character id: culture id}."""
+    block = hand.get(UNIQUE_TROOPS)
+    if block is None:
+        return []
+    if not isinstance(block, dict):
+        return [f"{UNIQUE_TROOPS}: needs a table of culture ids to lists of troop ids"]
+    if UNIQUE not in _tier_problems(hand.get("specialtyTiers"))[1]:
+        return [f"{UNIQUE_TROOPS}: needs a unique tier in specialtyTiers that loads; the game skips the block without it"]
+    problems, seen = [], set()
+    for culture, ids in block.items():
+        if culture.startswith("_"):
+            continue
+        if not isinstance(ids, list):
+            problems.append(f"{UNIQUE_TROOPS}.{culture}: needs a list of troop ids")
+            continue
+        for i, troop_id in enumerate(ids):
+            where = f"{UNIQUE_TROOPS}.{culture}[{i}]"
+            if not isinstance(troop_id, str) or not troop_id.strip():
+                problems.append(f"{where}: {json.dumps(troop_id)} is not a troop id")
+            elif troop_id in seen:
+                problems.append(f"{where}: {troop_id} is named twice")
+            else:
+                seen.add(troop_id)
+                if cultures.get(troop_id) != culture:
+                    problems.append(f"{where}: {troop_id} is a troop of {cultures.get(troop_id)!r}, not of {culture}")
+                if roles is not None and troop_id not in roles:
+                    problems.append(f"{where}: {troop_id} has no generated role")
+    return problems
+
+
+def repo_unique_problems(moduledata, hand, roles) -> list:
+    """unique_troop_problems for a ModuleData folder. It reads no game install, so --check runs it on a machine with none.
+    Nothing is read when the hand file has no uniqueTroops block (a null block is none, as the game reads it)."""
+    if hand.get(UNIQUE_TROOPS) is None:
+        return []
+    problems = unique_troop_problems(hand, roles, troop_cultures(moduledata))
+    if roles is None:
+        problems.append(f"{GENERATED_FILE} is missing, so no unique troop was checked against the troops")
     return problems
 
 
@@ -872,6 +989,42 @@ def variant_problems(hand, roles) -> list:
         for name, rule in sorted(table.items()):
             if not name.startswith("_") and (problem := _variant_rule_problem(f"classifier.variants.{function}.{name}", rule)):
                 problems.append(problem)
+    shared_rules = classifier.get("everyFunctionVariants")
+    every_block = hand.get("everyFunction")
+    shared_table = None
+    if shared_rules is not None and not isinstance(shared_rules, dict):
+        problems.append("classifier.everyFunctionVariants: needs a table of variant rules")
+        shared_rules = {}
+    if every_block is not None and not isinstance(every_block, dict):
+        problems.append("everyFunction: needs a table with a variants member")
+    elif isinstance(every_block, dict) and "variants" in every_block:
+        raw_shared = every_block.get("variants")
+        if not isinstance(raw_shared, dict):
+            problems.append("everyFunction.variants: needs a table of variant names to trait rows")
+        else:
+            shared_table = raw_shared
+            for name, row in sorted(raw_shared.items()):
+                if not name.startswith("_") and (not isinstance(row, dict) or any(k == "conditional" or k.startswith("_") for k in row)):
+                    problems.append(f"everyFunction.variants.{name}: needs a trait row, with no conditional entry and no note")
+    shared_rule_names = {n for n in (shared_rules or {}) if not n.startswith("_")}
+    shared_table_names = {n for n in (shared_table or {}) if not n.startswith("_")}
+    all_fn_variants = {n for names in by_table.values() for n in names}
+    for name in sorted(shared_rule_names - shared_table_names):
+        problems.append(f"classifier.everyFunctionVariants.{name}: everyFunction.variants has no such variant")
+    for name in sorted(shared_table_names - shared_rule_names):
+        problems.append(f"everyFunction.variants.{name}: classifier.everyFunctionVariants has no rule for it")
+    for name in sorted((shared_rule_names | shared_table_names) & all_fn_variants):
+        problems.append(f"everyFunction.variants.{name}: collides with a function variant of the same name")
+    seen_tiers = {}
+    for name, rule in sorted((shared_rules or {}).items()):
+        if name.startswith("_"):
+            continue
+        if problem := _variant_rule_problem(f"classifier.everyFunctionVariants.{name}", rule):
+            problems.append(problem)
+        elif "tierFrom" in rule:
+            if rule["tierFrom"] in seen_tiers:
+                problems.append(f"classifier.everyFunctionVariants.{name}: same tierFrom {rule['tierFrom']} as {seen_tiers[rule['tierFrom']]}")
+            seen_tiers[rule["tierFrom"]] = name
     if roles is None:
         return problems
     named = {}
@@ -882,13 +1035,21 @@ def variant_problems(hand, roles) -> list:
             names = []
         named[troop_id] = names
     given = Counter((row.get("function"), n) for troop_id, row in roles.items() for n in named[troop_id])
+    shared_given = Counter(n for troop_id in roles for n in named[troop_id])
     for function, names in sorted(by_rule.items()):
         for name in sorted(names):
             if not given[(function, name)]:
                 problems.append(f"classifier.variants.{function}.{name}: no troop gets this variant")
+    for name in sorted(shared_rule_names):
+        if not shared_given[name]:
+            problems.append(f"classifier.everyFunctionVariants.{name}: no troop gets this variant")
     for troop_id, row in sorted(roles.items()):
         for name in named[troop_id]:
-            if name not in by_table.get(row.get("function"), set()):
+            fn = row.get("function")
+            if name in shared_table_names:
+                if fn in SHARED_VARIANT_EXCLUDED:
+                    problems.append(f"{troop_id}: variant {name} does not apply to {fn}")
+            elif name not in by_table.get(fn, set()):
                 problems.append(f"{troop_id}: variant {name} is not one of the variants of {row.get('function')}")
     return problems
 
@@ -953,7 +1114,8 @@ def _run(args) -> int:
         # The race and mount rows, the specialty and the assassin checks read only the repo, so they still run here, against the generated file on disk.
         on_disk = generated_on_disk(moduledata)
         specialty = (fixed_roles(moduledata, hand)[1] + repo_specialty_problems(moduledata, hand, on_disk)
-                     + repo_assassin_problems(moduledata, hand, on_disk) + variant_problems(hand, on_disk))
+                     + repo_assassin_problems(moduledata, hand, on_disk) + repo_unique_problems(moduledata, hand, on_disk)
+                     + variant_problems(hand, on_disk))
         for p in specialty:
             print(f"PROBLEM {p}")
         print(f"ERROR: Bannerlord Modules folder not found: {args.game_modules}\n"
@@ -968,7 +1130,8 @@ def _run(args) -> int:
     roles, problems = build_roles(moduledata, item_classes, armour_totals, thresholds,
                                   hand.get("overrides", {}), skip, fixed)
     problems = (fixed_problems + problems + repo_specialty_problems(moduledata, hand, roles)
-                + repo_assassin_problems(moduledata, hand, roles) + variant_problems(hand, roles))
+                + repo_assassin_problems(moduledata, hand, roles) + repo_unique_problems(moduledata, hand, roles)
+                + variant_problems(hand, roles))
     out = moduledata / ROLES_DIR / GENERATED_FILE
     if not roles and not problems:
         print(f"ERROR: no troop with a role under {moduledata / 'troops'}. Nothing was written.")

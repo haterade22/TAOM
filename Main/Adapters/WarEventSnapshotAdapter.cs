@@ -59,9 +59,10 @@ public class WarEventSnapshotAdapter : IWarEventSnapshotAdapter
                 DefenderIsMobileParty = defenderParty?.IsMobile == true,
                 AttackerCasualties = mapEvent.AttackerSide?.TroopCasualties ?? 0,
                 DefenderCasualties = mapEvent.DefenderSide?.TroopCasualties ?? 0,
-                IsValidBattleType = mapEvent.EventType == MapEvent.BattleTypes.FieldBattle
-                                    || mapEvent.EventType == MapEvent.BattleTypes.Raid
-                                    || mapEvent.EventType == MapEvent.BattleTypes.SiegeOutside,
+                IsValidBattleType = mapEvent.EventType is MapEvent.BattleTypes.FieldBattle
+                                        or MapEvent.BattleTypes.Raid
+                                        or MapEvent.BattleTypes.SiegeOutside
+                                    || mapEvent.Component is SiegeOutsideEventComponent,
                 PlayerInvolved = mapEvent.IsPlayerMapEvent
                                  || IsPlayerRelated(attackerParty, playerKingdomId)
                                  || IsPlayerRelated(defenderParty, playerKingdomId)

@@ -18,12 +18,12 @@ public class CommandTrialWiringTests
 {
     private const string TrialFolder = "Client/Features/SeatOfSeeing/Trial/";
 
-    // One partial class, eight folders: the Seat's own files, then Marshal's Word's, the crew steps', the stamina steps', the chariot step's, the spider step's, the warg step's and the mesh probe's.
+    // One partial class, nine folders: the Seat's own files, then Marshal's Word's, the crew steps', the stamina steps', the chariot step's, the spider step's, the warg step's, the mesh probe's and far_cost's.
     // The spider folder holds HoldAll, the Stop order that the spider, warg and chariot steps give: a folder that is not here is a host file the marker gate never reads.
     private static readonly string[] TrialFolders =
     {
         TrialFolder, "Client/Features/MarshalsWord/Trial/", "Client/Features/Elephant/Trial/", "Client/Features/Stamina/Trial/", "Client/Features/Chariot/Trial/",
-        "Client/Features/Spider/Trial/", "Client/Features/Warg/Trial/", "Client/Features/MeshProbe/Trial/",
+        "Client/Features/Spider/Trial/", "Client/Features/Warg/Trial/", "Client/Features/MeshProbe/Trial/", "Client/Features/MissionPerf/Trial/",
     };
 
     private static string View() => RepoPaths.ReadSource("Client/Features/SeatOfSeeing/SeatView.cs", stripComments: true);
@@ -232,7 +232,8 @@ public class CommandTrialWiringTests
 
         foreach (var known in new[] { "KillChosenSoldier", "KillChosenCompany", "SelectChosenCompany", "OpenPanel", "ClosePanel", "ChargeHeroFormation", "StopHeroFormation", "WriteHeroMorale", "KillHero", "SetOtherFastForward",
             "ChargeAll", "MarshalSelect", "MarshalMoveTo", "MarshalDrag", "MarshalStandGround", "MarshalChargeEnemy", "MarshalSplitInfantry", "MarshalMoveOneRider", "MarshalOrderSquare", "MarshalKillOne",
-            "ForceStaminaGroup", "StaminaReleaseForced", "InjectPanelClick", "ClearSelectedCompanies", "HoldAll", "MeshProbePlace", "MeshProbeRemove" })
+            "ForceStaminaGroup", "StaminaReleaseForced", "InjectPanelClick", "ClearSelectedCompanies", "HoldAll", "MeshProbePlace", "MeshProbeRemove",
+            "FarCostPauseAi", "FarCostWriteOptions", "FarCostSetHidden", "FarCostRestoreAgents", "FarCostRestore", "FarCostRunPendingRestore" })
             CollectionAssert.Contains(writers, known);
         CollectionAssert.DoesNotContain(writers, "PressSeatKey", "a key press is not an agent write");
         foreach (var held in new[] { "MarshalHoldQueue", "MarshalHoldMark", "MarshalHoldWidths", "MarshalPressFire", "MarshalPressWord" })
@@ -300,12 +301,15 @@ public class CommandTrialWiringTests
         "ReadChariots", "ChooseChariotRider", "ViewPitch", "IsChariotRider", "LiveMountOf", "SkeletonOf", "IdentityOf",
         // The spider step (CommandTrialHost.Spider.cs): reads of the riders, their mounts' speed and leg tip bones into the host's own tables, and a stored choice of the keep target. HoldAll is a writer found by its verb.
         "ReadSpiders", "LegTravel", "ChooseSpiderRider", "SpiderMountOf",
-        // The warg step (CommandTrialHost.Warg.cs): reads of the riders, their mounts' speed, speed limit and scale.
-        "ReadWargs", "IsWarg",
+        // The warg step (CommandTrialHost.Warg.cs): reads of the riders, their mounts' speed, speed limit and scale, and of the whole field's live wargs and the process-wide bite counts (ReadWargFull, #1717).
+        "ReadWargs", "ReadWargFull", "IsWarg",
         // The mesh_probe step (CommandTrialHost.MeshProbe.cs): the two lists, the lookup by name, the camera reads that place the row, and the picture. MeshProbePlace and MeshProbeRemove are writers found by their verbs.
         "MeshProbeList", "MeshProbeProblem", "MeshProbeLook", "MeshProbePicture", "TryMeshProbeRow",
         // The level part of it: the asked counts, the camera's view, the material and box reads of a lookup. MeshProbePlaceLevels is a writer found through PlaceMeshProbe.
         "MeshProbeLevels", "MeshProbeFieldOfView", "HasNoRealMaterial", "MeshProbeBoxOf",
+        // The far_cost step (CommandTrialHost.FarCost.cs): reads of native options, agent distance bands, busy times, process CPU time, pictures and the deferred restore flag. The six writers are found by their verbs.
+        "FarCostReadOptions", "FarCostReadBands", "FarCostHiddenCount", "FarCostMainBusyMs", "FarCostRendererBusyMs", "FarCostProcessorSeconds",
+        "FarCostBusyMs", "FarCostPicture", "FarCostPictureExists", "FarCostRestoreLater",
     };
 
     private static string[] Unclassified(string host, IEnumerable<string> writeNothing) =>
@@ -451,7 +455,7 @@ public class CommandTrialWiringTests
     {
         var members = HostMembers(host);
 
-        const string Write = @"\.KillAgentCheat\(|\.TransferUnits\(|ClearSelectedFormations|\.SelectFormation\(|_adapter\.OpenPanel\(|_adapter\.ClosePanel\(|IsOrderMenuOpen\s*=|\.SetOrder\w*\(|\.SetTargetFormation\(|\.SetMovementOrder\(|\.SetMorale\(|\.SetFastForwardingFromUI\(|\.InjectClick\(|\.Forced\s*=(?!=)|GameEntity\.CreateEmpty\(|\.AddMultiMesh\(|\.SetGlobalFrame\(|\bentity\.Remove\(";
+        const string Write = @"\.KillAgentCheat\(|\.TransferUnits\(|ClearSelectedFormations|\.SelectFormation\(|_adapter\.OpenPanel\(|_adapter\.ClosePanel\(|IsOrderMenuOpen\s*=|\.SetOrder\w*\(|\.SetTargetFormation\(|\.SetMovementOrder\(|\.SetMorale\(|\.SetFastForwardingFromUI\(|\.InjectClick\(|\.Forced\s*=(?!=)|GameEntity\.CreateEmpty\(|\.AddMultiMesh\(|\.SetGlobalFrame\(|\bentity\.Remove\(|\.SetIsAIPaused\(|\.SetRenderCheckEnabled\(|\.SetVisible\(|NativeOptions\.SetConfig\(|NativeOptions\.Apply\(";
         var writers = members.Where(kv => Regex.IsMatch(kv.Value, Write)).Select(kv => kv.Key).ToList();
         for (var changed = true; changed;)
         {
@@ -560,6 +564,35 @@ public class CommandTrialWiringTests
 
         Assert.IsFalse(autostart.Contains("TaleWorlds"), "every engine call goes through ICommandTrialGameHost");
         Assert.IsFalse(Regex.IsMatch(autostart, @"\b(GameStateManager|MBGameManager|InformationManager|Mission\.Current|Utilities)\b"));
+    }
+
+    [TestMethod]
+    public void TheFarCostStep_NeverCallsSaveConfig()
+    {
+        var farCost = TrialSource(@"\.FarCost\.cs$");
+
+        Assert.IsTrue(farCost.Contains("NativeOptions.Apply(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)"), "far_cost applies options live");
+        Assert.IsFalse(farCost.Contains("SaveConfig"), "the far_cost step itself never calls SaveConfig");
+    }
+
+    [TestMethod]
+    public void TheFarCostHost_HidesMountsWithRiders_AndTeardownRestoresState()
+    {
+        var host = TrialSource(@"^CommandTrialHost\.FarCost");
+        var script = TrialSource("^CommandTrialScript\\.cs$");
+
+        var setHidden = BodyOf(host, "public int FarCostSetHidden");
+        StringAssert.Contains(setHidden, "_farCostHidden.HideWhere(");
+        StringAssert.Contains(setHidden, "LiveMountOf");
+        var endSession = Member("private void EndSession()");
+        StringAssert.Contains(endSession, "try { _trialHost?.FarCostRestore(); } catch (Exception ex) {");
+        Assert.IsTrue(endSession.IndexOf("_trialHost?.FarCostRestore();", StringComparison.Ordinal)
+            < endSession.IndexOf("_session?.Finish();", StringComparison.Ordinal),
+            "far_cost teardown restore runs guarded before session finish");
+        StringAssert.Contains(BodyOf(script, "private void ReleaseAfterFailure"), "_host.FarCostRestoreLater();");
+        StringAssert.Contains(BodyOf(script, "private void Abort"), "_host.FarCostRestoreLater();");
+        StringAssert.Contains(BodyOf(script, "internal void OnMissionTick"), "RunPendingFarCostRestore();");
+        StringAssert.Contains(script, "_host.FarCostRunPendingRestore();");
     }
 
     // The text from a method's opening brace to its closing one.

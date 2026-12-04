@@ -19,9 +19,10 @@ The fight, for one loadout of each side:
     while he shoots a bow or a crossbow (both hands). A rider's animal takes MOUNT_HIT_SHARE of the
     blows that get through until it dies.
   * Between two blows or shots lie the swing, the draw or the reload and the AI's pause (Strike.interval).
-  * A landed melee blow leaves the attacker's role effects (#1690): a bleed lowers the man's health between blows,
-    never under one, and a dent makes each later blow meet less armour. Both grow with each landed blow to their cap,
-    and both end when the next landed blow comes too late (stack_life).
+  * A landed hit leaves the attacker's role effects (#1690, #1719): a piercing melee blow or a wounding missile leaves
+    puncture when the attacker has one, another landed melee blow leaves bleed (both pay through the victim's one
+    bleed, never under one health), and a landed melee blow or a wounding missile leaves sunder dents. Each grows to its cap and ends when
+    the next landed hit comes too late (stack_life).
   * The melee mode is the one that kills this victim soonest (best_strike): blocked blows, their stun
     and the shield's hit points count, not only damage over the interval.
 """
@@ -78,7 +79,7 @@ class _Blow:
     hit: float = 1.0
     stun: float = 0.0    # the attacker's stun on a blocked blow
     cycle: float = 0.0   # seconds of the swing and the mean pause before the next, for the time of a stack
-    bleed: float = 0.0   # a landed blow's step and the cap (#1690); a missile has none
+    bleed: float = 0.0   # a landed hit's step and cap (#1690 bleed, #1719 puncture); a missile uses puncture only
     bleed_cap: float = 0.0
     sunder: float = 0.0
     sunder_cap: float = 0.0
@@ -146,7 +147,8 @@ def _step(pools: _Pools, blow: _Blow, limit: float, tally: _Tally | None = None)
         dent = min(1.0, pools.sunder / blow.sunder_cap) if blow.sunder_cap > 0 else 0.0
         flesh = blow.flesh + (blow.flesh_dented - blow.flesh) * dent
         on_man = through * (1.0 - on_mount)
-        body = on_man * (1.0 - ward) * flesh
+        landed = on_man * (1.0 - ward)
+        body = landed * flesh
         if pools.shield <= 0 and pools.mount <= 0 and not blow.leaves:
             if body <= 0:
                 return INF
@@ -168,16 +170,27 @@ def _step(pools: _Pools, blow: _Blow, limit: float, tally: _Tally | None = None)
         pools.delay += blow.hit * block * blow.stun
         pools.mount -= through * on_mount * blow.mount
         pools.health -= body
-        if blow.leaves:
-            run, keep = stack_life(on_man, blow.cycle, blow.pause, blow.bleed_seconds)
-            pools.bleed = min(blow.bleed_cap, pools.bleed + blow.bleed * on_man)
+        if blow.bleed_cap > 0:
+            run, keep = stack_life(landed, blow.cycle, blow.pause, blow.bleed_seconds)
+            pools.bleed = max(pools.bleed, min(blow.bleed_cap, pools.bleed + blow.bleed * landed))
             if pools.health > 1.0:
                 pools.health = max(1.0, pools.health - pools.bleed * run)
             pools.bleed *= keep
-            pools.sunder = (min(blow.sunder_cap, pools.sunder + blow.sunder * on_man)
-                            * stack_life(on_man, blow.cycle, blow.pause, blow.sunder_seconds)[1])
+        if blow.sunder_cap > 0:
+            pools.sunder = (min(blow.sunder_cap, pools.sunder + blow.sunder * landed)
+                            * stack_life(landed, blow.cycle, blow.pause, blow.sunder_seconds)[1])
         n += 1
     return n if pools.health <= 0 else INF
+
+
+def bleed_of(role: dict, strike: E.Strike) -> dict:
+    """The bleed row a landed hit leaves (#1690, #1719): puncture on a missile or a piercing melee blow when the
+    attacker has one, else bleed on melee and nothing on a missile."""
+    puncture = role.get("puncture") or {}
+    has_puncture = puncture.get("step", 0.0) > 0 and puncture.get("cap", 0.0) > 0
+    if strike.damage_type == "Pierce" and has_puncture:
+        return puncture
+    return {} if strike.missile else role.get("bleed") or {}
 
 
 def _blow(att: E.Fighter, strike: E.Strike, magnitude: float, vic: E.Fighter, lo: E.Loadout, mode: E.Mode, *,
@@ -193,9 +206,10 @@ def _blow(att: E.Fighter, strike: E.Strike, magnitude: float, vic: E.Fighter, lo
     ward = 0.0
     if strike.missile and lo.shield_hp > 0:
         ward = min(C.MISSILE_WARD_MAX, (vic.traits.get("missileWard") or {}).get("chance", 0.0)) * C.WARD_SHIELD_IN_HAND_SHARE
-    if strike.missile:
-        return _Blow(flesh, shield, mount, block, ward, hit, strike.stun)
-    bleed, sunder = role.get("bleed") or {}, role.get("sunder") or {}
+    bleed = bleed_of(role, strike)
+    sunder = role.get("sunder") or {}
+    if sunder.get("step", 0.0) <= 0 or sunder.get("cap", 0.0) <= 0:
+        sunder = {}
     dented = (E.flesh_damage(strike, magnitude, att, vic, speed=speed, attacker_traits=traits, victim_mounted=victim_mounted,
                              dent=sunder["cap"]) if sunder else flesh)
     return _Blow(flesh, shield, mount, block, ward, hit, strike.stun, strike.cycle, bleed.get("step", 0.0), bleed.get("cap", 0.0),
@@ -291,7 +305,13 @@ def kill_time(att: E.Fighter, alo: E.Loadout, a_mounted: bool, vic: E.Fighter, v
         if n != INF:
             return n * missile.strike.interval + pools.delay
         shots_left -= shots
-        t = phase + (C.ENGAGE_RANGE_M / speed_of(att, a_mounted) if v_ranged else 0.0)
+        walk = C.ENGAGE_RANGE_M / speed_of(att, a_mounted) if v_ranged else 0.0
+        t = phase + walk
+        gap = walk if v_ranged else max(0.0, phase - shots * missile.strike.interval)
+        if gap >= blow.sunder_seconds:
+            pools.sunder = 0.0
+        if gap >= blow.bleed_seconds:
+            pools.bleed = 0.0
     elif v_ranged:
         t = C.ENGAGE_RANGE_M / speed_of(att, a_mounted)
     melee = alo.saddle if a_mounted and alo.saddle else alo.foot

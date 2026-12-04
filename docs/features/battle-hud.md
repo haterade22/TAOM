@@ -100,6 +100,31 @@ per segment or an image per fill level. The native AgentStatus prefab must keep 
   `MissionAgentStatusVM` (the native movie is kept, only the hold is taken) and released after it
   closes. They are not part of a chrome group. The stone is an `ld_` image, resident
   for the process once any group loads, so the HUD loads no second copy.
+- **Effect bar:** when a lasting role effect (bleed, poison, dented armour, a slowed mount or Unsteadied) acts on
+  the player, `BattleHudEffectBarPrefab` shows one row for each active effect in a vertical stack
+  above the circular HUD at the bottom right, inside the same `AgentStatus` container so it hides and
+  slides with the combat HUD. Each row shows the effect's icon (`FactionImageWidget`), its name in
+  the effect's colour, its current strength in cream, the whole seconds left and a thin bar that
+  shrinks with the time left and grows back when a new hit extends the effect. When nothing acts on
+  the player, nothing is drawn. `MissionAgentStatusEffectBarMixin` reads `TroopRoleHooks.EffectsOnPlayer`
+  once a frame through `EffectBarModel`, writes a message in the effect's colour when an effect starts
+  (at most once every 10 seconds per kind), and latches hidden if a refresh throws.
+
+### The soldier at the crosshair (#1722)
+
+Under the name that the engine shows for the soldier at the crosshair, a small dark plate shows his role (picture and words) and the
+marks of what his hits leave, at most four. `CrosshairRolePrefab` adds it to Native's `AgentFocus` prefab, and a part of the HUD mixin
+(`MissionAgentStatusBattleHudMixin.Crosshair.cs`) feeds it from `TroopMarkBook`, so it says what the troop page says and goes with the
+option "Troop Roles". The engine looks for a soldier at most 10 m along the camera's ray (`MissionMainAgentInteractionComponent.FocusTick`),
+so the plate has the same reach as the name. It stands under the same three conditions as the name, and it is off in the Seat of Seeing,
+without a player and for a mount (the engine names the player's own mount or a mount without a rider, never the rider). Where no effect acts (a town, the arena, a tournament)
+the plate names the role and shows no mark. The name's block
+keeps an empty row for an action ("Talk"); the plate stands in that row, and below it when the row has text, as in a town. The mixin
+compares the engine's target with the last one by reference each frame and builds only for another one. The ten marks are widgets
+with a fixed picture that are shown or hidden, and `TaomTroopRoleWidget` holds the 24 role pictures from the start of the HUD to its
+end, so a new target reads no disk. The plate adds 4 draws for a troop with no marks and 8 at most: ground, frame, role, words, and one
+for each mark. Tests: `CrosshairRoleLineTests`, `CrosshairRolePrefabTests`. **Owed:** the look in the game (size, place under the name,
+the frame's weight, long words in other languages) and the load time of the pictures at the start of a battle have not been checked.
 
 ## Key Files
 
@@ -111,6 +136,10 @@ per segment or an image per fill level. The native AgentStatus prefab must keep 
 | `Main/Features/BattleHud/UI/BattleHudColourPalette.cs` | Colour option choices, index resolve and the three accessible ring palettes |
 | `Client/Features/BattleHud/Widgets/TaomBattleHudRingWidget.cs` | Ring, rim, disk and leaf rendering |
 | `Client/Features/BattleHud/UI/MissionAgentStatusBattleHudMixin.cs` | Health, horse, shield and ammo capsule values |
+| `Main/Features/BattleHud/UI/CrosshairRoleLine.cs` | What the plate of the soldier at the crosshair shows, its marks and its place |
+| `Client/Features/BattleHud/UI/CrosshairRolePrefab.cs`, `MissionAgentStatusBattleHudMixin.Crosshair.cs` | That plate's markup in AgentFocus and its values |
+| `Client/Features/BattleHud/Widgets/TaomTroopRoleWidget.cs` | The role picture, with a hold on all role pictures |
+| `Main/Features/BattleHud/UI/EffectBarModel.cs`, `Client/Features/BattleHud/UI/EffectBarRowVM.cs`, `MissionAgentStatusEffectBarMixin.cs`, `BattleHudEffectBarPrefab.cs` | The effect bar of the player |
 | `Client/Features/BattleHud/UI/BattleHudNativeSuppressionPrefabs.cs` | Native bars, previews and ammo counter off, lance row moved |
 | `Client/Features/CareerSystem/UI/CareerEnergyBarPrefab.cs` | The HUD markup injected into AgentStatus |
 | `Client/Features/CareerSystem/UI/MissionAgentStatusCareerMixin.cs` | Career centre values |
@@ -135,6 +164,9 @@ per segment or an image per fill level. The native AgentStatus prefab must keep 
   unknown and null indices, the exact palettes, fill against track contrast, the MCM attributes and
   hint scope, the mixin's read of a changed or replaced dropdown, and the binding from the mixin
   through the prefab to the widget, which bypasses the stone only for an accessible palette.
+- `EffectBarModelTests`, `BattleHudEffectBarMarkupTests`: the rows, their bars and times, the one message for a new effect, and the
+  places against the circle and the lance row.
+- `CrosshairRoleLineTests`, `CrosshairRolePrefabTests`: what the plate shows, its place under the engine's lines, and its markup.
 - `FrontEndSpriteServiceTests` and `FrontEndMovieServiceTests` (Battle HUD sections): the group's
   load, hold and release, and the `MainAgentHUD` hold.
 
@@ -152,12 +184,16 @@ per segment or an image per fill level. The native AgentStatus prefab must keep 
    under the gold rim; shoot down to the low count and it shows the native alert. Switch to a
    sword: the capsule goes. Wield javelins: the javelin icon; throwing axes: a number with no icon.
    Mount and dismount: the capsule follows the circle's size. No native counter shows anywhere.
-   Couch a lance: the lance icon shows left of the circle.
+   Couch a lance: the lance icon shows left of the circle and of the effect bar.
 6. Custom battle: health shows, the centre is dark with no glyph or key.
 7. Mounted with a shield, open Esc, Mod Options, TAOM, Accessibility, Battle HUD Colours. Pick each
    choice and return to the battle: within about half a second the three rings change to flat
    colours on a dark track, with the centre, rims, leaf and ammo capsule unchanged. Pick Default:
    the stone rings come back as in step 1.
+8. The effect bar, the company marks and the crosshair plate, without a person at the keys:
+   `python tools/run_command_trial.py --steps roles_show` fights one battle with the hero in the
+   line and saves six pictures ([the show step](troop-roles.md#the-thousand-soldier-steps-frame-time)).
+   The step line says what he held. Whether the pictures look right is seen by a person only.
 
 ## Changelog
 
@@ -171,6 +207,7 @@ per segment or an image per fill level. The native AgentStatus prefab must keep 
   bows and crossbows and a javelin icon for javelins; the native counter is hidden.
 - 2026-11-12: a Battle HUD Colours option under Accessibility draws the health, horse and shield
   rings in one of three flat palettes for red-green or blue-yellow colour vision. Default is unchanged.
+- 2026-12-03: the effect bar of the player and the role plate at the crosshair (#1722).
 
 ## GitHub Issue
 

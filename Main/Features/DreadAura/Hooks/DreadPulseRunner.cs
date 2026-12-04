@@ -74,15 +74,14 @@ public sealed class DreadPulseRunner
             if (!affectsPlayerTroops && playerTeam != null && ReferenceEquals(target.Team, playerTeam))
                 continue;
 
-            // CALL the registered morale model, never override it: this yields
+            // CALL the registered morale model, never scale in it: this yields
             // moralePerSecond / max(1, GetMoraleResistance()), so tier and hero resistance scale
-            // dread at exact parity with how the engine scales kill-morale. Overriding
+            // dread at exact parity with how the engine scales kill-morale. A factor inside
             // CalculateMoraleChangeToCharacter would be wrong, because the CALLER applies the sign
-            // and an override would equally shrink the morale a tough troop GAINS from kills.
-            // The player's career counter shrinks it for the leader's own troops (#769 E10), after the model; a troop's own fear resistance (#1652) then scales it.
+            // and it would equally shrink the morale a tough troop GAINS (a fearless beast alone gets 0 there, #1719).
+            // ScaleFearDrain applies the leader's career counter (#769 E10) and then the victim's own fear factor (CareerTroopHooks.VictimFearFactor).
             var context = new DreadDrainContext(
-                CareerTroopHooks.ScaleFearDrain(_careerStats, target, moraleModel.CalculateMoraleChangeToCharacter(target, moralePerSecond))
-                    * DreadFearHooks.FactorOf(target.Character),
+                CareerTroopHooks.ScaleFearDrain(_careerStats, target, moraleModel.CalculateMoraleChangeToCharacter(target, moralePerSecond)),
                 (target.Position.AsVec2 - sourcePosition).LengthSquared,
                 radius,
                 innerRadius,

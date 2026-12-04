@@ -63,9 +63,9 @@ internal class BattleHudHideNativeAmmoCounter : PrefabExtensionSetAttributePatch
     public override List<Attr> Attributes => new() { new Attr("IsVisible", "false") };
 }
 
-// Couch lance, spear brace, troop count and troop ammo row (native MarginRight 135, MarginBottom 190).
+// Couch lance, spear brace, troop count and troop ammo row (native MarginRight 135, MarginBottom 190). It ends left of the effect bar (28 + 262), whose lowest row is as high on the screen.
 [PrefabExtension("AgentStatus", "descendant::ListPanel[@MarginBottom='190']")]
 internal class BattleHudMoveLanceRow : PrefabExtensionSetAttributePatch
 {
-    public override List<Attr> Attributes => new() { new Attr("MarginRight", "206") };
+    public override List<Attr> Attributes => new() { new Attr("MarginRight", "300") };
 }

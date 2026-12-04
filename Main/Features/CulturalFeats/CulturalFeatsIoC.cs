@@ -12,5 +12,6 @@ public static class CulturalFeatsIoC
     {
         container.Register<ICulturalFeatsService, CulturalFeatsService>(Reuse.Singleton);
         container.Register<GarrisonMusterLine>(Reuse.Singleton);
+        container.Register<HomelandStronghold>(Reuse.Singleton);
     }
 }

@@ -6,11 +6,12 @@ using TAOM.Core.Domain;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Abilities;
+using TAOM.Features.CareerSystem.Hooks;
 using TAOM.Features.CombatMechanics;
+using TAOM.Features.CombatMechanics.Hooks;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.DreadAura;
-using TAOM.Features.DreadAura.Hooks;
 using TAOM.Features.Stamina.Hooks;
 using TAOM.Features.TroopRoles;
 using TAOM.Features.TroopRoles.Hooks;
@@ -64,25 +65,26 @@ public class ShockResistWiringTests
     }
 
     [TestMethod]
-    public void DreadPulse_MultipliesTheDrainByTheFearFactorOfTheTarget_ThroughTheDreadSidesOwnHook()
+    public void DreadPulse_ReachesTheFearFactorThroughCareerTroopHooks_WithNoSecondMultiply()
     {
         var source = Squashed(PulseRunner);
 
-        StringAssert.Contains(source, "DreadFearHooks.FactorOf(target.Character)");
-        Assert.IsFalse(source.Contains("TroopRole"), "Dread Aura names no Troop Roles type: the module hands it a delegate");
+        StringAssert.Contains(source, "CareerTroopHooks.ScaleFearDrain(_careerStats, target, moraleModel.CalculateMoraleChangeToCharacter(target, moralePerSecond))");
+        Assert.IsFalse(source.Contains("DreadFearHooks"), "DreadFearHooks is gone: ScaleFearDrain holds the one seam");
+        Assert.IsFalse(source.Contains("TroopRole"), "Dread Aura names no Troop Roles type");
     }
 
     [TestMethod]
     public void DreadAuraSources_NameNoTroopRolesType()
     {
-        foreach (var path in new[] { "Main/Features/DreadAura/Hooks/DreadFearHooks.cs", PulseRunner })
+        foreach (var path in new[] { "Main/Features/DreadAura/Hooks/MoraleShock.cs", PulseRunner })
             Assert.IsFalse(Regex.IsMatch(RepoPaths.ReadSource(path, stripComments: true), @"TAOM\.Features\.TroopRoles|TroopRoleHooks"), path);
     }
 
     [TestMethod]
-    public void Module_SetsTheDreadSidesFearDelegate_ToTheRolesHook()
+    public void Module_SetsTheSharedFearDelegate_ToTheRolesHook()
     {
-        StringAssert.Contains(Squashed(ModulePath), "DreadFearHooks.FearFactorOf = TroopRoleHooks.FearFactor;");
+        StringAssert.Contains(Squashed(ModulePath), "CareerTroopHooks.VictimFearFactor = TroopRoleHooks.FearFactor;");
     }
 
     [TestMethod]
@@ -105,8 +107,8 @@ public class ShockResistWiringTests
 
             module.InitializeStatics(container);
 
-            Assert.IsNotNull(DreadFearHooks.FearFactorOf);
-            Assert.AreEqual(1f, DreadFearHooks.FactorOf(null), "no live mission and no character: no change");
+            Assert.IsNotNull(CareerTroopHooks.VictimFearFactor);
+            Assert.AreEqual(1f, CareerTroopHooks.VictimFearFactor!(null!), "no live mission and no agent: no change");
         }
         finally
         {
@@ -114,7 +116,8 @@ public class ShockResistWiringTests
             SpawnAssignmentHooks.Runtime = null;
             FormationRoutingHooks.FunctionOf = null;
             StaminaHooks.RoleMultipliers = null;
-            DreadFearHooks.FearFactorOf = null;
+            CareerTroopHooks.VictimFearFactor = null;
+            CombatMechanicsHooks.ShieldWallHoldsCharge = null;
         }
     }
 

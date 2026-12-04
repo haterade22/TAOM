@@ -1,0 +1,17 @@
+# In-game checks for #1103, Shadow Type as the sixth option of Lighten the Host, read by tools/ingame_verdict.py. The lines come from
+# Main/Features/LightenTheHost/LightenTheHostRules.cs (DescribeLowered, DescribeRestored).
+issue = 1103
+title = "Investigate dynamic shadow cost in large battles (Shadow Type)"
+fixed_in = "b96d77c3e"   # trunk before the change: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.lighten-the-host.shadow-type"
+needs = "Lighten the Host on, Host Size 500, 'Shadow Type in Great Battles' at Static Only, the game's own Shadow Type at Static and Dynamic, and a field battle with more than 500 agents fought to its end"
+reached = ['\[BigBattleGraphics\] lowered for a battle of .*ShadowType 2 -> [01]']
+pass = ['\[BigBattleGraphics\] restored \(.*ShadowType [01] -> 2']
+fail = ['\[BigBattleGraphics\] restored \(.*the engine config save failed\.']
+absence = "not-reached"   # a battle that was never lightened, or one still running
+
+[[human]]
+claim = "in the lightened battle the moving shadows of the soldiers are gone and the shadows of trees and buildings stay (Static Only); with None all shadows are gone; after the battle they are back"

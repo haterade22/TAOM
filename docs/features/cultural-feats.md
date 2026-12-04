@@ -4,7 +4,7 @@
 
 Each of TAOM's 10 custom cultures now has 3 unique cultural feats (2 bonuses + 1 penalty) that provide gameplay differentiation. This replaces the placeholder Empire feats that all cultures previously shared. Additionally, Dunland (XSLT culture) was reassigned from Empire feats to Battanian feats for better lore fit.
 
-On top of the base feats, **terrain movement-speed feats** give 25 cultures a flat party-speed bonus on their "home" terrain (forest / snow / steppe / desert / plain / swamp) plus a night bonus for Mordor (see the [Terrain Movement-Speed Feats](#terrain-movement-speed-feats) section). **Village volunteer respawn-rate feats** (4 cultures) and **per-settlement notable-count feats** layer on top (see [Village Volunteer Respawn-Rate Feats](#village-volunteer-respawn-rate-feats) and [Per-Settlement Notable-Count Feats](#per-settlement-notable-count-feats)). The feat total is now **133**: 97 (the original 59 base + 18 terrain + 3 party-size + 4 volunteer-respawn + 4 village notable + 9 per-occupation town notable) **+ 8 new-culture feats** (Goblin ×4 + Misty Mountain Orcs ×4, both playable cultures added 2026-05/06) **+ 24 Wave 1 expansion feats** (2026-06-07: economy/raid/morale/loyalty/smithing/food breadth for thinly-covered cultures, namely Dale, Khand, Harad, Rhûn, Umbar, Mordor, Erebor, Lothlorien, Mirkwood, Goblin and Misty Mountain Orcs; all plug into existing `CulturalFeatsService.Apply*` methods, no new GameModels) **+ 1 Blue Craig party-size feat** (2026-08-14: `taom_bluecraig_party_size`, split off Goblin-town's shared feat at the identical 40%, so the split moved nothing in play) **+ 3 production feats** (2026-12-02: Gondor food, Rohan horses, Isengard war goods; Mordor's grain feat became a food-and-war feat, so it adds none; see [fort-production.md](fort-production.md)).
+On top of the base feats, **terrain movement-speed feats** give 25 cultures a flat party-speed bonus on their "home" terrain (forest / snow / steppe / desert / plain / swamp) plus a night bonus for Mordor (see the [Terrain Movement-Speed Feats](#terrain-movement-speed-feats) section). **Village volunteer respawn-rate feats** (4 cultures) and **per-settlement notable-count feats** layer on top (see [Village Volunteer Respawn-Rate Feats](#village-volunteer-respawn-rate-feats) and [Per-Settlement Notable-Count Feats](#per-settlement-notable-count-feats)). The feat total was **133** on 2026-12-02, before the seven [garrison traits](#garrison-traits-1688-2026-12-02) that make it 140: 97 (the original 59 base + 18 terrain + 3 party-size + 4 volunteer-respawn + 4 village notable + 9 per-occupation town notable) **+ 8 new-culture feats** (Goblin ×4 + Misty Mountain Orcs ×4, both playable cultures added 2026-05/06) **+ 24 Wave 1 expansion feats** (2026-06-07: economy/raid/morale/loyalty/smithing/food breadth for thinly-covered cultures, namely Dale, Khand, Harad, Rhûn, Umbar, Mordor, Erebor, Lothlorien, Mirkwood, Goblin and Misty Mountain Orcs; all plug into existing `CulturalFeatsService.Apply*` methods, no new GameModels) **+ 1 Blue Craig party-size feat** (2026-08-14: `taom_bluecraig_party_size`, split off Goblin-town's shared feat at the identical 40%, so the split moved nothing in play) **+ 3 production feats** (2026-12-02: Gondor food, Rohan horses, Isengard war goods; Mordor's grain feat became a food-and-war feat, so it adds none; see [fort-production.md](fort-production.md)).
 
 ## Why This Exists
 
@@ -20,14 +20,14 @@ On top of the base feats, **terrain movement-speed feats** give 25 cultures a fl
 
 ### Solution Approach
 
-1. **Harmony postfix** on `Campaign.InitializeDefaultCampaignObjects()`: registers the 139 custom `FeatObject` instances right after vanilla feats
+1. **Harmony postfix** on `Campaign.InitializeDefaultCampaignObjects()`: registers the 140 custom `FeatObject` instances right after vanilla feats
 2. **GameModel overrides**: the models check `culture.HasFeat()` for custom feats (the list: `grep -rlE "CultureFeatAdapter|ICulturalFeatsService" Main --include=*Model.cs`)
 3. **XML assignment** — each culture's `<cultural_feats>` block references the custom feat string IDs
 
 ### Component Diagram
 
 ```
-TaomCulturalFeats.cs (static singleton, 139 FeatObject instances)
+TaomCulturalFeats.cs (static singleton, 140 FeatObject instances)
         |
 Harmony Postfix: Campaign.InitializeDefaultCampaignObjects()
         |
@@ -57,7 +57,7 @@ party.LeaderHero?.Culture
 
 ### Config: `Main/_Module/ModuleData/taom_spcultures.xml`
 
-Each culture has a `<cultural_feats>` block; the number of feat IDs varies by culture (1 to 14). Erebor's begins:
+Each culture has a `<cultural_feats>` block; the number of feat IDs varies by culture (2 to 17 on 2026-12-03). Erebor's begins:
 
 ```xml
 <cultural_feats>
@@ -227,7 +227,7 @@ The six vanilla-wrapped cultures get their terrain feat appended to their `<cult
 
 | File | Purpose |
 |------|---------|
-| `Main/Features/CulturalFeats/TaomCulturalFeats.cs` | Feat registration + static accessors (139 feats) |
+| `Main/Features/CulturalFeats/TaomCulturalFeats.cs` | Feat registration + static accessors (140 feats) |
 | `Main/Features/CulturalFeats/TerrainKind.cs` | TAOM-owned terrain enum (boundary type for the speed model → service, ADR-007) |
 | `Main/Features/CulturalFeats/ICulturalFeatsService.cs` / `CulturalFeatsService.cs` | Per-feat dispatch incl. `ApplyTerrainSpeedFeats` |
 | `Main/Features/CulturalFeats/Hooks/Campaign_InitializeDefaultCampaignObjects_Patch.cs` | Harmony postfix for registration timing |
@@ -342,7 +342,7 @@ cap: a Goblin-town town goes from about 560 to 440 (200 base plus 200 town bonus
 
 ### Garrison traits (#1688, 2026-12-02)
 
-Six feats that several cultures share (one `FeatObject` each, as `taom_gondor_garrison_wage` is shared by Gondor, Arthedain, Cardolan and Rhudaur). They make some kingdoms harder to hold: a player reads the card of a realm and sees which ones need more men, more gold or more food for their forts.
+Seven feats that several cultures share (one `FeatObject` each, as `taom_gondor_garrison_wage` is shared by Gondor, Arthedain, Cardolan and Rhudaur). Six of them make some kingdoms harder or easier to hold: a player reads the card of a realm and sees which ones need more men, more gold or more food for their forts. The seventh, Last Stronghold, makes the homeland of the smallest realms hard to take.
 
 | Feat ID | Name | Text | Effect | Positive |
 |---|---|---|---|---|
@@ -352,14 +352,18 @@ Six feats that several cultures share (one `FeatObject` each, as `taom_gondor_ga
 | `taom_garrison_hungry` | Hungry Garrisons | Garrisons eat 25% more food. | +0.25 of the garrison's food | No |
 | `taom_garrison_frugal` | Lean Rations | Garrisons eat 20% less food. | -0.20 of the garrison's food | Yes |
 | `taom_garrison_muster` | Ready Muster | Undermanned garrisons gain 1 more recruit a day. | +1 | Yes |
+| `taom_garrison_last_stronghold` | Last Stronghold | Forts in the homeland gain 50% more from their walls in simulated assaults, and their people eat 50% less in a siege. | 0.5, used for both | Yes |
 
 | Culture ids | Traits |
 |---|---|
 | `gondor`, `erebor`, `eredluin` | Strong Walls |
 | `umbar` | Strong Walls, Paid Guards |
-| `mordor`, `isengard`, `gundabad`, `dolguldur`, `goblin`, `mistymountainorcs` | Ready Muster, Hungry Garrisons |
-| `rivendell`, `lindon`, `mirkwood` | Few Defenders, Lean Rations |
-| `lothlorien`, `arthedain`, `cardolan`, `rhudaur`, `southrhovanion`, `anduinvale`, `angaladh` | Few Defenders |
+| `mordor`, `gundabad`, `mistymountainorcs` | Ready Muster, Hungry Garrisons |
+| `isengard`, `dolguldur`, `goblin` | Ready Muster, Hungry Garrisons, Last Stronghold |
+| `rivendell`, `lindon` | Last Stronghold, Lean Rations |
+| `mirkwood` | Few Defenders, Lean Rations |
+| `lothlorien`, `cardolan`, `rhudaur`, `southrhovanion`, `anduinvale`, `angaladh`, `bluecraig` | Last Stronghold |
+| `arthedain` | Few Defenders |
 | `vlandia` (Rohan) | Few Defenders, Ready Muster |
 | `sturgia` (Dale) | Ready Muster |
 | `khuzait` (Rhun), `dorwinion` | Paid Guards |
@@ -368,9 +372,9 @@ Six feats that several cultures share (one `FeatObject` each, as `taom_gondor_ga
 | `empire` (Dunland) | Few Defenders, Lean Rations |
 | `shaghana`, `abanissa` | Lean Rations |
 
-Blue Craig has free garrisons already and gets none. The traits are the last entries of each culture's list in `taom_spcultures.xml` or `spcultures.xslt`, and `tools/promote_borrowed_cultures.py` names them for the cultures it cuts (Lindon, Ered Luin, Arthedain and its successors, Anduin Vale, Angaladh, Dorwinion, South Rhovanion). The faction cards in `factions.json` carry one bonus row per trait for every card whose `game_faction` is one of these cultures and that has a bonus list.
+**Who has Last Stronghold:** every realm with at most six forts on the first day, and no other (`python tools/sim/siege_ai/siege_clock.py --check` fails when a realm breaks the rule). Until 2026-12-03 eight of them had Few Defenders, which made the smallest realms the first prey, so the new trait took its place there. Blue Craig has free garrisons already and has no other trait. The traits are the last entries of each culture's list in `taom_spcultures.xml` or `spcultures.xslt`, and `tools/promote_borrowed_cultures.py` names them for the cultures it cuts (Blue Craig, Lindon, Ered Luin, Arthedain and its successors, Anduin Vale, Angaladh, Dorwinion, South Rhovanion). The faction cards in `factions.json` carry one bonus row per trait for every card whose `game_faction` is one of these cultures and that has a bonus list.
 
-**Whose culture.** The fort OWNER's: `Settlement.OwnerClan.Culture` for the size limit, the food lines and the muster (`CultureFeatAdapter.FromOwnerOrNull`), and the fort owner's leader culture for the wage (the same read as the other garrison wage feats, `TaomPartyWageModel.ResolveGarrisonInputs`). A captured fort follows its new owner, and a fort whose owner has another culture than its realm follows the owner. The traits work with `garrison_strength.json` switched off: none of them goes through `GarrisonLines`.
+**Whose culture.** The fort OWNER's: `Settlement.OwnerClan.Culture` for the size limit, the food lines and the muster (`CultureFeatAdapter.FromOwnerOrNull`), and the fort owner's leader culture for the wage (the same read as the other garrison wage feats, `TaomPartyWageModel.ResolveGarrisonInputs`). A captured fort follows its new owner, and a fort whose owner has another culture than its realm follows the owner. Last Stronghold also asks for the homeland: the fort has its owner's culture, and it is not a fort that took that culture after a conquest (`HomelandStronghold.BonusOf`, [culture-conversion.md](culture-conversion.md)). The traits work with `garrison_strength.json` switched off: none of them goes through `GarrisonLines`.
 
 | Trait | Number lives in | Called from |
 |---|---|---|
@@ -378,6 +382,7 @@ Blue Craig has free garrisons already and gets none. The traits are the last ent
 | Paid Guards | `WageFeatInputs.CostlyGarrisonBonus`, added by `WageModifierService.ApplyWageModifiers` beside the other garrison wage feats | `TaomPartyWageModel.ResolveGarrisonInputs` (no new line in the class) |
 | Hungry Garrisons, Lean Rations | `CulturalFeatsService.ApplyGarrisonFoodFeats`: the garrison's own term, men / men per food, times 0.25 (as consumption) or 0.20 (as relief) | `TaomSettlementFoodModel.CalculateTownFoodStocksChange`, after the free-garrison refund |
 | Ready Muster | `CulturalFeatsService.GarrisonMusterBonus` (+1) | `GarrisonMusterLine.Apply`, from `TaomSettlementGarrisonModel.CalculateBaseGarrisonChange`, beside the local levy |
+| Last Stronghold | `CulturalFeatsService.StrongholdBonus` (0.5), through `HomelandStronghold.BonusOf` | `TaomCombatSimulationModel.GetSettlementAdvantage`, and `TownRationFacts.From` for the food model and the starvation test ([siege-clock.md](siege-clock.md) section 8) |
 
 - **Wage.** The trait is one more garrison factor before the garrison quarters relief of garrison-strength.md, which reads the sum of factors, so the pay never drops below 20 percent of the base. A realm whose only wage feat is Paid Guards pays 115 percent, then 70 percent after the relief (Umbar has 8 percent more from its older feat, so 123 and 78); Erebor (-25 percent) pays 30 percent.
 - **Food.** The count is the one the engine charges (`NumberOfAllMembers`, the base garrison term `men / NumberOfMenOnGarrisonToEatOneFood`, before a governor's Generosity, the Gourmet perk and the waterworks (`AddEffectOfBuildings(BuildingEffectEnum.FoodConsumption)`, `DefaultSettlementFoodModel.cs:62`), which is also what the free-garrison refund uses). It holds in a siege: a hungry garrison starves sooner. A realm in `UpkeepFreeGarrisons` eats nothing and gets neither line, and a fort without a garrison has no term, so no line.
@@ -387,9 +392,10 @@ Blue Craig has free garrisons already and gets none. The traits are the last ent
 
 | File | Coverage |
 |------|----------|
-| `TAOM.Tests/Features/CulturalFeats/TaomCulturalFeatsDefinitionTests.cs` | Feat property count (139), uniqueness, culture distribution, field structure, **Wave 1 production-metadata pin** (`Wave1Feats_ProductionMetadata_MatchesSpec`, which source-parses `Initialize(...)` so a production sign-flip can't pass; see Codex review 2026-06-07 MEDIUM), **party-size pins** (`EvilPartySizeFeats_BonusAndDescription_MatchSpec` for the seven evil feats, `PartySizeFeats_ProductionBonus_PositiveAndAtMostTenPercent` for all twelve; both read production source) |
+| `TAOM.Tests/Features/CulturalFeats/TaomCulturalFeatsDefinitionTests.cs` | Feat property count (140), uniqueness, culture distribution, field structure, **Wave 1 production-metadata pin** (`Wave1Feats_ProductionMetadata_MatchesSpec`, which source-parses `Initialize(...)` so a production sign-flip can't pass; see Codex review 2026-06-07 MEDIUM), **party-size pins** (`EvilPartySizeFeats_BonusAndDescription_MatchSpec` for the seven evil feats, `PartySizeFeats_ProductionBonus_PositiveAndAtMostTenPercent` for all twelve; both read production source) |
 | `TAOM.Tests/Features/FactionMap/FactionMapDataTests.cs` | `FactionCard_PartySizePercent_MatchesProductionFeat`: every "+N% party size" on the twelve faction cards in `factions.json` equals the production feat's EffectBonus |
 | `TAOM.Tests/Features/CulturalFeats/GarrisonTraitDataTests.cs` | The shipped table: the literal culture table against `taom_spcultures.xml` and the output of `spcultures.xslt`, the traits at the end of each list, no other culture carrying one, one card row per trait on every card of those cultures with the flag of the trait, and the English rows |
+| `TAOM.Tests/Features/CulturalFeats/HomelandStrongholdTests.cs` | Last Stronghold holds in a homeland town and castle, not in a conquered fort, also after it took the owner's culture |
 | `TAOM.Tests/Features/GarrisonStrength/GarrisonTraitWiringTests.cs` | The model lines as whole statements and in place, the muster line never reading the switch, and the wage stack (Erebor keeps 30 percent, Paid Guards 70 percent, never under 20 percent) |
 | `TAOM.Tests/Features/CulturalFeats/CulturalFeatsServiceTests.cs` | Per-feat dispatch incl. terrain-speed (per-terrain match, Mordor 5% vs 10%, night, null/wrong-terrain no-ops) and one dispatch test per (culture, axis) cell for the Wave 1 feats (per `feedback_per_branch_dispatch_test_enumeration`); `NeedsMountedCount`, which the Rohan infantry penalty now shares as its own gate, so the speed model counts a party's mounts only for a culture with that feat |
 | `TAOM.Tests/Features/CulturalFeats/TaomPartySpeedModelTests.cs` | `RequiresGame`: the mount-count helper reads the roster only when asked to, and `CalculateFinalSpeed` asks the service before counting (IL order); the player caravan factor is 0.15 and runs before the Eye of Sauron floor |
@@ -405,7 +411,7 @@ GameModel overrides are thin entry points (delegate to `base` + apply feat modif
 3. Add it to `GetAllFeats()` yield return list
 4. Add the feat ID to the culture's `<cultural_feats>` block in `taom_spcultures.xml` (custom cultures) or `spcultures.xslt` (vanilla-wrapped cultures)
 5. Add the `HasFeat()` check in the appropriate GameModel override / service method
-6. Update the feat count in `AllFeatProperties_ReturnFeatObject_CountIs139`, `RegisterAll_UsesCorrectStringIds`, and `GetAllFeats_YieldsZeroOrFullSet`; add a `[DataRow]` to `FeatProperty_Exists_IsPublicStatic`; bump the culture entry in `EachCulture_HasExpectedFeatCount`. If the feat sets an `EffectBonus` read in a service test, add it to the reflection table in `CulturalFeatsServiceTests.EnsureFeatsInitialised`.
+6. Update the feat count in `AllFeatProperties_ReturnFeatObject_CountIs140`, `RegisterAll_UsesCorrectStringIds`, and `GetAllFeats_YieldsZeroOrFullSet`; add a `[DataRow]` to `FeatProperty_Exists_IsPublicStatic`; bump the culture entry in `EachCulture_HasExpectedFeatCount`. If the feat sets an `EffectBonus` read in a service test, add it to the reflection table in `CulturalFeatsServiceTests.EnsureFeatsInitialised`.
 7. **Update the CC faction-map page.** Edit the matching faction's entry in [`Main/_Module/ModuleData/factionmap/factions.json`](../../Main/_Module/ModuleData/factionmap/factions.json) — add the feat to `perks[]` (lore-named flagship positives), `bonuses[]` (concrete game-effect line with the correct `positive: true|false` flag), and `weaknesses[]` (if it's a real negative — Rohan infantry penalty, Isengard relationship +25%, Mordor wages +20%, etc.). Without this, the player's starting-culture page in CC silently lies about what shipped. Standing instruction per `feedback_faction_map_update_with_cultural_feats.md`. The JSON ↔ culture-StringId mapping is in that memory file (e.g., `stewardship_of_gondor` → `gondor`, `kingdom_of_rohan` → `vlandia`).
 
 ### Add a new terrain movement-speed feat
@@ -440,6 +446,7 @@ GameModel overrides are thin entry points (delegate to `base` + apply feat modif
 <!-- backlinks-end -->
 ## Changelog
 
+- 2026-12-03 (#1688): Last Stronghold for the twelve realms with at most six forts; it took the place of Few Defenders at eight of them. Total 139 → 140.
 - 2026-12-02 (#1688): Six garrison traits shared by the cultures in its table (Strong Walls, Few Defenders, Paid Guards, Hungry Garrisons, Lean Rations, Ready Muster). Total 133 → 139. The new texts are English in every language until the next translation pass.
 - 2026-10-18 (#818): Evil party-size feats capped at 10%. Goblin-town and Blue Craig went from +40%
   to +10%, Misty Mountain Orcs from +30% to +10%, and Mordor, Isengard, Gundabad and Dol Guldur from

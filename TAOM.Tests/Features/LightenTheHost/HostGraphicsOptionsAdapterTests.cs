@@ -18,6 +18,7 @@ public class HostGraphicsOptionsAdapterTests
     [DataRow(HostGraphicsOption.ClothSimulation, NativeOptions.NativeOptionsType.ClothSimulation)]
     [DataRow(HostGraphicsOption.Ragdolls, NativeOptions.NativeOptionsType.NumberOfRagDolls)]
     [DataRow(HostGraphicsOption.ParticleDetail, NativeOptions.NativeOptionsType.ParticleDetail)]
+    [DataRow(HostGraphicsOption.ShadowType, NativeOptions.NativeOptionsType.ShadowmapType)]
     public void NativeType_MapsEachOptionToItsOwnNativeOption(HostGraphicsOption option, NativeOptions.NativeOptionsType expected)
     {
         Assert.AreEqual(expected, HostGraphicsOptionsAdapter.NativeType(option));
@@ -29,6 +30,7 @@ public class HostGraphicsOptionsAdapterTests
     [DataRow(HostGraphicsOption.CharacterDetail)]
     [DataRow(HostGraphicsOption.Ragdolls)]
     [DataRow(HostGraphicsOption.ParticleDetail)]
+    [DataRow(HostGraphicsOption.ShadowType)]
     public void MaxLevel_EqualsTheEnginesOptionCountLessOne(HostGraphicsOption option)
     {
         var limit = NativeSelectionOptionData.GetOptionsLimit(HostGraphicsOptionsAdapter.NativeType(option));

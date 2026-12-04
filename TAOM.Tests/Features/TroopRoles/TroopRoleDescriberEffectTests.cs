@@ -2,10 +2,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
+using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Features;
 using TAOM.Features.TroopRoles;
 using TAOM.Features.TroopRoles.Domain;
+using TAOM.Tests.Infrastructure;
 using TaleWorlds.Core;
 using static TAOM.Tests.Features.TroopRoles.TroopRolesTestData;
 
@@ -39,7 +41,7 @@ public class TroopRoleDescriberEffectTests
             new[]
             {
                 "Bleeding wounds: each melee hit costs the man 1.5 health a second for 6 s, and more hits raise it to 7.5 a second",
-                "Dents armour: each melee hit takes 5% of the man's armour for 8 s, and more hits raise it to 25%. Every attacker gains by it",
+                "Dents armour: each melee or missile hit takes 5% of the man's armour for 8 s, and more hits raise it to 25%. Every attacker gains by it",
                 "Stun: a 5% chance that a hard hit with a mace or a hammer knocks a man down",
             },
             Lines(Effects()));
@@ -56,10 +58,31 @@ public class TroopRoleDescriberEffectTests
         CollectionAssert.AreEqual(
             new[]
             {
-                "Suppressing fire: each missile that hits a man or his shield costs him up to 1.5 morale a second for 6 s, and more hits raise it to 4.5 a second. Seasoned men lose less",
+                "Suppressing fire: each missile that hits a man or his shield costs him up to 1.5 morale a second for 6 s, and more hits raise it to 4.5 a second. Seasoned men lose less. A shield wall shuts it out",
                 "Demoralises: each melee hit costs the man up to 1 morale a second for 6 s, and more hits raise it to 4 a second. Seasoned men lose less",
             },
             Lines(Fears()));
+
+    [TestMethod]
+    public void Puncture_GetsOneLineAfterBleed_WithItsNumbers_AndRespectsTheOption()
+    {
+        var set = new TraitSet
+        {
+            Bleed = new StackRow { Step = 1f, Cap = 5f, Seconds = 6f },
+            Puncture = new StackRow { Step = 0.5f, Cap = 1f, Seconds = 6f },
+            Sunder = new StackRow { Step = 5f, Cap = 25f, Seconds = 8f },
+        };
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "Bleeding wounds: each melee hit costs the man 1 health a second for 6 s, and more hits raise it to 5 a second",
+                "Puncture: each wound by a point, a thrust, an arrow or a bolt, costs the man 0.5 health a second for 6 s, and more raise it to 1 a second",
+                "Dents armour: each melee or missile hit takes 5% of the man's armour for 8 s, and more hits raise it to 25%. Every attacker gains by it",
+            },
+            Lines(set));
+        Assert.AreEqual(0, Lines(new TraitSet { Puncture = new StackRow { Step = 0.5f, Cap = 1f, Seconds = 6f } }, new TaomSettings { EnableRoleEffects = false }).Length);
+    }
 
     [TestMethod]
     public void TheSlow_GetsOneLine_WithItsNumbers_AndSaysWhenItShows()
@@ -68,6 +91,17 @@ public class TroopRoleDescriberEffectTests
 
         CollectionAssert.AreEqual(
             new[] { "Slows mounts: each hit that wounds a rider or his mount takes 30% of the mount's speed for 5 s, up to 45% in all. It shows when riders pass through or ride away" },
+            Lines(set));
+        Assert.AreEqual(0, Lines(set, new TaomSettings { EnableRoleEffects = false }).Length);
+    }
+
+    [TestMethod]
+    public void Unsteady_GetsOneLine_WithItsNumbers_AndRespectsTheOption()
+    {
+        var set = new TraitSet { Unsteady = new UnsteadyRow { Chance = 0.25f, Morale = 5f, FearPercent = 25f, MeleePercent = 10f, Seconds = 6f } };
+
+        CollectionAssert.AreEqual(
+            new[] { "Unsteadies: 25% of his charges and blows from the saddle shake a man on foot. He loses up to 5 morale, and for 6 s he fears 25% more and his melee blows are 10% weaker" },
             Lines(set));
         Assert.AreEqual(0, Lines(set, new TaomSettings { EnableRoleEffects = false }).Length);
     }
@@ -140,9 +174,9 @@ public class TroopRoleDescriberEffectTests
             new[]
             {
                 "Your career adds to your own hits:",
-                "Dents armour: each melee hit takes 7.5% of the man's armour for 8 s, and more hits raise it to 37.5%. Every attacker gains by it",
+                "Dents armour: each melee or missile hit takes 7.5% of the man's armour for 8 s, and more hits raise it to 37.5%. Every attacker gains by it",
                 "Your career adds to the hits of your party's soldiers:",
-                "Suppressing fire: each missile that hits a man or his shield costs him up to 0.3 morale a second for 6 s, and more hits raise it to 0.9 a second. Seasoned men lose less",
+                "Suppressing fire: each missile that hits a man or his shield costs him up to 0.3 morale a second for 6 s, and more hits raise it to 0.9 a second. Seasoned men lose less. A shield wall shuts it out",
                 "Demoralises: each melee hit costs the man up to 0.5 morale a second for 6 s, and more hits raise it to 2 a second. Seasoned men lose less",
             },
             lines.ToList());
@@ -169,4 +203,54 @@ public class TroopRoleDescriberEffectTests
     [TestMethod]
     public void AStunChanceThatRoundsToNothing_GivesNoLine() =>
         Assert.AreEqual(0, Lines(new TraitSet { Stun = new StunRow { Chance = 0.004f, WeaponClasses = new List<string> { "Mace" } } }).Length);
+
+    [TestMethod]
+    public void Wheels_GetsOneLine_RespectsTheOption_AndHidesAZeroPercent()
+    {
+        var set = new TraitSet { Wheels = new WheelsRow { Chance = 0.52f, MinSpeed = 5f, Near = 0.7f, Far = 1.6f, Length = 0.9f, Damage = 3f, CooldownSeconds = 3f } };
+
+        CollectionAssert.AreEqual(
+            new[] { "Knockdown: wheels at speed have a 52% chance to floor a man beside the cart" },
+            Lines(set, weaponClasses: 0UL));
+        Assert.AreEqual(0, Lines(set, new TaomSettings { EnableRoleEffects = false }, weaponClasses: 0UL).Length);
+        Assert.AreEqual(0, Lines(new TraitSet { Wheels = new WheelsRow { Chance = 0.004f, MinSpeed = 5f, Near = 0.7f, Far = 1.6f, Length = 0.9f, Damage = 3f, CooldownSeconds = 3f } }).Length);
+    }
+
+    [TestMethod]
+    public void EnglishModuleStrings_MatchPunctureSunderAndSuppressLinesWordForWord()
+    {
+        var rows = XDocument.Load(RepoPaths.RepoPath("Main", "_Module", "ModuleData", "taom_module_strings.xml"))
+            .Descendants("string")
+            .ToDictionary(e => (string)e.Attribute("id")!, e => (string)e.Attribute("text")!);
+
+        Assert.AreEqual(
+            "{=taom_troop_trait_puncture}Puncture: each wound by a point, a thrust, an arrow or a bolt, costs the man {STEP} health a second for {SECONDS} s, and more raise it to {CAP} a second",
+            rows["taom_troop_trait_puncture"]);
+        Assert.AreEqual(
+            "{=taom_troop_trait_sunder}Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it",
+            rows["taom_troop_trait_sunder"]);
+        Assert.AreEqual(
+            "{=taom_troop_trait_suppress}Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less. A shield wall shuts it out",
+            rows["taom_troop_trait_suppress"]);
+        Assert.AreEqual(
+            "{=taom_troop_trait_unsteady}Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker",
+            rows["taom_troop_trait_unsteady"]);
+        Assert.AreEqual(
+            "{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart",
+            rows["taom_troop_trait_wheels"]);
+    }
+
+    [DataTestMethod]
+    [DataRow(1f, "0.25", "0.5", DisplayName = "common marksman puncture")]
+    [DataRow(1.15f, "0.29", "0.58", DisplayName = "uncommon marksman puncture")]
+    [DataRow(1.3f, "0.33", "0.65", DisplayName = "rare marksman puncture")]
+    [DataRow(1.5f, "0.38", "0.75", DisplayName = "legendary marksman puncture")]
+    public void StepAndCap_ShowUpToTwoDecimals_WithoutTrailingZeros(float factor, string expectedStep, string expectedCap)
+    {
+        var set = new TraitSet { Puncture = new StackRow { Step = 0.25f * factor, Cap = 0.5f * factor, Seconds = 6f } };
+
+        Assert.AreEqual(
+            $"Puncture: each wound by a point, a thrust, an arrow or a bolt, costs the man {expectedStep} health a second for 6 s, and more raise it to {expectedCap} a second",
+            Lines(set).Single());
+    }
 }

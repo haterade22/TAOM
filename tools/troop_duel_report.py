@@ -43,9 +43,9 @@ UNKNOWNS = (
                          "shield wall, outnumbered, braced, the dynamic rules). Outside a mission the game applies none either."),
     ("Stamina", "Stamina pools and regeneration do not tire anyone."),
     ("Knockdown, stagger, knockback, dismount, stun", "The traits that resist or cause them change no number here."),
-    ("Bleed and dents after the duel", "A bleed and a dent (#1690) count between the blows of one duel, and run out when no blow lands in "
-                                       "their seconds. The bleed a man still has when his enemy turns away, and the blows other men "
-                                       "land on a dented man, are not counted: in a crowd a dent is worth more than here. "
+    ("Bleed and dents after the duel", "A bleed, a puncture and a dent (#1690, #1719) count between the blows and shots of one duel, and run out "
+                                       "when no hit lands in their seconds. The bleed a man still has when his enemy turns away, and the blows other "
+                                       "men land on a dented man, are not counted: in a crowd a dent is worth more than here. "
                                        "The scores (melee damage a second, charge, blows to die) price one blow on a fresh man and hold neither."),
     ("Poison, bane, set spear, reach", "Poison ticks, bane rules, a braced spear against a rider and the non-tip thrust are not applied; "
                                        "every thrust lands with the tip."),

@@ -1523,3 +1523,23 @@ A role's stun asked `AgentStatCalculateModel.GetKnockDownResistance` for the vic
 ### A budget has a unit for each reader (garrison wage relief, #1688, 2026-12-02)
 
 A wage relief of 45 percent was meant to let a fort keep 1.8 times the men for the same gold. Recruitment reads the fort's pay budget in gold (`GarrisonRecruitmentCampaignBehavior`, budget less the wage, divided by the wage of a man), so it filled the garrison. `GarrisonTroopsCampaignBehavior.CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage` reads the same budget as a number of men (`Round(budget x 1.5)`), and AI lords take the garrison down to it at each visit. The simulator gave 1.06 times the men with that second level, not 1.63. **Why missed:** the design listed both readers with file and line, and only the first was in the simulator; the second one's unit shows in no name, only in the comparison with a head count. **Prevent:** before a change to a price, a wage or a budget, list every engine reader of it and write the unit that each compares it with (gold, men, days, strength); put each reader that can undo the change into the simulator, and give the check a number that fails when one is left out. **Source:** [rca-garrison-strength-2026-12-02.md](../rca-garrison-strength-2026-12-02.md), F1 (Data flow and Tooling lenses).
+
+**Also (siege storm, 2026-12-03):** a ratio has units too. The war ledger wrote a camp as strength and a garrison as men, and their quotient was read as "about 4 times the defenders". The key `dstr` now gives the defenders in the unit of the camp ([rca-siege-storm-2026-12-03.md](../rca-siege-storm-2026-12-03.md) F2).
+
+### A fixed work share for each frame plus a maximum age can starve everybody (#1719, 2026-12-03)
+The wheel sweep looked at two carts a frame and threw away a look whose last one was older than 1 s. With its limit of 64 carts at 30 frames a second each cart came round after 1.07 s, so every look would have been thrown away and no wheel would have floored anybody. The tests used three carts.
+- **Why missed:** the share and the age were each right alone. No test ran the schedule at its own limit of carts and at a low frame rate.
+- **Prevent:** when a schedule has a share for each frame and a freshness limit, give it the share that keeps the rate (`ceil(items * elapsed / period)`, with a minimum), and test it at the item limit and at 20 frames a second.
+- **Source:** `TAOM.Tests/Features/TroopRoles/WheelsKnockdownTests.cs`; the Data flow lens of 2026-12-03.
+
+### "One place for every X" is proved by a search for the engine's write, not for the wrapper (Unsteadied, #1719, 2026-12-03)
+Every fear of TAOM was said to pass `CareerTroopHooks.ScaleFearDrain`, and a wiring test held it: each call of `CalculateMoraleChangeToCharacter` under `Main/Features` sits inside the wrapper. Two drains never ask that method. Winged Terror of The Long Defeat and the horn call of a Custom Battle write `ChangeMorale(-x)` with a fixed number, the first from `Main/Adapters`.
+- **Why missed:** the search and the test looked for the calls that the wrapper wraps, so a road without the call was invisible to both.
+- **Prevent:** before a text says "every", grep the engine member that does the effect (`ChangeMorale(-`, `.Morale =`) over all of `Main`, and name each road that stays outside.
+- **Source:** the Data flow lens of 2026-12-03.
+
+### A table that a reader guards with a version number never resets that number (Unsteadied, #1719, 2026-12-03)
+`UnsteadyTable` and `EffectStackTable` let the damage thread read a slot without a lock: read the version, read the values, read the version again. `Clear` set the versions back to 0. A reader who took version 2 for one man, slept across `Clear` and the next man's write (version 2 again), got the next man's percent for the first. No battle showed it, because the v1.5.7 client never runs a hit beside the mission's end.
+- **Why missed:** `Clear` emptied every array of the class, which reads as tidy. The concurrency test cleared the table after the reader had ended, and the reader could even start after the last write.
+- **Prevent:** a version only grows. Clear the owner and the values, keep the number. A test of a lock-free reader waits for the reader's first read and clears between the writes.
+- **Source:** `Main/Features/TroopRoles/Domain/UnsteadyTable.cs`, `RoleEffectStoreTests.UnsteadyTable_ConcurrentReadsAndWrites_NeverReturnGarbage`; the Codex review of 2026-12-03, F1 and F2.

@@ -305,6 +305,9 @@ public sealed class CulturalFeatsService : ICulturalFeatsService
     public float GarrisonMusterBonus(ICultureFeatAdapter? culture)
         => culture != null && culture.HasFeat(TaomCulturalFeats.GarrisonMusterFeat) ? TaomCulturalFeats.GarrisonMusterFeat.EffectBonus : 0f;
 
+    public float StrongholdBonus(ICultureFeatAdapter? culture)
+        => culture != null && culture.HasFeat(TaomCulturalFeats.GarrisonLastStrongholdFeat) ? TaomCulturalFeats.GarrisonLastStrongholdFeat.EffectBonus : 0f;
+
     // ── VolunteerRespawn ──────────────────────────────────────────────
 
     public void ApplyVolunteerRespawnFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result)

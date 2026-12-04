@@ -74,7 +74,7 @@ public class CoopMissionRolePolicyTests
             typeof(TAOM.Features.CultureDoctrine.Hooks.CultureDoctrineMissionLogic), sessionActive: true));
     }
 
-    // The table rows for the two TAOM.Client views are string literals (core cannot name the types, ADR-013).
+    // The table rows for the TAOM.Client views are string literals (core cannot name the types, ADR-013).
     // This guards them against a rename in TAOM.Client.
     [TestMethod]
     [TestCategory("RequiresGame")]
@@ -85,6 +85,7 @@ public class CoopMissionRolePolicyTests
         foreach (var fullName in new[]
         {
             "TAOM.Features.AdvancedCombat.AutonomousMovementPlayerController",
+            "TAOM.Features.BattleHud.UI.CompanyMarksView",
             "TAOM.Features.CompanionTactics.BattleActionBar.Hooks.BattleActionBarMissionView",
             "TAOM.Features.StagedSiege.Hooks.StagedSiegeMissionView",
             "TAOM.Client.Features.SeatOfSeeing.SeatView",
@@ -115,7 +116,7 @@ public class CoopMissionRolePolicyTests
         var outside = new[] { "BattleLoadPhaseBehavior", "CustomBattleTeamFixBehavior", "HostReviewMissionLogic" };
 
         // Built by the engine from [DefaultView] (TAOM.Client, ADR-013), outside AddTaomBehavior; Local by construction.
-        var defaultViews = new[] { "AutonomousMovementPlayerController", "BattleActionBarMissionView", "StagedSiegeMissionView", "SeatView", "SeatBannersView", "MarshalView", "BattleCheatMenuView" };
+        var defaultViews = new[] { "AutonomousMovementPlayerController", "BattleActionBarMissionView", "StagedSiegeMissionView", "SeatView", "SeatBannersView", "MarshalView", "CompanyMarksView", "BattleCheatMenuView" };
         int variableAdds = Regex.Matches(subModule, @"AddTaomBehavior\(\s*\w+\s*\)").Count;
         Assert.AreEqual(0, variableAdds,
             "an AddTaomBehavior(variable) site appeared: a MissionView added there never ticks; make it a [DefaultView]");

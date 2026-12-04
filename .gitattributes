@@ -54,3 +54,6 @@ tools/review_bench_packets/** -text
 # both sides' new lines. It cannot see a conflict, so two edits of the SAME existing line both survive:
 # reread the entry after such a merge (rca-dale-lord-expansion-2026-10-20.md).
 docs/reviews/lessons/*.md merge=union
+
+# The warm-up list is generated: the tool writes LF, and the file must diff clean on every machine (#1714).
+Main/_Module/ModuleData/map_warmup.txt text eol=lf

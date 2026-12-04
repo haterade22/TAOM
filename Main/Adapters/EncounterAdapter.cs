@@ -254,11 +254,11 @@ public sealed class EncounterAdapter : IEncounterAdapter
         bool? isSiege = null;
         try
         {
-            // The assault and the sally-out only (the lord's hall phase is part of the assault). A relief
-            // battle outside the walls, a siege ambush and a naval blockade are not siege battles here.
+            // The wall assault and the sally-out only (the lord's hall phase is part of the assault). For every other one the
+            // engine opens a field battle, also for an assault that a relief army joined (MenuHelper.EncounterAttackConsequence).
             var mapEvent = MapEvent.PlayerMapEvent;
             if (mapEvent != null)
-                isSiege = mapEvent.IsSiegeAssault || mapEvent.IsSallyOut;
+                isSiege = mapEvent.IsSiegeAssault || mapEvent.Component is SiegeSallyOutEventComponent;
         }
         catch (Exception ex) { _logger?.LogError($"[Enlistment] GetSitOutSnapshot: siege read threw: {ex.Message}"); }
 

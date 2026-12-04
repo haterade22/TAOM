@@ -3,10 +3,12 @@ using Bannerlord.UIExtenderEx;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 using TAOM.Client.Features.LongDefeat;
+using TAOM.Client.Features.MapWarmup;
 using TAOM.Client.Features.SeatOfSeeing.Trial;
 using TAOM.Composition;
 using TAOM.Core.Logging;
 using TAOM.Features.Autorun.Scenario;
+using TAOM.Features.FactionUI.Hooks;
 using TAOM.Features.FordsOfWar.Autorun;
 using TAOM.Features.FordsOfWar.Diagnostics;
 using TAOM.Features.LongDefeat;
@@ -36,6 +38,8 @@ public sealed class ClientSubModule : MBSubModuleBase
     private bool _autorunResolved;
     private bool _autorunFaulted;
     private TAOM.Features.ImeGuard.ImeGuardService? _imeGuard;
+    private MapWarmupService? _mapWarmup;
+    private bool _mapWarmupResolved;
 
     public ClientSubModule()
     {
@@ -66,6 +70,7 @@ public sealed class ClientSubModule : MBSubModuleBase
     {
         base.OnGameEnd(game);
         Features.FirstUseHints.TutorialSystemAdapter.OnGameEnd();
+        SpriteSheetPatchContext.Holds?.OnGameEnd();
         _scenarioAutorun?.GameEnded();
     }
 
@@ -106,6 +111,12 @@ public sealed class ClientSubModule : MBSubModuleBase
         {
             // swallow-ok: only the resolve can throw here, and then on every frame; the engine's tick must not throw.
         }
+        if (!_mapWarmupResolved)
+        {
+            _mapWarmupResolved = true;
+            _mapWarmup = MapWarmupService.ResolveOnce(IoC.Resolve<MapWarmupService>, IoC.Resolve<IModLogger>);
+        }
+        _mapWarmup?.Tick();
         try
         {
             if (!_autorunResolved)

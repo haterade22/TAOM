@@ -73,8 +73,9 @@ public static partial class TroopRoleHooks
         var rage = RageOf(runtime, attackerProfile.Sway, in attack, in collision);
         AuraBoostsOf(runtime, in attack, out var auraMelee, out var auraCharge);
         var bane = BaneOf(runtime, in attack);
+        var unsteady = UnsteadyMeleeOf(runtime, in attack, in collision);
         if (!attacker.HasAttackerTraits && !victim.HasVictimTraits && rage == 0f && auraMelee == 0f && bane == 0f && mountWeak == 0f)
-            return damage;
+            return ApplyUnsteadyDamage(runtime, damage, unsteady);
         if (attack.IsVictimAgentMount && !collision.IsMissile)
             beastProfile = runtime.ProfileOf(attack.VictimRiderAgentCharacter);
         var blow = BlowOf(in attack, in collision, WeaponBitOf(in attack), beastProfile.Function == TroopRoleFunction.Beast);
@@ -91,7 +92,7 @@ public static partial class TroopRoleHooks
             scaled = runtime.Service.ScaleDamage(attacker, victim, in blow, damage, out applied, rage, auraMelee, auraCharge, bane, mountWeak);
         }
         runtime.Telemetry.CountBlow(applied, scaled != damage);
-        return scaled;
+        return ApplyUnsteadyDamage(runtime, scaled, unsteady);
     }
 
     /// <summary>
@@ -139,6 +140,11 @@ public static partial class TroopRoleHooks
         var runtime = Runtime;
         if (runtime == null || !runtime.Live || agent == null)
             return false;
+        if (IsFearless(agent))
+        {
+            runtime.Telemetry.CountNerve();
+            return true;
+        }
         var traits = runtime.ProfileOf(agent.Character).Traits;
         if (!traits.CanHoldNerve)
             return false;

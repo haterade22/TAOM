@@ -7,8 +7,10 @@ flashes, kill feed, and army power bar and Tab board: stone plates, pale gold fo
 `ringbearer` titles. It uses four brush override files (`TAOMBattleHud.Order.xml`, `TAOMBattleHud.Markers.xml`,
 `TAOMBattleHud.KillFeed.xml`, `TAOMBattleHud.Scoreboard.xml`) and nine small UIExtenderEx prefab extensions under
 `Client/Features/BattleHudLook/UI/`, pinned by `HudBrushOverrideGateTests`, `OrderBarLookPinTests`, `KillFeedLookPinTests` and
-`ScoreboardLookPinTests`. No vanilla prefab is replaced, no Harmony patch is added, no art file is added, and there is no switch
-back to the vanilla look.
+`ScoreboardLookPinTests`. No vanilla prefab is replaced, no Harmony patch is added, and there is no switch back to the vanilla look.
+Two parts came with #1722 and are more than a look: the ten rows of the kill feed and the [company marks](#company-marks), which bring
+the 32 role and effect pictures of `Main/_Module/GUI/SpriteData/FactionMap/` (`role_*.png`, `effect_*.png`), drawn for TAOM with an
+image generator to our own brief and cut by a script; no other game's art is in them.
 
 ## Why This Exists
 
@@ -85,6 +87,7 @@ None. No MCM setting.
 | Hit marker | hit pale gold #F0CE80; style `ShowDeath` ember #FF8C1A; headshot ember |
 | Hits taken (four screen edges) | deep red #B03A2E |
 | Kill feed row | stone plate #15110D (`BlankWhiteSquare_9`), 4 px edge on the right in the vanilla friend or foe colour |
+| Kill feed length | the newest 10 rows, the top third of the screen; vanilla has no limit |
 | Kill feed text | `minionpro` 19, cream, black outline 0.3 |
 | Power bar | stone plate #15110D (alpha E6) on the box, 1 px gold rules above and below, a 14 px pale gold lozenge at the centre; vanilla frame hidden; side colours stay as the code sets them |
 | Power bar banner boxes | gold #D6B266 (a 2 px frame around the banner) instead of the olive square |
@@ -99,7 +102,11 @@ None. No MCM setting.
 | `Main/_Module/GUI/Brushes/TAOMBattleHud.Markers.xml` | formation markers, crosshair, hit marker, hits taken |
 | `Main/_Module/GUI/Brushes/TAOMBattleHud.KillFeed.xml` | kill feed text and the personal feed |
 | `Client/Features/BattleHudLook/UI/KillFeedPlatePrefabs.cs` | the row plate (SetAttribute) and the side edge (Insert) in `SingleplayerKillfeed` |
+| `Client/Features/BattleHudLook/UI/KillFeedLimitMixin.cs` | drops the oldest row when an eleventh comes |
 | `TAOM.Tests/Features/BattleHudLook/KillFeedLookPinTests.cs` | pins both kill feed paths on the vanilla file |
+| `Main/Features/TroopRoles/CompanyMarkCount.cs` | what a company shows: the limits of the role picture and the marks |
+| `Client/Features/BattleHud/CompanyMarks/` | the count in the mission tick, the view model for each `Formation`, the two inserts and the pictures' hold |
+| `Main/_Module/GUI/PreFabs/BattleHud/` `TaomCompanyMarksStrip.xml`, `TaomCompanyMarksColumn.xml` | the marks above a company and on its card |
 | `Main/_Module/GUI/Brushes/TAOMBattleHud.Scoreboard.xml` | Tab board font brushes |
 | `Client/Features/BattleHudLook/UI/ScoreboardLookPrefabs.cs` | power bar plate, frame, banner frames, trim; the Tab board overlay |
 | `TAOM.Tests/Features/BattleHudLook/ScoreboardLookPinTests.cs` | pins every `SPScoreboard` path, the power bar size and the insert positions |
@@ -130,6 +137,7 @@ branch that inserts into `OrderSetBar` at `descendant::Widget[@MarginLeft='115']
 - `KillFeedLookPinTests`: both `SingleplayerKillfeed` paths match `BackgroundWidget` once; `BackgroundWidget` carries `@BackgroundColor`
   and holds `ItemContainer`; `KillFeedEdgePrefab` inserts first with `@BackgroundColor`; `KillFeedPlatePrefab` sets `BlankWhiteSquare_9`
   and `#15110DFF`.
+- `KillFeedLimitTests`: the eleventh row removes the oldest, and ten rows end in the top third. The company marks' tests are in that section.
 - `ScoreboardLookPinTests`: every `SPScoreboard` extension path matches once; the outer power bar box keeps its constant size and no
   extension touches its layout; no `TAOMBattleHud.*.xml` overrides `Scoreboard.PowerLevelComparer.Background` or its battle fill
   brushes; the trim and board overlay insert at index 1; inserted widgets set `DoNotAcceptEvents="true"`; both banner boxes keep their
@@ -147,6 +155,21 @@ branch that inserts into `OrderSetBar` at `descendant::Widget[@MarginLeft='115']
    No `Failed to find brush for override` or `Failed to load brush from file` in the rgl log. UNVERIFIED until played.
 4. With the Seat panel clicks branch installed: clicks on order buttons and cards still act.
 
+### Company marks
+
+Each company shows the role that most of its men have and what their hits leave (#1722): on the engine's formation marker, friend and
+enemy, on the engine's order card, and in the Seat of Seeing on TAOM's standard and company card. `CompanyMarkCount` holds the limits:
+the role picture from 50 percent of the living men, a mark from 30 percent, at most three, the greatest share first. A mixed company
+shows no role picture and keeps the engine's class icon. `CompanyMarksView` counts in the mission tick, one company at a time, each
+about once a second and at most 256 men a frame, and writes one `CompanyMarksVM` per `Formation`, which all four places share. Two
+mixins give the engine's view models the name `TaomMarks`; two inserts add `TaomCompanyMarksStrip` inside the marker's `TeamTypeWidget`,
+so the engine's own fade hides the marks with the marker (a company out of sight shows neither), and `TaomCompanyMarksColumn` on the
+card. No Harmony patch. The Seat's standards show every company already, so there the marks follow the standard and not the engine's
+sight rule. `CompanyMarkPictures` holds all role and mark pictures from the first result to the end of the mission, loaded one a frame.
+Tests: `CompanyMarkCountTests`, `CompanyMarkRoundTests`, `CompanyMarksMarkupTests`. Owed, UNVERIFIED until played: the look of all four
+places (place and size of the strip near and far, the card with two or more filters, the gold tint, the fade), and the frame cost with
+2,000 soldiers.
+
 ### Kill feed
 
 Vanilla sets the row `BackgroundWidget` colour from `@BackgroundColor` (friend or foe). The plate replaces that binding with stone,
@@ -154,6 +177,10 @@ so the edge widget `TaomKillFeedEdge` carries it. The item widget fades every ch
 the plate's own alpha 0.8 never shows; the row is as translucent as vanilla. The skull colour is set in code (`Initialize`: red, or
 white when unconscious), so a prefab tint would be overwritten and the skull keeps vanilla colours. The personal feed brushes sit in
 the multiplayer HUD file but the singleplayer movie uses them.
+
+`SPGeneralKillNotificationVM.OnAgentRemoved` adds a row for each death and nothing limits the list; a row lives 4 s, less when many
+newer rows are above it. In a big fight the feed therefore ran down the right edge, where the [effect bar](battle-hud.md) is.
+`KillFeedLimitMixin` runs after each death and removes the oldest rows above ten. A row takes 32 of the screen's 1080 units, so ten rows end at 340.
 
 ### Power bar and Tab board
 
@@ -179,6 +206,8 @@ to replace the vanilla skull.
 
 ## Changelog
 
+- 2026-12-03: company marks on the markers, the order cards and the Seat's standards and cards (#1722).
+- 2026-12-03: the kill feed keeps its newest 10 rows (#1722): the effect bar stands on the same edge.
 - 2026-11-30: power bar plate, trim and banner frames, Tab board overlay and fonts (plan job 5); client extension count 70 to 76.
 - 2026-11-30: kill feed plate and text (plan job 4); client extension count 68 to 70.
 - 2026-11-30: markers, crosshair, hit marker and hits-taken colours (plan job 3). `Crosshair.HitMarker` animations carry a fixed

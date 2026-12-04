@@ -35,7 +35,7 @@ internal static class SpecialtyConfigReader
             if (row.Name.StartsWith("_", StringComparison.Ordinal))
                 continue;
             if (!TroopRoleNames.TryTier(row.Name, out var tier))
-                skip(TiersSection, row.Name, "not a tier (uncommon, rare or legendary)");
+                skip(TiersSection, row.Name, "not a tier (uncommon, rare, legendary or unique)");
             else if (!(row.Value.Type == JTokenType.Float || row.Value.Type == JTokenType.Integer)
                      || !FiniteFloatValidator.IsFiniteInRange(row.Value.Value<float>(), FactorMin, FactorMax))
                 skip(TiersSection, row.Name, "a tier's factor must be a number from " + FactorMin + " to " + FactorMax);

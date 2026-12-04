@@ -177,4 +177,94 @@ public class SpatialGridDormancyTests
         }, lines);
         Assert.AreEqual(4, grid.BuildCount);
     }
+
+    // The yes-or-no form (#1717) shares the query preface with GetAgentsInRadius: the same thread guard, the same wake-up
+    // rebuild after skipped builds, and the same mark that this build was read. The Agent test here accepts everyone.
+
+    private static bool AnyQuery(SpatialGrid grid) => grid.AnyAgent(new Vec3(0f, 0f, 0f), 10f, static (Agent _, ref int _) => true, 0);
+
+    [TestMethod]
+    public void AnyAgentInRadius_OnASkippedGrid_RebuildsBeforeAnswering()
+    {
+        SpatialGrid grid = Grid();
+        grid.UpdateGrid(new List<Agent>());
+        grid.UpdateGrid(new List<Agent>());
+
+        AnyQuery(grid);
+
+        Assert.AreEqual(2, grid.BuildCount);
+    }
+
+    [TestMethod]
+    public void AnyAgentInRadius_AfterAQueryRebuild_DoesNotRebuildAgain()
+    {
+        SpatialGrid grid = Grid();
+        grid.UpdateGrid(new List<Agent>());
+        grid.UpdateGrid(new List<Agent>());
+        AnyQuery(grid);
+
+        AnyQuery(grid);
+
+        Assert.AreEqual(2, grid.BuildCount, "the wake-up rebuild must clear the skip count, or every later query rebuilds");
+    }
+
+    [TestMethod]
+    public void AnyAgentInRadius_MarksTheBuildQueried_SoTheNextScheduledRebuildRuns()
+    {
+        SpatialGrid grid = Grid();
+        grid.UpdateGrid(new List<Agent>());
+        AnyQuery(grid);
+
+        grid.UpdateGrid(new List<Agent>());
+
+        Assert.AreEqual(2, grid.BuildCount, "a grid that only the yes-or-no form reads must not go dormant");
+    }
+
+    [TestMethod]
+    public void AnyAgentInRadius_OffTheMainThreadOnASkippedGrid_DoesNotRebuild()
+    {
+        SpatialGrid grid = Grid();
+        grid.UpdateGrid(new List<Agent>());
+        grid.UpdateGrid(new List<Agent>());
+
+        var worker = new Thread(() => AnyQuery(grid));
+        worker.Start();
+        worker.Join();
+
+        Assert.AreEqual(1, grid.BuildCount, "only the mission thread may build");
+    }
+
+    [TestMethod]
+    public void AnyAgentInRadius_BeforeAnyUpdate_DoesNotBuildAndAnswersNobody()
+    {
+        SpatialGrid grid = Grid();
+
+        bool found = AnyQuery(grid);
+
+        Assert.AreEqual(0, grid.BuildCount);
+        Assert.IsFalse(found);
+    }
+
+    [TestMethod]
+    public void AnyAgentInRadius_RebuildsAfterSkips_LogsTheFirstOnce()
+    {
+        var lines = new List<string>();
+        SpatialGrid grid = Grid(lines);
+        grid.UpdateGrid(new List<Agent>());
+        grid.UpdateGrid(new List<Agent>());
+        grid.UpdateGrid(new List<Agent>());
+
+        AnyQuery(grid);
+        grid.UpdateGrid(new List<Agent>());
+        grid.UpdateGrid(new List<Agent>());
+        AnyQuery(grid);
+
+        CollectionAssert.AreEqual(new[]
+        {
+            SkipLine,
+            "[SpatialGrid] A query found 2 scheduled rebuilds skipped and rebuilt the grid before answering (build 2). " +
+            "Logged once per grid (one grid per mission).",
+        }, lines);
+        Assert.AreEqual(4, grid.BuildCount);
+    }
 }

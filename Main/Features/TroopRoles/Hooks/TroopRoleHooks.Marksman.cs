@@ -41,6 +41,8 @@ public static partial class TroopRoleHooks
         var marksman = runtime == null || !runtime.Live ? null : runtime.ProfileOf(agent.Character).Traits.Marksman;
         if (marksman != null)
             Scale(runtime!, marksman, properties, RangedInHand(agent));
+        if (runtime != null && runtime.EffectsLive)
+            ApplyRecklessSwing(runtime, agent, properties);
     }
 
     /// <summary>The same answer for a character and a built set of properties, which a test can make: true when the troop has the trait and the gate is open.</summary>

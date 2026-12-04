@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Features;
 using TAOM.Features.LightenTheHost;
@@ -17,7 +18,7 @@ public class LightenTheHostSettingsProviderTests
         nameof(TaomSettings.EnableLightenTheHost), nameof(TaomSettings.LightenTheHostAgentThreshold),
         nameof(TaomSettings.LightenTheHostAnimationSampling), nameof(TaomSettings.LightenTheHostCharacterDetail),
         nameof(TaomSettings.LightenTheHostClothSimulation), nameof(TaomSettings.LightenTheHostRagdolls),
-        nameof(TaomSettings.LightenTheHostParticleDetail),
+        nameof(TaomSettings.LightenTheHostParticleDetail), nameof(TaomSettings.LightenTheHostShadowType),
     };
 
     [TestMethod]
@@ -31,6 +32,23 @@ public class LightenTheHostSettingsProviderTests
         foreach (var option in LightenTheHostRules.Options)
             Assert.AreEqual(LightenTheHostRules.TargetFromChoice(option, LightenTheHostChoices.DefaultChoice(option)),
                 provider.TargetLevel(option), option.ToString());
+    }
+
+    [DataTestMethod]
+    [DataRow(0, LightenTheHostRules.LeaveAsIs)]
+    [DataRow(1, 0)]
+    [DataRow(2, 1)]
+    public void TargetLevel_OfShadowType_IsThePlayersOwnChoiceAndNoOtherDropdowns(int choice, int expected)
+    {
+        var provider = new LightenTheHostSettingsProvider();
+        var settings = new TaomSettings();
+        typeof(LightenTheHostSettingsProvider).GetField("_settings", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(provider, settings);
+
+        settings.LightenTheHostShadowType.SelectedIndex = choice;
+        settings.LightenTheHostParticleDetail.SelectedIndex = 0;
+
+        Assert.AreEqual(expected, provider.TargetLevel(HostGraphicsOption.ShadowType));
+        Assert.AreEqual(LightenTheHostRules.LeaveAsIs, provider.TargetLevel(HostGraphicsOption.ParticleDetail));
     }
 
     [TestMethod]
@@ -53,6 +71,7 @@ public class LightenTheHostSettingsProviderTests
             (HostGraphicsOption.ClothSimulation, compiled.LightenTheHostClothSimulation),
             (HostGraphicsOption.Ragdolls, compiled.LightenTheHostRagdolls),
             (HostGraphicsOption.ParticleDetail, compiled.LightenTheHostParticleDetail),
+            (HostGraphicsOption.ShadowType, compiled.LightenTheHostShadowType),
         };
 
         foreach (var (option, dropdown) in dropdowns)
@@ -74,7 +93,7 @@ public class LightenTheHostSettingsProviderTests
     }
 
     [TestMethod]
-    public void AllSevenSettings_ShareOneGroup_InOrder()
+    public void AllEightSettings_ShareOneGroup_InOrder()
     {
         for (var i = 0; i < SettingNames.Length; i++)
         {
@@ -85,5 +104,25 @@ public class LightenTheHostSettingsProviderTests
             var order = setting.NamedArguments.Single(n => n.MemberName == "Order").TypedValue.Value;
             Assert.AreEqual(i, (int)order!, SettingNames[i]);
         }
+    }
+
+    [TestMethod]
+    public void TrialOff_WinsOverASavedOn_AndGivesTheSavedValueBack()
+    {
+        var saved = new TaomSettings { EnableLightenTheHost = true };
+        var provider = new LightenTheHostSettingsProvider(saved);
+        Assert.IsTrue(provider.IsEnabled);
+
+        try
+        {
+            LightenTheHostSettingsProvider.TrialOff = true;
+            Assert.IsFalse(provider.IsEnabled);
+        }
+        finally
+        {
+            LightenTheHostSettingsProvider.TrialOff = false;
+        }
+
+        Assert.IsTrue(provider.IsEnabled);
     }
 }

@@ -41,6 +41,7 @@ internal static class FeatureModules
         new Features.BattleGearLoot.BattleGearLootModule(),
         new Features.WarChronicle.WarChronicleModule(),
         new Features.MissionStartGuard.MissionStartGuardModule(),
+        new Features.AgentCapacity.AgentCapacityModule(),
         new Features.SkeletonBuffer.SkeletonBufferModule(),
         new Features.NameplateCull.NameplateCullModule(),
         new Features.MapViewRelease.MapViewReleaseModule(),
@@ -144,5 +145,9 @@ internal static class FeatureModules
         new Features.StuckSaveGuard.StuckSaveModule(),
         new Features.Diplomacy.WarVotes.WarVotesModule(),
         new Features.GarrisonStrength.GarrisonStrengthModule(),
+        new Features.FactionUI.SpriteSheetsModule(),
+        new Features.MotionMatrixFix.MotionMatrixFixModule(),
+        new Features.SaveLoadDiagnostics.SaveLoadDiagnosticsModule(),
+        new Features.SaveSlimming.SaveSlimmingModule(),
     };
 }

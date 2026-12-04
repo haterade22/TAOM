@@ -31,7 +31,7 @@ namespace TAOM.Features.WarChronicle.Events;
 /// target. An attacker owner means Fell, at once on a capture and on the next daily step when a clan's
 /// change of kingdom moved the town with no owner-changed event; any other owner that is not the defender
 /// means Lapsed. At the close, assaulted means Held, otherwise Lapsed; while an attacker still besieges the
-/// target the close waits, for at most one more window.</item>
+/// target the close waits, for at most <see cref="SiegeOvertimeDays"/>.</item>
 /// <item><b>War Ended:</b> every Pending or Active event is Skipped and the focus clears.</item>
 /// </list>
 /// Every owner-changed handler is idempotent: the event fires twice per conquest, and the second fire finds
@@ -46,6 +46,8 @@ public sealed class ChronicleService : IChronicleStoryPort
     /// left the defender's kingdom with it. The events' own lapsed lines all say no attack came.
     /// </summary>
     public const string LostText = "{=taom_wc_siege_lost}{TARGET} changes hands before the battle can be decided.";
+
+    internal const int SiegeOvertimeDays = 75;
 
     private const string AllianceEndedCheck = "taom.war-chronicle.alliance-ended";
 
@@ -401,9 +403,9 @@ public sealed class ChronicleService : IChronicleStoryPort
             return;
 
         // A siege still being fought decides the window: lifted, Held on the next daily step; taken, Fell
-        // through OnTargetOwnerChanged. The overtime is capped at one more window, because the engine never
-        // makes a besieging party leave (a player's camp could otherwise hold the window and its focus open).
-        if (AttackerBesieges(definition) && now < record.CloseDay.Value + definition.WindowDays)
+        // through OnTargetOwnerChanged. The overtime is capped, because the engine never makes a besieging
+        // party leave (a player's camp could otherwise hold the window and its focus open).
+        if (AttackerBesieges(definition) && now < record.CloseDay.Value + SiegeOvertimeDays)
             return;
 
         Close(definition, record, now);

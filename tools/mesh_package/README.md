@@ -30,7 +30,8 @@ packer of the FBX import settings segment, moved here with its notice. A test ho
 
 ## arrays.py: TAOM's part
 
-The frame, the rig check, the weld, the Kit's submesh names and the material binding. Pure numpy, tested without
+The frame, the rig check, the weld, the Kit's submesh names, the material binding and the byte order of the vertex
+colours (the converter has red and blue the other way round). Pure numpy, tested without
 Blender.
 
 ## What is not here

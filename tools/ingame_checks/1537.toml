@@ -27,10 +27,10 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.arena-gates.race-abilities"
-needs = "the same visit; the line is written on the first tick of the mission"
-reached = ['\[RaceAbilities\] mission gate: eligible=\w+ MCM=\w+ json=\w+ combatType=\w+ arena=True']
-pass = ['\[RaceAbilities\] mission gate: eligible=False MCM=\w+ json=\w+ combatType=\w+ arena=True']
-fail = ['\[RaceAbilities\] mission gate: eligible=True MCM=\w+ json=\w+ combatType=\w+ arena=True']
+needs = "switch on Enable Race Abilities (off by default since 2026-12-03), then the same visit; the line is written on the first tick of the mission"
+reached = ['\[RaceAbilities\] mission gate: eligible=\w+ MCM=True json=True combatType=\w+ arena=True']
+pass = ['\[RaceAbilities\] mission gate: eligible=False MCM=True json=True combatType=\w+ arena=True']
+fail = ['\[RaceAbilities\] mission gate: eligible=True MCM=True json=True combatType=\w+ arena=True']
 absence = "not-reached"
 
 [[check]]
@@ -45,4 +45,4 @@ absence = "not-reached"
 claim = "in a practice fight, a team fight, a wave fight and a tournament match no race ability, signature strike or dwarf attack shows: no ability effect, no head butt or drop kick, no slam ring"
 
 [[human]]
-claim = "in a field battle the same abilities still work as before"
+claim = "in a field battle the same abilities still work as before (the race abilities with Enable Race Abilities switched on)"

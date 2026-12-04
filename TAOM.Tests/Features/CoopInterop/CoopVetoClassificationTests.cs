@@ -111,6 +111,9 @@ public class CoopVetoClassificationTests
             "role is unprobeable, runs vanilla and the host's grant is the only one."),
 
         // --- Reviewed, safe to keep enforcing ------------------------------------------------
+        ["Patch189_LoadingPictureLoad"] = new(CoopVeto.ReviewedSafe,
+            "Sprite sheets on demand (#1712): skips GauntletDefaultLoadingWindowManager.LoadImage, which only loads a texture for " +
+            "this peer's loading screen and names the picture. The prefix gives the same name. Nothing it skips changes campaign state."),
         ["SupplyCaravanEncounterPatch"] = new(CoopVeto.ReviewedSafe,
             "Player-local UI redirect, the caravan sibling of RefugeEncounterPatch: when the LOCAL " +
             "player bumps a supply caravan (the condition checks the component, not the owner, so a co-op " +

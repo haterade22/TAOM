@@ -63,6 +63,8 @@ public class LadderConfigValidationTests
         Assert.AreEqual(1.5f, d.AttackOdds);
         Assert.AreEqual(1.2f, d.RetakeOdds);
         Assert.AreEqual(0.5f, d.ReliefMinOdds);
+        Assert.AreEqual(1.0f, d.CastleReliefMinOdds);
+        Assert.AreEqual(1.25f, d.CoverOdds);
         Assert.AreEqual(1.1f, d.DefenderOddsCap);
     }
 
@@ -109,6 +111,8 @@ public class LadderConfigValidationTests
         ("AttackOdds", 1f, 2f),
         ("RetakeOdds", 1f, 2f),
         ("ReliefMinOdds", 0f, 1f),
+        ("CastleReliefMinOdds", 0f, 2f),
+        ("CoverOdds", 1f, 3f),
         ("DefenderOddsCap", 1f, 10f),
     };
 

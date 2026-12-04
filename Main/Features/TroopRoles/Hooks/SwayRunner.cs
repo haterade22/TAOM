@@ -102,6 +102,8 @@ public sealed class SwayRunner
         var ai = agent.CommonAIComponent;
         if (ai.IsPanicked || ai.IsRetreating)
             return;
+        if (TroopRoleHooks.IsFearless(agent))
+            return;
         var profile = _runtime.ProfileOf(agent.Character);
         if (profile.Sway == null)
             return;

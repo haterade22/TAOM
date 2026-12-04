@@ -1201,7 +1201,8 @@ UIExtenderEx 2.13.3 patches the target's own `OnFinalize` for its mixin teardown
 it patches the base `ViewModel.OnFinalize` instead (`ViewModelWithMixinPatch`). Harmony keeps every such patch, so
 each target of this kind adds one more hook that runs on every view model teardown in the game, builds a runtime
 list and does a table lookup; a mixin that overrides `OnFinalize` then runs once more per stacked hook. TAOM has
-three such targets (`MapInfoVM`, `EncyclopediaUnitVM`, `TownManagementReserveControlVM`).
+three such targets (`MapInfoVM`, `EncyclopediaUnitVM`, `TownManagementReserveControlVM`), and since #1722 also
+`MissionFormationMarkerTargetVM` and `SPGeneralKillNotificationVM`, both accepted knowingly (their summaries say why).
 - **Why missed:** the hook is invisible in the mixin's code; it shows only in the UIExtenderEx decompile.
 - **Prevent:** before adding a mixin, check whether its target declares `OnFinalize`; if not, prefer a target that
   does, or accept the stacked hook knowingly and keep mixin `OnFinalize` overrides empty or idempotent.

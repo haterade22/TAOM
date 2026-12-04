@@ -9,9 +9,9 @@ namespace TAOM.Features.LightenTheHost;
 /// <summary>
 /// One battle's Lighten the Host state: waiting, lightened, finished. Built fresh for every mission.
 /// The first check that finds the switch on and the agent count at the threshold lowers the options
-/// once; the crash file is written first, and the lowered values are never saved to the engine's
-/// config file. A restore (battle end, mission removed, switch turned off) runs once, and the battle
-/// is never lightened again.
+/// once; applying the lowered values writes them into engine_config.txt, so the crash file is written
+/// first and read at the next main menu to protect the player if the game ends mid-battle. A restore
+/// (battle end, mission removed, switch turned off) runs once, and the battle is never lightened again.
 /// </summary>
 public sealed class LightenTheHostSession
 {

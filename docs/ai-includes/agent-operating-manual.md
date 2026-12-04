@@ -67,7 +67,7 @@ not a grant of authority or a description of Codex's available tools.
 Grouped by purpose. Authoritative list + when-to-use routing: the **Skills** index in [`CLAUDE.md`](../../CLAUDE.md).
 
 - **Build/debug:** `/investigate` (root-cause C# debugging), `/native-crash-triage` (native CTDs — Event Log offsets + `tools/native_crash_triage.py` + debugger protocol), `/engine-bump` (game version changed — baseline-preserve, regen, re-verify).
-- **Build/verify a change:** `/verify` (build+test+git), `/deep-review` (multi-agent review), `/review-gemini` (outside reviewer, on the maintainer's word), `/ship` (full completion sequence).
+- **Build/verify a change:** `/verify` (build+test+git), `/deep-review` (multi-agent review), `/review-gemini` (outside reviewer, under the maintainer's standing word), `/ship` (full completion sequence).
 - **Authoring:** `/new-feature`, `/localize`, `/issue`. Cultures, lords, armor, creatures and ADRs have no skill: follow `new-culture-authoring.md`, `lord-skills-authoring.md`, `creature-mount-authoring.md` (warg parity) and `docs/adrs/000-template.md`.
 - **Scope/hygiene:** `/freeze` + `/unfreeze` (edit lock).
 - **Adoption/security:** `/adopt-external` (review an external repo/article and fold useful parts into TAOM — if your job is evaluating an outside source, recommend this), `/security-scan` (audit TAOM's own Claude config for secrets / permission / hook-exfil / MCP risk via `tools/audit_claude_config.py`; for a FOREIGN/untrusted skill repo run `python tools/audit_claude_config.py --root <repo> --external` to fire the SkillSpector-derived threat categories at full severity BEFORE recommending adoption — the automated supplement to `/adopt-external`'s manual security-pass).

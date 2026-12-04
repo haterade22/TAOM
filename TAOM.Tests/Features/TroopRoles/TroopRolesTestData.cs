@@ -15,7 +15,7 @@ internal static class TroopRolesTestData
 
     /// <summary>The role effects (#1690) a trait set can name, found by the type of their rows, so a new one needs no line in a test.</summary>
     internal static readonly IReadOnlyList<PropertyInfo> EffectRows =
-        typeof(TraitSet).GetProperties().Where(p => p.PropertyType == typeof(StackRow) || p.PropertyType == typeof(StunRow)).ToList();
+        typeof(TraitSet).GetProperties().Where(p => p.PropertyType == typeof(StackRow) || p.PropertyType == typeof(StunRow) || p.PropertyType == typeof(WheelsRow) || p.PropertyType == typeof(UnsteadyRow) || p.PropertyType == typeof(ChargeDefenceRow) || p.PropertyType == typeof(RecklessRow) || p.Name == nameof(TraitSet.Fearless)).ToList();
 
     internal static IRaceManager RaceManager(params (string Name, int Id)[] races)
     {

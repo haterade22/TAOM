@@ -126,7 +126,7 @@ public sealed class ResistTrait
 /// <summary>
 /// The five resistances of #1652 slice 4, each a percent that is a number from <see cref="TraitValidator.ShockMin"/> to <see cref="TraitValidator.ShockMax"/>.
 /// Knockdown, knock-back and dismount raise the resistance the engine reads for the victim, stagger raises the threshold under which a blow does not
-/// flinch him, and fear lowers the dread drain, the drain of suppress and demoralize and the loss when the general falls (one less the percent). Baked when the profile is built; a dynamic rule never carries one.
+/// flinch him, and fear lowers every fear drain of TAOM through <c>CareerTroopHooks.VictimFearFactor</c> and the loss when the general falls (one less the percent). Baked when the profile is built; a dynamic rule never carries one.
 /// </summary>
 public sealed class ShockResistTrait
 {
@@ -183,7 +183,10 @@ public sealed class TroopTraits
     /// <summary>The bleed a melee hit leaves (#1690); null for nearly every troop. Read by the hit hook, never by the damage hook.</summary>
     public StackTrait? Bleed { get; init; }
 
-    /// <summary>The armour a melee hit takes from the man hit (#1690); null for most troops. Read by the hit hook; what the man lost is read for every attacker, whatever his traits.</summary>
+    /// <summary>The bleed a piercing melee hit or a wounding missile leaves (#1690); null for nearly every troop. Read by the hit hook, never by the damage hook.</summary>
+    public StackTrait? Puncture { get; init; }
+
+    /// <summary>The armour a melee hit or a wounding missile takes from the man hit (#1690, #1719); null for most troops. Read by the hit hook; what the man lost is read for every attacker, whatever his traits.</summary>
     public StackTrait? Sunder { get; init; }
 
     /// <summary>The chance of a blow to knock a man on foot down (#1690); null for most troops. Read where the engine decides a knockdown.</summary>
@@ -197,6 +200,24 @@ public sealed class TroopTraits
 
     /// <summary>The speed a hit on a rider or his mount takes from the mount (#1690 slice 3); null for every troop but spearmen, pikemen and skirmishers. Read by the hit hook; what the mount lost is read by its stat pass.</summary>
     public StackTrait? Slow { get; init; }
+
+    /// <summary>The wheel knockdown sweep of a war machine (#1719); null for every troop but charioteers and machinery. Read at agent spawn by the wheel runner.</summary>
+    public WheelsTrait? Wheels { get; init; }
+
+    /// <summary>A rider's chance to shake a man on foot on a wounding horse charge or saddle melee blow (#1719); null for foot troops. Read by the hit hook, never by the damage hook.</summary>
+    public UnsteadyTrait? Unsteady { get; init; }
+
+    /// <summary>A shield wall's defence against a frontal horse charge; null for every troop without the trait.</summary>
+    public ChargeDefenceTrait? ChargeDefence { get; init; }
+
+    /// <summary>Terror (#1720): percent more morale the dead man's comrades lose when this soldier kills him, zero for nearly every troop. Read on the death morale hook alone.</summary>
+    public float TerrorPercent { get; init; }
+
+    /// <summary>True when a row gave the troop <c>fearless</c>: active only while role effects are live.</summary>
+    public bool Fearless { get; init; }
+
+    /// <summary>Reckless kill morale gain and rage parameters for a fearless beast; null for nearly every troop.</summary>
+    public RecklessTrait? Reckless { get; init; }
 
     public MightTrait? Might { get; init; }
 
@@ -256,7 +277,7 @@ public sealed class TroopTraits
     public bool HasPoison => Poison != null;
 
     /// <summary>True when a melee hit of his leaves something on the man hit or on his mount (#1690). Not an attacker trait of the damage path, like the poison.</summary>
-    public bool HasMeleeEffect => Bleed != null || Sunder != null || Demoralize != null || Slow != null;
+    public bool HasMeleeEffect => Bleed != null || Puncture != null || Sunder != null || Demoralize != null || Slow != null || Unsteady != null;
 
     /// <summary>True when the troop can hold his nerve: unconditionally, or while a dynamic rule holds.</summary>
     public bool CanHoldNerve => HoldsNerve || (HasDynamic && AnyRule(NerveRules));
@@ -275,7 +296,7 @@ public sealed class TroopTraits
 
     /// <summary>True when no trait does anything; <see cref="TroopTraitsBuilder"/> then returns <see cref="None"/>.</summary>
     public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null || Marksman != null
-        || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f || HasMeleeEffect || Stun != null || Suppress != null);
+        || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f || HasMeleeEffect || Stun != null || Suppress != null || Wheels != null || ChargeDefence != null || TerrorPercent > 0f || Fearless || Reckless != null);
 
     private static readonly Func<DynamicRule, bool> MightRules = rule => rule.Might != null;
 

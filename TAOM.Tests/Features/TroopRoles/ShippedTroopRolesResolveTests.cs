@@ -29,16 +29,16 @@ public class ShippedTroopRolesResolveTests
     private static TroopRolesConfig ShippedConfig() => Provider().GetConfig();
 
     [TestMethod]
-    public void GundabadGrunt_ShockInGundabad_ChargeIsScaledByTheRareTier()
+    public void GundabadGrunt_ShockInGundabad_ChargeIsScaledByTheLegendaryTier()
     {
         var profile = Shipped().Resolve("gundabad_grunt", "gundabad", HumanRaceId);
         var charge = profile.Traits.Charge!;
 
-        Assert.AreEqual(TroopRoleTier.Rare, profile.FunctionTier);
-        Assert.AreEqual(25f * 1.3f, charge.DamagePercent, Delta, "the rare factor equals the old shock factor of 1.3, so the number did not move");
-        Assert.AreEqual(32.5f, charge.DamagePercent, Delta);
-        Assert.AreEqual(0.15f * 1.3f, charge.KnockdownChance, Delta);
-        Assert.AreEqual(0.195f, charge.KnockdownChance, Delta);
+        Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier);
+        Assert.AreEqual(25f * 1.5f, charge.DamagePercent, Delta, "Gundabad names shock legendary since 2026-12-03 (rare, 1.3, before: 32.5)");
+        Assert.AreEqual(37.5f, charge.DamagePercent, Delta);
+        Assert.AreEqual(0.15f * 1.5f, charge.KnockdownChance, Delta);
+        Assert.AreEqual(0.225f, charge.KnockdownChance, Delta);
         Assert.AreEqual(2f, charge.MinSpeed, Delta, "speeds are never scaled");
         Assert.AreEqual(4.5f, charge.FullSpeed, Delta);
     }
@@ -49,8 +49,8 @@ public class ShippedTroopRolesResolveTests
         var profile = Shipped().Resolve("gundabad_snow_recruit", "gundabad", HumanRaceId);
 
         Assert.AreEqual(TAOM.Features.TroopRoles.Domain.TroopRoleFunction.Shock, profile.Function);
-        Assert.AreEqual(32.5f, profile.Traits.Charge!.DamagePercent, Delta);
-        Assert.AreEqual(0.195f, profile.Traits.Charge.KnockdownChance, Delta);
+        Assert.AreEqual(37.5f, profile.Traits.Charge!.DamagePercent, Delta);
+        Assert.AreEqual(0.225f, profile.Traits.Charge.KnockdownChance, Delta);
     }
 
     [TestMethod]
@@ -144,36 +144,36 @@ public class ShippedTroopRolesResolveTests
     }
 
     [TestMethod]
-    public void EreborRoyalWarden_RareEliteShieldbearer_WardAndRallyAreOnePointThreeTimes()
+    public void EreborRoyalWarden_UniqueEliteShieldbearerOfARareCulture_WardIsHeldToTheCap_AndRallyIsOnePointSevenFiveTimes()
     {
         var profile = Shipped().Resolve("erebor_noble_royal_warden", "erebor", HumanRaceId);
 
-        Assert.AreEqual(TroopRoleTier.Rare, profile.FunctionTier);
-        Assert.AreEqual(TroopRoleTier.Uncommon, profile.WeightTier, "he is medium, and Erebor names medium uncommon (the medium row has no ward)");
-        Assert.AreEqual(0.65f, profile.Traits.MissileWardChance, Delta);
-        Assert.AreEqual(1.95f, profile.Traits.Rally!.MoralePerSecond, Delta);
+        Assert.AreEqual(TroopRoleTier.Unique, profile.FunctionTier, "a unique troop since 2026-12-03 (#1716); Erebor's rare was his tier before");
+        Assert.AreEqual(TroopRoleTier.Uncommon, profile.WeightTier, "he is medium, and Erebor names medium uncommon (the medium row has no ward); the weight keeps the culture's tier");
+        Assert.AreEqual(0.75f, profile.Traits.MissileWardChance, Delta, "(0.4 + 0.1) x the unique 1.75 is 0.875, held to the cap of 0.75 (0.65 at the rare 1.3)");
+        Assert.AreEqual(2.625f, profile.Traits.Rally!.MoralePerSecond, Delta, "the elite variant's 1.5 times 1.75 (1.95 at 1.3)");
     }
 
     [TestMethod]
-    public void EredLuinKingsGuard_LegendaryShieldbearerAndLegendaryHeavy_WardIsHeldToTheCap()
+    public void EredLuinKingsGuard_UniqueShieldbearerAndLegendaryHeavy_WardIsHeldToTheCap()
     {
         var profile = Shipped().Resolve("eredluin_kings_guard", "eredluin", HumanRaceId);
 
-        Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier);
+        Assert.AreEqual(TroopRoleTier.Unique, profile.FunctionTier, "a unique troop since 2026-12-03 (#1716); Ered Luin's legendary was his tier before");
         Assert.AreEqual(TroopRoleTier.Legendary, profile.WeightTier);
-        Assert.AreEqual(0.75f, profile.Traits.MissileWardChance, Delta, "the shieldbearer row and its elite variant (0.4 + 0.1) x 1.5 and the heavy row's 0.1 x 1.5 add to 0.9, held to the cap of 0.75");
+        Assert.AreEqual(0.75f, profile.Traits.MissileWardChance, Delta, "the shieldbearer row and its elite variant (0.4 + 0.1) x the unique 1.75 and the heavy row's 0.1 x 1.5 add to 1.025, held to the cap of 0.75 (0.9 before)");
     }
 
     [TestMethod]
-    public void DolGuldurShadowGuard_HeavyLegendaryShieldbearerOfARareShieldbearerCulture_WardIsHeldToTheCap()
+    public void DolGuldurShadowGuard_UniqueShieldbearerAndLegendaryHeavy_WardIsHeldToTheCap()
     {
         var profile = Shipped().Resolve("dg_khamul_shadow_guard", "dolguldur", HumanRaceId);
 
         Assert.AreEqual(TroopRoleFunction.Shieldbearer, profile.Function);
         Assert.AreEqual(TroopRoleWeight.Heavy, profile.Weight);
-        Assert.AreEqual(TroopRoleTier.Rare, profile.FunctionTier);
+        Assert.AreEqual(TroopRoleTier.Unique, profile.FunctionTier, "a unique troop since 2026-12-03 (#1716); Dol Guldur's rare shieldbearer was his tier before");
         Assert.AreEqual(TroopRoleTier.Legendary, profile.WeightTier);
-        Assert.AreEqual(0.75f, profile.Traits.MissileWardChance, Delta, "0.65 + 0.15 = 0.80 before the cap");
+        Assert.AreEqual(0.75f, profile.Traits.MissileWardChance, Delta, "0.5 x 1.75 + 0.1 x 1.5 = 1.025 before the cap (0.65 + 0.15 = 0.80 at the rare 1.3)");
     }
 
     [TestMethod]
@@ -219,12 +219,12 @@ public class ShippedTroopRolesResolveTests
     }
 
     [TestMethod]
-    public void DolGuldurReaver_ShockIsNoSpecialtyOfDolGuldur_ChargeIsUnscaled()
+    public void DolGuldurReaver_ShockIsALegendarySpecialtyOfDolGuldur_ChargeIsScaledByTheLegendaryTier()
     {
         var profile = Shipped().Resolve("dg_orc_reaver", "dolguldur", HumanRaceId);
 
-        Assert.AreEqual(TroopRoleTier.None, profile.FunctionTier);
-        Assert.AreEqual(25f, profile.Traits.Charge!.DamagePercent, Delta, "the shock row's 25 with no factor");
+        Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier);
+        Assert.AreEqual(37.5f, profile.Traits.Charge!.DamagePercent, Delta, "the shock row's 25 times the legendary 1.5 (no factor before 2026-12-03)");
     }
 
     [TestMethod]
@@ -235,12 +235,12 @@ public class ShippedTroopRolesResolveTests
 
         Assert.AreEqual(TroopRoleFunction.Beast, profile.Function, "the override names beast with a weight: a man may be one");
         Assert.AreEqual(TroopRoleWeight.ExtraHeavy, profile.Weight);
-        Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier, "Anduin Vale names beast legendary");
+        Assert.AreEqual(TroopRoleTier.Unique, profile.FunctionTier, "Anduin Vale names beast unique since 2026-12-03 (legendary before)");
         Assert.IsTrue(profile.IsAssassin);
         Assert.AreEqual(100f, shockResist.KnockdownPercent, Delta, "the extra heavy row: a charge never knocks him down");
         Assert.AreEqual(30f, shockResist.StaggerPercent, Delta, "the extra heavy row, unscaled");
-        Assert.AreEqual(75f, shockResist.KnockbackPercent, Delta, "the beast row's 50 times the legendary 1.5");
-        Assert.AreEqual(75f, shockResist.FearPercent, Delta, "the beast row's 50 times the legendary 1.5");
+        Assert.AreEqual(87.5f, shockResist.KnockbackPercent, Delta, "the beast row's 50 times the unique 1.75 (75 at the legendary 1.5)");
+        Assert.AreEqual(75f, shockResist.FearPercent, Delta, "the beast row's 50 times the unique 1.75, held to the troop fear cap of 75");
         Assert.IsNull(profile.Traits.Charge, "a beast has no charge row: he does not trample");
         Assert.AreEqual(15f, profile.Traits.Might!.MeleePercent, Delta, "the mark at one: Anduin Vale names no assassin");
     }
@@ -277,33 +277,33 @@ public class ShippedTroopRolesResolveTests
         var resolver = Shipped();
 
         Assert.AreEqual(Describe(resolver.SpecialtiesOf(parent)), Describe(resolver.SpecialtiesOf(pair)));
-        Assert.AreEqual(resolver.Resolve("erebor_noble_royal_warden", parent, HumanRaceId).Traits.MissileWardChance,
-            resolver.Resolve("erebor_noble_royal_warden", pair, HumanRaceId).Traits.MissileWardChance, Delta);
+        Assert.AreEqual(resolver.Resolve("erebor_noble_gate_warden", parent, HumanRaceId).Traits.MissileWardChance,
+            resolver.Resolve("erebor_noble_gate_warden", pair, HumanRaceId).Traits.MissileWardChance, Delta);
     }
 
     [DataTestMethod]
-    [DataRow("gundabad", "line:R shock:R berserker:R beast:R beast_rider:R shieldbearer:R medium:U heavy:R assassin:R")]
-    [DataRow("gundabad_raiders", "line:R shock:R berserker:R beast:R beast_rider:R shieldbearer:R medium:U heavy:R assassin:R")]
-    [DataRow("goblin", "line:R shock:R bowman:R beast_rider:U light:R")]
-    [DataRow("mordor", "line:U shock:R spear:R bowman:R crossbowman:U beast:L beast_rider:R shieldbearer:U heavy:L assassin:L")]
-    [DataRow("dolguldur", "line:R bowman:R beast_rider:R shieldbearer:R medium:U heavy:L assassin:L")]
+    [DataRow("gundabad", "line:R shock:L berserker:L beast:R beast_rider:R shieldbearer:R medium:U heavy:R assassin:R")]
+    [DataRow("gundabad_raiders", "line:R shock:L berserker:L beast:R beast_rider:R shieldbearer:R medium:U heavy:R assassin:R")]
+    [DataRow("goblin", "line:L shock:R bowman:R beast_rider:U light:R")]
+    [DataRow("mordor", "line:U shock:R spear:R bowman:R crossbowman:U beast:X beast_rider:R shieldbearer:U heavy:L assassin:X")]
+    [DataRow("dolguldur", "line:R shock:L bowman:R beast_rider:R shieldbearer:R medium:U heavy:L assassin:L")]
     [DataRow("isengard", "line:U shock:R spear:R berserker:L crossbowman:R beast_rider:R pike:L light:U medium:U heavy:L assassin:U")]
     [DataRow("rivendell", "line:L shock:R bowman:R melee_cavalry:R shock_cavalry:R horse_archer:R outrider:R shieldbearer:L heavy:L")]
     [DataRow("lindon", "line:R shock:R spear:R shieldbearer:R medium:R heavy:L")]
     [DataRow("lothlorien", "line:R shock:R spear:R bowman:R shock_cavalry:U horse_archer:R hybrid_archer:L longbowman:R light:U medium:R heavy:L")]
     [DataRow("mirkwood", "line:U shock:U spear:U bowman:L shieldbearer:R longbowman:L medium:L heavy:U assassin:R")]
     [DataRow("mirkwood_stalkers", "line:U shock:U spear:U bowman:L shieldbearer:R longbowman:L medium:L heavy:U assassin:R")]
-    [DataRow("erebor", "line:R shock:U spear:R crossbowman:U beast_rider:R shieldbearer:R charioteer:L medium:U heavy:L assassin:U")]
+    [DataRow("erebor", "line:R shock:U spear:R crossbowman:R beast_rider:R shieldbearer:R charioteer:R medium:U heavy:L assassin:U")]
     [DataRow("eredluin", "line:R shock:U spear:R shieldbearer:L hybrid_archer:U heavy:L")]
-    [DataRow("erebor_warriors", "line:R shock:U spear:R crossbowman:U beast_rider:R shieldbearer:R charioteer:L medium:U heavy:L assassin:U")]
+    [DataRow("erebor_warriors", "line:R shock:U spear:R crossbowman:R beast_rider:R shieldbearer:R charioteer:R medium:U heavy:L assassin:U")]
     [DataRow("gondor", "shock:R spear:U crossbowman:U melee_cavalry:R shock_cavalry:L outrider:U shieldbearer:U hybrid_archer:L longbowman:R medium:U heavy:R assassin:L")]
     [DataRow("arthedain", "shock:U spear:U bowman:R shock_cavalry:U hybrid_archer:L medium:U heavy:R")]
     [DataRow("cardolan", "shock:R melee_cavalry:R pike:U medium:U heavy:U")]
     [DataRow("umbar", "line:R shock:L bowman:U crossbowman:U heavy:U")]
     [DataRow("vlandia", "spear:U melee_cavalry:L shock_cavalry:L horse_archer:R outrider:R")]
-    [DataRow("sturgia", "shock:U spear:R bowman:R crossbowman:R melee_cavalry:R shock_cavalry:R outrider:U pike:L shieldbearer:U longbowman:L light:U medium:U")]
+    [DataRow("sturgia", "shock:U spear:L bowman:R crossbowman:R melee_cavalry:R shock_cavalry:R outrider:U pike:L shieldbearer:U longbowman:L light:U medium:U")]
     [DataRow("dorwinion", "shock_cavalry:U")]
-    [DataRow("anduinvale", "shock:R beast:L light:U medium:U heavy:R")]
+    [DataRow("anduinvale", "shock:R beast:X light:U medium:U heavy:R")]
     [DataRow("angaladh", "line:U shock:R spear:U bowman:R shieldbearer:R light:R medium:U")]
     [DataRow("khuzait", "line:U spear:U melee_cavalry:R shock_cavalry:L horse_archer:R outrider:U pike:U shieldbearer:U charioteer:L medium:U heavy:R")]
     [DataRow("aserai", "line:U shock:U bowman:L shock_cavalry:R beast_rider:L light:U medium:R assassin:L")]
@@ -333,17 +333,18 @@ public class ShippedTroopRolesResolveTests
     }
 
     [TestMethod]
-    public void ShippedSpecialtyTiers_AreOnePointOneFiveOnePointThreeAndOnePointFive()
+    public void ShippedSpecialtyTiers_AreOnePointOneFiveOnePointThreeOnePointFiveAndOnePointSevenFive()
     {
         var tiers = ShippedConfig().SpecialtyTiers;
 
-        Assert.AreEqual(3, tiers.Count);
+        Assert.AreEqual(4, tiers.Count);
         Assert.AreEqual(1.15f, tiers[TroopRoleTier.Uncommon], Delta);
         Assert.AreEqual(1.3f, tiers[TroopRoleTier.Rare], Delta);
         Assert.AreEqual(1.5f, tiers[TroopRoleTier.Legendary], Delta);
+        Assert.AreEqual(1.75f, tiers[TroopRoleTier.Unique], Delta);
     }
 
-    /// <summary>A culture's specialties as "name:tier" in enum order, functions then weights; U is uncommon, R rare, L legendary.</summary>
+    /// <summary>A culture's specialties as "name:tier" in enum order, functions then weights; U is uncommon, R rare, L legendary, X unique.</summary>
     private static string Describe(SpecialtyRow specialties)
     {
         var parts = new System.Collections.Generic.List<string>();
@@ -358,7 +359,7 @@ public class ShippedTroopRolesResolveTests
         return string.Join(" ", parts);
     }
 
-    private static string Letter(TroopRoleTier tier) => tier == TroopRoleTier.Legendary ? "L" : tier == TroopRoleTier.Rare ? "R" : tier == TroopRoleTier.Uncommon ? "U" : tier.ToString();
+    private static string Letter(TroopRoleTier tier) => tier == TroopRoleTier.Unique ? "X" : tier == TroopRoleTier.Legendary ? "L" : tier == TroopRoleTier.Rare ? "R" : tier == TroopRoleTier.Uncommon ? "U" : tier.ToString();
 
     [TestMethod]
     public void ACultureWithNoRow_LeavesTheTraitsUnscaled()

@@ -1,0 +1,22 @@
+# In-game checks for #1715, read by tools/ingame_verdict.py. The [Check] lines come from
+# Main/Features/Realms/RealmsCampaign.Claims.cs through ClaimSchedule.RecordDay, one per campaign day from
+# day 7 on when at least one AI clan is asked: pass at 20 ms or less, fail above 20 ms.
+issue = 1715
+title = "Realms AI claims run each clan on its own weekday"
+fixed_in = "11a6c4f61"   # trunk before the change: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.realms.ai-claims"
+needs = "a campaign with AI Lords Press Claims on (the default), played past day 7 for at least 7 days (one full week of weekdays)"
+reached = ['\[Check\] id=taom\.realms\.ai-claims result=(pass|fail) day=[0-9]+ ']
+pass = ['\[Check\] id=taom\.realms\.ai-claims result=pass day=([7-9]|[1-9][0-9]+) clans=[1-9][0-9]* ms=[0-9]+ events=[0-9]+$']
+min = 7
+fail = [
+  '\[Check\] id=taom\.realms\.ai-claims result=fail ',
+  '\[Check\] id=taom\.realms\.ai-claims result=(pass|fail) day=[0-6] ',
+]
+absence = "not-reached"
+
+[[human]]
+claim = "no weekly hitch on the campaign map from Realms AI claims; claim, formation and usurpation news arrives spread across the week; and rgl_log's '[TAOM.Realms] weekly tick' line no longer lists an AI titles part and stays around 10 ms or less"

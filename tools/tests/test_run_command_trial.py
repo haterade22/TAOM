@@ -980,8 +980,8 @@ class CrewStepTests(unittest.TestCase):
         source = (DOMAIN_SOURCE / "SeatTrialSteps.cs").read_text(encoding="utf-8")
         self.assertIn("All = SeatTrialRows.Rows.Concat(MarshalTrialRows.Rows)", source)
         self.assertIn("Known = All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows)"
-                      ".Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).ToList();", source)
-        self.assertEqual(trial.KNOWN_STEPS, trial.SEAT_STEPS + trial.MARSHAL_STEPS + trial.CREW_STEPS + trial.STAMINA_STEPS + trial.SPIDER_STEPS + trial.WARG_STEPS + trial.ROLES_STEPS + trial.CHARIOT_STEPS + trial.MESH_PROBE_STEPS)
+                      ".Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).Concat(FarCostTrialRows.Rows).ToList();", source)
+        self.assertEqual(trial.KNOWN_STEPS, trial.SEAT_STEPS + trial.MARSHAL_STEPS + trial.CREW_STEPS + trial.STAMINA_STEPS + trial.SPIDER_STEPS + trial.WARG_STEPS + trial.ROLES_STEPS + trial.CHARIOT_STEPS + trial.MESH_PROBE_STEPS + trial.FAR_COST_STEPS)
         self.assertEqual(len(set(trial.KNOWN_STEPS)), len(trial.KNOWN_STEPS), "no step name is shared by two features")
 
     def test_a_crew_step_beside_a_step_other_than_enter_is_refused_as_the_game_refuses_it(self):
@@ -1363,7 +1363,7 @@ class BraceProbeStepTests(unittest.TestCase):
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows[-2:], trial.BRACE_STEPS)
         self.assertEqual(trial.BRACE_STEPS, ("brace_probe", "brace_probe_spear"))
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.SLOW_STEPS + trial.FULL_STEPS + trial.BRACE_STEPS)
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.SLOW_STEPS + trial.FULL_STEPS + trial.WARG_FULL_STEPS + trial.SHOW_STEPS + trial.BRACE_STEPS)
 
     def test_the_brace_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1500,7 +1500,7 @@ class RolesStepTests(unittest.TestCase):
         names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows, trial.ROLES_STEPS)
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "roles_slow", "roles_full", "brace_probe", "brace_probe_spear"))
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "roles_slow", "roles_full", "warg_full", "roles_show", "brace_probe", "brace_probe_spear"))
 
     def test_every_roles_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1634,7 +1634,7 @@ class RolesStepTests(unittest.TestCase):
     def test_the_troop_roles_fault_scan_matches_every_check_id_the_feature_writes(self):
         source = (REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs").read_text(encoding="utf-8")
         ids = re.findall(r'"(taom\.troop-roles\.[a-z0-9.-]+)"', source)
-        self.assertEqual(len(ids), 25, ids)   # the eight of #1649, board, nerve, resist, sway, aura, poison and spear (#1652), marksman, shield (#1675), range (#1680), and effects, bleed, sunder, slow, stun, morale and career (#1690)
+        self.assertEqual(len(ids), 29, ids)   # the eight of #1649, board, nerve, resist, sway, aura, poison and spear (#1652), marksman, shield (#1675), range (#1680), and effects, bleed, sunder, slow, stun, morale and career (#1690), wheels, charged and reckless (#1719), and terror (#1720)
         for check in ids:
             self.assertTrue(trial.ROLES_CHECK_FAIL.search(f"[Check] id={check} result=fail mission=1"), check)
             self.assertFalse(trial.ROLES_CHECK_FAIL.search(f"[Check] id={check} result=pass mission=1"), check)
@@ -1865,6 +1865,73 @@ class ThousandStepsTests(unittest.TestCase):
         self.assertIn("The roles_full step", trial.__doc__)
         self.assertIn("a trial reads it as on", trial.__doc__)
 
+    TREE_PROFILE = ("[2026-12-03 10:02:00] [INFO] [TickProfile] t=+65s frames=300 wallMs=5000.00 preDisplayMs=12.50 cameraMs=20.50 missionTickMs=812.40 preTickMs=40.10 "
+                    "waitTickMs=95.00 agentTickMs=1500.00 otherMs=4019.50 allocKB=2048 top={top}")
+    WARG_FACTS = "frames=11231 fps=60.1 frame_mean_ms=16.6 soldiers_peak=1761 wargs_start=180 wargs_peak=180 wargs_end=150 bites_started=900 bites_landed=500 contact_at=9.0 windows=22 watched=120.0 ended=budget pictures=1"
+
+    def warg_log(self, top, line=None, extra=()):
+        rows = ([] if top is None else [self.TREE_PROFILE.format(top=top)]) + list(extra)
+        return self.thousand_log(line or pass_line("warg_full", self.WARG_FACTS), extra=rows)
+
+    def test_the_warg_battle_is_known_by_name_shares_no_game_and_is_judged_by_its_line(self):
+        self.assertEqual(trial.WARG_FULL_STEPS, ("warg_full",))
+        self.assertIn("warg_full", trial.KNOWN_STEPS)
+        self.assertNotIn("warg_full", trial.normalised_steps(None))
+        self.assertEqual(trial.normalised_steps(" Warg_Full ,enter"), ("enter", "warg_full"))
+        for text in ("warg_full,roles_full", "roles_thousand,warg_full", "warg_full,roles_battle"):
+            with self.subTest(text=text):
+                with self.assertRaisesRegex(ValueError, "roles steps each run in a battle of their own.*warg_full"):
+                    trial.normalised_steps(text)
+        for text in ("enter,fly,warg_full", "warg_full,warg_gaits", "warg_full,stamina_gate"):
+            with self.subTest(text=text):
+                with self.assertRaises(ValueError):
+                    trial.normalised_steps(text)
+        self.assertEqual(judge(FINAL, None, self.warg_log("BehaviorTreeMissionLogic:410.20/300/3.10/512,AdvancedCombatBehavior:120.00/900/1.50/64"), steps=("warg_full",))[0], 0)
+        self.assertEqual(judge(FINAL, None, self.warg_log("BehaviorTreeMissionLogic:1.00/1/1.00/1", fail_line("warg_full", "why=wargs wargs_peak=20")), steps=("warg_full",))[0], 1)
+
+    def test_the_warg_battle_fails_when_no_tick_profile_line_names_the_tree_logic(self):
+        for top in (None, "none", "AdvancedCombatBehavior:120.00/900/1.50/64", "NotBehaviorTreeMissionLogicX:1.00/1/1.00/1"):
+            with self.subTest(top=top):
+                code, why = judge(FINAL, None, self.warg_log(top), steps=("warg_full",))
+                self.assertEqual(code, 1, why)
+                self.assertIn("BehaviorTreeMissionLogic", why)
+                self.assertIn("full mode", why)
+
+    def test_the_warg_battle_accepts_the_tree_logic_anywhere_in_the_top_list(self):
+        code, why = judge(FINAL, None, self.warg_log("AdvancedCombatBehavior:120.00/900/1.50/64,BehaviorTreeMissionLogic:410.20/300/3.10/512"), steps=("warg_full",))
+        self.assertEqual(code, 0, why)
+
+    def test_the_profiler_rule_applies_to_the_warg_battle_only(self):
+        code, why = judge(FINAL, None, self.thousand_log(pass_line("roles_full", self.ON_FACTS.replace("1001", "1851"))), steps=("roles_full",))
+        self.assertEqual(code, 0, why)
+
+    def test_the_warg_battle_fails_on_a_warg_error_line_in_the_real_format(self):
+        service = (REPO / "Main" / "Features" / "Warg" / "WargAttackService.cs").read_text(encoding="utf-8")
+        self.assertIn('_logger.LogError($"[Warg] HandleWargTargetHit error (', service)
+        warg_error = "[2026-12-03 10:01:30] [ERROR] [Warg] HandleWargTargetHit error (victim='Rohan Spearman' monster=human mount=none): InvalidOperationException: boom"
+        top = "BehaviorTreeMissionLogic:410.20/300/3.10/512"
+
+        code, why = judge(FINAL, None, self.warg_log(top, extra=(warg_error,)), steps=("warg_full",))
+        self.assertEqual(code, 1)
+        self.assertIn("HandleWargTargetHit error", why)
+
+        for benign in (
+            "[2026-12-03 10:01:30] [WARNING] [Warg] HandleWargTargetHit: skipped TakeDamage",
+            "[2026-12-03 10:01:30] [INFO] [Warg] Initialized",
+            "[2026-12-03 10:01:30] [Warg] [ERROR] wrong order",
+        ):
+            with self.subTest(line=benign):
+                self.assertEqual(judge(FINAL, None, self.warg_log(top, extra=(benign,)), steps=("warg_full",))[0], 0)
+
+        other = self.thousand_log(pass_line("roles_full", self.ON_FACTS.replace("1001", "1851")), extra=(warg_error,))
+        self.assertEqual(judge(FINAL, None, other, steps=("roles_full",))[0], 0)
+
+    def test_the_help_text_names_the_warg_battle_its_window_lines_and_the_reader(self):
+        for text in ("The warg_full step", "warg_window", "tools/warg_scan_windows.py", "BehaviorTreeMissionLogic", "full mode"):
+            with self.subTest(text=text):
+                self.assertIn(text, trial.__doc__)
+        self.assertTrue((REPO / "tools" / "warg_scan_windows.py").is_file())
+
     def test_a_seat_step_beside_one_is_refused_by_the_roles_rule(self):
         for text in ("enter,fly,roles_thousand", "roles_thousand_off,select_box", "roles_thousand,hero_stands"):
             with self.subTest(text=text):
@@ -1945,7 +2012,9 @@ class DuelStepTests(unittest.TestCase):
         self.assertEqual(rows[at + 1:at + 2], trial.DUEL_STEPS)
         self.assertEqual(rows[at + 2:at + 3], trial.SLOW_STEPS)
         self.assertEqual(rows[at + 3:at + 4], trial.FULL_STEPS)
-        self.assertEqual(rows[at + 4:], trial.BRACE_STEPS)
+        self.assertEqual(rows[at + 4:at + 5], trial.WARG_FULL_STEPS)
+        self.assertEqual(rows[at + 5:at + 6], trial.SHOW_STEPS)
+        self.assertEqual(rows[at + 6:], trial.BRACE_STEPS)
 
     def test_the_duel_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -2160,7 +2229,7 @@ class RolesSlowStepTests(unittest.TestCase):
         self.assertEqual(rows, trial.ROLES_STEPS)
         at = rows.index("roles_duel")
         self.assertEqual(rows[at + 1:at + 2], trial.SLOW_STEPS)
-        self.assertEqual(rows[at + 2:], trial.FULL_STEPS + trial.BRACE_STEPS)
+        self.assertEqual(rows[at + 2:], trial.FULL_STEPS + trial.WARG_FULL_STEPS + trial.SHOW_STEPS + trial.BRACE_STEPS)
 
     def test_the_slow_row_has_a_handler_in_the_clients_script(self):
         folder = REPO / "Client" / "Features" / "TroopRoles" / "Trial"
@@ -2260,8 +2329,8 @@ class MeshProbeStepTests(unittest.TestCase):
     def test_the_row_needs_enter_and_the_known_steps_are_joined_the_way_the_game_joins_them(self):
         self.assertRegex(self.ROWS_SOURCE.read_text(encoding="utf-8"), r'new SeatTrialStep\(Probe, new\[\] \{ "enter" \}, ')
         source = (DOMAIN_SOURCE / "SeatTrialSteps.cs").read_text(encoding="utf-8")
-        self.assertIn(".Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).ToList();", source)
-        self.assertEqual(trial.KNOWN_STEPS[-len(trial.MESH_PROBE_STEPS):], trial.MESH_PROBE_STEPS)
+        self.assertIn(".Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).Concat(FarCostTrialRows.Rows).ToList();", source)
+        self.assertEqual(trial.KNOWN_STEPS[-len(trial.FAR_COST_STEPS) - len(trial.MESH_PROBE_STEPS):-len(trial.FAR_COST_STEPS)], trial.MESH_PROBE_STEPS)
         self.assertEqual(len(set(trial.KNOWN_STEPS)), len(trial.KNOWN_STEPS), "no step name is shared by two features")
 
     def test_the_row_has_a_handler_in_the_clients_script(self):
@@ -2463,6 +2532,416 @@ class MeshProbeStepTests(unittest.TestCase):
         heading = "The mesh probe step"
         self.assertIn('"' + heading + '"', " ".join(trial.__doc__.split()))
         self.assertIn("## " + heading, (REPO / "docs" / "features" / "kitless-mesh-export.md").read_text(encoding="utf-8"))
+
+
+class RolesShowStepTests(unittest.TestCase):
+    """The roles_show step: Gondor with a Fountain Guard hero against Gundabad for pictures of the effect bar, company marks and crosshair plate."""
+
+    RUN = ("roles_show",)
+    ROWS_SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "RolesTrialRows.cs"
+    FACTS = "effects_max=2 kinds=bleed+sunder bar_seconds=18.4 plate_seconds=6.2 panel=2 pictures=6 plate_pictures=3 healed=3 allies=180/221 enemies=95/270"
+
+    def show_log(self, line=None):
+        return "\n".join([CLEAN_STAMP_LINE, line or pass_line("roles_show", self.FACTS), UNLOAD_LINE])
+
+    def test_the_show_tuple_is_between_warg_full_and_the_brace_probes(self):
+        source = self.ROWS_SOURCE.read_text(encoding="utf-8")
+        names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
+        rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
+        self.assertEqual(trial.SHOW_STEPS, ("roles_show",))
+        self.assertEqual(rows, trial.ROLES_STEPS)
+        at = rows.index("warg_full")
+        self.assertEqual(rows[at + 1:at + 2], trial.SHOW_STEPS)
+        self.assertEqual(rows[at + 2:], trial.BRACE_STEPS)
+
+    def test_the_show_row_has_a_handler_in_the_clients_script(self):
+        folder = REPO / "Client" / "Features" / "TroopRoles" / "Trial"
+        self.assertIn("into[RolesTrialRows.Show] = s => s.RolesShow();", (folder / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8"))
+        self.assertIn("IEnumerable<Verdict> RolesShow()", (folder / "CommandTrialScript.RolesShow.cs").read_text(encoding="utf-8"))
+
+    def test_the_show_step_is_known_and_left_out_of_the_default_list(self):
+        self.assertIn("roles_show", trial.KNOWN_STEPS)
+        self.assertNotIn("roles_show", trial.STEPS)
+        self.assertNotIn("roles_show", trial.normalised_steps(None))
+
+    def test_the_show_step_is_accepted_alone_and_refused_beside_enter(self):
+        self.assertEqual(trial.normalised_steps(" Roles_Show "), self.RUN)
+        with self.assertRaisesRegex(ValueError, "roles_show runs alone"):
+            trial.normalised_steps("roles_show,enter")
+
+    def test_the_show_step_cannot_share_a_battle_with_another_roles_step_or_other_feature(self):
+        for text in ("roles_show,roles_battle", "warg_full,roles_show", "brace_probe,roles_show"):
+            with self.subTest(steps=text):
+                with self.assertRaisesRegex(ValueError, "roles steps each run in a battle of their own.*roles_show"):
+                    trial.normalised_steps(text)
+        for text in ("enter,fly,roles_show", "roles_show,hero_falls", "roles_show,stamina_gate", "warg_gaits,enter,roles_show"):
+            with self.subTest(steps=text):
+                with self.assertRaises(ValueError):
+                    trial.normalised_steps(text)
+
+    def test_the_docstring_help_and_arm_text_carry_the_show_step(self):
+        self.assertIn("The roles_show step", trial.__doc__)
+        action = next(a for a in trial.build_parser()._actions if a.dest == "steps")
+        self.assertIn("roles_show", action.help)
+        known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="roles_show")
+        self.assertIn(("steps", "roles_show"), trial.arm_pairs(known, "E:/out"))
+
+    def test_a_show_run_is_judged_by_its_step_line(self):
+        code, why = judge(FINAL, None, self.show_log(), steps=self.RUN)
+        self.assertEqual(code, 0, why)
+        self.assertIn("1 steps with a PASS line", why)
+        code, why = judge(FINAL, None, "\n".join([CLEAN_STAMP_LINE, UNLOAD_LINE]), steps=self.RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("roles_show", why)
+        code, why = judge(FINAL, None, self.show_log(fail_line("roles_show", "why=hero-dead " + self.FACTS)), steps=self.RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("roles_show", why)
+
+
+class FarCostStepTests(unittest.TestCase):
+    """The far_cost step: step registration, window parsing, neighbour-A comparison, engine_config.txt check and docs."""
+
+    ROWS_SOURCE = REPO / "Main" / "Features" / "MissionPerf" / "FarCostTrialRows.cs"
+    FACTS = "windows=41/41 options_ok=1 restored=1 pictures=5/5 pictures_exist=1 paused=1850 hidden_left=0 min_field=1850"
+
+    def window_line(self, number, arm, mean_ms, p95_ms=20.0, main_ms=10.0, render_ms=8.0, cpu_ms=30.0, hidden=0, options=None, no_change=False):
+        if options is None:
+            options = (1, 1, 4, 1, 5, 2) if arm == "S" else (2, 0, 0, 0, 0, 0) if arm == "L" else (2, 1, 4, 1, 5, 2)
+        shadow, anim, char_detail, cloth, ragdolls, particle = options
+        if no_change:
+            opts_text = trial.format_far_cost_arm_options(arm, options)
+            tail = f" no change on this PC ({opts_text})" if opts_text else " no change on this PC"
+        else:
+            tail = ""
+        return (
+            f"[2026-12-03 10:00:00] [INFO] [SeatTrial] far_cost_window step=far_cost arm={arm} number={number} frames=360 "
+            f"frame_mean_ms={mean_ms:.2f} frame_p95_ms={p95_ms:.2f} main_ms={main_ms:.2f} render_ms={render_ms:.2f} cpu_ms={cpu_ms:.2f} "
+            f"shadow_type={shadow} anim={anim} char_detail={char_detail} cloth={cloth} ragdolls={ragdolls} particle={particle} "
+            f"hidden={hidden} bands=12,84,310,620,825{tail}"
+        )
+
+    def test_the_far_cost_tuple_matches_the_row_list_and_handler(self):
+        source = self.ROWS_SOURCE.read_text(encoding="utf-8")
+        names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
+        rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
+        self.assertEqual(rows, trial.FAR_COST_STEPS)
+        self.assertEqual(trial.KNOWN_STEPS[-len(trial.FAR_COST_STEPS):], trial.FAR_COST_STEPS)
+        script = (REPO / "Client" / "Features" / "MissionPerf" / "Trial" / "CommandTrialScript.FarCost.cs").read_text(encoding="utf-8")
+        self.assertIn("into[FarCostTrialRows.FarCost] = s => s.FarCost();", script)
+        self.assertIn("FarCostSteps(Handlers);", (TRIAL_SOURCE / "CommandTrialScript.cs").read_text(encoding="utf-8"))
+
+    def test_the_step_is_known_left_out_of_default_and_runs_alone_or_with_enter(self):
+        self.assertIn("far_cost", trial.KNOWN_STEPS)
+        self.assertNotIn("far_cost", trial.STEPS)
+        self.assertNotIn("far_cost", trial.normalised_steps(None))
+        self.assertEqual(trial.normalised_steps("far_cost"), ("far_cost",))
+        self.assertEqual(trial.normalised_steps(" FAR_COST , enter "), ("enter", "far_cost"))
+        for bad, pattern in (
+            ("enter,fly,far_cost", "far_cost step runs alone or with enter only.*fly"),
+            ("enter,mesh_probe,far_cost", "far_cost step runs alone or with enter only.*mesh_probe"),
+            ("far_cost,roles_full", "roles step runs with enter only.*far_cost"),
+        ):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, pattern):
+                trial.normalised_steps(bad)
+
+    def test_default_live_limit_fits_far_cost_budget_and_keeps_other_defaults(self):
+        self.assertEqual(trial.FAR_COST_LIVE_LIMIT, 540)
+        self.assertEqual(trial.default_live_limit(("far_cost",)), 540)
+        self.assertEqual(trial.default_live_limit(("enter", "far_cost")), 540)
+        self.assertEqual(trial.default_live_limit(("enter", "fly")), trial.DEFAULT_LIVE_LIMIT)
+
+    def test_parse_and_summarize_compare_each_arm_to_its_neighbouring_a_windows_and_apply_two_spread_verdict(self):
+        # A alternates between 19.5 and 20.5 (stdev > 0); S is -3.0 (faster), L is -0.3 (no difference),
+        # H30 is -2.5 (faster), H0 is +2.5 (slower).
+        a_values = [19.5, 20.5, 19.5, 20.5]
+        lines = []
+        number = 0
+        for _ in range(5):
+            round_spec = [
+                ("A", a_values[0]), ("S", 17.0),
+                ("A", a_values[1]), ("L", 19.7),
+                ("A", a_values[2]), ("H30", 17.5),
+                ("A", a_values[3]), ("H0", 22.5),
+            ]
+            for arm, val in round_spec:
+                number += 1
+                lines.append(self.window_line(number, arm, val))
+        lines.append(self.window_line(41, "A", 19.5))
+        windows = trial.parse_far_cost_windows("\n".join(lines))
+        self.assertEqual(len(windows), 41)
+        summary = trial.summarize_far_cost(windows, "frame_mean_ms")
+        self.assertEqual(summary["a_count"], 21)
+        expected_a_mean = sum(a_values * 5 + [19.5]) / 21
+        self.assertAlmostEqual(summary["a_mean"], expected_a_mean, places=5)
+        self.assertGreater(summary["a_spread"], 0.4)
+        self.assertLess(summary["a_spread"], 0.6)
+        self.assertAlmostEqual(summary["arms"]["S"]["delta"], -3.0, places=5)
+        self.assertEqual(summary["arms"]["S"]["verdict"], "faster")
+        self.assertAlmostEqual(summary["arms"]["L"]["delta"], -0.3, places=5)
+        self.assertEqual(summary["arms"]["L"]["verdict"], "no difference")
+        self.assertAlmostEqual(summary["arms"]["H30"]["delta"], -2.5, places=5)
+        self.assertEqual(summary["arms"]["H30"]["verdict"], "faster")
+        self.assertAlmostEqual(summary["arms"]["H0"]["delta"], 2.5, places=5)
+        self.assertEqual(summary["arms"]["H0"]["verdict"], "slower")
+
+        report = trial.format_far_cost_report(windows)
+        self.assertIn("a_spread=", report)
+        self.assertIn("verdict=no difference", report)
+        self.assertIn("arm=H30", report)
+        self.assertNotIn("omitted=", report)
+
+    def test_missing_neighbour_omits_window_by_window_number_and_report_says_so(self):
+        lines = [
+            self.window_line(1, "A", 20.0),
+            self.window_line(2, "S", 17.0),
+            # window 3 (A) is missing: window 2 has no number+1 and window 4 has no number-1.
+            self.window_line(4, "L", 19.5),
+            self.window_line(5, "A", 20.5),
+            self.window_line(6, "H30", 17.5),
+            self.window_line(7, "A", 19.5),
+        ]
+        windows = trial.parse_far_cost_windows("\n".join(lines))
+        summary = trial.summarize_far_cost(windows, "frame_mean_ms")
+        self.assertEqual(summary["arms"]["S"]["count"], 0)
+        self.assertEqual(summary["arms"]["S"]["omitted"], 1)
+        self.assertEqual(summary["arms"]["L"]["count"], 0)
+        self.assertEqual(summary["arms"]["L"]["omitted"], 1)
+        self.assertEqual(summary["arms"]["H30"]["count"], 1)
+        self.assertEqual(summary["arms"]["H30"]["omitted"], 0)
+        report = trial.format_far_cost_report(windows)
+        self.assertIn("omitted=1 (missing neighbour)", report)
+
+    def test_no_change_on_this_pc_is_reported_with_option_names_and_values(self):
+        lines = [
+            self.window_line(1, "A", 20.0, options=(1, 0, 1, 0, 2, 0)),
+            self.window_line(2, "S", 20.0, options=(1, 0, 1, 0, 2, 0), no_change=True),
+            self.window_line(3, "A", 20.5, options=(1, 0, 1, 0, 2, 0)),
+            self.window_line(4, "L", 20.2, options=(1, 0, 1, 0, 2, 0), no_change=True),
+            self.window_line(5, "A", 20.1, options=(1, 0, 1, 0, 2, 0)),
+        ]
+        windows = trial.parse_far_cost_windows("\n".join(lines))
+        summary = trial.summarize_far_cost(windows, "frame_mean_ms")
+        self.assertEqual(summary["arms"]["S"]["verdict"], "no change on this PC")
+        self.assertEqual(summary["arms"]["L"]["verdict"], "no change on this PC")
+        report = trial.format_far_cost_report(windows)
+        self.assertIn("verdict=no change on this PC (shadow_type=1)", report)
+        self.assertIn("verdict=no change on this PC (anim=0 char_detail=1 cloth=0 ragdolls=2 particle=0)", report)
+
+    def test_judge_has_no_config_check_parameter_and_no_split_helper(self):
+        self.assertNotIn("config_check", trial.judge.__code__.co_varnames)
+        self.assertFalse(hasattr(trial, "_judge_core"))
+
+    def test_write_bytes_atomically_uses_sibling_temp_and_preserves_target_on_error(self):
+        with tempfile.TemporaryDirectory() as tmp_name:
+            target = Path(tmp_name) / "engine_config.txt"
+            target.write_bytes(b"original\r\n")
+            seen_replace = []
+            real_replace = os.replace
+
+            def spy_replace(src, dst):
+                seen_replace.append((Path(src), Path(dst)))
+                return real_replace(src, dst)
+
+            with mock.patch.object(trial.os, "replace", side_effect=spy_replace):
+                trial.write_bytes_atomically(target, b"restored\r\n")
+            self.assertEqual(target.read_bytes(), b"restored\r\n")
+            self.assertEqual(len(seen_replace), 1)
+            self.assertEqual(seen_replace[0][0].parent, target.parent)
+            self.assertNotEqual(seen_replace[0][0], target)
+            self.assertEqual([p.name for p in target.parent.iterdir()], ["engine_config.txt"])
+
+            with mock.patch.object(trial.os, "replace", side_effect=OSError("replace blocked")):
+                with self.assertRaises(OSError):
+                    trial.write_bytes_atomically(target, b"half-written\r\n")
+            self.assertEqual(target.read_bytes(), b"restored\r\n")
+            self.assertEqual([p.name for p in target.parent.iterdir()], ["engine_config.txt"])
+
+    def test_restore_engine_config_skips_same_restores_diff_and_guards_alive_or_write_error(self):
+        with tempfile.TemporaryDirectory() as tmp_name:
+            root = Path(tmp_name)
+            cfg = root / "engine_config.txt"
+            backup = root / "engine_config.before.txt"
+            before = b"safely_exited = 1\r\nshadowmap_type = 2\r\n"
+            mutated = b"safely_exited = 1\r\nshadowmap_type = 1\r\n"
+            cfg.write_bytes(before)
+
+            said = []
+            with mock.patch.object(trial, "write_bytes_atomically", wraps=trial.write_bytes_atomically) as writer:
+                self.assertIsNone(trial.restore_engine_config(cfg, before, backup, say=said.append, game_alive=False))
+                writer.assert_not_called()
+            self.assertEqual(said, [])
+
+            cfg.write_bytes(mutated)
+            with mock.patch.object(trial, "write_bytes_atomically", wraps=trial.write_bytes_atomically) as writer:
+                err_alive = trial.restore_engine_config(cfg, before, backup, say=said.append, game_alive=True)
+                writer.assert_not_called()
+            self.assertIsNotNone(err_alive)
+            self.assertIn(str(backup), err_alive)
+            self.assertEqual(cfg.read_bytes(), mutated)
+
+            err_restored = trial.restore_engine_config(cfg, before, backup, say=said.append, game_alive=False)
+            self.assertIsNone(err_restored)
+            self.assertEqual(cfg.read_bytes(), before)
+            self.assertEqual(len(said), 1)
+            self.assertIn("shadowmap_type", said[0])
+
+            cfg.write_bytes(mutated)
+            with mock.patch.object(trial, "write_bytes_atomically", side_effect=PermissionError("locked")):
+                err_write = trial.restore_engine_config(cfg, before, backup, say=said.append, game_alive=False)
+            self.assertIsNotNone(err_write)
+            self.assertIn(str(backup), err_write)
+            self.assertIsNotNone(trial.restore_engine_config(cfg, None, backup))
+
+    def test_far_cost_run_restores_engine_config_on_every_end_and_prints_summary(self):
+        with tempfile.TemporaryDirectory() as tmp_name:
+            root = Path(tmp_name)
+            (root / "bin" / "Logs").mkdir(parents=True)
+            (root / "logs").mkdir()
+            cfg = root / "engine_config.txt"
+            before = b"safely_exited = 1\r\nshadowmap_type = 2\r\n"
+            mutated = b"safely_exited = 1\r\nshadowmap_type = 1\r\n"
+            cfg.write_bytes(before)
+            window_lines = [self.window_line(1, "A", 16.0), self.window_line(2, "S", 14.0), self.window_line(3, "A", 16.2)]
+            log_text = "\n".join([CLEAN_STAMP_LINE, *window_lines, pass_line("far_cost", self.FACTS), UNLOAD_LINE])
+            seen_arms = []
+
+            def run_case(mode, mutate, extra_argv=(), write_side_effect=None):
+                cfg.write_bytes(before)
+                seen_folder = []
+                events = []
+                last_proc = []
+
+                class FakeGame:
+                    def __init__(self, command, cwd=None, env=None, **kwargs):
+                        self.pid = 4242
+                        self.returncode = None if mode in ("kill", "kill_stuck", "user_stop") else (-1073741819 if mode == "crash" else 0)
+                        last_proc.append(self)
+                        arm = Path(env[trial.ENV_VAR])
+                        kv = dict(line.split("=", 1) for line in arm.read_text(encoding="utf-8").splitlines())
+                        seen_arms.append(kv)
+                        out = Path(kv["out"])
+                        seen_folder.append(out)
+                        log = root / "bin" / "Logs" / "taom_debug_2026-12-03_10-00-00.log"
+                        step_log = log_text if mode != "step_fail" else "\n".join([CLEAN_STAMP_LINE, fail_line("far_cost", "why=field"), UNLOAD_LINE])
+                        log.write_text(step_log, encoding="utf-8")
+                        if mode not in ("crash", "user_stop"):
+                            done_reason = "live_limit" if mode == "live_limit" else "final"
+                            (out / trial.DONE_FILE).write_text(
+                                f"reason={done_reason}\nrun=1\nreport=none\nlog={log}\nlive_seconds=330.0\nwall_seconds=340.0\n"
+                                "started=2026-12-03T10:00:00.0000000+00:00\nended=2026-12-03T10:05:40.0000000+00:00\n", encoding="utf-8")
+                        if mutate:
+                            cfg.write_bytes(mutated)
+
+                    def poll(self):
+                        return self.returncode
+
+                    def wait(self, timeout=None):
+                        if self.returncode is None:
+                            raise subprocess.TimeoutExpired("Bannerlord.exe", timeout)
+                        return self.returncode
+
+                    def kill(self):
+                        events.append("killed")
+                        if mode != "kill_stuck":
+                            self.returncode = 1
+
+                real_atomic = trial.write_bytes_atomically
+
+                def spy_atomic(target, data):
+                    self.assertIsNotNone(last_proc[-1].poll(), "engine_config.txt must not be written while the game process is still alive")
+                    events.append("restored")
+                    if write_side_effect is not None:
+                        raise write_side_effect
+                    return real_atomic(target, data)
+
+                def fake_dialogs(pid, seen, say):
+                    if mode == "user_stop":
+                        raise KeyboardInterrupt()
+                    return None
+
+                patches = dict(
+                    preflight=lambda game_folder, idle=0: [],
+                    my_documents=lambda: root / "docs",
+                    inspect_environment=lambda docs, game_folder, modules, say: (cfg, root / "bin"),
+                    list_processes=lambda names: [],
+                    handle_dialogs=fake_dialogs,
+                    game_dir=lambda r: root / "game",
+                    launch_modules=lambda *args: ["Native", "TAOM"],
+                    LOGS_DIR=str(root / "logs"),
+                )
+                out_buf = io.StringIO()
+                runs = root / f"runs_{mode}_{'mut' if mutate else 'ok'}_{len(seen_arms)}"
+                with restoring_runner(**patches), mock.patch.object(runner.subprocess, "Popen", FakeGame), mock.patch.object(runner.time, "sleep"), \
+                        mock.patch.object(trial, "write_bytes_atomically", side_effect=spy_atomic), \
+                        mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})), contextlib.redirect_stdout(out_buf):
+                    if mode == "user_stop":
+                        with self.assertRaises(KeyboardInterrupt):
+                            trial.main(["--steps", "far_cost", "--require-idle-minutes", "0", "--runs-root", str(runs), *extra_argv])
+                        code = None
+                    else:
+                        code = trial.main(["--steps", "far_cost", "--require-idle-minutes", "0", "--runs-root", str(runs), *extra_argv])
+                return code, out_buf.getvalue(), seen_folder[-1], events
+
+            code_same, text_same, folder_same, events_same = run_case("ok", False)
+            self.assertEqual(code_same, 0, text_same)
+            self.assertEqual(seen_arms[-1]["live_limit_seconds"], "540")
+            self.assertEqual(events_same, [], "identical engine_config.txt must not be rewritten")
+            self.assertTrue((folder_same / "engine_config.before.txt").is_file())
+            self.assertTrue((folder_same / "engine_config.after.txt").is_file())
+            self.assertIn("far_cost summary", text_same)
+            self.assertIn("arm=S", text_same)
+
+            code_explicit, text_explicit, _, _ = run_case("ok", False, ("--live-limit", "600"))
+            self.assertEqual(code_explicit, 0, text_explicit)
+            self.assertEqual(seen_arms[-1]["live_limit_seconds"], "600")
+
+            code_ok, text_ok, folder_ok, events_ok = run_case("ok", True)
+            self.assertEqual(code_ok, 0, text_ok)
+            self.assertEqual(cfg.read_bytes(), before)
+            self.assertEqual(events_ok, ["restored"])
+            self.assertTrue((folder_ok / "engine_config.after.txt").is_file())
+            self.assertIn("restored engine_config.txt (line 2: before='shadowmap_type = 2', after='shadowmap_type = 1')", text_ok)
+
+            for mode, first_reason in (
+                ("step_fail", "FAIL lines: far_cost"),
+                ("crash", "the game exited (code -1073741819) before the done file"),
+                ("live_limit", "reason=live_limit"),
+                ("kill", "the game did not exit by itself after the done file and was killed"),
+            ):
+                with self.subTest(mode=mode):
+                    code, text, folder, events = run_case(mode, True)
+                    self.assertEqual(code, 1, text)
+                    self.assertEqual(cfg.read_bytes(), before)
+                    self.assertIn("restored", events)
+                    if mode == "kill":
+                        self.assertEqual(events, ["killed", "restored"])
+                    self.assertIn("restored engine_config.txt (line 2: before='shadowmap_type = 2', after='shadowmap_type = 1')", text)
+                    self.assertIn(f"FAIL: {first_reason}", text)
+                    status = (folder / "runner_status.txt").read_text(encoding="utf-8")
+                    self.assertIn(f"stop_reason={first_reason}", status)
+
+            _, text_stop, _, events_stop = run_case("user_stop", True)
+            self.assertEqual(events_stop, ["killed", "restored"])
+            self.assertEqual(cfg.read_bytes(), before)
+            self.assertIn("restored engine_config.txt (line 2: before='shadowmap_type = 2', after='shadowmap_type = 1')", text_stop)
+
+            code_stuck, text_stuck, folder_stuck, events_stuck = run_case("kill_stuck", True)
+            self.assertEqual(code_stuck, 1, text_stuck)
+            self.assertEqual(events_stuck, ["killed"], "must not write while the game process is still alive")
+            self.assertEqual(cfg.read_bytes(), mutated)
+            self.assertIn(str(folder_stuck / "engine_config.before.txt"), text_stuck)
+
+            code_err, text_err, folder_err, _ = run_case("ok", True, write_side_effect=PermissionError("locked"))
+            self.assertEqual(code_err, 1, text_err)
+            backup = str(folder_err / "engine_config.before.txt")
+            self.assertIn("FAIL: could not restore engine_config.txt", text_err)
+            self.assertIn(backup, text_err)
+            self.assertIn(backup, (folder_err / "runner_status.txt").read_text(encoding="utf-8"))
+
+    def test_the_docstring_points_at_the_heading_of_the_doc_for_far_cost(self):
+        heading = "The far_cost step"
+        self.assertIn('"' + heading + '"', " ".join(trial.__doc__.split()))
+        self.assertIn("## " + heading, (REPO / "docs" / "features" / "mission-perf-heartbeat.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

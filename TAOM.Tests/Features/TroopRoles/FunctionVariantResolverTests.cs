@@ -92,13 +92,19 @@ public class FunctionVariantResolverTests
     public void HasAnyEffect_IsTrueForEachEffectAlone_AndFalseWithNone()
     {
         Assert.IsFalse(Resolver(Config("elite")).HasAnyEffect);
-        Assert.AreEqual(6, EffectRows.Count);
+        Assert.AreEqual(12, EffectRows.Count, "bleed, puncture, sunder, stun, suppress, demoralize, slow, wheels, unsteady, chargeDefence, fearless and reckless");
 
         foreach (var effect in EffectRows)
         {
             var config = Config("elite");
             var set = new TraitSet();
-            effect.SetValue(set, effect.PropertyType == typeof(StunRow) ? new StunRow { Chance = 0.1f } : (object)new StackRow { Step = 5, Cap = 20, Seconds = 4 });
+            effect.SetValue(set, effect.PropertyType == typeof(StunRow)
+                ? new StunRow { Chance = 0.1f }
+                : effect.PropertyType == typeof(WheelsRow) ? new WheelsRow { Chance = 0.4f }
+                : effect.PropertyType == typeof(UnsteadyRow) ? new UnsteadyRow { Chance = 0.2f }
+                : effect.PropertyType == typeof(ChargeDefenceRow) ? new ChargeDefenceRow { ArcDegrees = 120f, MaxChargerWeight = 550f }
+                : effect.PropertyType == typeof(RecklessRow) ? new RecklessRow { Chance = 0.4f }
+                : effect.PropertyType == typeof(bool?) ? (object)true : new StackRow { Step = 5, Cap = 20, Seconds = 4 });
             config.Functions[TroopRoleFunction.Spear] = set;
 
             Assert.IsTrue(Resolver(config).HasAnyEffect, effect.Name);

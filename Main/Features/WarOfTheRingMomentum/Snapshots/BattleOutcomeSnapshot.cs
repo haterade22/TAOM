@@ -21,7 +21,7 @@ public class BattleOutcomeSnapshot
     public int AttackerCasualties { get; set; }
     public int DefenderCasualties { get; set; }
 
-    /// <summary>FieldBattle / Raid / SiegeOutside (LOTRAOM's valid set) — computed at the boundary.</summary>
+    /// <summary>FieldBattle, Raid, SiegeOutside (LOTRAOM's valid set) or a relief battle of any live type, computed at the boundary.</summary>
     public bool IsValidBattleType { get; set; }
 
     /// <summary>Player map event, main party on either side, or player-kingdom leader party.</summary>

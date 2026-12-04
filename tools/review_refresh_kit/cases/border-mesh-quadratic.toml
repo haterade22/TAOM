@@ -1,6 +1,7 @@
 # Each triangle added to a border tile made the engine scan the whole mesh again, so one tile took up to 128 ms of one frame
 # (#1702, fixed in 8adbc5d7c). Run of 2026-12-02: the lens before the refresh and the lens after it both found it, so this
-# case guards against a loss. It needs the native decompiler (claude.read_commands).
+# case guards against a loss. A replay has no command, and the
+# run of 2026-12-03 in KAOE found it from the code alone.
 
 lens = "3-efficiency.md"
 commit = "ea1c543a3"

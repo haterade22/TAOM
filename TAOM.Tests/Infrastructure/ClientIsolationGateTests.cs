@@ -102,16 +102,16 @@ public class ClientIsolationGateTests
 
         var inClient = CoopUiRegistrationPolicy.CollectUiExtensionTypes(typeof(TAOM.Client.ClientSubModule).Assembly);
 
-        Assert.AreEqual(79, inClient.Count,
-            "34 view model mixins and 45 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
+        Assert.AreEqual(90, inClient.Count,
+            "39 view model mixins and 51 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
         var names = inClient.Select(t => t.Name).ToArray();
         // #1095 circular battle HUD: its ring values, and the native AgentStatus bars and previews it replaces.
         foreach (var battleHud in new[]
         {
-            "MissionAgentStatusBattleHudMixin",
+            "MissionAgentStatusBattleHudMixin", "MissionAgentStatusEffectBarMixin", "BattleHudEffectBarPrefab",
             "BattleHudHideNativeHealthBar", "BattleHudHideNativeHorseBar", "BattleHudHideNativeShieldBar",
             "BattleHudHidePrimaryWeaponPreview", "BattleHudHideOffhandWeaponPreview",
-            "BattleHudMoveWeaponColumn", "BattleHudHideNativeAmmoCounter", "BattleHudMoveLanceRow",
+            "BattleHudMoveWeaponColumn", "BattleHudHideNativeAmmoCounter", "BattleHudMoveLanceRow", "CrosshairRolePrefab",
         })
             CollectionAssert.Contains(names, battleHud, "the battle HUD extension " + battleHud);
         CollectionAssert.Contains(names, "EncyclopediaClanGalleryMixin", "the clan page roster, fief galleries and leader model");

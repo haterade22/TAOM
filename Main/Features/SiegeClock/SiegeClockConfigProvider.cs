@@ -72,6 +72,34 @@ public class SiegeClockConfigProvider : ISiegeClockConfigProvider
             rejected = true;
         }
 
+        if (!FiniteFloatValidator.IsFiniteInRange(parsed.StormCaution, 1f, 3f))
+        {
+            _logger.LogWarning($"SiegeClockConfigProvider: stormCaution={parsed.StormCaution} must be a finite value in [1,3], reverting to default {defaults.StormCaution}");
+            parsed.StormCaution = defaults.StormCaution;
+            rejected = true;
+        }
+
+        if (parsed.StormCautionDaysCastle < 0 || parsed.StormCautionDaysCastle > 365)
+        {
+            _logger.LogWarning($"SiegeClockConfigProvider: stormCautionDaysCastle={parsed.StormCautionDaysCastle} outside [0,365], reverting to default {defaults.StormCautionDaysCastle}");
+            parsed.StormCautionDaysCastle = defaults.StormCautionDaysCastle;
+            rejected = true;
+        }
+
+        if (parsed.StormCautionDaysTown < 0 || parsed.StormCautionDaysTown > 365)
+        {
+            _logger.LogWarning($"SiegeClockConfigProvider: stormCautionDaysTown={parsed.StormCautionDaysTown} outside [0,365], reverting to default {defaults.StormCautionDaysTown}");
+            parsed.StormCautionDaysTown = defaults.StormCautionDaysTown;
+            rejected = true;
+        }
+
+        if (!FiniteFloatValidator.IsFiniteInRange(parsed.AiWallHitFactor, 0f, 1f))
+        {
+            _logger.LogWarning($"SiegeClockConfigProvider: aiWallHitFactor={parsed.AiWallHitFactor} must be a finite value in [0,1], reverting to default {defaults.AiWallHitFactor}");
+            parsed.AiWallHitFactor = defaults.AiWallHitFactor;
+            rejected = true;
+        }
+
         if (rejected)
             _logger.LogWarning("SiegeClockConfigProvider: siege_clock.json contained invalid values. See prior warnings for details.");
         else

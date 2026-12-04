@@ -143,7 +143,7 @@ def render(doc: dict) -> str:
         [{**r, "largest": ", ".join(r["largest"])} for r in doc["tier_effect_by_opponent"]],
         "Each troop with a tier or the assassin mark duels the panel (the median troop of each function) twice: with "
         "its tiers and mark, and without them; the panel troops stay as they are. A row is one function, one tier "
-        "(legendary, rare or uncommon, the higher of the function and weight tier; assassin for any troop with the mark) "
+        "(unique, legendary, rare or uncommon, the higher of the function and weight tier; assassin for any troop with the mark) "
         "and the opponent's function. Log2 margin: log2 of the opponent's time to kill this troop over this troop's "
         "time to kill the opponent, so above 0 the troop wins (1 is twice as fast). Change: the mean of with less "
         "without. Winners changed: the share of duels whose result (win, draw, loss) changes. Largest change: the "

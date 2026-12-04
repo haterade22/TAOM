@@ -6367,3 +6367,19 @@ measurement gave the right gate.
 **Prevent:** Before a probe judges a value, list every writer between the file and the place where it is read, and write the test data as it is after the last one. Take the other inputs out with a call that holds them, not with arithmetic that predicts them.
 
 **Source:** [rca-mesh-probe-levels-2026-12-03.md](../rca-mesh-probe-levels-2026-12-03.md), #1676.
+
+### A value that is set some frames before it is used has other writers in between (2026-12-03)
+
+**Why missed:** The map tour set the camera's tilt and zoom and then let the camera fly for seconds. The engine lines were read for the moment of the call. During the flight the engine raises both when a hill is in the way and never takes them back, so most places would have been measured from a wrong view. The same day the level probe had the same fault with a distance level.
+
+**Prevent:** For each value that a tool sets and uses later, list who writes it in the frames between. Take the way out of it (a jump, a lock, a limit of 0), and print the value that was there when the measurement ran. The fake of the engine must be able to arrive wrong.
+
+**Source:** [rca-map-tour-2026-12-03.md](../rca-map-tour-2026-12-03.md), #1709; [rca-mesh-probe-levels-2026-12-03.md](../rca-mesh-probe-levels-2026-12-03.md), #1676.
+
+### A build change for Visual Studio is proved with Rebuild All too, not only with Build (2026-12-03)
+
+**Why missed:** The fix for F5 (#1710) made `Main/TAOM.csproj` build `TAOM.Client` from inside its own build. It was proved with `devenv.com /Build` in four cases and never with `/Rebuild`. MSBuild runs a target once per project and set of global properties in one session, and Visual Studio builds a whole solution in one session. In Rebuild All the client's own turn came second: its clean deleted `TAOM.Client.dll`, and its build was skipped as already done. `TAOM.Tests` then failed with CS0006. A Build has no clean, so it passed.
+
+**Prevent:** When a project builds another project that the solution builds too, give the inner `<MSBuild>` call a global property of its own. Do this only when the inner project references the outer one: the property also ends the protection against two builds in one `obj` folder, and that reference makes the second build wait. Run `devenv.com TAOM.sln /Rebuild "Debug|x64"`, `/Build`, and `/Build ... /Project Main\TAOM.csproj` before the commit, with `BANNERLORD_OVERRIDE_DIR` on a copy of the game folder made of links. Link only what the build reads: `bin`, and `Native`, `SandBox`, `SandBoxCore`, `CustomBattle`, `StoryMode` and `Coop` under `Modules`. `Modules` itself and each module that a project deploys (`TAOM`, `TAOM.Dependencies`, `TAOM.CoopCompat`, the four of `Stubs/`) must be real folders, because a deploy writes through a link into the live game. The override is ignored in silence when `bin/Win64_Shipping_Client/Bannerlord.exe` is missing there, and the build then deploys into the live game: look at the deploy path in the output. The project builds of `dotnet` never set `BuildingInsideVisualStudio`, so no agent build reaches such a target.
+
+**Source:** f14e5ceff (#1710), `BuildClientAfterVisualStudioDeploy` in `Main/TAOM.csproj`.

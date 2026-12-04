@@ -53,7 +53,6 @@ public sealed class TroopRolesMissionLogic : MissionLogic
             _decided = true;
             Decide();
         }
-
         if (_runtime.Live)
             _board.TickHits(_lastLiveTick = Mission.CurrentTime);
         if (_runtime.Live && Mission.Mode == MissionMode.Battle)
@@ -131,7 +130,7 @@ public sealed class TroopRolesMissionLogic : MissionLogic
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
         GuardedRemoval.Run("TroopRoles", "TroopRolesMissionLogic.OnAgentRemoved",
-            () => { base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow); _board.NoteRemoved(affectedAgent, agentState); });
+            () => { base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow); _board.NoteRemoved(affectedAgent, affectorAgent, agentState); });
     }
 
     protected override void OnEndMission()
@@ -170,6 +169,7 @@ public sealed class TroopRolesMissionLogic : MissionLogic
         finally
         {
             _pulse.Clear();
+            _board.Clear();
             _runtime.Clear();
         }
     }

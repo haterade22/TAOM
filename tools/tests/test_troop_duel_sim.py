@@ -316,6 +316,74 @@ class EffectTests(unittest.TestCase):
         capped, free = ({"bleed": {"step": 10.0, "cap": cap, "seconds": 10.0}} for cap in (10.0, 20.0))
         self.assertEqual([fights(man(blade(), traits=t), man(health=171.0))[0].blows[0] for t in (capped, free)], [4, 3])
 
+    def test_a_spear_thrust_punctures_and_its_swing_leaves_nothing(self):
+        thrust = E.Strike("thrust", "Pierce", 50.0, 1.0, "TwoHandedPolearm")
+        swing = E.Strike("swing", "Cut", 50.0, 1.0, "TwoHandedPolearm")
+        puncture = {"puncture": {"step": 10.0, "cap": 10.0, "seconds": 10.0}}
+        self.assertEqual(fights(man(thrust, traits=puncture), man(health=108.0))[0].blows[0], 2)
+        self.assertEqual(fights(man(swing, traits=puncture), man(health=108.0))[0].blows[0], 3)
+
+    def test_a_man_with_bleed_and_puncture_uses_each_on_its_own_hits(self):
+        thrust = E.Strike("thrust", "Pierce", 50.0, 1.0, "TwoHandedPolearm")
+        bolt = E.Missile(E.Strike("missile", "Pierce", 50.0, 1.0, "Bolt"), 10, 0.0, "Crossbow", 60.0)
+        both = {"bleed": {"step": 1.0, "cap": 5.0, "seconds": 6.0}, "puncture": {"step": 0.5, "cap": 1.0, "seconds": 6.0}}
+        self.assertEqual(exchange(man(thrust, traits=both), man()).bleed, both["puncture"])
+        self.assertEqual(exchange(man(blade(), traits=both), man()).bleed, both["bleed"])
+        self.assertEqual(exchange(man(missile=bolt, traits=both), man()).shot_bleed, both["puncture"])
+        self.assertEqual(exchange(man(thrust, traits={"bleed": both["bleed"]}), man()).bleed, both["bleed"])
+        rider = with_loadout(man(blade(), traits={"puncture": both["puncture"]}, mount=E.Mount(100.0, 0.0, 10.0, 0.0)), contact=(thrust,))
+        got = exchange(rider, man())
+        self.assertIsNone(got.bleed)
+        self.assertEqual(got.contact_bleed, both["puncture"])
+
+    def test_a_wounding_bolt_punctures_and_grows_while_blocked_mount_and_arrow_leave_nothing(self):
+        bolt = E.Missile(E.Strike("missile", "Pierce", 50.0, 1.0, "Bolt"), 10, 0.0, "Crossbow", 60.0)
+        puncture = {"puncture": {"step": 10.0, "cap": 20.0, "seconds": 10.0}}
+        rules = M.Rules(crossbow_hit=1.0, crossbow_range=0.0, bow_hit=1.0, bow_range=0.0, model_error=0.0)
+        fight = opened(man(missile=bolt, traits=puncture), man(health=200.0), rules=rules)
+        (m,), (v,) = fight.standing
+        m.loosed, x = True, fight.setup.table[0][m.kind][v.kind]
+        fight._shoot(m, x, [v])
+        self.assertEqual((v.health, v.bleed, v.bleed_end), (150.0, 10.0, 10.0))
+        fight.now = 1.0
+        fight._shoot(m, x, [v])
+        self.assertEqual((v.health, v.bleed, v.bleed_end), (90.0, 20.0, 11.0))
+        fight.now = 2.0
+        fight._shoot(m, x, [v])
+        self.assertEqual((v.health, v.bleed, v.bleed_end), (20.0, 20.0, 12.0))
+        blocked = opened(man(missile=bolt, traits=puncture), man(health=200.0, shield=1e9), rules=replace(rules, missile_block=1.0))
+        (bm,), (bv,) = blocked.standing
+        bm.loosed = True
+        blocked._shoot(bm, blocked.setup.table[0][bm.kind][bv.kind], [bv])
+        self.assertEqual((bv.health, bv.bleed), (200.0, 0.0))
+        mounted = opened(man(missile=bolt, traits=puncture), man(health=200.0, mount=E.Mount(100.0, 0.0, 10.0, 0.0)), rules=rules)
+        (mm,), (mv,) = mounted.standing
+        mm.loosed = True
+        with mock.patch.object(C, "MOUNT_HIT_SHARE", 1.0):
+            mounted._shoot(mm, mounted.setup.table[0][mm.kind][mv.kind], [mv])
+        self.assertEqual((mv.health, mv.bleed), (200.0, 0.0))
+        archer = opened(man(missile=bow(), traits={"bleed": {"step": 10.0, "cap": 20.0, "seconds": 10.0}}), man(health=200.0), rules=rules)
+        (am,), (av,) = archer.standing
+        am.loosed = True
+        archer._shoot(am, archer.setup.table[0][am.kind][av.kind], [av])
+        self.assertEqual((av.health, av.bleed), (150.0, 0.0))
+
+    def test_puncture_and_bleed_share_the_victims_one_bleed_stack(self):
+        both = {"bleed": {"step": 2.0, "cap": 10.0, "seconds": 6.0}, "puncture": {"step": 0.5, "cap": 1.0, "seconds": 6.0}}
+        bolt = E.Missile(E.Strike("missile", "Pierce", 10.0, 1.0, "Bolt"), 10, 0.0, "Crossbow", 60.0)
+        rules = M.Rules(parry=0.0, crossbow_hit=1.0, crossbow_range=0.0, waiting=0.0, model_error=0.0)
+        fight = opened(man(blade(10.0), missile=bolt, traits=both), man(health=200.0), rules=rules)
+        (m,), (v,) = fight.standing
+        m.loosed, x = True, fight.setup.table[0][m.kind][v.kind]
+        fight._shoot(m, x, [v])
+        self.assertEqual((v.bleed, v.bleed_end), (0.5, 6.0))
+        fight.now = 1.0
+        fight._blow(m, v, x, None)
+        self.assertEqual((v.bleed, v.bleed_end), (2.5, 7.0))
+        fight.now = 2.0
+        fight._shoot(m, x, [v])
+        self.assertEqual((v.bleed, v.bleed_end), (2.5, 7.0))
+
     def test_a_charge_is_the_first_blow_only(self):
         charge = {"chargeImpact": {"minSpeed": 2.0, "fullSpeed": 4.5, "damagePercent": 100.0, "knockdownChance": 0.0}}
         self.assertEqual(fights(man(blade(), traits=charge), man(health=200.0))[0].blows[0], 3, "100, 50 and 50")
@@ -395,6 +463,53 @@ class EffectTests(unittest.TestCase):
         m.loosed, fight.rules = True, M.Rules(bow_hit=1.0)
         fight._shoot(m, got, [v])
         self.assertEqual(before - v.health, got.shot[2][0], "an arrow meets the dents too")
+
+    def test_a_wounding_missile_dents_while_blocked_or_mount_does_not_and_lasts_into_melee_for_its_seconds(self):
+        bolt = E.Missile(E.Strike("missile", "Pierce", 50.0, 1.0, "Bolt"), 10, 0.0, "Crossbow", 60.0)
+        sunder = {"sunder": {"step": 25.0, "cap": 50.0, "seconds": 8.0}}
+        rules = M.Rules(parry=0.0, crossbow_hit=1.0, crossbow_range=0.0, waiting=0.0, model_error=0.0)
+
+        # Missile-only shooter (no melee weapon) still dents on wounding hits.
+        fight = opened(man(missile=bolt, traits=sunder), man(health=500.0, armour=40.0), rules=rules)
+        (m,), (v,) = fight.standing
+        m.loosed, x = True, fight.setup.table[0][m.kind][v.kind]
+        self.assertEqual(x.sunder, sunder["sunder"])
+        fight._shoot(m, x, [v])
+        first = 500.0 - v.health
+        self.assertEqual((first, v.dents, v.dent_end), (x.shot[0][0], 1, 8.0))
+        fight.now = 1.0
+        before = v.health
+        fight._shoot(m, x, [v])
+        second = before - v.health
+        self.assertEqual((second, v.dents, v.dent_end), (x.shot[1][0], 2, 9.0))
+        self.assertGreater(second, first)
+
+        blocked = opened(man(missile=bolt, traits=sunder), man(health=500.0, armour=40.0, shield=1e9), rules=replace(rules, missile_block=1.0))
+        (bm,), (bv,) = blocked.standing
+        bm.loosed = True
+        blocked._shoot(bm, blocked.setup.table[0][bm.kind][bv.kind], [bv])
+        self.assertEqual((bv.health, bv.dents), (500.0, 0))
+
+        mounted = opened(man(missile=bolt, traits=sunder), man(health=500.0, armour=40.0, mount=E.Mount(100.0, 0.0, 10.0, 0.0)), rules=rules)
+        (mm,), (mv,) = mounted.standing
+        mm.loosed = True
+        with mock.patch.object(C, "MOUNT_HIT_SHARE", 1.0):
+            mounted._shoot(mm, mounted.setup.table[0][mm.kind][mv.kind], [mv])
+        self.assertEqual((mv.health, mv.dents), (500.0, 0))
+
+        mixed = opened(man(blade(), missile=bolt, traits=sunder), man(health=500.0, armour=40.0), (1, 2), rules=rules)
+        (am,), (v_live, v_expired) = mixed.standing
+        am.loosed, mx = True, mixed.setup.table[0][am.kind][v_live.kind]
+        mixed._shoot(am, mx, [v_live])
+        mixed._shoot(am, mx, [v_expired])
+        mixed.now = 7.5
+        b1 = v_live.health
+        mixed._blow(am, v_live, mx, None)
+        mixed.now = 8.0
+        b2 = v_expired.health
+        mixed._blow(am, v_expired, mx, None)
+        self.assertEqual((b1 - v_live.health, b2 - v_expired.health), (mx.melee[1][0], mx.melee[0][0]))
+        self.assertGreater(b1 - v_live.health, b2 - v_expired.health)
 
 
 class ShootingTests(unittest.TestCase):
@@ -554,6 +669,16 @@ class MoraleTests(unittest.TestCase):
         del odds.standing[0][2:]
         odds._shake(0, 1.1, 0.0, kill=False)
         self.assertEqual(self.morale(odds, 0), [48.9] * 2, "the odds scale a death only")
+
+    def test_a_killers_terror_raises_what_his_kill_costs_and_not_what_a_panic_costs(self):
+        troll = man(blade(), traits={"terror": {"percent": 100.0}})
+        fight = self.fight(b=M.Force(troll), men=5)
+        fight._shake(0, 4.0, 3.0, kill=True)
+        self.assertEqual((self.morale(fight, 0), self.morale(fight, 1)), ([42.0] * 5, [53.0] * 5))
+        fight._shake(0, 1.0, 0.0, kill=False)
+        self.assertEqual(self.morale(fight, 0), [41.0] * 5)
+        fight._shake(1, 4.0, 0.0, kill=True)
+        self.assertEqual(self.morale(fight, 1), [49.0] * 5, "his own side's dead fall to a man without it")
 
     def test_in_a_campaign_a_higher_tier_is_worth_more_and_holds_more(self):
         # Battle power 0.02 x (2 + tier) x (8 + tier), 1.2 times that for a rider, less 0.32, halved and on top of one.
@@ -721,6 +846,14 @@ class MeasureTests(unittest.TestCase):
             got = readings([record("n0", "n1", b_hits=0, b_blocked=10)])
         self.assertIsNone(got["other blows"].measured)
         self.assertIsNotNone(got["parry"].measured)
+
+    def test_a_shooter_that_dents_gives_no_damage_reading_at_range(self):
+        dents = {"sunder": {"step": 4.0, "cap": 12.0, "seconds": 8.0}}
+        shots = dict(a_kills=0, b_kills=0, a_shots=200, a_mhits=90, a_hits=100, a_blocked=0, a_dmg=2000.0)
+        with mock.patch.object(FIT_TESTS, "cast", lambda name="synth": {"b0": FIT_TESTS.man("b0", missile="bow", traits=dents), "n0": FIT_TESTS.man("n0")}):
+            got = readings([record("b0", "n0", **shots)])
+        self.assertIsNone(got["bow_range"].measured)
+        self.assertIsNotNone(got["bow_hit"].measured)
 
     def test_missiles_are_read_by_the_hand_of_the_man_they_meet(self):
         shots = dict(a_shots=100, a_mhits=40, a_hits=40, a_blocked=0, a_dmg=0.0)

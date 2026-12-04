@@ -12,8 +12,11 @@
 [WarLedger] v=1 t=event cid=c1 day=72 ev=pledge k=cardolan side=free by=ai
 [WarLedger] v=1 t=garrison cid=c1 day=12 k=bluecraig forts=3 men=450 fit=400
 [WarLedger] v=1 t=load cid=c1 day=72
-[WarLedger] v=1 t=siege cid=c1 day=30 ev=start f=town_EW1 kind=town by=empire_s of=empire_w camp=1800 def=620 men=400 cap=450 food=1500
-[WarLedger] v=1 t=siege cid=c1 day=71 ev=battle f=town_EW1 kind=town by=empire_s of=empire_w type=assault win=att
-[WarLedger] v=1 t=siege cid=c1 day=80 ev=battle f=town_EW1 kind=town by=empire_s of=empire_w type=relief win=def
-[WarLedger] v=1 t=siege cid=c1 day=72 ev=end f=town_EW1 kind=town by=empire_s of=empire_w days=42.5 out=taken men=400 food=1500 starved=3.0
-[WarLedger] v=1 t=siege cid=c1 day=81 ev=end f=castle_ES8 kind=castle by=na of=na days=na out=lifted men=na food=na starved=na
+[WarLedger] v=1 t=siege cid=c1 day=30 ev=start f=town_EW1 kind=town by=empire_s of=empire_w camp=1800 def=620 men=400 cap=450 food=1500 dstr=1190 walls=0.38
+[WarLedger] v=1 t=siege cid=c1 day=70 ev=storm f=town_EW1 kind=town by=empire_s of=empire_w days=42.5 camp=1800 dstr=1190 men=400 food=1500 walls=0.38 rel=1950
+[WarLedger] v=1 t=siege cid=c1 day=71 ev=battle f=town_EW1 kind=town by=empire_s of=empire_w type=assault win=att walls=0.38
+[WarLedger] v=1 t=siege cid=c1 day=80 ev=battle f=town_EW1 kind=town by=empire_s of=empire_w type=relief win=def walls=0.38
+[WarLedger] v=1 t=siege cid=c1 day=72 ev=end f=town_EW1 kind=town by=empire_s of=empire_w days=42.5 out=taken men=400 food=1500 starved=3.0 walls=0.38
+[WarLedger] v=1 t=siege cid=c1 day=81 ev=end f=castle_ES8 kind=castle by=na of=na days=na out=lifted men=na food=na starved=na walls=na
+[WarLedger] v=1 t=army cid=c1 day=55 ev=end k=empire_s reason=CohesionDepleted n=4 coh=31 infl=-120 f=town_EW1 days=12.3
+[WarLedger] v=1 t=army cid=c1 day=56 ev=end k=empire_w reason=ObjectiveFinished n=2 coh=80 infl=5 f=na days=na

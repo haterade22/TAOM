@@ -21,6 +21,7 @@ namespace TAOM.Tests.Features.TroopRoles;
 public class TroopRoleDescriberAssassinTests
 {
     private const string LegendaryColor = "#FF8000FF";
+    private const string UniqueColor = "#FF3B2EFF";
     private const string RareColor = "#C28BFFFF";
 
     private static TroopRoleSubject Troop(string id, string culture = "c") => new TroopRoleSubject(id, culture, HumanRaceId, isHero: false);
@@ -139,18 +140,18 @@ public class TroopRoleDescriberAssassinTests
     }
 
     [TestMethod]
-    public void Shipped_AGondorHybridArcherOnTheList_ReadsAssassinAndHisLegendaryRole_WithTheMarksNumbersInTheHover()
+    public void Shipped_AGondorHybridArcherOnTheList_ReadsAssassinAndHisUniqueRole_WithTheMarksNumbersInTheHover()
     {
         var describer = Shipped();
         var ranger = new TroopRoleSubject("gondor_ithilien_ranger", "gondor", HumanRaceId, isHero: false);
 
-        Assert.AreEqual("Assassin, Legendary role", describer.TierMarker(ranger)!.ToString());
-        Assert.AreEqual(LegendaryColor, describer.MarkerColor(ranger));
+        Assert.AreEqual("Assassin, Unique role", describer.TierMarker(ranger)!.ToString());
+        Assert.AreEqual(UniqueColor, describer.MarkerColor(ranger), "a unique function is drawn red, not the assassin's orange");
         var lines = describer.TraitLines(ranger).Select(l => l.ToString()).ToList();
-        CollectionAssert.Contains(lines, "Might: +30% melee damage", "the hybrid archer's 5 and the mark's 15, times Gondor's legendary 1.5: " + string.Join(" | ", lines));
-        CollectionAssert.Contains(lines, "Might: +22% missile damage", "the mark's 15 times 1.5 is 22.5, shown whole (the even neighbour)");
-        CollectionAssert.Contains(lines, "Armour piercing: ignores 34% of the armour of the man hit", "the hybrid archer's 0.08 and the mark's 0.15, both times 1.5, is 34.5 shown whole (the even neighbour)");
-        CollectionAssert.Contains(lines, "Quick hands: reloads 21% faster", "the hybrid archer's 4 and the mark's 10, both times 1.5");
+        CollectionAssert.Contains(lines, "Might: +44% melee damage", "the hybrid archer's 10 and the mark's 15, times the unique 1.75, is 43.75 shown whole: " + string.Join(" | ", lines));
+        CollectionAssert.Contains(lines, "Might: +26% missile damage", "the mark's 15 times 1.75 is 26.25, shown whole");
+        CollectionAssert.Contains(lines, "Armour piercing: ignores 32% of the armour of the man hit", "the hybrid archer's 0.03 and the mark's 0.15, both times 1.75, is 31.5 shown whole (the even neighbour)");
+        CollectionAssert.Contains(lines, "Quick hands: reloads 24% faster", "the hybrid archer's 4 and the mark's 10, both times 1.75, is 24.5 shown whole (the even neighbour)");
     }
 
     [DataTestMethod]
@@ -172,9 +173,9 @@ public class TroopRoleDescriberAssassinTests
     {
         var describer = Shipped();
 
-        Assert.AreEqual("Legendary: Shock Cavalry, Hybrid Archer, Assassin | Rare: Shock Infantry, Melee Cavalry, Marksman, Heavy troops | Uncommon: Spear Infantry, Crossbowman, Outrider, Shieldbearer, Medium troops",
+        Assert.AreEqual("Unique: Hybrid Archer, Shock Cavalry, Shieldbearer, Marksman | Legendary: Shock Cavalry, Hybrid Archer, Assassin | Rare: Shock Infantry, Melee Cavalry, Marksman, Heavy troops | Uncommon: Spear Infantry, Crossbowman, Outrider, Shieldbearer, Medium troops",
             string.Join(" | ", describer.SpecialtyLines("gondor").Select(l => l.Text.ToString())));
-        Assert.AreEqual("Legendary: Heavy troops, Assassin | Rare: Melee Infantry, Archer, Beast Rider, Shieldbearer | Uncommon: Medium troops",
+        Assert.AreEqual("Unique: Shock Infantry, Shieldbearer, Shock Cavalry, Archer | Legendary: Shock Infantry, Heavy troops, Assassin | Rare: Melee Infantry, Archer, Beast Rider, Shieldbearer | Uncommon: Medium troops",
             string.Join(" | ", describer.SpecialtyLines("dolguldur").Select(l => l.Text.ToString())));
         Assert.IsFalse(describer.SpecialtyLines("khuzait").Any(l => l.Text.ToString().Contains("Assassin")), "Khuzait has assassins (the chariots) but no assassin specialty");
     }

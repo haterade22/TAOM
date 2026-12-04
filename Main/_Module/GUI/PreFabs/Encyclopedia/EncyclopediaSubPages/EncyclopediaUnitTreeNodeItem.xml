@@ -67,6 +67,18 @@
                   </Children>
                 </Widget>
 
+                <!-- TAOM #1722: effect marks of the troop's hits at the lower left, 18 units each (the card is 110 wide), with the role code's hover over the row; a button, because it takes the click from the card under it -->
+                <ButtonWidget IsVisible="@HasRoleMarks" Command.Click="ExecuteLink" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@RoleMarksSmallWidth" SuggestedHeight="18" HorizontalAlignment="Left" VerticalAlignment="Bottom" PositionXOffset="6" PositionYOffset="-5">
+                  <Children>
+                    <ListPanel DataSource="{RoleMarks}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                      <ItemTemplate>
+                        <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="18" SuggestedHeight="18" MarginRight="2" ImageId="@ImageId" DoNotAcceptEvents="true"/>
+                      </ItemTemplate>
+                    </ListPanel>
+                    <HintWidget DataSource="{RoleCodeHint}" DoNotAcceptEvents="true" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"/>
+                  </Children>
+                </ButtonWidget>
+
                 <!-- Hint -->
                 <HintWidget DoNotAcceptEvents="true" HeightSizePolicy ="StretchToParent" WidthSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint"/>
 

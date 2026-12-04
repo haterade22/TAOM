@@ -242,6 +242,8 @@ LoadingImageService (one loading picture)   FactionUITicker (release, music, eff
         ^
 Hooks/LoadingWindowViewModelLoadingImageNamePatch
 
+SpriteSheetHolds (baked sheets on demand, #1712)  <-  Client Hooks/Patch189_*, the battle HUD's career sigil
+
 ICultureStageMovieOverride -> FactionScreenLauncher -> FactionScreenVM -> FactionRoster, FactionPresetService
                                                                                |              |
                                                                  IFactionRosterAdapter   IPresetAppearanceAdapter
@@ -257,7 +259,7 @@ ICultureStageMovieOverride -> FactionScreenLauncher -> FactionScreenVM -> Factio
 | Hide Game Version | on | hides the version line on the main menu (the TAOM log still records it); after a restart, because the game builds that line once |
 | Main Menu Video | on | the Sauron video behind the main menu; the next time the menu opens |
 | Mute Menu Music Under The Video | on | keeps the vanilla theme off the main menu while the video plays (needs Main Menu Video), and off the new-game loading screen after it (2026-11-24: the theme used to start there and play through a long shader load); vanilla's music returns at the next state that calls for it |
-| Themed Loading Screens | on | Kysaro's paintings, never the same twice in a row; from the next loading screen |
+| Themed Loading Screens | on | Kysaro's paintings, never the same twice in a row; from the next loading screen. Off shows the baked pictures, whose sheet loads then (#1712) |
 | Themed Skill Icons | on | on applies at the next main menu; off applies after a restart |
 
 The splash and the loading window's frame are not settings: both appear before MCM has loaded the
@@ -316,6 +318,7 @@ faction screen of a launch logs that warning for `faction_characters.json`, `fac
 | `Main/Features/FactionUI/CharacterCreation/` | Camera offsets, backstory skill icons |
 | `Main/Features/FactionUI/UI/` | Live effects, the faction screen's view models, custom widgets |
 | `Main/Features/FactionUI/Hooks/` | Patch95_FactionUI entry points |
+| `Main/Features/FactionUI/SpriteSheetsModule.cs`, `Resources/SpriteSheetHolds.cs`, `Client/Features/FactionUI/Hooks/Patch189_*.cs` | The baked loading pictures and banner icons, loaded for the screens that show them ([gui-sprite-system.md](gui-sprite-system.md) "Sheets on demand") |
 | `Main/Features/FactionMap/Hooks/ICultureStageMovieOverride.cs` | The culture stage seam the faction screen plugs into |
 | `Main/Adapters/FrontEndResourceAdapter.cs`, `FrontEndStateAdapter.cs`, `MenuMusicAdapter.cs` | Sprite table, textures, fonts, prefab lookup; game state and movie release; music mode |
 | `Main/Adapters/PresetAppearanceAdapter.cs`, `FactionRosterAdapter.cs`, `TextLocalizerAdapter.cs` | Copying a pick onto the player; heroes, troops and wanderers; the active language |
@@ -356,6 +359,8 @@ Kysaro's data asks (`TAOM_special_character_requests.md`), as decided on 2026-10
 
 - `TAOM.Tests/Features/FactionUI/FrontEndSpriteServiceTests.cs`: group holds and delayed releases, art,
   resident assets, skill icons, loading pictures, re-registration after the engine rebuilds its tables.
+- `SpriteSheetHoldsTests.cs`, `SpriteSheetEngineTests.cs`, `SpriteSheetWiringTests.cs`, `CareerSigilSheetHoldTests.cs`: baked sheets on demand (#1712): the holders, the
+  engine's own sprite classes over the shipped manifest, the HUD sigil decision, and who may draw from the two categories.
 - `FrontEndMovieSpriteCoverageTests.cs`: every image and brush file that a themed movie's prefab tree can show is in
   its groups, read from the shipped files.
 - `FrontEndMovieServiceTests.cs` (swap table, holds per movie object, missing prefabs, the screens that load
@@ -411,6 +416,20 @@ On the campaign map the bar holds 101 more images (64 MiB, its own, the encyclop
 Every other group goes five minutes after its last screen closes, the faction art after one second, a loading
 painting 60 ticks after the next one shows; each writes a `[FactionUI] front-end images released` line.
 
+**Baked sheets (#1712).** The two sheets of loading pictures (85 MB each, by the sizes in the issue) and the two of banner icons (64 and
+16 MB) were in memory from the start of the game to its end, 250 MB. By reading, not measured in game:
+
+| When | In memory now | Saved |
+|---|---|---|
+| Menu, campaign map, Custom Battle, themed loading screens on (the default) | none | 250 MB |
+| A campaign mission with the battle HUD, hero with a career | the icon sheet of his sigil: 64 MB, or 16 MB for the careers whose sigil is on sheet 2 | 186 or 234 MB |
+| A banner editor open | both icon sheets | 170 MB |
+| Themed loading screens off, from the first loading screen on | also the sheet of the picture shown last, kept until the next picture | 85 MB less than the rows above |
+
+The price is a load from the disk when a holder comes: the sigil's sheet at the start of each battle, both icon sheets when an editor
+opens. It runs on the main thread (`PreloadTexture(true)`), behind the loading screen for the HUD; for the campaign's banner editor, the screen before it stands still while it loads. The
+`[FactionUI] sprite sheets of` line gives the time; no run has measured it yet.
+
 ## Status and owed work
 
 Every stage is ported. Mike deployed the first build on 2026-10-01 ("it looks fantastic"). A nine-lens
@@ -455,7 +474,7 @@ career page and into the game. Owed:
   the pick) leaves the created character with the hero's look, the name set on the faction screen, the
   culture's generated clan name and the default banner, since those stages were skipped; Player
   Switcher says so on screen ("You could not take the place of ...").
-- **The last loading painting** stays in memory until the next loading screen (see Performance).
+- **The last loading painting** (or, with Themed Loading Screens off, the sheet of the last baked loading picture) stays in memory until the next picture (see Performance).
 - **Run-time textures with one file name in two folders: unexplained observation, TAOM not affected today.**
   `FrontEndResourceAdapter.LoadTexture` (line 80-86 in the v1.5.7 tree) calls `Texture.LoadTextureFromPath(fileName,
   directory)`. yotthani reports that the engine "knows a texture by its file name" and that two same-named files in
@@ -478,7 +497,8 @@ career page and into the game. Owed:
    line, and the log has a `[FactionUI] front-end images loaded: main menu` line.
 3. MCM toggles: Themed Main Menu and Main Menu Video off show vanilla's menu and video the next time the
    menu opens; Hide Game Version off brings the version line back after a restart.
-4. Loading screens: a painting each time, never the same twice in a row; off shows vanilla's.
+4. Loading screens: a painting each time, never the same twice in a row; off shows one of the two baked pictures (a blank, black
+   screen between the bars is a fault, #1712); on again shows a painting at the next loading screen.
 5. New campaign: the faction screen replaces the faction map; each faction shows its 3D character, pin and
    emblem tile; the minimap opens and its pins select factions. Click Théoden on Rohan, then a lord in the
    Lord list, then a wanderer: the 3D model changes to each one (an orc lord shows as an orc).
@@ -524,6 +544,7 @@ career page and into the game. Owed:
 
 ## Changelog
 
+- 2026-12-03 (#1712): the baked loading pictures and banner icons load only for the screens that show them; not seen in game yet.
 - 2026-10-01: stages 1 and 2 ported from the decompiled TAOM_FactionUI v0.1.0 (#704).
 - 2026-10-01: character-creation reskins, the faction and hero picker, hero presets, the eight legends,
   Kysaro's tuning files and the data asks ported (#704).

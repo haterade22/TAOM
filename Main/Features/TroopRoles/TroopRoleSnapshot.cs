@@ -48,7 +48,7 @@ public sealed class TroopRoleSnapshot
     /// <summary>Times a troop's stagger resistance changed the threshold a blow was judged against.</summary>
     public long StaggerResisted { get; set; }
 
-    /// <summary>Dread pulses whose drain on a target a fear resistance scaled.</summary>
+    /// <summary>Fear drains that a fear resistance scaled: dread pulses, abilities, suppress, demoralize and unsteady.</summary>
     public long FearResisted { get; set; }
 
     /// <summary>True when some culture in the data has a sway row (#1652 slices 5 and 6): the sway line skips with "no-sway" otherwise.</summary>
@@ -56,6 +56,36 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>Per-death calls a sway row changed the loss or the gain of.</summary>
     public long SwayDeaths { get; set; }
+
+    /// <summary>Per-death calls whose morale loss a killer's terror raised (#1720).</summary>
+    public long TerrorDeaths { get; set; }
+
+    /// <summary>Enemy human kills scored by fearless beasts with reckless.</summary>
+    public long RecklessKills { get; set; }
+
+    /// <summary>Morale given to reckless beasts on kills.</summary>
+    public double RecklessMorale { get; set; }
+
+    /// <summary>Reckless start rolls drawn.</summary>
+    public long RecklessRolls { get; set; }
+
+    /// <summary>Reckless rages started.</summary>
+    public long RecklessStarted { get; set; }
+
+    /// <summary>Kills while reckless that added duration before reaching maxSeconds.</summary>
+    public long RecklessExtended { get; set; }
+
+    /// <summary>Reckless rages ended by time, death, or loss of control.</summary>
+    public long RecklessEnded { get; set; }
+
+    /// <summary>Reckless starts that kept the group flag during a wall battle.</summary>
+    public long RecklessKeptOrders { get; set; }
+
+    /// <summary>Melee body strikes whose damage reckless raised.</summary>
+    public long RecklessBlows { get; set; }
+
+    /// <summary>The reckless runner threw and stopped for the mission.</summary>
+    public bool RecklessStoodDown { get; set; }
 
     /// <summary>Soldiers whose morale the drift changed.</summary>
     public long DriftVisits { get; set; }
@@ -101,6 +131,9 @@ public sealed class TroopRoleSnapshot
     public long Pierced { get; set; }
 
     public long ShieldBreaks { get; set; }
+
+    /// <summary>Branch A horse charges held by a shield wall with chargeDefence.</summary>
+    public long ChargesHeld { get; set; }
 
     public long MarksmanPasses { get; set; }
 
@@ -226,6 +259,12 @@ public sealed class TroopRoleSnapshot
     /// <summary>The strongest bleed, in health a second.</summary>
     public float BleedMax { get; set; }
 
+    /// <summary>Hits with a puncture that the inbox took, melee and missile, before the main thread refused any.</summary>
+    public long Punctures { get; set; }
+
+    /// <summary>Those of them that were missiles.</summary>
+    public long PunctureBolts { get; set; }
+
     /// <summary>Men whose armour was dented, counted as the bleeds are.</summary>
     public long SunderVictims { get; set; }
 
@@ -234,6 +273,9 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>Armour questions answered with less, because the victim was dented.</summary>
     public long Sundered { get; set; }
+
+    /// <summary>Missiles that left a dent in the effect inbox, before the main thread refused any.</summary>
+    public long SunderBolts { get; set; }
 
     /// <summary>Rolls drawn for a stun.</summary>
     public long StunRolls { get; set; }
@@ -265,11 +307,29 @@ public sealed class TroopRoleSnapshot
     /// <summary>The most any mount lost, in percent of its speed.</summary>
     public float SlowMax { get; set; }
 
+    /// <summary>Rolls drawn for a rider's unsteady trait (#1719).</summary>
+    public long ChargedRolls { get; set; }
+
+    /// <summary>Unsteady rolls that won, counted before the post: a full inbox is in it.</summary>
+    public long ChargedWon { get; set; }
+
+    /// <summary>Men Unsteadied on the main thread.</summary>
+    public long ChargedShaken { get; set; }
+
+    /// <summary>Total morale taken by Unsteadied hits.</summary>
+    public double ChargedMorale { get; set; }
+
+    /// <summary>Melee blows dealt weaker by an Unsteadied attacker.</summary>
+    public long ChargedWeaker { get; set; }
+
     /// <summary>Suppressing missiles that the inbox took, from a body or a shield, before the main thread refused any.</summary>
     public long SuppressArrows { get; set; }
 
     /// <summary>Those of them that a shield stopped.</summary>
     public long SuppressShields { get; set; }
+
+    /// <summary>Suppressing missiles shut out by a shield wall.</summary>
+    public long MoraleWalled { get; set; }
 
     /// <summary>Heroes a career led in this mission (#1690 slice 5): the player, another co-op player, or a former main hero.</summary>
     public long CareerHeroes { get; set; }
@@ -279,6 +339,24 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>Hits of the men a career led that the inbox took and the career's share adds to: a blow, a missile, or both, by the theme.</summary>
     public long CareerHits { get; set; }
+
+    /// <summary>Distinct war machine carts seen alive on a war machine mount during the battle (#1719).</summary>
+    public long WheelCarts { get; set; }
+
+    /// <summary>Drivers who spawned with every place of the wheel store taken (#1719).</summary>
+    public long WheelsRefused { get; set; }
+
+    /// <summary>Wheel knockdown rolls drawn against eligible enemies on foot beside a moving cart (#1719).</summary>
+    public long WheelRolls { get; set; }
+
+    /// <summary>Wheel knockdown blows delivered (#1719).</summary>
+    public long WheelFloored { get; set; }
+
+    /// <summary>Wheel sweeps resisted by roll, immunity or refused before delivery (#1719).</summary>
+    public long WheelResisted { get; set; }
+
+    /// <summary>The wheel knockdown runner threw and stopped for the mission (#1719).</summary>
+    public bool WheelsStoodDown { get; set; }
 
     /// <summary>Blows a set spear raised the damage of (#1652 slice 10).</summary>
     public long SetBlows { get; set; }

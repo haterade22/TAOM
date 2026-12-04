@@ -31,6 +31,9 @@ public static class TraitValidator
 
     public const float ShockMax = 300f;
 
+    /// <summary>The highest merged fear resistance a troop row may reach in the builder, covering role, variant, conditional and shared veteran rows together.</summary>
+    public const float FearResistMax = 75f;
+
     /// <summary>The most a ram (#1670 slice 3) may add to a horse charge: six times the damage. The builder holds the sum of rows to it too.</summary>
     public const float RamChargeMax = 500f;
 
@@ -39,6 +42,9 @@ public static class TraitValidator
 
     /// <summary>The most a shield break (#1675) may add to a melee blow's shield damage: three times the damage. The builder holds the sum of rows to it too.</summary>
     public const float ShieldBreakMax = 200f;
+
+    /// <summary>The most terror (#1720) may add to the comrades' morale loss on a kill: triple the loss. The builder holds the sum of rows to it too.</summary>
+    public const float TerrorMax = 200f;
 
     /// <summary>
     /// The most the merged missile ward (#1670 slice 5) may be: three missiles in four. Rows add and tiers multiply, so a heavy elite shieldbearer of a culture with a
@@ -132,11 +138,17 @@ public static class TraitValidator
         ?? (set.MountWeakness == null ? null : Ranged(set.MountWeakness.MissilePercent, "mountWeakness.missilePercent", 0f, MountWeaknessMax))
         ?? (set.ShieldBreak == null ? null : Ranged(set.ShieldBreak.DamagePercent, "shieldBreak.damagePercent", 0f, ShieldBreakMax))
         ?? StackProblem(set.Bleed, "bleed", EffectLimits.BleedStepMax, EffectLimits.BleedCapMax)
+        ?? StackProblem(set.Puncture, "puncture", EffectLimits.BleedStepMax, EffectLimits.BleedCapMax)
         ?? StackProblem(set.Sunder, "sunder", EffectLimits.SunderStepMax, EffectLimits.SunderCapMax)
         ?? StunProblem(set.Stun)
         ?? StackProblem(set.Suppress, "suppress", EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax)
         ?? StackProblem(set.Demoralize, "demoralize", EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax)
         ?? StackProblem(set.Slow, "slow", EffectLimits.SlowStepMax, EffectLimits.SlowCapMax)
+        ?? WheelsProblem(set.Wheels)
+        ?? UnsteadyProblem(set.Unsteady)
+        ?? ChargeDefenceProblem(set.ChargeDefence)
+        ?? TerrorProblem(set.Terror)
+        ?? RecklessProblem(set.Reckless)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -272,6 +284,82 @@ public static class TraitValidator
         if (WeakToRule.TryParseMask(row.WeaponClasses, out _, out var badName))
             return null;
         return badName == null ? "stun needs at least one weapon class" : "stun names " + badName + ", which is not a weapon class";
+    }
+
+    /// <summary>The wheels row (#1719): every number finite and inside its range, chance/speed/length above zero, and far above near.</summary>
+    private static string? WheelsProblem(WheelsRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "wheels.chance", 0f, 1f)
+            ?? Ranged(row.MinSpeed, "wheels.minSpeed", 0f, EffectLimits.WheelsSpeedMax)
+            ?? Ranged(row.Near, "wheels.near", 0f, EffectLimits.WheelsNearMax)
+            ?? Ranged(row.Far, "wheels.far", 0f, EffectLimits.WheelsFarMax)
+            ?? Ranged(row.Length, "wheels.length", 0f, EffectLimits.WheelsLengthMax)
+            ?? Ranged(row.Damage, "wheels.damage", 1f, EffectLimits.WheelsDamageMax)
+            ?? Ranged(row.CooldownSeconds, "wheels.cooldownSeconds", EffectLimits.MinSeconds, EffectLimits.MaxSeconds);
+        if (problem != null)
+            return problem;
+        if (!(row.Chance > 0f))
+            return "wheels.chance must be above 0";
+        if (!(row.MinSpeed > 0f))
+            return "wheels.minSpeed must be above 0";
+        if (!(row.Far > row.Near))
+            return "wheels.far must be above wheels.near";
+        return row.Length > 0f ? null : "wheels.length must be above 0";
+    }
+
+    /// <summary>An unsteady row (#1719): a chance above zero and up to one (the builder holds the merged sum lower), finite strengths within limits, and seconds from 1 to 15.</summary>
+    private static string? UnsteadyProblem(UnsteadyRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "unsteady.chance", 0f, 1f)
+            ?? Ranged(row.Morale, "unsteady.morale", 0f, EffectLimits.UnsteadyMoraleMax)
+            ?? Ranged(row.FearPercent, "unsteady.fearPercent", 0f, EffectLimits.UnsteadyFearPercentMax)
+            ?? Ranged(row.MeleePercent, "unsteady.meleePercent", 0f, EffectLimits.UnsteadyMeleePercentMax)
+            ?? Ranged(row.Seconds, "unsteady.seconds", EffectLimits.MinSeconds, EffectLimits.UnsteadyMaxSeconds);
+        if (problem != null)
+            return problem;
+        return row.Chance > 0f ? null : "unsteady.chance must be above 0";
+    }
+
+    /// <summary>A chargeDefence row: arc from 30 to 180 degrees and combined charger weight ceiling from 100 to 2000, both finite.</summary>
+    private static string? ChargeDefenceProblem(ChargeDefenceRow? row) =>
+        row == null
+            ? null
+            : Ranged(row.ArcDegrees, "chargeDefence.arcDegrees", EffectLimits.ChargeDefenceArcMin, EffectLimits.ChargeDefenceArcMax)
+              ?? Ranged(row.MaxChargerWeight, "chargeDefence.maxChargerWeight", EffectLimits.ChargeDefenceWeightMin, EffectLimits.ChargeDefenceWeightMax);
+
+    /// <summary>The terror row (#1720): percent above 0 and up to <see cref="TerrorMax"/>.</summary>
+    private static string? TerrorProblem(TerrorRow? terror)
+    {
+        if (terror == null)
+            return null;
+        var problem = Ranged(terror.Percent, "terror.percent", 0f, TerrorMax);
+        if (problem != null)
+            return problem;
+        return terror.Percent > 0f ? null : "terror.percent must be above 0";
+    }
+
+    /// <summary>A reckless row: chance above 0 and up to 1 (builder holds the merged sum to 0.5), finite strengths and times within limits, and maxSeconds at or above seconds.</summary>
+    private static string? RecklessProblem(RecklessRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "reckless.chance", 0f, 1f)
+            ?? Ranged(row.KillMorale, "reckless.killMorale", 0f, EffectLimits.RecklessKillMoraleMax)
+            ?? Ranged(row.DamagePercent, "reckless.damagePercent", 0f, EffectLimits.RecklessDamagePercentMax)
+            ?? Ranged(row.SwingPercent, "reckless.swingPercent", 0f, EffectLimits.RecklessSwingPercentMax)
+            ?? Ranged(row.Seconds, "reckless.seconds", EffectLimits.MinSeconds, EffectLimits.MaxSeconds)
+            ?? Ranged(row.KillSeconds, "reckless.killSeconds", 0f, EffectLimits.RecklessKillSecondsMax)
+            ?? Ranged(row.MaxSeconds, "reckless.maxSeconds", EffectLimits.MinSeconds, EffectLimits.RecklessMaxSecondsMax)
+            ?? Ranged(row.CalmSeconds, "reckless.calmSeconds", 0f, EffectLimits.RecklessCalmSecondsMax);
+        if (problem != null)
+            return problem;
+        if (!(row.Chance > 0f))
+            return "reckless.chance must be above 0";
+        return row.MaxSeconds >= row.Seconds ? null : "reckless.maxSeconds must not be below reckless.seconds";
     }
 
     private static string? Ranged(float value, string name, float min, float max) =>

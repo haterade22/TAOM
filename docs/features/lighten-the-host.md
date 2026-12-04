@@ -2,10 +2,10 @@
 
 ## Overview
 
-An opt-in MCM switch that lowers five of the player's own graphics options for one big field battle
+An opt-in MCM switch that lowers six of the player's own graphics options for one big field battle
 and puts the player's values back afterwards. When the battle has at least the chosen number of live
-agents, Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle
-Detail drop to the levels the player picked; the old values return when the battle ends, when the
+agents, Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail
+and Shadow Type drop to the levels the player picked; the old values return when the battle ends, when the
 mission closes without ending (a save loaded mid-battle), or at the next start after a crash.
 
 ## Why This Exists
@@ -15,7 +15,9 @@ mission closes without ending (a save loaded mid-battle), or at the next start a
 - **TAOM requirement:** big battles are TAOM's slowest case. Skeleton and animation work was 15 % of
   CPU in the frame study, and Character Detail at Very Low removed the clash peak in one run (research
   note `output/taom-mod/perf-research/BIG-BATTLE-PERF-2026-11-29.md`, table row 2 and section 5 item 2).
-  The gain per option is not measured.
+  For Shadow Type, issue #1103 measured a battle of 462 agents going from 4.26 to 4.01 ms a frame with
+  Static Only (five pairs; more agents: not measured). The gain of the other five options is not
+  measured.
 - **Without this feature:** the player either plays every battle at low settings or every big battle
   at a low frame rate.
 
@@ -43,22 +45,25 @@ override: the global option is the only lever.
 - **Lowering** (`LightenTheHostRules.Plan`): an option is lowered only when its dropdown names a level,
   its current value is readable and in range, and the current value is above that level. A value is
   never raised.
-- **State machine** (`LightenTheHostSession`, one per mission): waiting, lightened, finished. The
-  crash file is written before the first option write. The lowered values are set and applied but
-  never saved to the engine's config file.
+- **State machine** (`LightenTheHostSession`, one per mission): waiting, lightened, finished. Because
+  `NativeOptions.Apply` always writes the live values into `engine_config.txt`, the crash file is
+  written before the first option write and is what protects the player if the game ends mid-battle.
+  Lowering passes `persist: false`, skipping the extra `NativeOptions.SaveConfig` call.
 - **Restore** (`LightenTheHostRestorer`): for each lowered option, the old value is written only while
-  the option still holds the value the battle set; a third value is the player's and is kept. Then
-  `NativeOptions.SaveConfig` runs, so a lowered value that an options-screen save wrote to disk during
-  the battle is replaced, and the crash file is removed. One `[BigBattleGraphics]` line names every
-  value written and every option kept.
+  the option still holds the value the battle set; a third value is the player's and is kept. Restore
+  applies the old values and calls `NativeOptions.SaveConfig` (`persist: true`) so the lowered values
+  written to `engine_config.txt` during the battle are replaced, and removes the crash file only when
+  that save reports success. One `[BigBattleGraphics]` line names every value written and every option
+  kept.
 - **Restore paths:** `OnEndMission` (`Mission.EndMissionInternal`, Mission.cs:4653-4658, v1.5.7),
   `OnRemoveBehavior` (`Mission.OnMissionStateFinalize` removes every behavior, Mission.cs:2217-2219 and
   :4718, also when the mission never ended), turning the switch off during the battle, and an error in
   the tick. The session restores once whichever comes first.
 - **Crash recovery:** the crash file `Logs/lighten-the-host-saved.txt` holds one line per lowered
-  option (`Option before after`). On the first main menu of the next run the module restores from it
-  by the same rule, then removes it. Because the lowered values were never saved, a fresh launch
-  usually reads the old values already, and the restore writes nothing.
+  option (`Option before after`), written before the options are lowered. Because `NativeOptions.Apply`
+  (and engine shutdown) writes the lowered values into `engine_config.txt`, the crash file is what
+  protects the player after a crash or forced exit: on the first main menu of the next run the module
+  reads it, restores every option still at the lowered value, saves the config, and removes the file.
 
 ### Live apply (what was checked)
 
@@ -66,15 +71,20 @@ The adapter repeats what the vanilla options screen does when the player changes
 the escape menu during a battle (`MissionGauntletSingleplayerEscapeMenu.cs:77-80` opens it): each
 selector change commits through `NativeOptions.SetConfig` (`StringOptionDataVM.UpdateValue`,
 `NativeOptionData.Commit`, NativeOptionData.cs:20-23), and Done calls `NativeOptions.Apply` with a
-refresh flag per option kind (OptionsVM.cs:880-940). None of the five options here has a flag, so the
+refresh flag per option kind (OptionsVM.cs:880-940). None of the six options here has a flag, so the
 flags are all 0. Vanilla asks for a restart only for Selected Adapter and Sound Device
 (OptionsVM.cs:621-624). `NativeOptions.ApplyConfigChanges` is called by vanilla only to revert a
-display mode change (OptionsVM.cs:869, :876), so this feature does not call it. No option is
+display mode change (OptionsVM.cs:869, :876), so this feature does not call it. In v1.5.7 native code,
+both `NativeOptions.Apply` and `NativeOptions.ApplyConfigChanges` (and engine shutdown) always write
+`engine_config.txt` with the live values regardless of arguments; `SetConfig` updates memory only. No option is
 skipped.
 
-**UNVERIFIED:** whether the engine picks each new value up at once in a running battle is native
-code. `native_decompile.py` could not run on this machine (no Ghidra install). The in-game check
-below is the proof.
+For Shadow Type, the engine reads the option again for each frame, so the change is live in a
+running battle (read in native code, not yet seen in the game).
+
+**UNVERIFIED:** whether the engine picks each of the other five new values up at once in a running
+battle is native code. `native_decompile.py` could not run on this machine (no Ghidra install). The
+in-game check below is the proof.
 
 ### Interaction with Battle Corpses
 
@@ -114,6 +124,7 @@ MCM group **Performance / Lighten the Host**:
 | Cloth Simulation in Great Battles | Off | Leave as is, Off |
 | Ragdolls in Great Battles | 3 | Leave as is, 0, 1, 3, 5, 10 |
 | Particle Detail in Great Battles | Low | Leave as is, Low, Medium |
+| Shadow Type in Great Battles | Leave as is | Leave as is, None, Static Only |
 
 The levels follow the game's own option names (`str_options_type_*` in Native `global_strings.xml`)
 and counts (`NativeSelectionOptionData.GetOptionsLimit`; Cloth Simulation is a boolean). Each list
@@ -153,12 +164,16 @@ would never fire on a standard install.
 ## How to verify in game
 
 **Preconditions:** MCM, Lighten the Host on, Host Size at 500, a field battle (campaign or Custom
-Battle) with more than 500 agents. Note your five options in Options, Graphics before the battle.
+Battle) with more than 500 agents. Shadow Type at "Static and Dynamic" in Options, Graphics, and
+"Shadow Type in Great Battles" at Static Only: with its default, Leave as is, the battle does not
+touch it. Note your six options in Options, Graphics before the battle.
 
 1. Start the battle. Pass: `taom_debug.log` has `[BigBattleGraphics] lowered for a battle of N agents`
-   with each `Option old -> new`, and Options, Graphics shows the lowered levels.
-2. Watch a crowded melee with the five options lowered. A visible change (simpler characters, still
-   cloth) is the live-apply proof; only a person can see it.
+   with each `Option old -> new`, `ShadowType 2 -> 1` among them, and Options, Graphics shows the
+   lowered levels.
+2. Watch a crowded melee with the six options lowered. A visible change (simpler characters, still
+   cloth, no moving soldier shadows when Shadow Type is lowered) is the live-apply proof; only a
+   person can see it.
 3. Finish the battle. Pass: `[BigBattleGraphics] restored (battle ended)` and your own values in
    Options. A save loaded mid-battle gives `restored (mission closed)`.
 4. Crash path: during a lightened battle, end the game from the Task Manager, start it again. Pass: on
@@ -168,7 +183,9 @@ Battle) with more than 500 agents. Note your five options in Options, Graphics b
 ## Changelog
 
 - 2026-11-29: first version, by Luiz.
+- 2026-12-03: added Shadow Type as the sixth option (default Leave as is).
 
 ## GitHub Issue
 
-- **Issue:** none; Luiz waived new GitHub issues for this work.
+- **Issue:** #1103 for Shadow Type (`tools/ingame_checks/1103.toml`). The first version has none; Luiz
+  waived new GitHub issues for that work.

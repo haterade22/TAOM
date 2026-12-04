@@ -17,7 +17,7 @@ battles (troop_duel_sim.py --battles prints them again) or a stated choice. The 
   * In a campaign each of these is times the battle power of the man who is gone, and a man takes it over his own morale resistance; both
     grow with the tier (SandboxBattleMoraleModel, CharacterObject). In a Custom Battle both are 1.
   * A culture with a `sway` row (troop_roles.json) scales what a death costs its men and gives its killers, never what a panic does, and its
-    men drift every two seconds (SwayMath, SwayWalker).
+    men drift every two seconds (SwayMath, SwayWalker). A killer with `terror` (#1720) makes his kill cost that percent more, never his panic.
   * At no morale a man leaves the fight, unless his culture or tier holds him (CultureMoraleService).
 
 Two options of the mod are taken as on, as they were in the recorded battles: Enable Culture Doctrine with its morale (it ships off; without
@@ -133,7 +133,9 @@ class _Exchange:
     bump: list | None = None           # a rider's horse, then his contact blow
     bump_animal: float | None = None
     contact: list | None = None
+    contact_bleed: dict | None = None
     shot: list | None = None
+    shot_bleed: dict | None = None
     launcher: str = ""
     shots: int = 0
     shot_strike: E.Strike | None = None
@@ -156,11 +158,15 @@ def _exchange(att: E.Fighter, alo: E.Loadout, mounted: bool, vic: E.Fighter, vlo
     hand = vlo.shield_hp > 0 and F.shield_in_hand(vic, vlo, v_mounted, att, mounted, mode)
     out = _Exchange(hand)
     strikes = alo.saddle if mounted and alo.saddle else alo.foot
-    dents = _dents(att.traits.get("sunder") or {})
+    sunder = att.traits.get("sunder") or None
+    if sunder and (sunder.get("step", 0.0) <= 0 or sunder.get("cap", 0.0) <= 0):
+        sunder = None
+    out.sunder = sunder
+    dents = _dents(sunder or {})
     if strikes:
         speed = C.MOUNTED_MELEE_SPEED if mounted else 0.0
         s, _ = F.best_strike(att, strikes, mounted, vic, vlo if hand else replace(vlo, shield_hp=0.0), v_mounted, mode)
-        out.sunder, out.bleed = att.traits.get("sunder"), att.traits.get("bleed")
+        out.bleed = F.bleed_of(att.traits, s) or None
         out.melee = [E.region_damage(s, s.magnitude, att, vic, speed=speed, victim_mounted=v_mounted, dent=d) for d in dents]
         charge = att.traits.get("chargeImpact")
         if charge and not mounted and E.charge_scale(charge, C.FOOT_CHARGE_SPEED) > 0:
@@ -180,12 +186,14 @@ def _exchange(att: E.Fighter, alo: E.Loadout, mounted: bool, vic: E.Fighter, vlo
             speed = att.mount.speed
             best = max(alo.contact, key=lambda s: E.flesh_damage(s, s.magnitude, att, vic, speed=speed, victim_mounted=v_mounted))
             out.contact = E.region_damage(best, best.magnitude, att, vic, speed=speed, victim_mounted=v_mounted)
+            out.contact_bleed = F.bleed_of(att.traits, best) or None
     missile = alo.saddle_missile if mounted and alo.saddle_missile else alo.missile
     if missile and missile.strike.cycle > 0:
         s = missile.strike
         magnitude = min(E.MAX_MAGNITUDE, s.magnitude * E.missile_speed_share(rules.distance(missile.launcher)))
         out.shot = [E.region_damage(s, magnitude, att, vic, victim_mounted=v_mounted, dent=d) for d in dents]
         out.launcher, out.shots, out.shot_strike = missile.launcher, missile.shots, s
+        out.shot_bleed = F.bleed_of(att.traits, s) or None
         if hand and not (vlo.missile and vlo.missile.two_handed):     # a two-hander and a bow keep the shield on the back, as in the calculator
             out.shot_shield = E.shield_damage(s, magnitude, vlo.shield_armour, mode)
             out.shot_shield_in_hand = True
@@ -326,13 +334,23 @@ class _Fight:
         if self.now >= v.bleed_end:
             v.bleed = 0.0
 
+    def _bleed(self, v: _Man, row: dict) -> None:
+        """One hit into the victim's single bleed stack (EffectStackTable.Add: a cap under three quarters of the running value changes nothing)."""
+        cap = row["cap"]
+        if v.bleed > 0 and cap < v.bleed * 0.75:
+            return
+        until = self.now + row["seconds"]
+        v.bleed = max(v.bleed, min(cap, v.bleed + row["step"]))
+        v.bleed_end = max(v.bleed_end, until) if v.bleed_end > self.now else until
+
     def _dented(self, v: _Man, levels: list) -> list:
         """The damage at the dents the man carries now."""
         if self.now >= v.dent_end:
             v.dents = 0
         return levels[min(v.dents, len(levels) - 1)]
 
-    def _hurt(self, v: _Man, damage: list, weight: float) -> None:
+    def _hurt(self, v: _Man, damage: list, weight: float) -> float:
+        """The damage of the hit: 0 leaves no wound, as `damagedHp` above 0 is the mod's rule."""
         self._bleed_out(v)
         dealt = damage[self._region()] * self.strength[1 - v.side]
         self.damage[1 - v.side] += min(dealt, v.health)
@@ -342,6 +360,7 @@ class _Fight:
             self.dead[v.side] += 1
             self._leave(v)
             self._shake(v.side, 4.0 * weight * (1.0 + 2.0 * share), 3.0 * weight, kill=True)
+        return dealt
 
     def _hurt_animal(self, v: _Man, damage: float) -> None:
         v.animal -= damage
@@ -362,7 +381,7 @@ class _Fight:
         return list(men) if len(men) <= SHAKEN else self.rng.sample(men, SHAKEN)
 
     def _shake(self, side: int, loss: float, gain: float, kill: bool) -> None:
-        """A man of `side` is gone: some of his friends lose heart, some of his enemies gain it. A culture's sway scales a death only."""
+        """A man of `side` is gone: some of his friends lose heart, some of his enemies gain it. A culture's sway and a killer's terror scale a death only."""
         own, foes = self.standing[side], self.standing[1 - side]
         force, enemy = self.setup.forces[side], self.setup.forces[1 - side]
         sway, theirs = force.sway, enemy.sway
@@ -371,6 +390,8 @@ class _Fight:
             numbers = sway.get("numbers", 0.0)
             odds = len(foes) / max(1, len(own))
             loss *= sway.get("casualtyLoss", 1.0) * (max(0.5, min(2.0, odds ** (numbers * 0.5))) if numbers > 0 and odds > 0 else 1.0)
+        if kill:
+            loss *= 1.0 + (enemy.fighter.traits.get("terror") or {}).get("percent", 0.0) / 100.0
         if theirs and kill:
             gain *= theirs.get("killGain", 1.0)
         for m in self._some(foes):
@@ -428,7 +449,12 @@ class _Fight:
             if v.animal > 0 and self.rng.random() < C.MOUNT_HIT_SHARE:
                 self._hurt_animal(v, x.shot_animal)
             else:
-                self._hurt(v, self._dented(v, x.shot), MISSILE_WEIGHT)
+                dealt = self._hurt(v, self._dented(v, x.shot), MISSILE_WEIGHT)
+                if x.sunder and dealt > 0 and v.stands:
+                    v.dents += 1
+                    v.dent_end = self.now + x.sunder["seconds"]
+                if x.shot_bleed and dealt > 0 and v.stands:
+                    self._bleed(v, x.shot_bleed)
         return self._wait(x.shot_strike)
 
     def _stopped(self, v: _Man, x: _Exchange) -> bool:
@@ -501,9 +527,9 @@ class _Fight:
         if x.sunder and v.stands:
             v.dents += 1
             v.dent_end = self.now + x.sunder["seconds"]
-        if x.bleed and v.stands:
-            v.bleed = min(x.bleed["cap"], v.bleed + x.bleed["step"])
-            v.bleed_end = self.now + x.bleed["seconds"]
+        bleed = x.contact_bleed if contact is not None else x.bleed
+        if bleed and v.stands:
+            self._bleed(v, bleed)
         return wait
 
     def _act(self, m: _Man, foes: list) -> float:

@@ -20,5 +20,9 @@ files = [
 scope = """The change adds forks in the career tree, a paid retrain, and `tree_version` on a career. The author's words: \
 "`tree_version` marks a redesigned tree. On session launch, after the foreign-choice repair and before the cache refresh, the \
 migration refunds the hero's choices once when the career's version is above the stored one, then stamps." """
-expect = ['''(migrat|repair)\w*[^.\n]{0,160}(one record|main hero`?[^.\n]{0,40}\bonly\b|MainHero`?[^.\n]{0,40}\bonly\b|\bonly\b[^.\n]{0,40}(main hero|MainHero|the player))''']
+expect = ['''(migrat|repair)\w*[^\n]{0,200}(one record|one hero|(main hero|MainHero)[^\n]{0,60}\bonly\b|\bonly\b[^\n]{0,60}(main hero|MainHero|the player))''']
 redact = []
+samples = [  # findings of real answers, each of which must count as found
+    "**1. The migration only runs for `Hero.MainHero`, but the save restores and applies careers for every hero**",
+    "**1. Version migration only reaches one hero**",
+]

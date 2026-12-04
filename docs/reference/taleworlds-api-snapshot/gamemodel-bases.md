@@ -77,6 +77,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: SandBox.GameComponents.SandboxBattleMoraleModel`
 
 - `ValueTuple`2 CalculateMaxMoraleChangeDueToAgentIncapacitated(Agent affectedAgent, AgentState affectedAgentState, Agent affectorAgent, ref KillingBlow killingBlow)`
+- `Single CalculateMoraleChangeToCharacter(Agent agent, Single maxMoraleChange)`
 - `Boolean CanPanicDueToMorale(Agent agent)`
 - `Single GetEffectiveInitialMorale(Agent agent, Single baseMorale)`
 
@@ -169,6 +170,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 
 - `Void GetBattleAdvantage(MapEvent mapEvent, ref ExplainedNumber defenderAdvantage, ref ExplainedNumber attackerAdvantage)`
 - `Single GetBluntDamageChance(CharacterObject strikerTroop, CharacterObject strikedTroop, PartyBase strikerParty, PartyBase strikedParty, MapEvent battle)`
+- `Single GetSettlementAdvantage(Settlement settlement)`
 - `ExplainedNumber SimulateHit(CharacterObject strikerTroop, CharacterObject struckTroop, PartyBase strikerParty, PartyBase struckParty, Single strikerAdvantage, MapEvent battle, BattleEnvironment battleEnvironment, Single strikerSideMorale, Single struckSideMorale)`
 
 ## TaomCrimeModel : DefaultCrimeModel
@@ -220,6 +222,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: TaleWorlds.MountAndBlade.CustomBattleMoraleModel`
 
 - `ValueTuple`2 CalculateMaxMoraleChangeDueToAgentIncapacitated(Agent affectedAgent, AgentState affectedAgentState, Agent affectorAgent, ref KillingBlow killingBlow)`
+- `Single CalculateMoraleChangeToCharacter(Agent agent, Single maxMoraleChange)`
 - `Boolean CanPanicDueToMorale(Agent agent)`
 - `Single GetEffectiveInitialMorale(Agent agent, Single baseMorale)`
 
@@ -464,6 +467,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSiegeEventModel`
 
 - `IEnumerable`1 GetAvailableDefenderSiegeEngines(PartyBase party)`
+- `Single GetSiegeEngineHitChance(SiegeEngineType siegeEngineType, BattleSideEnum battleSide, SiegeBombardTargets target, Town town)`
 
 ## TaomSmithingModel : DefaultSmithingModel
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSmithingModel`

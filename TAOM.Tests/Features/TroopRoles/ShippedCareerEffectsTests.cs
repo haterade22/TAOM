@@ -183,12 +183,14 @@ public class ShippedCareerEffectsTests
         var config = Config();
         var share = config.Careers.Themes["wounds"].Troops.Bleed!;
 
-        foreach (var function in new[] { TroopRoleFunction.Spear, TroopRoleFunction.Pike })
-        {
-            var slight = config.Functions[function].Bleed!;
-            Assert.IsTrue(share.Step <= slight.Step / 2f + Delta, function + ": the step is at most half of the role's");
-            Assert.AreEqual(slight.Cap, share.Cap, Delta, function + ": a led man's cap is twice his own; role-effects.md says so under \"Why the soldiers' share is small\"");
-        }
+        var spear = config.Functions[TroopRoleFunction.Spear].Puncture!;
+        Assert.IsTrue(share.Step <= spear.Step / 2f + Delta, "spear: the step is at most half of the role's");
+        Assert.AreEqual(spear.Cap, share.Cap, Delta, "spear: a led man's cap is twice his own; role-effects.md says so under \"Why the soldiers' share is small\"");
+
+        var pike = config.Functions[TroopRoleFunction.Pike].Puncture!;
+        Assert.IsTrue(share.Step <= pike.Step / 2f + Delta, "pike: the step is at most half of the role's");
+        Assert.AreEqual(0.75f, pike.Step, Delta);
+        Assert.AreEqual(1.5f, pike.Cap, Delta);
     }
 
     private static void AssertKeeps(StackRow role, StackTrait share, string what) =>

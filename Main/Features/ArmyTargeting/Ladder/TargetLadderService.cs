@@ -47,13 +47,24 @@ public sealed class TargetLadderService
     public bool HasAggressionAttempt(LadderMove move, float aggression) =>
         move == LadderMove.Attack && PositiveOr(aggression, 1.0) > EngineSiegeOdds / _config.AttackOdds;
 
-    public float DefenderStrength(float ours, float friendsOnTheWay, float besiegers)
+    public float ReliefMinOdds(string? fortId, string? holderId, bool isCastle, bool isLastFort) =>
+        isCastle && !isLastFort && TierOf(fortId, holderId) == FortTier.Standard
+            ? _config.CastleReliefMinOdds
+            : _config.ReliefMinOdds;
+
+    public bool IsCovered(float friendsOnTheWay, float besiegers)
+    {
+        double friends = PositiveOr(friendsOnTheWay, 0.0);
+        return friends > 0.0 && besiegers >= 0f && friends >= (double)_config.CoverOdds * besiegers;
+    }
+
+    public float DefenderStrength(float ours, float friendsOnTheWay, float besiegers, float minOdds)
     {
         if (!FiniteFloatValidator.IsFinite(besiegers) || !(besiegers > 0f))
             return ours;
         if (!FiniteFloatValidator.IsFinite(ours) || !(ours > 0f))
             return 0f;
-        if (!(ours + PositiveOr(friendsOnTheWay, 0.0) >= (double)_config.ReliefMinOdds * besiegers))
+        if (!(ours + PositiveOr(friendsOnTheWay, 0.0) >= (double)minOdds * besiegers))
             return 0f;
 
         return (float)Math.Min(ours, (double)_config.DefenderOddsCap * besiegers);

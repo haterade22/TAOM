@@ -162,7 +162,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [siege-dismount](features/siege-dismount.md) — player dismount on siege entry; modifier-preserving horse storage
 - [siege-forces](features/siege-forces.md): choose which troops fight a wall battle on vanilla's Manage Troops screen; trolls start unticked (Patch102, #734)
 - [target-ladder](features/target-ladder.md): which fort an AI army attacks, retakes or relieves: rungs per move, fort production, nearest enemy fort, crown and key forts (#1688)
-- [siege-clock](features/siege-clock.md): sieges last longer: the AI assault odds count from the day the food runs out, besieged towns ration, AI besiegers forage (Patch182, Patch184, #1688)
+- [siege-clock](features/siege-clock.md): sieges last longer: the AI waits for hunger before it storms, besieged towns ration, AI besiegers forage and break walls slowly, the smallest realms hold longest (Patch182, Patch184, #1688)
 - [garrison-strength](features/garrison-strength.md): garrisons hold more men by the fort's rank, cost less and recruit locally, AI lords leave the men that the lower pay keeps, ideal garrisons follow rank and exposure, and no AI army holds more than a share of its realm's war parties (Patch188, #1688)
 - [postern-gate](features/postern-gate.md): a military building that cuts the troops lost breaking into or out of a siege at its fief, 50, 67 and 75 percent by level, named by culture (campaign model plus Patch108, #855)
 - [creature-siege-role](features/creature-siege-role.md): trolls skip ladders, towers and siege machines, break the gates and hold the ground behind them (no patch, #735)
@@ -210,6 +210,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [lord-spawn-guard](features/lord-spawn-guard.md) — Patch65 + the Variag settlement retag: a landless culture CTDs the daily clan tick; Patch147: a merchant with no fitting caravan template sends no caravan instead of crashing
 - [map-event-guard](features/map-event-guard.md): Patch82, restoring the `BattleObserver`/`TroopUpgradeTracker` pairing that four unguarded engine dereferences rely on; and the hourly sweep that ends AI battles stuck at N vs 0 (#748)
 - [stuck-save-guard](features/stuck-save-guard.md): Patch186 (#1695), a failed campaign save ends with an error and no longer locks the map
+- [save-slimming](features/save-slimming.md): Patch190 (#1713), a save without the empty links between factions (off in the build), and the save probe `taom.save_probe`
 - [bard-town-guard](features/bard-town-guard.md): Patch110 (#824), a call-site swap that stops the tavern musician's conversation condition from throwing in a town whose culture owns no other town
 - [creature-saddles](features/creature-saddles.md): Patch154, the warg, dire wolf and spider rigs and their saddles get their own harness family, so the inventory refuses horse saddles on them; old saves lose such a pair at load
 - [mount-reins-guard](features/mount-reins-guard.md): Patch153, a call-site swap that builds a harness's cloth reins only on a mount whose Monster has a rein skeleton (the warg, fell warg, dire wolf and spider have none)
@@ -281,7 +282,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [army-targeting](features/army-targeting.md) — besieger commitment stickiness, priority lists, border floor
 - [mcm](features/mcm.md): MCM options-screen top-to-bottom layout fix (Patch41 on UIExtenderEx `WidgetFactoryManager.CreateAndRegister`; #252), plus the settings-posture rules: every value knob live with `RequireRestart = false`, the posture test, the persisted-default caveat (#559)
 - [bandit-management](features/bandit-management.md): 8 LOTR bandit cultures replace vanilla's, PlayerProgress-scaled hideout density and party sizes (`TaomBanditDensityModel`, Patch39), themed hideout descriptions (Patch40); the #559 MCM case (initial hideouts are a per-faction target read once at world-gen)
-- [save-load-diagnostics](features/save-load-diagnostics.md) — always-on `[SaveLoad]` lifecycle logging (Patch61, 15 hooks) — stamps the exact failing type/SaveId/chunk the engine's generic load-error dialog swallows; root-caused the v2.0.9 momentum save corruption
+- [save-load-diagnostics](features/save-load-diagnostics.md): always-on `[SaveLoad]` lifecycle logging (Patch61, 16 hooks), stamps the exact failing type/SaveId/chunk the engine's generic load-error dialog swallows; root-caused the v2.0.9 momentum save corruption
 
 ### Multiplayer & co-op
 
@@ -348,12 +349,16 @@ TAOM ships no multiplayer of its own; these cover behaving correctly when a thir
 - [editor-cache-rebuild](features/editor-cache-rebuild.md) — parallel + incremental + resumable settlement distance cache rebuild
 - [scene-scripts](features/scene-scripts.md): engine-discovered ScriptComponentBehavior subclasses (CS_Road, etc.); the clean-room input for CS_Road is [scene-scripts/specs/cs-road.md](scene-scripts/specs/cs-road.md)
 - [dev-console](features/dev-console.md) — the `taom.*` console command contract (`TaomConsole` dispatch, three guards, discovery audit) plus the command reference. Includes `taom.audit_settlement_entrances`, which flags settlements whose entrance sits on a navmesh island nothing can path to — `PathFaceRecord.IsValid()` is true for all of them, so only an island comparison finds them. **The auditor ships; the corrected coordinates do not exist yet** — they need one in-game campaign run, then apply to the LIVE `TAOM_Map/ModuleData/settlements.xml`
+- [map-tour](features/map-tour.md): `taom.start_map_tour` and `run_scenario.py --map-tour` move the map camera over fixed places and measure the frame with the settlements' models shown and hidden (#1709)
 - [crash-report](features/crash-report.md) — crash report enrichment
 - [native-build-match](features/native-build-match.md): carry a native RVA from an archived engine build to a newer one (`tools/native_build_match.py`, #997); `--oracle` scores it against the engine-method registrations
 - [mission-diagnostic](features/mission-diagnostic.md) — first-tick MissionBehavior dump + action-set capture for mod-conflict diagnostics
 - [battle-load-diagnostics](features/battle-load-diagnostics.md) — phase-stamped battle-load lifecycle log + next-session stall marker/notice; offline `tools/triage_battle_load.py` gives an equipment-vs-code verdict (#262)
+- [map-warmup](features/map-warmup.md): #1714, the client-only warm-up that compiles the campaign map's known methods behind the loading window from `map_warmup.txt`; empty file = off
 - [mission-start-guard](features/mission-start-guard.md): a mission behaviour, submodule or mission object that throws while a battle starts no longer reloads the mission for ever (Patch103, adapted from yotthani's VanillaTuning)
 - [skeleton-buffer-guard](features/skeleton-buffer-guard.md): a battle that would overflow either of the engine's two per-frame skeleton pools and freeze for good draws the extra skeletons from that pool's first slots instead; a watch logs both peaks (13 bytes of engine code at each of two sites, byte-verified, adapted from yotthani's VanillaTuning)
+- [motion-matrix-fix](features/motion-matrix-fix.md): an option (default off, restart) that changes 39 bytes of the engine in memory at the first main menu so that only a view that also stores a mesh's last position stamps the mesh with the frame number, which removes one frame of wrong motion vectors when a soldier re-enters the picture with Shadow Type "Static and Dynamic" (#1707); found by pattern and byte-verified, logs `[MotionMatrix]`; the look in game and the render cost are owed
+- [native-agent-capacity](features/native-agent-capacity.md): raising the engine's 2,040 native agent slots from C#: the site generator, the shipped site list keyed by the DLL hash, the write plan and the apply at the first main menu behind the Host Size Limit setting (in progress; not yet run in game)
 - [nameplate-cull](features/nameplate-cull.md): the campaign map leaves settlement nameplates that are hidden and stay hidden out of its per-frame update and updates the rest as vanilla does (Patch104, adapted from yotthani's VanillaTuning; MCM toggle, live)
 - [map-view-release](features/map-view-release.md): every Nth time a menu covers the campaign map its scene view gives back the render targets the cover leaves behind (an engine event, no patch; adapted from yotthani's VanillaTuning; MCM toggle and interval, live)
 - [blow-diagnostics](features/blow-diagnostics.md) — opt-in `[Blow]` combat-blow logging (Patch63_BlowDiagnostics) for damage/knockback triage
@@ -522,6 +527,7 @@ Written for a content author editing the XML without writing C#: attribute table
 - [modding/recipe-add-a-race-or-creature.md](modding/recipe-add-a-race-or-creature.md): the five data surfaces of a race, and the reskin versus bespoke decision
 - [modding/recipe-add-a-field-battle-scene.md](modding/recipe-add-a-field-battle-scene.md): a custom scene into campaign field battles: the region table, `build_battle_scenes.py`, the in-game proof
 - [modding/recipe-build-a-settlement-scene.md](modding/recipe-build-a-settlement-scene.md): a village, castle or town scene from empty terrain to the player at the gate: the parts each kind needs with vanilla counts, navmesh ids, siege machines, what crashes when a part is missing, the checks before handover
+- [modding/scene-work-sheets.md](modding/scene-work-sheets.md): three check lists to print, one for a village, a castle and a town scene, from the settlement scene guide.
 - [modding/recipe-retire-content.md](modding/recipe-retire-content.md): removing things without breaking saves: what is save-bound, the obsolete stub, the reference sweep
 - [modding/recipe-new-mod-from-zero.md](modding/recipe-new-mod-from-zero.md): the whole build in order, from an empty Modules folder to where TAOM is today
 - [modding/balance-levers.md](modding/balance-levers.md): what each number changes, with the formula and the model that owns it

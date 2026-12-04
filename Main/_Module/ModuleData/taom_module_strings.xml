@@ -1459,7 +1459,7 @@
 	<string id="taom_faction_anduin_vale_trait_2" text="{=taom_faction_anduin_vale_trait_2}Great River Trade" />
 	<string id="taom_faction_anduin_vale_bonus_0" text="{=taom_faction_anduin_vale_bonus_0}+10% party speed on plains (Vale Traders)" />
 	<string id="taom_faction_anduin_vale_bonus_1" text="{=taom_faction_anduin_vale_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)" />
-	<string id="taom_faction_anduin_vale_bonus_2" text="{=taom_faction_anduin_vale_bonus_2}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_anduin_vale_bonus_2" text="{=taom_faction_anduin_vale_bonus_2}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_anduin_vale_perk_0_name" text="{=taom_faction_anduin_vale_perk_0_name}Vale Traders" />
 	<string id="taom_faction_anduin_vale_perk_0_desc" text="{=taom_faction_anduin_vale_perk_0_desc}+10% party speed on plains, the open river meadows the folk of the vales know best." />
 	<string id="taom_faction_anduin_vale_perk_1_name" text="{=taom_faction_anduin_vale_perk_1_name}Apart from the War" />
@@ -1539,6 +1539,7 @@
 	<string id="taom_faction_dominion_of_isengard_bonus_8" text="{=taom_faction_dominion_of_isengard_bonus_8}+10% village notable count (Iron Press)" />
 	<string id="taom_faction_dominion_of_isengard_bonus_9" text="{=taom_faction_dominion_of_isengard_bonus_9}+25% relationship penalties (Saruman's Grip)" />
 	<string id="taom_faction_dominion_of_isengard_bonus_10" text="{=taom_faction_dominion_of_isengard_bonus_10}+40% village war goods production: iron and wood (Forges of Isengard)" />
+	<string id="taom_faction_dominion_of_isengard_bonus_13" text="{=taom_faction_dominion_of_isengard_bonus_13}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_dominion_of_isengard_desc" text="{=taom_faction_dominion_of_isengard_desc}Saruman's industrial fortress at Orthanc. The Ring of Isengard runs day and night — Uruk-hai legions, forge-line crossbows, war wargs. Isengard's one town swells to twenty notables: a recruitment hub equal to many cities of Rohan. Saruman's Grip alienates every neighbor." />
 	<string id="taom_faction_dominion_of_isengard_name" text="{=taom_faction_dominion_of_isengard_name}Dominion of Isengard" />
 	<string id="taom_faction_dominion_of_isengard_perk_0_desc" text="{=taom_faction_dominion_of_isengard_perk_0_desc}+10% party size limit and +10% march speed on plain and swamp." />
@@ -1613,6 +1614,7 @@
 	<string id="taom_faction_goblins_of_blue_craig_bonus_3" text="{=taom_faction_goblins_of_blue_craig_bonus_3}+20% party food consumption (Ravenous Swarm)" />
 	<string id="taom_faction_goblins_of_blue_craig_bonus_4" text="{=taom_faction_goblins_of_blue_craig_bonus_4}+10% smithing efficiency (Captured-Weapon Hoard)" />
 	<string id="taom_faction_goblins_of_blue_craig_bonus_5" text="{=taom_faction_goblins_of_blue_craig_bonus_5}+10% raid damage (Goblin Ambush)" />
+	<string id="taom_faction_goblins_of_blue_craig_bonus_6" text="{=taom_faction_goblins_of_blue_craig_bonus_6}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_goblins_of_blue_craig_desc" text="{=taom_faction_goblins_of_blue_craig_desc}A distinct goblin host of the Blue Mountains (Ered Luin) in the far west, hard by the Grey Havens of Lindon — a realm apart from their Misty Mountains cousins of Goblin Town. Same numberless, ill-armed swarms: weak alone, overwhelming in the mass, and ravenous on the march. They trouble the Elves of the western shore." />
 	<string id="taom_faction_goblins_of_blue_craig_name" text="{=taom_faction_goblins_of_blue_craig_name}Goblins of Blue Craig" />
 	<string id="taom_faction_goblins_of_blue_craig_perk_0_desc" text="{=taom_faction_goblins_of_blue_craig_perk_0_desc}+10% party size and +25% village volunteer respawn — weak but numberless." />
@@ -1646,6 +1648,7 @@
 	<string id="taom_faction_goblins_of_goblin_town_bonus_5" text="{=taom_faction_goblins_of_goblin_town_bonus_5}+10% raid damage (Goblin Ambush)" />
 	<string id="taom_faction_goblins_of_goblin_town_bonus_6" text="{=taom_faction_goblins_of_goblin_town_bonus_6}+1 garrison recruit a day (Ready Muster)" />
 	<string id="taom_faction_goblins_of_goblin_town_bonus_7" text="{=taom_faction_goblins_of_goblin_town_bonus_7}+25% garrison food use (Hungry Garrisons)" />
+	<string id="taom_faction_goblins_of_goblin_town_bonus_8" text="{=taom_faction_goblins_of_goblin_town_bonus_8}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_goblins_of_goblin_town_desc" text="{=taom_faction_goblins_of_goblin_town_desc}The teeming goblin-warrens beneath the High Pass of the Misty Mountains. Since the fall of the Great Goblin the tribes have multiplied without number — vast, ill-armed swarms that win by sheer weight and breed faster than any foe can cull them. They run swiftest over the snows of their mountain home, but such hordes are ever ravenous." />
 	<string id="taom_faction_goblins_of_goblin_town_name" text="{=taom_faction_goblins_of_goblin_town_name}Goblins of Goblin Town" />
 	<string id="taom_faction_goblins_of_goblin_town_perk_0_desc" text="{=taom_faction_goblins_of_goblin_town_perk_0_desc}+10% party size and +25% village volunteer respawn — goblins are weak but numberless." />
@@ -1745,7 +1748,7 @@
 	<string id="taom_faction_high_kingdom_of_lindon_bonus_3" text="{=taom_faction_high_kingdom_of_lindon_bonus_3}-15% party food consumption (Elven Frugality)" />
 	<string id="taom_faction_high_kingdom_of_lindon_bonus_4" text="{=taom_faction_high_kingdom_of_lindon_bonus_4}+0.5 settlement loyalty per day" />
 	<string id="taom_faction_high_kingdom_of_lindon_bonus_5" text="{=taom_faction_high_kingdom_of_lindon_bonus_5}+25% army influence cost (Elven Pride)" />
-	<string id="taom_faction_high_kingdom_of_lindon_bonus_6" text="{=taom_faction_high_kingdom_of_lindon_bonus_6}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_high_kingdom_of_lindon_bonus_6" text="{=taom_faction_high_kingdom_of_lindon_bonus_6}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_high_kingdom_of_lindon_bonus_7" text="{=taom_faction_high_kingdom_of_lindon_bonus_7}-20% garrison food use (Lean Rations)" />
 	<string id="taom_faction_high_kingdom_of_lindon_desc" text="{=taom_faction_high_kingdom_of_lindon_desc}The green land west of the Blue Mountains, last realm of the High Elves on the shores of Middle-earth. From the Grey Havens of Mithlond the white ships sail into the West. Círdan the Shipwright, eldest of the Eldar, keeps the fading light of the Falathrim — wise, few, and each blade irreplaceable. Lindon shares the Falathrim strength of Mithlond." />
 	<string id="taom_faction_high_kingdom_of_lindon_name" text="{=taom_faction_high_kingdom_of_lindon_name}High Kingdom of Lindon" />
@@ -1811,7 +1814,7 @@
 	<string id="taom_faction_kingdom_of_angaladh_trait_2" text="{=taom_faction_kingdom_of_angaladh_trait_2}Friends of the Northern Wood" />
 	<string id="taom_faction_kingdom_of_angaladh_bonus_0" text="{=taom_faction_kingdom_of_angaladh_bonus_0}+10% party speed on plains (Vale Traders)" />
 	<string id="taom_faction_kingdom_of_angaladh_bonus_1" text="{=taom_faction_kingdom_of_angaladh_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)" />
-	<string id="taom_faction_kingdom_of_angaladh_bonus_2" text="{=taom_faction_kingdom_of_angaladh_bonus_2}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_kingdom_of_angaladh_bonus_2" text="{=taom_faction_kingdom_of_angaladh_bonus_2}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_kingdom_of_angaladh_perk_0_name" text="{=taom_faction_kingdom_of_angaladh_perk_0_name}Vale Traders" />
 	<string id="taom_faction_kingdom_of_angaladh_perk_0_desc" text="{=taom_faction_kingdom_of_angaladh_perk_0_desc}+10% party speed on plains, the open ground between the trees and the river." />
 	<string id="taom_faction_kingdom_of_angaladh_perk_1_name" text="{=taom_faction_kingdom_of_angaladh_perk_1_name}Apart from the War" />
@@ -1868,7 +1871,7 @@
 	<string id="taom_faction_kingdom_of_cardolan_bonus_2" text="{=taom_faction_kingdom_of_cardolan_bonus_2}+5 party morale (Dúnedain Resolve)" />
 	<string id="taom_faction_kingdom_of_cardolan_bonus_3" text="{=taom_faction_kingdom_of_cardolan_bonus_3}+1 settlement loyalty per day (Line of Eärendur)" />
 	<string id="taom_faction_kingdom_of_cardolan_bonus_4" text="{=taom_faction_kingdom_of_cardolan_bonus_4}-15% village hearth growth (A Dwindling People)" />
-	<string id="taom_faction_kingdom_of_cardolan_bonus_5" text="{=taom_faction_kingdom_of_cardolan_bonus_5}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_kingdom_of_cardolan_bonus_5" text="{=taom_faction_kingdom_of_cardolan_bonus_5}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_kingdom_of_cardolan_perk_0_name" text="{=taom_faction_kingdom_of_cardolan_perk_0_name}Barrow-Wardens" />
 	<string id="taom_faction_kingdom_of_cardolan_perk_0_desc" text="{=taom_faction_kingdom_of_cardolan_perk_0_desc}-20% garrison wage and +1 settlement loyalty per day." />
 	<string id="taom_faction_kingdom_of_cardolan_perk_1_name" text="{=taom_faction_kingdom_of_cardolan_perk_1_name}Dúnedain Resolve" />
@@ -2017,7 +2020,7 @@
 	<string id="taom_faction_kingdom_of_imladris_bonus_3" text="{=taom_faction_kingdom_of_imladris_bonus_3}-15% party food consumption (Elven Frugality)" />
 	<string id="taom_faction_kingdom_of_imladris_bonus_4" text="{=taom_faction_kingdom_of_imladris_bonus_4}+0.5 settlement loyalty per day" />
 	<string id="taom_faction_kingdom_of_imladris_bonus_5" text="{=taom_faction_kingdom_of_imladris_bonus_5}+25% army influence cost (Elven Pride)" />
-	<string id="taom_faction_kingdom_of_imladris_bonus_6" text="{=taom_faction_kingdom_of_imladris_bonus_6}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_kingdom_of_imladris_bonus_6" text="{=taom_faction_kingdom_of_imladris_bonus_6}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_kingdom_of_imladris_bonus_7" text="{=taom_faction_kingdom_of_imladris_bonus_7}-20% garrison food use (Lean Rations)" />
 	<string id="taom_faction_kingdom_of_imladris_desc" text="{=taom_faction_kingdom_of_imladris_desc}Elrond's hidden valley, sanctuary of the Wise. Elven Wisdom unifies armies at little influence cost; the Last Homely House grows hearths in every village. Elven Pride still drives every council — every Noldor blade is irreplaceable." />
 	<string id="taom_faction_kingdom_of_imladris_name" text="{=taom_faction_kingdom_of_imladris_name}Kingdom of Imladris" />
@@ -2083,7 +2086,7 @@
 	<string id="taom_faction_kingdom_of_lothlorien_bonus_4" text="{=taom_faction_kingdom_of_lothlorien_bonus_4}+0.5 settlement loyalty per day (Elven Grace)" />
 	<string id="taom_faction_kingdom_of_lothlorien_bonus_5" text="{=taom_faction_kingdom_of_lothlorien_bonus_5}-10% building construction speed (Timeless Craft)" />
 	<string id="taom_faction_kingdom_of_lothlorien_bonus_6" text="{=taom_faction_kingdom_of_lothlorien_bonus_6}-15% village volunteer respawn rate (Fading Light)" />
-	<string id="taom_faction_kingdom_of_lothlorien_bonus_7" text="{=taom_faction_kingdom_of_lothlorien_bonus_7}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_kingdom_of_lothlorien_bonus_7" text="{=taom_faction_kingdom_of_lothlorien_bonus_7}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_kingdom_of_lothlorien_desc" text="{=taom_faction_kingdom_of_lothlorien_desc}The Golden Wood, realm of Lady Galadriel and Lord Celeborn. Wardens of Lorien defend the mallorn-forests cheaply; Lembas Bread sustains every march; Elven Harmony keeps morale unshakable. Timeless Craft means every change is slow." />
 	<string id="taom_faction_kingdom_of_lothlorien_name" text="{=taom_faction_kingdom_of_lothlorien_name}Kingdom of Lothlorien" />
 	<string id="taom_faction_kingdom_of_lothlorien_perk_0_desc" text="{=taom_faction_kingdom_of_lothlorien_perk_0_desc}+10% party speed in forest and -20% garrison wage." />
@@ -2158,7 +2161,7 @@
 	<string id="taom_faction_kingdom_of_rhudaur_bonus_2" text="{=taom_faction_kingdom_of_rhudaur_bonus_2}+5 party morale (Dúnedain Resolve)" />
 	<string id="taom_faction_kingdom_of_rhudaur_bonus_3" text="{=taom_faction_kingdom_of_rhudaur_bonus_3}+1 settlement loyalty per day (Line of Eärendur)" />
 	<string id="taom_faction_kingdom_of_rhudaur_bonus_4" text="{=taom_faction_kingdom_of_rhudaur_bonus_4}-15% village hearth growth (Hard Hill Country)" />
-	<string id="taom_faction_kingdom_of_rhudaur_bonus_5" text="{=taom_faction_kingdom_of_rhudaur_bonus_5}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_kingdom_of_rhudaur_bonus_5" text="{=taom_faction_kingdom_of_rhudaur_bonus_5}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_kingdom_of_rhudaur_perk_0_name" text="{=taom_faction_kingdom_of_rhudaur_perk_0_name}Tower Wardens" />
 	<string id="taom_faction_kingdom_of_rhudaur_perk_0_desc" text="{=taom_faction_kingdom_of_rhudaur_perk_0_desc}-20% garrison wage and +1 settlement loyalty per day." />
 	<string id="taom_faction_kingdom_of_rhudaur_perk_1_name" text="{=taom_faction_kingdom_of_rhudaur_perk_1_name}Dúnedain Resolve" />
@@ -2216,7 +2219,7 @@
 	<string id="taom_faction_kingdom_of_south_rhovanion_bonus_1" text="{=taom_faction_kingdom_of_south_rhovanion_bonus_1}+5 party morale (Riders' Spirit)" />
 	<string id="taom_faction_kingdom_of_south_rhovanion_bonus_2" text="{=taom_faction_kingdom_of_south_rhovanion_bonus_2}+0.5 settlement loyalty per day (Horse-lord Fellowship)" />
 	<string id="taom_faction_kingdom_of_south_rhovanion_bonus_3" text="{=taom_faction_kingdom_of_south_rhovanion_bonus_3}-10% party speed when over 50% infantry (Cavalry Dependent)" />
-	<string id="taom_faction_kingdom_of_south_rhovanion_bonus_4" text="{=taom_faction_kingdom_of_south_rhovanion_bonus_4}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_kingdom_of_south_rhovanion_bonus_4" text="{=taom_faction_kingdom_of_south_rhovanion_bonus_4}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_kingdom_of_south_rhovanion_desc" text="{=taom_faction_kingdom_of_south_rhovanion_desc}The Northmen of South Rhovanion ride the wide plains between the southern eaves of Mirkwood and the Sea of Rhûn, horse-breeders and kin of the Éothéod far to the north. King Suniefredo holds Vidugard, and the barrows of the old kings stand on his grasslands. The realm stands apart from the War of the Ring, but the Wainriders have broken it twice before, and the riders of the plains remember it." />
 	<string id="taom_faction_kingdom_of_south_rhovanion_name" text="{=taom_faction_kingdom_of_south_rhovanion_name}Kingdom of South Rhovanion" />
 	<string id="taom_faction_kingdom_of_south_rhovanion_perk_0_desc" text="{=taom_faction_kingdom_of_south_rhovanion_perk_0_desc}+10% party speed on plains and +5 party morale: the wide grasslands are the riders' own ground." />
@@ -2254,6 +2257,7 @@
 	<string id="taom_faction_overlordship_of_dol_guldur_bonus_7" text="{=taom_faction_overlordship_of_dol_guldur_bonus_7}-20% building construction speed (Ruinous Works)" />
 	<string id="taom_faction_overlordship_of_dol_guldur_bonus_8" text="{=taom_faction_overlordship_of_dol_guldur_bonus_8}+1 garrison recruit a day (Ready Muster)" />
 	<string id="taom_faction_overlordship_of_dol_guldur_bonus_9" text="{=taom_faction_overlordship_of_dol_guldur_bonus_9}+25% garrison food use (Hungry Garrisons)" />
+	<string id="taom_faction_overlordship_of_dol_guldur_bonus_10" text="{=taom_faction_overlordship_of_dol_guldur_bonus_10}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
 	<string id="taom_faction_overlordship_of_dol_guldur_desc" text="{=taom_faction_overlordship_of_dol_guldur_desc}The Necromancer's southern hold in Mirkwood. Shadow Command rallies hordes at almost no influence; Dark Conscription drills militia veterans; Shadow Captains swell the one town to twenty notables. Voracious Hordes eat as much as they slay." />
 	<string id="taom_faction_overlordship_of_dol_guldur_name" text="{=taom_faction_overlordship_of_dol_guldur_name}Overlordship of Dol Guldur" />
 	<string id="taom_faction_overlordship_of_dol_guldur_perk_0_desc" text="{=taom_faction_overlordship_of_dol_guldur_perk_0_desc}Army influence cost reduced by 50% — dread compels obedience." />
@@ -6487,7 +6491,7 @@
 	<string id="taom_mcm_DreadAuraAffectsPlayerTroops_hint" text="{=taom_mcm_DreadAuraAffectsPlayerTroops_hint}When off, your team is immune and dread only touches the AI. Left on, an enemy wraith weakens your soldiers so they rout sooner in combat, and routed troops are LOST from your party. Your own character is always immune either way: the engine gives player-controlled agents no morale component at all." />
 	<string id="taom_mcm_group_race_abilities" text="{=taom_mcm_group_race_abilities}Race Abilities" />
 	<string id="taom_mcm_EnableRaceAbilities" text="{=taom_mcm_EnableRaceAbilities}Enable Race Abilities" />
-	<string id="taom_mcm_EnableRaceAbilities_hint" text="{=taom_mcm_EnableRaceAbilities_hint}AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen." />
+	<string id="taom_mcm_EnableRaceAbilities_hint" text="{=taom_mcm_EnableRaceAbilities_hint}AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen. This setting was renamed when its default changed to off, so a value you saved earlier was reset: the effects of the troop roles do most of this work now. Switch it on here if you want both." />
 	<string id="taom_mcm_RaceAbilityWarCries" text="{=taom_mcm_RaceAbilityWarCries}War Cries" />
 	<string id="taom_mcm_RaceAbilityWarCries_hint" text="{=taom_mcm_RaceAbilityWarCries_hint}The soldier who fires an ability, and a few of the kin who join him, shout in their own voice." />
 	<string id="taom_mcm_RaceAbilityMessages" text="{=taom_mcm_RaceAbilityMessages}Show Ability Messages" />
@@ -7816,7 +7820,7 @@
 	<!-- TaomSettings.cs -->
 	<string id="taom_mcm_group_lighten_the_host" text="{=taom_mcm_group_lighten_the_host}Lighten the Host" />
 	<string id="taom_mcm_EnableLightenTheHost" text="{=taom_mcm_EnableLightenTheHost}Lighten the Host" />
-	<string id="taom_mcm_EnableLightenTheHost_hint" text="{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off." />
+	<string id="taom_mcm_EnableLightenTheHost_hint" text="{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower six of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail and Shadow Type, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off." />
 	<string id="taom_mcm_LightenTheHostAgentThreshold" text="{=taom_mcm_LightenTheHostAgentThreshold}Host Size (agents)" />
 	<string id="taom_mcm_LightenTheHostAgentThreshold_hint" text="{=taom_mcm_LightenTheHostAgentThreshold_hint}How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500." />
 	<string id="taom_mcm_LightenTheHostAnimationSampling" text="{=taom_mcm_LightenTheHostAnimationSampling}Animation Sampling in Great Battles" />
@@ -7829,6 +7833,8 @@
 	<string id="taom_mcm_LightenTheHostRagdolls_hint" text="{=taom_mcm_LightenTheHostRagdolls_hint}The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3." />
 	<string id="taom_mcm_LightenTheHostParticleDetail" text="{=taom_mcm_LightenTheHostParticleDetail}Particle Detail in Great Battles" />
 	<string id="taom_mcm_LightenTheHostParticleDetail_hint" text="{=taom_mcm_LightenTheHostParticleDetail_hint}The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low." />
+	<string id="taom_mcm_LightenTheHostShadowType" text="{=taom_mcm_LightenTheHostShadowType}Shadow Type in Great Battles" />
+	<string id="taom_mcm_LightenTheHostShadowType_hint" text="{=taom_mcm_LightenTheHostShadowType_hint}The Shadow Type option used while a battle is lightened. 'Static Only' keeps the shadows of buildings and trees and takes away the moving ones of soldiers; 'None' takes away all shadows. 'Leave as is' keeps yours. Default Leave as is." />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- TroopRoles -->
 	<string id="taom_troop_trait_marksman_reload" text="{=taom_troop_trait_marksman_reload}Quick hands: reloads {PERCENT}% faster" />
@@ -7847,6 +7853,7 @@
 	<string id="taom_troop_tier_uncommon" text="{=taom_troop_tier_uncommon}Uncommon" />
 	<string id="taom_troop_tier_rare" text="{=taom_troop_tier_rare}Rare" />
 	<string id="taom_troop_tier_legendary" text="{=taom_troop_tier_legendary}Legendary" />
+	<string id="taom_troop_tier_unique" text="{=taom_troop_tier_unique}Unique" />
 	<string id="taom_troop_specialties_title" text="{=taom_troop_specialties_title}Specialist roles" />
 	<string id="taom_troop_tier_marker" text="{=taom_troop_tier_marker}{TIER} role" />
 	<string id="taom_troop_tier_row" text="{=taom_troop_tier_row}{TIER}: {ROLES}" />
@@ -7920,18 +7927,45 @@
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- TaomSettings.cs -->
 	<string id="taom_troop_roles_mcm_effects" text="{=taom_troop_roles_mcm_effects}Enable Role Effects" />
-	<string id="taom_troop_roles_mcm_effects_hint" text="{=taom_troop_roles_mcm_effects_hint}Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. You never bleed, your armour is never dented and your mount is never slowed. Takes effect in the next battle." />
+	<string id="taom_troop_roles_mcm_effects_hint" text="{=taom_troop_roles_mcm_effects_hint}Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. Riders can unsteady a man on foot when they charge him or strike him from the saddle: for a few seconds he fears more and hits weaker. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented, your mount is slowed and a charge leaves you unsteadied, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle." />
 	<!-- TroopRoles -->
 	<string id="taom_troop_trait_bleed" text="{=taom_troop_trait_bleed}Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second" />
-	<string id="taom_troop_trait_sunder" text="{=taom_troop_trait_sunder}Dents armour: each melee hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it" />
+	<string id="taom_troop_trait_puncture" text="{=taom_troop_trait_puncture}Puncture: each wound by a point, a thrust, an arrow or a bolt, costs the man {STEP} health a second for {SECONDS} s, and more raise it to {CAP} a second" />
+	<string id="taom_troop_trait_sunder" text="{=taom_troop_trait_sunder}Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it" />
 	<string id="taom_troop_trait_stun" text="{=taom_troop_trait_stun}Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down" />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- TroopRoles -->
-	<string id="taom_troop_trait_suppress" text="{=taom_troop_trait_suppress}Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less" />
+	<string id="taom_troop_trait_suppress" text="{=taom_troop_trait_suppress}Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less. A shield wall shuts it out" />
 	<string id="taom_troop_trait_demoralize" text="{=taom_troop_trait_demoralize}Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less" />
 	<string id="taom_troop_trait_slow" text="{=taom_troop_trait_slow}Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away" />
+	<string id="taom_troop_trait_unsteady" text="{=taom_troop_trait_unsteady}Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker" />
+	<string id="taom_troop_trait_wheels" text="{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart" />
+	<string id="taom_troop_trait_charge_defence" text="{=taom_troop_trait_charge_defence}Stands against horses: behind his shield in a Shield Wall or a Square, the weight of a horse alone does not floor him from the front" />
+	<string id="taom_troop_trait_terror" text="{=taom_troop_trait_terror}Terror: a kill shakes the dead man's comrades {PERCENT}% more" />
+	<string id="taom_troop_trait_fearless" text="{=taom_troop_trait_fearless}Fearless: nothing lowers his morale, and he never routs" />
+	<string id="taom_troop_trait_reckless" text="{=taom_troop_trait_reckless}Reckless: each kill gives him {MORALE} morale, and the bolder he is, the sooner it makes him reckless for {SECONDS} s: he obeys no order, hits {DAMAGE}% harder and swings {SWING}% faster, and each kill adds {MORE} s, up to {CAP} s in all" />
+	<string id="taom_effect_msg_reckless" text="{=taom_effect_msg_reckless}{TROOP} is reckless: he obeys no order until his rage ends" />
+	<string id="taom_troop_trait_thick_skin" text="{=taom_troop_trait_thick_skin}Thick skin: weapons and missiles do {PERCENT}% less damage" />
+	<string id="taom_troop_trait_woodland_forest" text="{=taom_troop_trait_woodland_forest}Woodland cover: {PERCENT}% less damage from missiles in a forest" />
+	<string id="taom_troop_trait_woodland_forest_night" text="{=taom_troop_trait_woodland_forest_night}Woodland cover: {PERCENT}% less damage from missiles in a forest or at night" />
 	<string id="taom_career_battle_hero" text="{=taom_career_battle_hero}Your career adds to your own hits:" />
 	<string id="taom_career_battle_troops" text="{=taom_career_battle_troops}Your career adds to the hits of your party's soldiers:" />
+	<!-- BattleHud -->
+	<string id="taom_effect_bar_name_bleed" text="{=taom_effect_bar_name_bleed}Bleeding" />
+	<string id="taom_effect_bar_name_poison" text="{=taom_effect_bar_name_poison}Poisoned" />
+	<string id="taom_effect_bar_name_sunder" text="{=taom_effect_bar_name_sunder}Armour dented" />
+	<string id="taom_effect_bar_name_slow" text="{=taom_effect_bar_name_slow}Mount slowed" />
+	<string id="taom_effect_bar_name_unsteady" text="{=taom_effect_bar_name_unsteady}Unsteadied" />
+	<string id="taom_effect_bar_strength_dps" text="{=taom_effect_bar_strength_dps}{VALUE} health a second" />
+	<string id="taom_effect_bar_strength_sunder" text="{=taom_effect_bar_strength_sunder}{VALUE}% less armour" />
+	<string id="taom_effect_bar_strength_slow" text="{=taom_effect_bar_strength_slow}{VALUE}% slower" />
+	<string id="taom_effect_bar_strength_unsteady" text="{=taom_effect_bar_strength_unsteady}{VALUE}% weaker blows" />
+	<string id="taom_effect_bar_seconds" text="{=taom_effect_bar_seconds}{SECONDS} s" />
+	<string id="taom_effect_bar_msg_bleed" text="{=taom_effect_bar_msg_bleed}You are bleeding" />
+	<string id="taom_effect_bar_msg_poison" text="{=taom_effect_bar_msg_poison}You are poisoned" />
+	<string id="taom_effect_bar_msg_sunder" text="{=taom_effect_bar_msg_sunder}Your armour is dented" />
+	<string id="taom_effect_bar_msg_slow" text="{=taom_effect_bar_msg_slow}Your mount is slowed" />
+	<string id="taom_effect_bar_msg_unsteady" text="{=taom_effect_bar_msg_unsteady}You are unsteadied" />
 
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- CulturalFeats -->
@@ -7955,6 +7989,8 @@
 	<string id="taom_feat_garr_fr_desc" text="{=taom_feat_garr_fr_desc}Garrisons eat 20% less food." />
 	<string id="taom_feat_garr_mu" text="{=taom_feat_garr_mu}Ready Muster" />
 	<string id="taom_feat_garr_mu_desc" text="{=taom_feat_garr_mu_desc}Undermanned garrisons gain 1 more recruit a day." />
+	<string id="taom_feat_garr_ls" text="{=taom_feat_garr_ls}Last Stronghold" />
+	<string id="taom_feat_garr_ls_desc" text="{=taom_feat_garr_ls_desc}Forts in the homeland gain 50% more from their walls in simulated assaults, and their people eat 50% less in a siege." />
 	<!-- SiegeClock -->
 	<string id="taom_siege_rations" text="{=taom_siege_rations}Siege rations" />
 	<string id="taom_siege_forage" text="{=taom_siege_forage}Siege foraging" />
@@ -7965,5 +8001,19 @@
 	<string id="taom_garrison_rank_crown" text="{=taom_garrison_rank_crown}Crown of the realm" />
 	<string id="taom_garrison_wage_relief" text="{=taom_garrison_wage_relief}Garrison quarters" />
 	<string id="taom_garrison_recruits" text="{=taom_garrison_recruits}Local levy" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- CrashReport -->
+	<string id="taom_mcm_crash_MotionMatrixFix" text="{=taom_mcm_crash_MotionMatrixFix}Dynamic Shadow Motion Fix" />
+	<string id="taom_mcm_crash_MotionMatrixFix_hint" text="{=taom_mcm_crash_MotionMatrixFix_hint}With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- AgentCapacity -->
+	<string id="taom_agentcap_breaker_title" text="{=taom_agentcap_breaker_title}Host Size Limit" />
+	<string id="taom_agentcap_breaker_text" text="{=taom_agentcap_breaker_text}The change to the game engine did not finish last time, so Host Size Limit is off for this launch. The next launch tries again. Set it to Off in the TAOM settings to stop the tries." />
+	<string id="taom_agentcap_exit_title" text="{=taom_agentcap_exit_title}TAOM" />
+	<string id="taom_agentcap_exit_text" text="{=taom_agentcap_exit_text}TAOM could not finish a change to the game engine. The game must close now. Start it again; if this repeats, set Host Size Limit to Off and send the TAOM log." />
+	<!-- TaomSettings.cs -->
+	<string id="taom_mcm_group_battle_size" text="{=taom_mcm_group_battle_size}Battle Size" />
+	<string id="taom_mcm_NativeAgentCapacity" text="{=taom_mcm_NativeAgentCapacity}Host Size Limit" />
+	<string id="taom_mcm_NativeAgentCapacity_hint" text="{=taom_mcm_NativeAgentCapacity_hint}The most people the game engine can hold in one battle. The game's own limit is 2,040. A higher value makes TAOM change that limit in the engine when the game starts, in single player only; it stays at 2,040 in multiplayer and when a co-op mod is enabled. On its own it adds no troops: the battle size option and reinforcements decide how many fight. Each battle needs more memory for the limit alone: about 17 MB more at 4,080, 34 MB at 6,120, 51 MB at 8,160, 85 MB at 12,240, 119 MB at 16,320 and 153 MB at 20,400, and every soldier in the battle needs more. A battle with many thousands of soldiers also needs much more processor time: it can run slowly or stutter, even on a fast computer. Keep the Skeleton Buffer Guard option on: without it, a few thousand soldiers in view can freeze the battle. If the game was updated and TAOM has no data for the new engine, the limit stays at 2,040 and the TAOM log says why. Takes effect at the next launch. Default Off." />
 
 </strings>

@@ -9,6 +9,7 @@ using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Abilities;
 using TAOM.Features.CombatMechanics;
+using TAOM.Features.CombatMechanics.Hooks;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.DreadAura;
@@ -141,6 +142,7 @@ public class PlayerFormationWiringTests
             SpawnAssignmentHooks.Runtime = previousRuntime;
             TroopRoleHooks.Runtime = previousTroopRuntime;
             FormationRoutingHooks.FunctionOf = null;
+            CombatMechanicsHooks.ShieldWallHoldsCharge = null;
         }
     }
 

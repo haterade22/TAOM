@@ -5,7 +5,7 @@ namespace TAOM.Features.TroopRoles.Domain;
 
 /// <summary>
 /// Combines trait rows. Each side carries the factor its strength values are multiplied by as they are added
-/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a marksman's three percents, a ram's percent, a shield break's percent, the step and cap of a bleed, a sunder, a suppress, a demoralize and a slow, a stun's chance, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, an aura's step, an effect's seconds and a mount weakness are never scaled. The second
+/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a marksman's three percents, a ram's percent, a shield break's percent, a terror's percent, the step and cap of a bleed, a puncture, a sunder, a suppress, a demoralize and a slow, a stun's chance, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, an aura's step, an effect's seconds and a mount weakness are never scaled. The second
 /// side wins where the rows cannot add: a charge's speeds, and a tie between two rally rates. Never changes a row.
 /// </summary>
 public static class TraitMerge
@@ -36,11 +36,20 @@ public static class TraitMerge
                 ? null
                 : new ShieldBreakRow { DamagePercent = Scaled(first?.ShieldBreak?.DamagePercent, firstFactor) + Scaled(second?.ShieldBreak?.DamagePercent, secondFactor) },
             Bleed = StackOf(first?.Bleed, firstFactor, second?.Bleed, secondFactor),
+            Puncture = StackOf(first?.Puncture, firstFactor, second?.Puncture, secondFactor),
             Sunder = StackOf(first?.Sunder, firstFactor, second?.Sunder, secondFactor),
             Stun = StunOf(first?.Stun, firstFactor, second?.Stun, secondFactor),
             Suppress = StackOf(first?.Suppress, firstFactor, second?.Suppress, secondFactor),
             Demoralize = StackOf(first?.Demoralize, firstFactor, second?.Demoralize, secondFactor),
             Slow = StackOf(first?.Slow, firstFactor, second?.Slow, secondFactor),
+            Wheels = WheelsOf(first?.Wheels, firstFactor, second?.Wheels, secondFactor),
+            Unsteady = UnsteadyOf(first?.Unsteady, firstFactor, second?.Unsteady, secondFactor),
+            ChargeDefence = ChargeDefenceOf(first?.ChargeDefence, second?.ChargeDefence),
+            Terror = first?.Terror == null && second?.Terror == null
+                ? null
+                : new TerrorRow { Percent = Scaled(first?.Terror?.Percent, firstFactor) + Scaled(second?.Terror?.Percent, secondFactor) },
+            Fearless = first?.Fearless == null && second?.Fearless == null ? (bool?)null : first?.Fearless == true || second?.Fearless == true,
+            Reckless = RecklessOf(first?.Reckless, firstFactor, second?.Reckless, secondFactor),
         };
 
     /// <summary>The traits the override names replace the base's whole; the rest of the base stays.</summary>
@@ -68,11 +77,18 @@ public static class TraitMerge
                 MountWeakness = overrides.MountWeakness ?? baseSet.MountWeakness,
                 ShieldBreak = overrides.ShieldBreak ?? baseSet.ShieldBreak,
                 Bleed = overrides.Bleed ?? baseSet.Bleed,
+                Puncture = overrides.Puncture ?? baseSet.Puncture,
                 Sunder = overrides.Sunder ?? baseSet.Sunder,
                 Stun = overrides.Stun ?? baseSet.Stun,
                 Suppress = overrides.Suppress ?? baseSet.Suppress,
                 Demoralize = overrides.Demoralize ?? baseSet.Demoralize,
                 Slow = overrides.Slow ?? baseSet.Slow,
+                Wheels = overrides.Wheels ?? baseSet.Wheels,
+                Unsteady = overrides.Unsteady ?? baseSet.Unsteady,
+                ChargeDefence = overrides.ChargeDefence ?? baseSet.ChargeDefence,
+                Terror = overrides.Terror ?? baseSet.Terror,
+                Fearless = overrides.Fearless ?? baseSet.Fearless,
+                Reckless = overrides.Reckless ?? baseSet.Reckless,
             };
 
     private static ChargeImpactRow? Charge(ChargeImpactRow? a, float aFactor, ChargeImpactRow? b, float bFactor)
@@ -232,6 +248,59 @@ public static class TraitMerge
             classes.AddRange(b.WeaponClasses);
         return new StunRow { Chance = Scaled(a?.Chance, aFactor) + Scaled(b?.Chance, bFactor), WeaponClasses = classes };
     }
+
+    /// <summary>Only the knockdown chance of a chariot's wheels (#1719) scales by the culture or tier factor; the strip geometry, speed, damage and cooldown never scale, and the second side's stand.</summary>
+    private static WheelsRow? WheelsOf(WheelsRow? a, float aFactor, WheelsRow? b, float bFactor)
+    {
+        if (a == null && b == null)
+            return null;
+        var shape = b ?? a!;
+        return new WheelsRow
+        {
+            Chance = Scaled(a?.Chance, aFactor) + Scaled(b?.Chance, bFactor),
+            MinSpeed = shape.MinSpeed,
+            Near = shape.Near,
+            Far = shape.Far,
+            Length = shape.Length,
+            Damage = shape.Damage,
+            CooldownSeconds = shape.CooldownSeconds,
+        };
+    }
+
+    /// <summary>The chance, morale, fearPercent and meleePercent of unsteady (#1719) add, each scaled by its side's factor; seconds are never scaled, and the longer stands.</summary>
+    private static UnsteadyRow? UnsteadyOf(UnsteadyRow? a, float aFactor, UnsteadyRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new UnsteadyRow
+            {
+                Chance = Scaled(a?.Chance, aFactor) + Scaled(b?.Chance, bFactor),
+                Morale = Scaled(a?.Morale, aFactor) + Scaled(b?.Morale, bFactor),
+                FearPercent = Scaled(a?.FearPercent, aFactor) + Scaled(b?.FearPercent, bFactor),
+                MeleePercent = Scaled(a?.MeleePercent, aFactor) + Scaled(b?.MeleePercent, bFactor),
+                Seconds = Math.Max(a?.Seconds ?? 0f, b?.Seconds ?? 0f),
+            };
+
+    /// <summary>Neither field of chargeDefence is a strength, so neither scales; the second row wins when both name it.</summary>
+    private static ChargeDefenceRow? ChargeDefenceOf(ChargeDefenceRow? a, ChargeDefenceRow? b) =>
+        a == null && b == null
+            ? null
+            : new ChargeDefenceRow { ArcDegrees = (b ?? a!).ArcDegrees, MaxChargerWeight = (b ?? a!).MaxChargerWeight };
+
+    /// <summary>The chance, killMorale, damagePercent and swingPercent of reckless add, each scaled by its side's factor; times are never scaled and the longer stands.</summary>
+    private static RecklessRow? RecklessOf(RecklessRow? a, float aFactor, RecklessRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new RecklessRow
+            {
+                Chance = Scaled(a?.Chance, aFactor) + Scaled(b?.Chance, bFactor),
+                KillMorale = Scaled(a?.KillMorale, aFactor) + Scaled(b?.KillMorale, bFactor),
+                DamagePercent = Scaled(a?.DamagePercent, aFactor) + Scaled(b?.DamagePercent, bFactor),
+                SwingPercent = Scaled(a?.SwingPercent, aFactor) + Scaled(b?.SwingPercent, bFactor),
+                Seconds = Math.Max(a?.Seconds ?? 0f, b?.Seconds ?? 0f),
+                KillSeconds = Math.Max(a?.KillSeconds ?? 0f, b?.KillSeconds ?? 0f),
+                MaxSeconds = Math.Max(a?.MaxSeconds ?? 0f, b?.MaxSeconds ?? 0f),
+                CalmSeconds = Math.Max(a?.CalmSeconds ?? 0f, b?.CalmSeconds ?? 0f),
+            };
 
     /// <summary>The percent and the chance add, each scaled by its side's factor (the builder holds the chance to one); the speeds are never scaled, and the second side's stand, as a charge's do.</summary>
     private static SetSpearRow? SetSpearOf(SetSpearRow? a, float aFactor, SetSpearRow? b, float bFactor)

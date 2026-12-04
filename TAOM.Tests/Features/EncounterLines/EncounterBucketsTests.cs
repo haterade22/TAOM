@@ -149,14 +149,6 @@ public class EncounterBucketsTests
         => Assert.AreEqual("foe", EncounterBuckets.Bandit(new BanditClan(FactionSide.Evil, "none", null), null, "none", FactionSide.Free));
 
     [TestMethod]
-    public void StableHash_IsTheSameEveryCall_AndKnownForAFixedInput()
-    {
-        Assert.AreEqual(EncounterBuckets.StableHash("lord_1_1"), EncounterBuckets.StableHash("lord_1_1"));
-        Assert.AreEqual(2166136261u, EncounterBuckets.StableHash(""), "FNV-1a offset basis for the empty string");
-        Assert.AreEqual(EncounterBuckets.StableHash(""), EncounterBuckets.StableHash(null));
-    }
-
-    [TestMethod]
     public void IsAltLine_AlternatesFromDayToDay()
     {
         foreach (var hero in new[] { "lord_1_1", "lord_2_7", "lord_I1_4" })

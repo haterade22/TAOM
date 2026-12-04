@@ -575,6 +575,12 @@ Per-behavior SyncData attribution, BOTH directions. Load: the engine reads every
 
 The money hook for CONTAINER data — dictionaries and lists, which is where TAOM's growing SyncData surfaces live (`_taom_heroRaceMap`, `_taom_specialResources`, the career dicts). `LoadContext.Load` fills containers inline under TWParallel (NOT via `CreateLoadData`), so the object-side hook never sees these faults. `InitializeReaders` is included because it runs per container BEFORE the fill methods and its raw dictionary-indexer entry lookups are the FIRST throw site for a truncated/corrupted container chunk (review 2026-07-07 HIGH). The Finalizer stamps `kind=container step=<method> saveId/type/elements` from the once-cached `ContainerHeaderLoadData` property, then rethrows. Own category so drift here can't kill any other hook. See `docs/features/save-load-diagnostics.md`.
 
+## Patch61_SaveLoadDiagnostics_Serialized
+
+**Target:** `SaveContext.Save(object, MetaData, out string)` (public, v1.5.7 `SaveContext.cs:348`), void prefix and postfix, `Hooks/SaveContext_Save_Patch.cs`, declared by `SaveLoadDiagnosticsModule` at `ApplyPhase.GameInit` (a save needs a game). #1713.
+
+Logs the phase `SaveSerialized`: the time of the serialization, the sizes from the byte arrays beside the engine's own record of them, the counts, the memory and the collections since `SaveBegin`. The engine catches every exception inside the target and returns false, so the postfix also sees a failed save and logs the engine's reason. The target is not `SaveManager.Save`, because at the end of that method the file writer already uses the metadata on another thread. The prefix only takes a timestamp.
+
 ## Patch62_MovieReleaseAvGuard
 
 **Target:** `GauntletMovie.Release` (public, TaleWorlds.GauntletUI.Data, Finalizer)
@@ -2323,6 +2329,18 @@ Applied from `SubModule.cs` in the standard `OnGameInitializationFinished` batch
 
 **Co-op.** `GatedForCoop` in `CoopVetoClassificationTests`: off in every session. Feature text: [diplomacy.md](../features/diplomacy.md) "War votes, one for each tick". **Tests:** `WarVoteQueueTests`. **Check:** `tools/ingame_checks/1697.toml`.
 
+## Patch190_SaveSlimming
+
+**Target (v1.5.7):** `SaveManager.Save(object, MetaData, string, ISaveDriver)` (public static), one void prefix at `Priority.Last` and one void finalizer at `Priority.First`, linked by `__state`. `Main/Features/SaveSlimming/Hooks/Patch190_SaveSlimming.cs`, declared by `SaveSlimmingModule` at `ApplyPhase.GameInit`. #1713.
+
+**Why.** Every save carries one `StanceLink` for nearly each pair of factions, and in a fresh campaign all of them are empty. The prefix puts a copy of the table without the empty links into `FactionManagerStancesData._stances` while the engine serializes; the finalizer puts the original object back, also when the save throws. **Off in the build** (`SaveSlimmingService.FilterEverySaveInThisBuild`) until the game run has proved it; only `taom.save_probe` files are filtered.
+
+**Order.** `Priority.Last` puts the prefix after `Patch61_SaveLoadDiagnostics` (its `SaveBegin` line and the session summary), so only engine code runs with the copy in place. `Priority.First` puts the restore before any other finalizer. A finalizer without its prefix gets a null state and does nothing. `End` is safe to repeat.
+
+**Caller of the target:** `Game.SaveAux`, game thread (searched: the v1.5.7 game assemblies and modules). The Coop source patches neither `SaveManager.Save` nor `SaveContext.Save`, and the feature is off when a co-op module is loaded.
+
+**Tests:** `StanceStoreAdapterTests` runs the installed `SaveManager.Save` with the patch on. Feature doc: [save-slimming.md](../features/save-slimming.md).
+
 ## Patch186_StuckSave
 
 **Target:** `SaveHandler.SaveTick()` (internal instance, v1.5.7), one void finalizer at `Priority.First`, `Main/Features/StuckSaveGuard/Hooks/Patch186_StuckSave.cs`. Declared by `StuckSaveModule` at `ApplyPhase.GameInit`.
@@ -2451,8 +2469,8 @@ Vanilla (`MapEventSide.cs:431-438`) filters `party.MemberRoster.GetTroopRoster()
 
 **Targets (v1.5.7, installed DLL).** Two patch classes in `Main/Features/SiegeClock/Hooks/`, category `Patch182_SiegeClock` (declared by `SiegeClockModule` at `ApplyPhase.GameInit`). Feature: `docs/features/siege-clock.md` (#1688).
 
-- `BesiegerCamp_StartingAssaultOnBesiegedSettlementIsLogical_Patch`: a transpiler on private `bool BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical()` (724 bytes of IL). It swaps both `callvirt SiegeEvent.get_SiegeStartTime` (IL_01c3, IL_01e2) for `call CampaignTime AssaultClockHook.ClockStart(SiegeEvent)`. `AssaultClockTranspiler` runs every check before its first change: the three lookups resolve, exactly 2 sites, `ldc.r4 0.8` in the 4 instructions before site 1, `ldc.r4 0.02` in the 8 after site 2, `get_ElapsedHoursUntilNow` in the 3 after each site. A failed check returns the list unchanged, logs one warning, calls `SelfDisables.Report("Patch182_SiegeClock", reason)` and fails `taom.siege-clock.patch`.
-- `SettlementHelper_IsGarrisonStarving_Patch`: a postfix on public static `SettlementHelper.IsGarrisonStarving(Settlement)`. It only turns false into true: for a besieged town that is starving, it compares `FoodChange` with the rationed term: `townSiegeRation` times the town's meal (`Prosperity / divisor` with the population and consumption factors).
+- `BesiegerCamp_StartingAssaultOnBesiegedSettlementIsLogical_Patch`: a transpiler on private `bool BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical()` (724 bytes of IL). It swaps both `callvirt SiegeEvent.get_SiegeStartTime` (IL_01c3, IL_01e2) for `call CampaignTime AssaultClockHook.ClockStart(SiegeEvent)`, and the one `callvirt CombatSimulationModel.GetSettlementAdvantage(Settlement)` for `call float AssaultClockHook.StormAdvantage(CombatSimulationModel, Settlement)` (the storm caution, a power that falls with the age of the siege; the getter that loads the model stays). `AssaultClockTranspiler` runs every check before its first change: the lookups resolve, exactly 2 sites, exactly 1 advantage call, `ldc.r4 0.8` in the 4 instructions before site 1, `ldc.r4 0.02` in the 8 after site 2, `get_ElapsedHoursUntilNow` in the 3 after each site. A failed check returns the list unchanged, logs one warning, calls `SelfDisables.Report("Patch182_SiegeClock", reason)` and fails `taom.siege-clock.patch`.
+- `SettlementHelper_IsGarrisonStarving_Patch`: a postfix on public static `SettlementHelper.IsGarrisonStarving(Settlement)`. It only turns false into true: for a besieged fort that is starving and has a ration under 1 (a town, or a homeland castle with the trait Last Stronghold), it compares `FoodChange` with the rationed term: the ration times the fort's meal (`Prosperity / divisor` with the population and consumption factors).
 
 **Callers (scope: the v1.5.7 dump and the installed `TaleWorlds.CampaignSystem.dll`; other mods not searched).** The assault method has one caller, `BesiegerCamp.IsReadyToBesiege` (`BesiegerCamp.cs:49-55`), which `MobilePartyAi` reads for an AI camp leader (`MobilePartyAi.cs:719`). `SiegeClockPatchTests.AssaultTarget_HasOneCaller_IsReadyToBesiege` scans the assembly, so a new engine caller turns it red. `IsGarrisonStarving` has three readers: `DefaultPartyHealingModel`, `DefaultPartyMoraleModel` and `EncounterMenuOverlayVM`.
 
@@ -2460,7 +2478,7 @@ Vanilla (`MapEventSide.cs:431-438`) filters `party.MemberRoster.GetTroopRoster()
 
 **Inlining.** The postfix target is 60 bytes of IL with no loop and no `try`, above the 32-byte warning line of `lessons/harmony-il.md`, so the JIT may still inline it into a caller compiled before the patch. The counter `taom.siege-clock.ration-starving` proves the postfix runs. If it stays 0 in a run with a starved besieged town, use the `TaomPartyHealingModel` fallback in `siege-clock.md`.
 
-**Co-op.** Coop registers no game model. It does not patch `IsGarrisonStarving`. It does replace the assault method: the prefix `BesiegerCampAssaultPatches.StartingAssaultIsLogicalPrefix` returns false and asks `AiSiegeAssaultReadiness`, so with Coop loaded this transpiler patches a body that never runs. Patch184 below swaps the same read in Coop's copy. The postfix is not a prefix with a skip, so `CoopVetoClassificationTests` has no entry for it.
+**Co-op.** Coop registers no game model. It does not patch `IsGarrisonStarving`. It does replace the assault method: the prefix `BesiegerCampAssaultPatches.StartingAssaultIsLogicalPrefix` returns false and asks `AiSiegeAssaultReadiness`, so with Coop loaded this transpiler patches a body that never runs. Patch184 below swaps the same reads in Coop's copy. The postfix is not a prefix with a skip, so `CoopVetoClassificationTests` has no entry for it.
 
 **Binding.** `SiegeClockPatchTests` and `TranspilerSiteBindingTests.AssaultClock_SwapsBothSites_InInstalledEngine` (`BindingVerification`, `RequiresGameIL`). **Status:** ACTIVE, not yet checked in game.
 
@@ -2468,9 +2486,9 @@ Vanilla (`MapEventSide.cs:431-438`) filters `party.MemberRoster.GetTroopRoster()
 
 **Target.** `CoopSiegeAssaultReadiness_Evaluate_Patch` in `Main/Features/SiegeClock/Hooks/`, category `Patch184_CoopSiegeClock` (declared by `SiegeClockModule` at `ApplyPhase.GameInit`): a transpiler on BannerlordCoop's `GameInterface.Services.SiegeEvents.AiSiegeAssaultReadiness.Evaluate(BesiegerCamp)`, found by name in the loaded assemblies. Coop answers the AI assault question there in place of the engine (`BesiegerCampAssaultPatches` returns false and asks `ShouldStartAssault`, which calls `Evaluate`), with the engine's 96-hour grace and 0.02 decay copied. The second caller is `AiSiegeTerminalPolicy.ResolveFoodProblem`, the choice of an AI besieger without food between the assault and the withdrawal: with the clock held at a fed fort it withdraws in cases where Coop alone would have stormed. The console command `SiegeDebugCommand` reads it too. Feature: `docs/features/siege-clock.md` (#1688). Patch183 stays unused.
 
-**What it does.** `AssaultClockTranspiler.SwapCoopClockStart` swaps the one `SiegeEvent.SiegeStartTime` read for `AssaultClockHook.ClockStart(SiegeEvent)`, the hook Patch182 uses. It needs exactly 1 site with `get_ElapsedHoursUntilNow` in the 3 instructions after it. The grace and the decay rate are in Coop's other overload, so this patch does not check them. A failed check leaves the method unchanged, logs one warning, calls `SelfDisables.Report("Patch184_CoopSiegeClock", reason)` and fails `taom.siege-clock.coop-patch`.
+**What it does.** `AssaultClockTranspiler.SwapCoopClockStart` swaps the one `SiegeEvent.SiegeStartTime` read for `AssaultClockHook.ClockStart(SiegeEvent)` and the one `GetSettlementAdvantage` call for `AssaultClockHook.StormAdvantage`, the hooks Patch182 uses. It needs exactly 1 start site with `get_ElapsedHoursUntilNow` in the 3 instructions after it, and exactly 1 advantage call. The grace and the decay rate are in Coop's other overload, so this patch does not check them. A failed check leaves the method unchanged, logs one warning, calls `SelfDisables.Report("Patch184_CoopSiegeClock", reason)` and fails `taom.siege-clock.coop-patch`.
 
-**When it does not apply.** `Prepare` returns false when the type or the method is not loaded. With no co-op module that is the normal game and nothing is logged. With one loaded it logs a warning that the siege clock is off in co-op.
+**When it does not apply.** `Prepare` returns false when the type or the method is not loaded. With no co-op module that is the normal game and nothing is logged. With one loaded it logs a warning that the siege clock and the storm caution are off in co-op.
 
 **Binding.** `CoopMissionBindingTests` (two tests against the installed Coop build: the target has one site and swaps, and the engine prefix still calls it through `ShouldStartAssault`) and `SelfDisableTranspilerSiteTests.CoopAssaultClock_*`. **Status:** ACTIVE, not yet checked in a co-op session.
 
@@ -2510,6 +2528,30 @@ Vanilla (`MapEventSide.cs:431-438`) filters `party.MemberRoster.GetTroopRoster()
 **Co-op.** Scope searched: `E:/repos/BannerlordCoop/source/GameInterface` for the target, `FindIdealGarrisonStrengthPerWalledCenter`, `CalculateBaseGarrisonChange`, `CalculateGarrisonPartySizeLimit`, `FindNumberOfTroopsToTakeFromGarrison`, `CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage` and `GetTotalWage`. Coop patches none of them but the last. It has a prefix on `DefaultPartyWageModel.GetTotalWage` that returns false (`DefaultPartyWageModelPatches.cs`), which replaces only the base body: `TaomPartyWageModel` calls the base first and applies its lines after, so the garrison wage line still runs. The postfix is not a prefix with a skip, so `CoopVetoClassificationTests` has no entry for it. Its patch on `GarrisonTroopsCampaignBehavior` is a prefix on `RegisterEvents` that returns `ModInformation.IsServer`, so the server runs the behavior and a client does not. On the server it skips players' parties and the forts of players' clans, so the lords' level is live there for AI lords. The AI and the daily ticks run on the server; a client with another `garrison_strength.json` shows wrong tooltips only.
 
 **Binding.** `GarrisonStrengthPatchTests` (target, parameter names, category, the four readers, IL size, the call to `GarrisonWeights.Scale`, the callers of the lords' methods), `TranspilerSiteBindingTests.GarrisonKeepFactor_SwapsItsOneSite_InInstalledEngine`, `SelfDisableTranspilerSiteTests.KeepFactor_*`. **Status:** ACTIVE, not yet checked in game.
+
+## Patch189_LoadingPictures
+
+**Targets (v1.5.7, installed DLL).** Two classes in `Client/Features/FactionUI/Hooks/` (TAOM.Client), declared by `SpriteSheetsModule` at `ApplyPhase.ProcessLoad`, because the engine builds the loading window on its first application tick (`GauntletUISubModule.OnApplicationTick`). Feature: [gui-sprite-system.md](../features/gui-sprite-system.md) "Sheets on demand" (#1712).
+
+- `Patch189_LoadingPictureLoad`: a prefix on the private `void GauntletDefaultLoadingWindowManager.LoadImage(int index, out string imageName)` that gives the engine's own pick (`SpriteParts[index - 1].Name`) and skips its `PartialLoadAtIndex(index)`. Without the service, for another category (NavalDLC can override the category name) or for an index outside the list, the engine runs.
+- `Patch189_LoadingPictureShown`: a postfix on the `LoadingWindowViewModel.LoadingImageName` setter. It loads the sheet that holds the picture now set and frees the other ones. It reads the name that Patch95's prefix left, so it needs no setting: a themed painting is on no sheet, and a failed or missing painting leaves the engine's picture.
+
+**Callers.** `LoadImage` is a delegate that only `LoadingWindowViewModel` calls, in its constructor (hidden window, nothing loads) and in `SetNextGenericImage`. The engine's `UnloadImage` stays as it is: it frees a sheet before the next picture is set, and the postfix then loads what is needed. BannerlordCoop patches neither target (its installed `GameInterface.dll` of 2026-11-21: `LoadingWindow` and `EnableLoadingWindow` only); its `CoopLoadingScreen` reads `ui_loading` too, and nothing in its source (`E:/repos/BannerlordCoop`, 2026-11-12) calls it.
+
+**Cost.** Once for each loading screen. **Thread.** Main. **Faults.** `SpriteSheetHolds` catches, warns once for each category, reports failures through `IOutcomeLog`, and never throws. If the category does not apply, the engine loads both sheets by itself within two loading screens and shows its pictures, as with `AlwaysLoad`. **Dedicated server:** TAOM.Client never loads there. The prefix is ReviewedSafe in `CoopVetoClassificationTests`; the injected `_sploadingCategory` has a row in [reflection-sites.md](taleworlds-api-snapshot/reflection-sites.md). **ACTIVE**, not yet seen in game.
+
+## Patch189_BannerIcons
+
+**Targets (v1.5.7, installed DLL).** Two classes in `Client/Features/FactionUI/Hooks/`, declared by `SpriteSheetsModule` at `ApplyPhase.GameInit`, apart from the loading pictures so that a failure of one leaves the other. `OnGameInitializationFinished` runs before character creation opens: Patch7 patches the constructor of the first creation stage's view in the same hook. Not at ProcessLoad: patching the editor's constructor compiles it, and a static that needs a game would fail for the whole process ([lesson](../reviews/lessons/harmony-il.md), "A UIExtenderEx mixin compiles vanilla code at Register").
+
+- `Patch189_BannerIconScreenOpened`: a postfix on the only constructor of `SandBox.GauntletUI.BannerEditor.BannerEditorView` and on `GauntletBannerBuilderScreen.OnInitialize`. It holds both sheets of `ui_taom_bannericons` for that screen. The editor's movie loads later, in `OnTick`.
+- `Patch189_BannerIconScreenClosed`: a postfix on the `OnFinalize` of both. The sheets go with the last holder. `ClientSubModule.OnGameEnd` also calls `SpriteSheetHolds.OnGameEnd()` to drop any holder left behind when a game ends without `OnFinalize` (for example, a co-op disconnect during character creation).
+
+**Callers (scope: the type names and the literal `ui_bannericons` in every DLL of the installed game and its modules, 2026-12-03).** `BannerEditorView` is built by `GauntletBannerEditorScreen` (campaign) and `CharacterCreationBannerEditorView` (creation); both call its `OnFinalize`. The other users of `ui_bannericons` are the culture stage (a preload, draws none), the options stage (an unload) and the multiplayer lobby, which does not run with TAOM. `SpriteSheetWiringTests.TheSandBoxAndNativeGauntletUsersOfBannerIcons_AreTheKnownOnes` scans `SandBox.GauntletUI` and `TaleWorlds.MountAndBlade.GauntletUI` and fails on a new one there.
+
+**Not a patch:** the battle HUD draws the career's sigil from the same category; `MissionAgentStatusCareerMixin` holds that one sheet through `CareerSigilSheetHold`.
+
+**Cost.** Once for each opened or closed screen. **Faults.** As above; if the category does not apply, TAOM's icons are blank in the editors, and the binding gate fails on the changed target. **Dedicated server:** TAOM.Client never loads there. **ACTIVE**, not yet seen in game.
 
 ## Realms manual patches (no category)
 

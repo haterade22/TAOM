@@ -75,7 +75,7 @@ function row (with each variant of the troop's role added at factor one first, #
 row at the same factor when the troop's function shoots (bowman, crossbowman, horse archer,
 skirmisher, hybrid archer, longbowman, mounted skirmisher), then the race row, then the troop override replaces what it names, and last each trait is
 held to the bounds of `TroopTraitsBuilder` and `TraitValidator` (might and shock -90 to 300, resist -300
-to 90, ram charge and mount weakness at most 500, shield break at most 200, bleed step 5 and cap 15, sunder step 25 and cap 50, stun chance 0.25 (the two morale rows, `suppress` and `demoralize`, and `slow` are not read: a duel has no morale and its riders do not ride), marksman reload -50 to 100, accuracy -100 to 90 and range 0 to 50).
+to 90, ram charge and mount weakness at most 500, shield break at most 200, bleed and puncture step 5 and cap 15 (seconds 1 to 30), sunder step 25 and cap 50, stun chance 0.25 (the two morale rows, `suppress` and `demoralize`, and `slow` are not read: a duel has no morale and its riders do not ride), marksman reload -50 to 100, accuracy -100 to 90 and range 0 to 50).
 A stamina value is scaled by its row's factor only when it is above 1: it becomes 1 + (value - 1) x
 factor, and a value of 1 or below is taken as it is (`TraitMerge.StaminaScaled`, slice 2 of #1671). The
 two rows then multiply. The factor is the tier's, or the culture's old scale and function factor. A
@@ -104,8 +104,10 @@ acts only for a rider on a war machine's mount, and not on a charge the victim's
 weakness acts only when the victim's mount is a war machine's. A troop's mount share that is a war
 machine's (`Mount.war_machine`) scales both.
 
-The tiers are read from the data's `specialtyTiers`: `uncommon` (1.15), `rare` (1.3) and `legendary`
-(1.5) on the roles-ranged data, never from a constant. On data with no `specialtyTiers` (the trunk
+The tiers are read from the data's `specialtyTiers`: `uncommon` (1.15), `rare` (1.3), `legendary`
+(1.5) and `unique` (1.75) on the roles-ranged data, never from a constant. A troop the data's `uniqueTroops`
+block lists (#1716) takes the unique factor for his function and his assassin mark whatever his culture, as
+the game does (`RolesData.unique_troops`); the "without" columns leave it out with every other tier. On data with no `specialtyTiers` (the trunk
 copy of this tree) the factor table's attack row uses `RARE_FACTOR_FALLBACK`; on data with them it
 reads the `rare` factor.
 
@@ -172,12 +174,16 @@ so the attack cycle leaves the stun out. Between two blows the AI waits (`Strike
 recorded battles, and about four between two arrows), so the interval of a man's blows is his stroke and this pause. A shield counts only while its bearer fights with a mode a
 shield allows: a troop whose best mode against this opponent is its two-hander fights without the
 shield. That choice is taken against the opponent's own shields as raised, so it does not chase
-itself. A melee blow that lands also leaves the attacker's role effects (#1690,
-[role-effects.md](role-effects.md)): a bleed lowers the man's health between the blows, never under one,
+itself. A hit that lands also leaves the attacker's role effects (#1690, #1719,
+[role-effects.md](role-effects.md)): a piercing melee blow leaves `puncture` when the attacker has one,
+any other landed melee blow leaves `bleed`, and a missile that wounds the man himself (not stopped by a
+shield, not on his mount, not ignored by `missileWard`) leaves `puncture` and, since the archery change of 2026-12-03 (#1719), `sunder`; never `bleed`. A dent or a wound that no blow renews in the walk between the last shot and the first blow is gone. The walk is compared
+with the dent's seconds without the first swing, and the last missile's dent is aged by one more reload: near that edge a dent counts too much or too little. Both
+pay through the victim's single bleed stack, lowering health between hits and never under one,
 and each dent makes the next blow meet less armour, both up to their caps. The damage between no dent and
-the full dent is read off the straight line between the two. A stack ends when no new blow comes in its
-seconds, and one man's blows come about as often as it ends, so `stack_life` gives the share of a stack that still
-stands at the next blow (the pause is random, taken as exponential about its mean). A bow or a crossbow takes both hands: while a troop shoots back with one, its shield is on
+the full dent is read off the straight line between the two. A stack ends when no new hit comes in its
+seconds, and one man's hits come about as often as it ends, so `stack_life` gives the share of a stack that still
+stands at the next hit (the pause is random, taken as exponential about its mean). A bow or a crossbow takes both hands: while a troop shoots back with one, its shield is on
 its back and blocks nothing, and it is in the hand again once the fight is hand to hand. An archer
 with no melee weapon never raises it. A thrown weapon takes one hand, so a thrower keeps his shield
 up. The horse's bump takes no role trait of either side but the ram: the game turns the role
@@ -197,7 +203,7 @@ slot from an independently chosen battle set), so a troop has up to `MAX_LOADOUT
   function cannot show. So each troop with a function tier, a weight tier or the assassin mark duels
   the panel twice: with its tiers and mark, and without them (the same fighter the `function_without`
   rating uses). The panel troops stay as they are in both. One row per troop function, tier label
-  and opponent function. The tier label is `legendary`, `rare` or `uncommon` (the highest of the function
+  and opponent function. The tier label is `unique`, `legendary`, `rare` or `uncommon` (the highest of the function
   and weight tier) for a troop with no mark, and `assassin` for any troop with the mark. Each row
   gives the troops, the mean log2 margin with and without, the mean change, the share of duels whose
   result (win, draw, loss) changes, and the `TIER_EFFECT_TOP_TROOPS` troops whose margin moves most.
@@ -591,9 +597,12 @@ time.
    rider's horse goes into the line once. Then he strikes from the saddle until it dies, and on foot after that.
 3. Each blow is stopped with the chance `parry`, or `shield` when a shield is in the hand. A stopped blow costs its
    attacker his stun and the shield its points. A blow that lands hits one region of the body, with the arithmetic's damage
-   there. Dents and bleed run on their own seconds, and every man who strikes at the victim meets the same dents.
+   there. Dents and the victim's single bleed stack run on their own seconds, and every man who strikes at the victim meets
+   the same dents: piercing melee blows (including a rider's contact blow) and missiles that wound the man himself leave
+   `puncture` when the attacker has one, other landed melee blows leave `bleed`, and a blocked missile or one on a mount
+   leaves nothing (#1719). The simulator models no `suppress` or `demoralize` drain, so the Shield Wall suppression rule does not act here.
 4. A death costs up to ten men of that side morale and gives some to ten enemies, with the engine's numbers, the culture's
-   doctrine row and its `sway` row. A man who panics costs them morale too. In campaign mode both count for more when the man
+   doctrine row and its `sway` row, and a killer's `terror` (#1720) raises the cost. A man who panics costs them morale too. In campaign mode both count for more when the man
    who is gone was of a high tier, and for less when the man who hears of it is. A man with no morale leaves the fight, unless
    his culture or his tier holds him.
 5. The fight ends when a side has no man who stands, or after 400 seconds.
@@ -677,9 +686,10 @@ modelled, and a horse charge is taken as blunt. A shield that blocks no missile 
 is taken to block them, and a missile's launch speed (the 500 cap before the drag) is not read.
 Every missile troop opens at `ENGAGE_RANGE_M`, so a marksman's range percent (the longbowman's, #1680),
 which moves the game's AI range and leaves the shot as it was, shows nowhere in a duel. The stun of a mace
-(#1690) changes no number, and a bleed or a dent counts only inside the one duel: the health a man loses
+(#1690), the wheels of a chariot and Unsteadied (#1719) change no number, a wound that the missiles left is not paid on after the shooter takes a blade that leaves none (3 to 6 health at most for a crossbowman), and a bleed, a puncture or a dent counts only inside the one duel: the health a man loses
 after his enemy turns away, and the blows of other men on a dented man, are not counted. The scores (melee
 damage a second, the charge, the blows to die) price one blow on a fresh man, so they hold neither.
+No balance run of the calculator or the simulator has been made yet for #1719 (owed).
 A `specialties` member with a bad entry is applied by its good entries here, where the game's
 `SpecialtyConfigReader` rejects the whole member at the first bad entry. The gate `python tools/troop_roles.py --check`
 refuses such data, so shipped data never shows the difference.
@@ -756,6 +766,10 @@ prints the count and time). The view adds the duels of each tiered troop's "with
 - 2026-12-03 (#1678, step 3): the report has a Pace column that names the fixed step and the drawing of each results set (and says so when
   a set's records name neither), and `--check-pairs` prints one `--duel <a>,<count>,<b>,<count>` flag for each pair in place of the five
   separate duel flags.
+- 2026-12-03: the unique tier (#1716): `TIER_ORDER` and the tier label have `unique` above `legendary`, and `RolesData.unique_troops` (the `uniqueTroops` block, read only when the unique factor loads) gives a listed troop the unique factor for his function and his assassin mark, as `TroopRoleResolver` does. `UniqueTierTests` pin the factor of a listed troop and of a sibling of the same role.
+- 2026-12-03 (#1719): `puncture` in the trait merge port (`troop_duel_roles.py`), in the duel calculator
+  (`troop_duel_fight.py`: piercing melee blows and wounding missiles, using the victim's single bleed stack), and in the
+  group fight simulator (`troop_duel_sim_model.py`). Neither tool models `suppress`, so the Shield Wall suppression rule is not modelled. Balance runs are owed.
 
 ## GitHub Issue
 

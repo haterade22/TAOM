@@ -1060,7 +1060,7 @@
         id="rohan_westemnet_kings_own_rider"
         default_group="Cavalry"
         level="36"
-        name="{=aom_rohan_westemnet_kings_own_rider_name}[Rohan] West Emnet Heavy Shock Cavalry"
+        name="{=aom_rohan_westemnet_kings_own_rider_name}[Rohan] West Emnet Heavy Cavalry"
         occupation="Soldier"
         culture="Culture.vlandia">
         <face>

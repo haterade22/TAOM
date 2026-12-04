@@ -76,7 +76,7 @@ Consequences, all the opposite of the baked path:
 | Change a PNG | **must** rerun the generator + texture compile | just copy the file |
 | Restart law | applies (rebake moves every atlas rect) | does not apply |
 | Manifest entry | required, else renders blank | none exists |
-| Memory | resident per category, `AlwaysLoad` honoured | resident while a widget shows the image (#1696) |
+| Memory | resident per category with `AlwaysLoad`; else while a screen holds the sheet ("Sheets on demand") | resident while a widget shows the image (#1696) |
 
 Editing these PNGs in the repo alone changes nothing in game: the widget reads `FactionMapPaths.ModulePath`, i.e. the **install**.
 
@@ -87,6 +87,40 @@ moves on and when the screen closes. The last one back calls `Texture.ReleaseImm
 loaded. The object stays in the engine's list under its name and folder. The next `LoadTextureFromPath` of the same file finds it,
 loads it again and waits for it (`0xA0400`, `0xA25D0`, `0x260480`), so a released picture can come back at any time. Keep each folder in
 one store: two stores would not see each other's users of one file.
+
+### Sheets on demand
+
+Two categories have no `AlwaysLoad` (#1712): `ui_loading` (the pictures of vanilla's loading screens, two sheets of 85 MB) and
+`ui_taom_bannericons` (TAOM's banner icons, 64 MB and 16 MB). `SpriteSheetHolds` keeps a sheet in memory only while a screen holds it,
+and it counts the holders, so a second open screen keeps its icons when the first one closes. Each change writes a line:
+`[FactionUI] sprite sheets of ui_taom_bannericons in memory: none -> 1+2, N ms`, and reports the sheets the engine actually loaded
+through `IOutcomeLog` (`taom.sprite-sheets.banner-icons`, `taom.sprite-sheets.loading-pictures`).
+
+| Holder | Sheets | Held from, until |
+|---|---|---|
+| `BannerEditorView` (creation and campaign, themed or vanilla) and the engine's `GauntletBannerBuilderScreen` | both icon sheets | the screen is built, until its `OnFinalize` (`Patch189_BannerIcons`), or `ClientSubModule.OnGameEnd` if the game ends without `OnFinalize` |
+| The battle HUD, when the player's hero has a career | the one icon sheet with the career's sigil (`keystone_icon`) | the HUD is built, behind the loading screen, until it closes (`MissionAgentStatusCareerMixin` via `CareerSigilSheetHold`) |
+| The loading window, when the player sees one of the category's pictures | the one sheet with that picture | the picture is set, until the next picture (`Patch189_LoadingPictures`) |
+
+**The rule: no holder, no picture, and no log line.** The engine finds the sprite in the manifest, and the sprite's texture is null.
+A new place that draws a sprite of one of these categories calls `SpriteSheetHolds.HoldAll` or `HoldSheetOf` before it draws, and
+`Release` when it closes. `SpriteSheetWiringTests` fails a sprite name of these categories that is written in a prefab, a brush or
+code, a career prefab that binds an icon name, and any type in `SandBox.GauntletUI` or `TaleWorlds.MountAndBlade.GauntletUI` that
+starts to use the base game's `ui_bannericons`. It cannot see a name that a new view model builds from a banner's mesh id.
+
+Why the code does not do it the obvious way (v1.5.7, installed DLLs):
+
+- **The icons do not follow the base game's `ui_bannericons`.** The engine never unloads that category after the campaign's banner
+  editor: `BannerEditorView.OnFinalize` unloads it only when `_isOpenedFromCharacterCreation` is false, and the constructor sets that
+  field to true for the campaign's editor. The culture stage loads it too and never unloads it.
+- **The engine's own loading of `ui_loading` names a picture on another sheet.** `GauntletDefaultLoadingWindowManager.LoadImage(index)`
+  loads sheet `index` and gives the name of `SpriteParts[index - 1]`. The base game has one picture on each sheet. TAOM has nine on
+  two: `SpriteParts[0]` is `ui_loading_10` on sheet 2, and `SpriteParts[1]` is `ui_loading_2` on sheet 1. `AlwaysLoad` hid that.
+  `Patch189_LoadingPictureLoad` keeps the engine's pick and skips its load, and `Patch189_LoadingPictureShown` loads the sheet that
+  holds the picture.
+- **The engine shows only the first two of the nine pictures** (`SetTotalGenericImageCount(SpriteSheetCount)`), as before #1712.
+- **A resource refresh keeps the held sheets.** `SpriteData.Reload` keeps the `SpriteCategory` object, loads its sheets again
+  (`SpriteCategory.Reload`) and points the new sprites at it. `SpriteSheetEngineTests` runs it.
 
 ### TAOMSpriteData.xml
 
@@ -115,7 +149,7 @@ What the generator reads and writes (verified by decompiling `...SpriteSheetGene
 | Stage | Path (per module, **Engine** output mode) |
 |-------|-------------------------------------------|
 | **Input — sprites** | `<Module>/GUI/SpriteParts/<category>/**.png` (recursive; **max folder depth 8**) |
-| **Input — pack config** | `<Module>/GUI/SpriteParts/Config.xml` (per-category: `AlwaysLoad`, `EdgeSize`, `PackAllSpritesToUniqueTextures`, `SingleChannel`, `NoAlphaChannel`) |
+| **Input: pack config** | `<Module>/GUI/SpriteParts/Config.xml` (a category with no entry gets the defaults, `AlwaysLoad` off; a bake writes the flag from here, so change both files; per-category: `AlwaysLoad`, `EdgeSize`, `PackAllSpritesToUniqueTextures`, `SingleChannel`, `NoAlphaChannel`) |
 | **Output — manifest** | `<Module>/GUI/<ModuleName>SpriteData.xml` (e.g. `TAOMSpriteData.xml`) — `<SpriteCategory>` (Name, AlwaysLoad, SpriteSheetCount, per-sheet `SpriteSheetSize`), `<SpritePart>` (SheetID, Name, Width, Height, **SheetX/SheetY**, CategoryName), `<GenericSprite>` (Name → SpritePartName) |
 | **Output — packed source sheet** | `<Module>/AssetSources/GauntletUI/<category>_<n>.png` (the bin-packed atlas PNG; this dir is **emptied then rewritten** every run) |
 | **Downstream — compiled texture** *(NOT written by the generator)* | `<Module>/Assets/GauntletUI/<category>_<n>_tex.tpac` — a small (~500-byte) descriptor compiled by the editor's **texture-compile pass** that runs *after* the generator (live timestamps: manifest + `AssetSources` PNG at T, `_tex.tpac` ~1–2 min later). |
@@ -265,7 +299,7 @@ The diamond grid of #388, not the earlier expandable pip panels. The prefab decl
 
 **Key features:**
 - Fixed width: 1330 for the tier rows, 20 gap, 340 for the right column, inside the 1720 container. Do not restore `StretchToParent` (see [career-system.md](career-system.md)).
-- Each choice is a `ButtonWidget` with `Command.Click="ExecuteToggleChoice"` holding a `TaomCareerDiamondWidget` (`IsTakenState="@IsTaken"`, `IsKeystoneState="@IsKeystone"`). Its children are 78px copies of the baked sprite `TAOM\Encyclopedia\clan_diamond_mask` (category `ui_taom`, 1000x1000), tinted per tier and state: `@IsUnavailable` (dim rim), `@IsForkLocked` (dark red `#6B2E2EFF`), `@IsFreeToTake` (mid rim), `DiamondGlow` (shown by the widget while `IsTakenState`), a 70px `DiamondCentre`, and three 34px icons (`IconLocked`, `IconFree`, `IconTaken`) bound to `@IconSprite`.
+- Each choice is a `ButtonWidget` with `Command.Click="ExecuteToggleChoice"` holding a `TaomCareerDiamondWidget` (`IsTakenState="@IsTaken"`, `IsKeystoneState="@IsKeystone"`). Its children are 78px copies of the baked sprite `TAOM\Encyclopedia\clan_diamond_mask` (category `ui_taom`, 1000x1000), tinted per tier and state: `@IsUnavailable` (dim rim), `@IsForkLocked` (dark red `#6B2E2EFF`), `@IsFreeToTake` (mid rim), `DiamondGlow` (shown by the widget while `IsTakenState`), a 70px `DiamondCentre`, and three state icons (`IconLocked`, `IconFree`, `IconTaken`) using fixed sprites (`StdAssets\lock_closed`, `fs_diamond`, `ec_list_tick`); no career prefab binds `@IconSprite` today.
 - The tooltip is the `DiamondTooltip` child (`RenderLate`, shown while the cursor is inside the diamond's rect): `@Description`, `@EffectScopeBadge` gated on `@IsKeystone`, and `@LockReasonText` gated on `@HasLockReason`.
 - The pip strip is gone. `CareerSystem\career_point_pip` and `career_point_pip_lit` are still baked into the atlas, but no prefab draws them; the worked examples above ("Adding a New Sprite") are bake history. `CareerSystem\plus_sign_icon` and `minus_sign_icon` survive only as the `CareerSystem.PlusButton` and `CareerSystem.MinusButton` brushes, which no prefab uses either.
 - Locked tiers show a text label, not an overlay: `@Tier2RequirementText` and `@Tier3RequirementText` ("Requires Level N"), gated on `@Tier2Locked` and `@Tier3Locked`. Tier 1 has neither. `CareerSystem\locked_gate_*` are baked and unused, and no `locked_chains` sprite exists.
@@ -292,7 +326,7 @@ CareerScreenVM
 ├── {ChoiceGroupsTier1/2/3} → MBBindingList<CareerChoiceGroupObjectVM>
 │   ├── @GroupName
 │   └── {Choices} → MBBindingList<CareerChoiceObjectVM>
-│       ├── @Description, @IconSprite, @IsKeystone, @EffectScopeBadge
+│       ├── @Description, @IsKeystone, @EffectScopeBadge
 │       ├── @IsTaken, @IsFreeToTake, @IsUnavailable, @IsForkLocked
 │       ├── @LockReasonText, @HasLockReason
 │       ├── ExecuteToggleChoice() (the diamond click)
@@ -304,7 +338,7 @@ CareerScreenVM
 └── ExecuteClose()
 ```
 
-`@IsForkLocked` is true only for an untaken choice refused with `ForkFull`; the other lock reasons dim the diamond through `@IsUnavailable` and speak through `@LockReasonText`. Exposed by the VMs but bound by no prefab: `AbilityLabel` and the int `FreeCareerPoints` on the screen VM, `Name`, `KeystoneIconSprite` and `HasKeystoneIcon` on the choice, and `Tier` on the group. The group has no lock property: the screen shows a locked tier through `Tier2Locked` and `Tier3Locked`.
+`@IsForkLocked` is true only for an untaken choice refused with `ForkFull`; the other lock reasons dim the diamond through `@IsUnavailable` and speak through `@LockReasonText`. Exposed by the VMs but bound by no prefab: `AbilityLabel` and the int `FreeCareerPoints` on the screen VM, `Name`, `IconSprite`, `KeystoneIconSprite` and `HasKeystoneIcon` on the choice, and `Tier` on the group. The group has no lock property: the screen shows a locked tier through `Tier2Locked` and `Tier3Locked`.
 
 ### Career Button on Character Developer
 
@@ -369,6 +403,8 @@ The 3 completed resource icons (gems, caster, marks) are in `SpriteParts/ui_taom
 | `Main/_Module/GUI/PreFabs/CareerSystem/CareerScreen.xml` | Career screen layout |
 | `Main/_Module/GUI/Brushes/CareerSystem.xml` | Career brushes (`CareerButton`, `Badge.Text`, `Effects.Title`, `Effects.Passive`, `Effects.Keystone`; `PlusButton` and `MinusButton` are unused) |
 | `Main/_Module/GUI/TAOMSpriteData.xml` | Sprite category declaration |
+| `Main/Features/FactionUI/Resources/SpriteSheetHolds.cs`, `Client/Adapters/SpriteSheetAdapter.cs` | Sheets on demand: who holds which sheet, and the engine's one-sheet loading |
+| `Main/Features/FactionUI/SpriteSheetsModule.cs`, `Client/Features/FactionUI/Hooks/Patch189_*.cs` | Their feature module and patches |
 | `Main/Features/CareerSystem/UI/GauntletCareerScreen.cs` | Screen creation + lifecycle |
 | `Main/Features/CareerSystem/UI/CareerScreenVM.cs` | Career screen ViewModel (root) |
 | `Main/Features/CareerSystem/UI/CareerChoiceGroupObjectVM.cs` | Choice group VM (group name, tier and its choices) |
@@ -377,7 +413,7 @@ The 3 completed resource icons (gems, caster, marks) are in `SpriteParts/ui_taom
 | `Main/Features/CareerSystem/UI/CareerEffectDisplayMap.cs` | Diamond icon, label and Active Effects line format per effect type |
 | `Main/Features/CareerSystem/UI/CareerSwitchTargetVM.cs` | One card of the switch-mode career picker |
 | `Main/Features/CareerSystem/UI/CareerAbilityEffectVM.cs` | Ability effect and Active Effects line item VM |
-| `Client/Features/CareerSystem/UI/CareerEnergyBarPrefab.cs`, `MissionAgentStatusCareerMixin.cs` | Battle energy bar injected into Native's `AgentStatus` prefab |
+| `Client/Features/CareerSystem/UI/CareerEnergyBarPrefab.cs`, `MissionAgentStatusCareerMixin.cs`, `Main/Features/CareerSystem/UI/CareerSigilSheetHold.cs` | Battle energy bar injected into Native's `AgentStatus` prefab and its career sigil sheet hold |
 | `Client/Features/CareerSystem/UI/CharacterDeveloperCareerMixin.cs` | Mixin for career button on CharDev |
 | `Client/Features/CareerSystem/UI/CareerButtonPrefab.cs` | Prefab injection for career button |
 | `Client/Features/SpecialResources/UI/SpecialResourceMapBarMixin.cs` | Mixin for resource on map bar |
@@ -430,6 +466,7 @@ The 3 completed resource icons (gems, caster, marks) are in `SpriteParts/ui_taom
 <!-- backlinks-end -->
 ## Changelog
 
+- 2026-12-03 (#1712): `ui_loading` and `ui_taom_bannericons` lost `AlwaysLoad` and load sheet by sheet ("Sheets on demand"). Not seen in game yet.
 - 2026-10-15 (#769, root and keystone passives on the screen): The Career Screen UI section now shows the root perk line in the header bar (`@RootPerkDescription`, `@HasRootPerk`) and says the Active Effects column sums the root choice and every stored choice, keystones included. The old known gap is gone. The in-game look at the new line is owed.
 - 2026-10-14 (#769): The Career Screen UI section now describes the diamond screen as built: no `ExtendablePanel` and no pip strip, the diamond click is `ExecuteToggleChoice`, `@IsForkLocked` and `@LockReasonText` carry the fork lock, the right column holds Free Points, the next point level, Retrain and Active Effects. Binding chain rewritten from the VMs, the career button is a brush, the battle HUD panel is the energy bar, and the Key Files and Sprites Needed tables were corrected. The Active Effects gaps (keystone and root passives absent; `MountHealth` and `InventoryCapacity` print nothing) are named.
 - 2026-07-07 — All 49 career ability icons baked (see career-system.md). Two empirical bake-pipeline findings: (1) **the CLI junction pack works but can be clobbered** — a repo→install deploy fired mid-verification and silently reverted the fresh manifest+atlas to the repo's stale copies (old mtimes preserved, looks like a revert); the fix is bake-then-`sync_sprite_bake.ps1` **in the same breath**, after which any deploy copies identical files. (2) **An editor pass may rebuild only the `_tex.tpac` without re-packing** — mtime the manifest/atlas/tpac trio after any bake: all three must be newer than the newest source PNG, and the tpac must postdate the atlas it compiles. A tpac compiled from a pre-repack atlas renders the old art, not blanks.

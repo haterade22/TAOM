@@ -9,6 +9,8 @@ using TAOM.Client.Features.FiefManagement;
 using TAOM.Client.Features.HallOfFire;
 using TAOM.Client.Features.HostReview;
 using TAOM.Client.Features.LongDefeat;
+using TAOM.Client.Features.MapTour;
+using TAOM.Client.Features.MapWarmup;
 using TAOM.Client.Features.MarshalsWord;
 using TAOM.Client.Features.Realms;
 using TAOM.Client.Features.ShaderCompileNotice;
@@ -47,6 +49,7 @@ internal sealed class TaomClientComposition : IClientComposition
     {
         registrator.Register<IFactionMapWidgetAdapter, FactionMapWidgetAdapter>(Reuse.Singleton);
         registrator.Register<IFrontEndSpriteTableAdapter, FrontEndSpriteTableAdapter>(Reuse.Singleton);
+        registrator.Register<ISpriteSheetAdapter, SpriteSheetAdapter>(Reuse.Singleton);
         registrator.Register<IThumbnailCacheAdapter, ThumbnailCacheAdapter>(Reuse.Singleton);
         registrator.Register<ICustomBattleFactionSelectionFactory, TaomFactionSelectionFactory>(Reuse.Singleton);
         registrator.Register<IMomentumUIService, MomentumUIService>(Reuse.Singleton);
@@ -64,6 +67,7 @@ internal sealed class TaomClientComposition : IClientComposition
         registrator.Register<IFordsAutorunHost, FordsAutorunHost>(Reuse.Singleton);
         registrator.Register<ILongDefeatGameManagerFactory, LongDefeatGameManagerFactory>(Reuse.Singleton);
         registrator.Register<ILongDefeatAutorunHost, LongDefeatAutorunHost>(Reuse.Singleton);
+        registrator.Register<MapTourControl>(Reuse.Singleton);
         registrator.Register<ICampaignAutorunHost, CampaignAutorunHost>(Reuse.Singleton);
         registrator.Register<ICampVisualService, CampVisualService>(Reuse.Singleton);
         registrator.Register<IRefugeVisualService, RefugeVisualService>(Reuse.Singleton);
@@ -75,5 +79,7 @@ internal sealed class TaomClientComposition : IClientComposition
         registrator.Register<IEventWindowAdapter, EventWindowAdapter>(Reuse.Singleton);
         registrator.Register<TAOM.Features.ImeGuard.IImeWindowAdapter, TAOM.Client.Features.ImeGuard.ImeWindowAdapter>(Reuse.Singleton);
         registrator.Register<ITutorialSystemAdapter, TAOM.Client.Features.FirstUseHints.TutorialSystemAdapter>(Reuse.Singleton);
+        registrator.Register<IMapWarmupHost, MapWarmupHost>(Reuse.Singleton);
+        registrator.Register<MapWarmupService>(Reuse.Singleton);
     }
 }

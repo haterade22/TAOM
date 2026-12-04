@@ -144,6 +144,8 @@ Battle Load Diagnostics MCM page, `Mission Performance` group:
 | `Tick Profiler Top Behaviours` (`TickProfilerTopN`) | 8 (1 to 20) | At each mission start |
 | `Hitch Threshold (ms)` (`HitchThresholdMs`) | 250 (50 to 2000) | At each mission start |
 
+A command trial run that names the step `warg_full` (#1717) reads the profiler toggle, the hitch probe toggle and the list length (20) as on, whatever is saved: `CommandTrialRun.Arm` sets
+`BattleLoadDiagnosticsSettingsProvider.TrialProfile` before the game starts, and `Close` clears it ([warg-combat.md](warg-combat.md)).
 The provider validates both numbers (an out-of-range or non-finite value falls back to the
 default, and a measured mission names each replaced value in one warning) and fails CLOSED to off when MCM is not ready, unlike its siblings, because the toggle
 installs patches. On a dedicated server `Enable Hitch Probe` defaults off unless `taom-server-settings.json` sets it
@@ -945,6 +947,11 @@ only while frames are shorter than a second.
 | `Main/Features/MissionPerf/AnimMemory/Hooks/AnimMemoryProbeMissionBehavior.cs` | The `MissionLogic`: toggle, arm in `AfterStart`, tick, end |
 | `Main/Adapters/INativeModuleMemoryAdapter.cs` | Read-only module memory: base, copy, aligned 32-bit read |
 | `Main/Adapters/NativeModuleMemoryAdapter.cs` | `GetModuleHandleW`, `Marshal.Copy`, `Marshal.ReadInt32` |
+| `Main/Features/MissionPerf/FarCostTrialRows.cs` | The `far_cost` command trial row (runs alone or with `enter`, single-battle rule) |
+| `Main/Features/MissionPerf/FarCostTrialRules.cs` | Pure schedule (41 windows: `A S A L A H30 A H0` x 5 + closing `A`), hidden-agent bookkeeping, 8 s / 2 s window clock, stats, bands, only-ever-lower targets, window line and pass rule |
+| `Client/Features/MissionPerf/Trial/ICommandTrialHost.FarCost.cs` | Trial host interface for `far_cost` |
+| `Client/Features/MissionPerf/Trial/CommandTrialHost.FarCost.cs` | Engine half: AI pause, live option apply, rider and mount hide/restore, deferred mission-tick restore, distance bands, busy times, CPU time, pictures |
+| `Client/Features/MissionPerf/Trial/CommandTrialScript.FarCost.cs` | Step driver for `far_cost` (seats camera without `enter`'s 30 fps floor) |
 
 ## Tests
 
@@ -958,6 +965,8 @@ dash for older logs, damaged `mainMs`/`renderMs` values (line unparsed) and the 
 note.
 The line-format test is a twin pin with `tools/tests/test_perf_runs.py` (`PINNED_MISSION_PERF`),
 which parses the same literal: change both or neither.
+`TAOM.Tests/Features/MissionPerf/FarCostTrialRulesTests.cs`, `CommandTrialFarCostStepsTests.cs`, and `FarCostStepTests` in
+`tools/tests/test_run_command_trial.py` cover `far_cost`.
 
 Tick profiler, all in `TAOM.Tests/Features/MissionPerf/`: `AllocationCounterTests` (the reflection
 binding), `BehaviorTickTableTests` (slots, folding, ordering, open frame, mission totals),
@@ -1160,6 +1169,50 @@ Read the flags before the numbers:
 
 Exit codes: 0 when rows were found, 1 when no mission was found, 2 for a usage error, an unreadable
 file or a refused compare.
+
+## The far_cost step
+
+A command trial measurement step (`python tools/run_command_trial.py --steps far_cost`, alone or with `enter`) that times
+far-soldier rendering and graphics options in one launch of the game without moving the camera or the armies.
+
+- **Field:** the `roles_full` armies (950 Gundabad troops against 900 Rohirrim) with Large Battles on in memory
+  and Lighten the Host suppressed in memory so it does not compete with arm `A` or alter the graphics options.
+  When not already seated, `far_cost` settles the battle and enters the Seat camera without `enter`'s 30 fps floor,
+  then pauses every live agent's AI (`Agent.SetIsAIPaused(true)`).
+- **Arms:** five rounds of `A S A L A H30 A H0` plus a closing `A` (41 windows), each 8 s with the first 2 s dropped:
+  `A` baseline options; `S` Shadow Type (`ShadowmapType`) lowered to at most 1 (Static Only); `L` the five Lighten the Host
+  default levels (only ever lowered, never raised); `H30` human agents farther than 30 m hidden (`SetRenderCheckEnabled(false)` and
+  `AgentVisuals.SetVisible(false)`), restored at window end; `H0` all human agents hidden and restored at window end.
+  Mounts go with their riders: hiding a rider hides their live mount too, and every restore path shows the mount again
+  even if the rider dies or leaves their mount while both are hidden. The 30 m cut and the window line's `hidden`
+  count go by the rider's distance and count. When an arm lowers nothing because the PC already has that level or
+  lower, the window line and Python report say `no change on this PC` together with that arm's options and values
+  instead of `no difference`.
+- **Options and restore:** written through `NativeOptions.SetConfig` and `NativeOptions.Apply(0, ...)` without
+  calling `SaveConfig`. In v1.5.7 native code, `NativeOptions.Apply` (and engine shutdown) always writes
+  `engine_config.txt` with the live values regardless of arguments, so in-game restore cannot protect the file after
+  a crash or kill. Every live-mission restore runs in the mission tick (screen-tick timeout, exception and abort paths
+  request a deferred restore that the next mission tick executes); mission teardown runs `FarCostRestore` inside its
+  own `try`/`catch` (which guards agents and options separately) so a throw cannot stop the rest of teardown. Each
+  hidden rider and mount is recorded separately before its first change, dead or gone agents are dropped, and any live
+  agent whose restore fails stays recorded so the step fails with `not-restored` and reports `hidden_left`.
+  `tools/run_command_trial.py` defaults `--live-limit` to 540 s for `far_cost`, copies `engine_config.txt` to
+  `engine_config.before.txt` before start, and after the game ends in any way (normal exit, failed step, crash, live
+  limit, kill, or user interrupt where the code can see it), once no game process of the run is alive, atomically
+  writes those bytes back (temporary file beside it, then replace) whenever the file differs, logging one line with
+  the first differing option without turning a pass into a failure. When the file is unchanged nothing is written;
+  when it cannot be written back (or the game process stays alive) the run fails and names `engine_config.before.txt`.
+- **Output:** one `[SeatTrial] far_cost_window` line per window carrying step, arm, number, frames, stopwatch
+  `frame_mean_ms` and `frame_p95_ms`, mean `1000 / GetMainFps()` (`main_ms`), mean `1000 / GetRendererFps()`
+  (`render_ms`), process processor time per frame (`cpu_ms`), all six options read back, `hidden`, and soldier
+  counts in `0-15,15-30,30-48,48-66,>66` m (`bands`). One screenshot (`hud_far_cost_<arm>.png`) is saved for each
+  distinct arm in the first round outside the timed window.
+- **Pass rule and Python summary:** the step passes when all 41 windows measured at least one frame with a camera
+  present and at least 1,700 soldiers (`ThousandTrialRules.MinFullFieldSoldiers`), `H0` hid soldiers and `H30` hid
+  soldiers whenever any stood beyond 30 m, every window's options read back as set, baseline options and visibility
+  are restored at the end, and all five pictures exist. The numbers never fail the step. `tools/run_command_trial.py`
+  matches each arm window to its `n - 1` and `n + 1` `A` neighbours (omitting and reporting windows with a missing
+  neighbour), prints the mean delta alongside `a_spread`, and judges any gap below `2 * a_spread` as `no difference`.
 
 ---
 
