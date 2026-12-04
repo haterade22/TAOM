@@ -25,6 +25,9 @@ public sealed class SaveLoadDiagnosticsService : ISaveLoadDiagnosticsService
 
     private int _seq;
     private int _faultCount;
+    private string _saveName = string.Empty;
+    private long _heapAtBegin;
+    private readonly int[] _collectionsAtBegin = new int[3];
 
     public SaveLoadDiagnosticsService(IModLogger logger)
     {
@@ -35,7 +38,32 @@ public sealed class SaveLoadDiagnosticsService : ISaveLoadDiagnosticsService
 
     public void BeginLoadAttempt(string saveName) => BeginAttempt(SaveLoadPhase.LoadRequested, saveName);
 
-    public void BeginSaveAttempt(string saveName) => BeginAttempt(SaveLoadPhase.SaveBegin, saveName);
+    public (string Name, SaveSerializedFacts Facts)? LastSerialized { get; private set; }
+
+    public void BeginSaveAttempt(string saveName)
+    {
+        LastSerialized = null;
+        _saveName = saveName;
+        _heapAtBegin = GC.GetTotalMemory(forceFullCollection: false);
+        for (int i = 0; i < _collectionsAtBegin.Length; i++)
+            _collectionsAtBegin[i] = GC.CollectionCount(i);
+        BeginAttempt(SaveLoadPhase.SaveBegin, saveName);
+    }
+
+    public void LogSaveSerialized(SaveSerializedFacts facts, string memory)
+    {
+        LastSerialized = (_saveName, facts);
+        var total = facts.HeaderBytes + facts.ObjectBytes + facts.ContainerBytes + facts.StringBytes;
+        var nullBlocks = facts.NullBlocks > 0 ? FormattableString.Invariant($" nullBlocks={facts.NullBlocks}") : string.Empty;
+        var error = facts.Error.Length == 0 ? string.Empty : $" error='{facts.Error.Replace("\r", string.Empty).Replace('\n', ' ').Trim()}'";
+        LogPhase(SaveLoadPhase.SaveSerialized, FormattableString.Invariant(
+            $"name='{_saveName}' ok={(facts.Ok ? "true" : "false")} serializeMs={facts.SerializeMs:F0} totalMB={Mb(total):F2} headerMB={Mb(facts.HeaderBytes):F2} ")
+            + FormattableString.Invariant(
+                $"objectMB={Mb(facts.ObjectBytes):F2} containerMB={Mb(facts.ContainerBytes):F2} stringMB={Mb(facts.StringBytes):F2} objects={facts.Objects} ")
+            + FormattableString.Invariant(
+                $"containers={facts.Containers} engine='{facts.EngineSizes}' heapBeforeMB={_heapAtBegin / (1024 * 1024)} gcDuring={SinceBegin(0)}/{SinceBegin(1)}/{SinceBegin(2)} ")
+            + memory + nullBlocks + error);
+    }
 
     public void LogPhase(SaveLoadPhase phase, string detail)
     {
@@ -76,6 +104,10 @@ public sealed class SaveLoadDiagnosticsService : ISaveLoadDiagnosticsService
         }
         catch { /* the diagnostic must never propagate */ }
     }
+
+    private static double Mb(long bytes) => bytes / 1000000.0;
+
+    private int SinceBegin(int generation) => GC.CollectionCount(generation) - _collectionsAtBegin[generation];
 
     private void BeginAttempt(SaveLoadPhase phase, string saveName)
     {

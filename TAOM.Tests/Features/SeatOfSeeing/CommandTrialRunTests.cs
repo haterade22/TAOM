@@ -3,6 +3,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Client.Features.SeatOfSeeing.Trial;
 using TAOM.Features.BattleLoadDiagnostics;
+using TAOM.Features.LightenTheHost;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.Stamina;
 using TAOM.Features.TroopRoles;
@@ -418,5 +419,24 @@ public class CommandTrialRunTests
         Arm("out=E:/trial-out", "steps=roles_thousand_off");
         Assert.IsNotNull(Script());
         StringAssert.EndsWith(_log.Lines.Single(), "steps=roles_thousand_off roles_switch=off large_battles=on");
+    }
+
+    [TestMethod]
+    public void Arm_WithFarCost_TurnsLargeBattlesOnAndLightenTheHostOff_AndCloseAndResetClearBoth()
+    {
+        Arm("out=E:/trial-out", "steps=enter,far_cost");
+
+        Assert.IsTrue(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn);
+        Assert.IsTrue(LightenTheHostSettingsProvider.TrialOff);
+        Assert.IsFalse(TroopRoleSettingsProvider.TrialOn);
+
+        CommandTrialRun.Close();
+        Assert.IsFalse(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn);
+        Assert.IsFalse(LightenTheHostSettingsProvider.TrialOff);
+
+        Arm("out=E:/trial-out", "steps=enter,far_cost");
+        CommandTrialRun.Reset();
+        Assert.IsFalse(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn);
+        Assert.IsFalse(LightenTheHostSettingsProvider.TrialOff);
     }
 }

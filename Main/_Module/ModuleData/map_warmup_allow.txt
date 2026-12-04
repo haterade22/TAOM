@@ -1,0 +1,4 @@
+# Types whose static initialiser has been read and found to need nothing of a running mission or campaign (#1714).
+# type<TAB>reason (one entry per line; blank lines and '#' lines are ignored).
+# To find candidates, run `python tools/map_warmup_list.py refilter --out Main/_Module/ModuleData/map_warmup.txt`
+# and read the dropped types it prints. See docs/features/map-warmup.md.

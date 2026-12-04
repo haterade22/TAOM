@@ -111,7 +111,7 @@ public class LightenTheHostSessionTests
 
         Assert.IsTrue(_sut.IsLightened);
         Assert.AreEqual(1, _options.Writes.Count);
-        Assert.IsFalse(_options.Writes[0].Persist, "the lowered values stay out of the engine's config file");
+        Assert.IsFalse(_options.Writes[0].Persist, "lowering skips the extra SaveConfig check; the crash file protects against a crash");
         Assert.AreEqual(1, _options.Values[HostGraphicsOption.CharacterDetail]);
         Assert.AreEqual(2, _options.Values[HostGraphicsOption.Ragdolls]);
         Assert.AreEqual(0, _options.Values[HostGraphicsOption.ClothSimulation]);
@@ -274,7 +274,7 @@ public class LightenTheHostSessionTests
     [TestMethod]
     public void Recover_ValuesTheEngineFileNeverKept_StayAsTheyAre()
     {
-        // The lowered values were never saved, so a fresh launch reads the old ones: nothing to write.
+        // When an option already holds its old value at recovery, nothing needs to be written.
         _store.Load().Returns("CharacterDetail 4 1");
 
         _restorer.RecoverPrevious();

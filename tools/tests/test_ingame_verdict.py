@@ -3325,5 +3325,25 @@ class SpriteSheets1712Tests(unittest.TestCase):
         self.assertEqual(verdict_of(out, "taom.sprite-sheets.banner-editor"), "NOT REACHED", out)
 
 
+class MapWarmupVerdictTests(unittest.TestCase):
+    """Manifest 1714.toml reads an empty-list skip line as skipped with its reason."""
+
+    def test_empty_list_skip_reads_as_skipped_with_its_reason(self):
+        t = Tree(self)
+        t.real_manifest("1714.toml")
+        log = t.client / "Logs" / "taom_debug_2026-12-03_12-00-00.log"
+        log.write_text(
+            f"[2026-12-03 12:00:00] [INFO] [BuildStamp] TAOM=v2.0.0.0 build.20261203-120000Z+{GOOD}\n"
+            "[2026-12-03 12:00:05] [INFO] [Check] id=taom.mapwarmup.run result=skip "
+            "prepared=0 skipped=0 left=0 ms=0 frames=0 end=no-list\n",
+            encoding="utf-8",
+        )
+        code, out, _ = t.run(["--issue", "1714"])
+        self.assertEqual(code, 4, out)
+        self.assertEqual(verdict_of(out, "taom.mapwarmup.run"), "NOT REACHED", out)
+        self.assertIn("skipped: prepared=0 skipped=0 left=0 ms=0 frames=0 end=no-list", out)
+        self.assertNotIn("reached, but", out)
+
+
 if __name__ == "__main__":
     unittest.main()

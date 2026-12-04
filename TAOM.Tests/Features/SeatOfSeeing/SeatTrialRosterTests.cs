@@ -159,4 +159,16 @@ public class SeatTrialRosterTests
         Assert.AreEqual(100, SeatTrialRoster.Player.Sum(g => g.Count));
         Assert.AreEqual(150, SeatTrialRoster.Enemy.Sum(g => g.Count));
     }
+
+    [TestMethod]
+    public void FarCost_FieldsTheRolesFullArmiesAndCultures()
+    {
+        foreach (var steps in new[] { "far_cost", "enter,far_cost", " ENTER , FAR_COST " })
+        {
+            CollectionAssert.AreEqual(SeatTrialRoster.FullPlayer.ToArray(), SeatTrialRoster.PlayerFor(steps).ToArray(), steps);
+            CollectionAssert.AreEqual(SeatTrialRoster.FullEnemy.ToArray(), SeatTrialRoster.EnemyFor(steps).ToArray(), steps);
+            Assert.AreEqual(SeatTrialRoster.RolesPlayerCulture, SeatTrialRoster.PlayerCultureFor(steps), steps);
+            Assert.AreEqual(SeatTrialRoster.RolesEnemyCulture, SeatTrialRoster.EnemyCultureFor(steps), steps);
+        }
+    }
 }

@@ -210,6 +210,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [lord-spawn-guard](features/lord-spawn-guard.md) — Patch65 + the Variag settlement retag: a landless culture CTDs the daily clan tick; Patch147: a merchant with no fitting caravan template sends no caravan instead of crashing
 - [map-event-guard](features/map-event-guard.md): Patch82, restoring the `BattleObserver`/`TroopUpgradeTracker` pairing that four unguarded engine dereferences rely on; and the hourly sweep that ends AI battles stuck at N vs 0 (#748)
 - [stuck-save-guard](features/stuck-save-guard.md): Patch186 (#1695), a failed campaign save ends with an error and no longer locks the map
+- [save-slimming](features/save-slimming.md): Patch190 (#1713), a save without the empty links between factions (off in the build), and the save probe `taom.save_probe`
 - [bard-town-guard](features/bard-town-guard.md): Patch110 (#824), a call-site swap that stops the tavern musician's conversation condition from throwing in a town whose culture owns no other town
 - [creature-saddles](features/creature-saddles.md): Patch154, the warg, dire wolf and spider rigs and their saddles get their own harness family, so the inventory refuses horse saddles on them; old saves lose such a pair at load
 - [mount-reins-guard](features/mount-reins-guard.md): Patch153, a call-site swap that builds a harness's cloth reins only on a mount whose Monster has a rein skeleton (the warg, fell warg, dire wolf and spider have none)
@@ -281,7 +282,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [army-targeting](features/army-targeting.md) — besieger commitment stickiness, priority lists, border floor
 - [mcm](features/mcm.md): MCM options-screen top-to-bottom layout fix (Patch41 on UIExtenderEx `WidgetFactoryManager.CreateAndRegister`; #252), plus the settings-posture rules: every value knob live with `RequireRestart = false`, the posture test, the persisted-default caveat (#559)
 - [bandit-management](features/bandit-management.md): 8 LOTR bandit cultures replace vanilla's, PlayerProgress-scaled hideout density and party sizes (`TaomBanditDensityModel`, Patch39), themed hideout descriptions (Patch40); the #559 MCM case (initial hideouts are a per-faction target read once at world-gen)
-- [save-load-diagnostics](features/save-load-diagnostics.md) — always-on `[SaveLoad]` lifecycle logging (Patch61, 15 hooks) — stamps the exact failing type/SaveId/chunk the engine's generic load-error dialog swallows; root-caused the v2.0.9 momentum save corruption
+- [save-load-diagnostics](features/save-load-diagnostics.md): always-on `[SaveLoad]` lifecycle logging (Patch61, 16 hooks), stamps the exact failing type/SaveId/chunk the engine's generic load-error dialog swallows; root-caused the v2.0.9 momentum save corruption
 
 ### Multiplayer & co-op
 
@@ -353,6 +354,7 @@ TAOM ships no multiplayer of its own; these cover behaving correctly when a thir
 - [native-build-match](features/native-build-match.md): carry a native RVA from an archived engine build to a newer one (`tools/native_build_match.py`, #997); `--oracle` scores it against the engine-method registrations
 - [mission-diagnostic](features/mission-diagnostic.md) — first-tick MissionBehavior dump + action-set capture for mod-conflict diagnostics
 - [battle-load-diagnostics](features/battle-load-diagnostics.md) — phase-stamped battle-load lifecycle log + next-session stall marker/notice; offline `tools/triage_battle_load.py` gives an equipment-vs-code verdict (#262)
+- [map-warmup](features/map-warmup.md): #1714, the client-only warm-up that compiles the campaign map's known methods behind the loading window from `map_warmup.txt`; empty file = off
 - [mission-start-guard](features/mission-start-guard.md): a mission behaviour, submodule or mission object that throws while a battle starts no longer reloads the mission for ever (Patch103, adapted from yotthani's VanillaTuning)
 - [skeleton-buffer-guard](features/skeleton-buffer-guard.md): a battle that would overflow either of the engine's two per-frame skeleton pools and freeze for good draws the extra skeletons from that pool's first slots instead; a watch logs both peaks (13 bytes of engine code at each of two sites, byte-verified, adapted from yotthani's VanillaTuning)
 - [motion-matrix-fix](features/motion-matrix-fix.md): an option (default off, restart) that changes 39 bytes of the engine in memory at the first main menu so that only a view that also stores a mesh's last position stamps the mesh with the frame number, which removes one frame of wrong motion vectors when a soldier re-enters the picture with Shadow Type "Static and Dynamic" (#1707); found by pattern and byte-verified, logs `[MotionMatrix]`; the look in game and the render cost are owed

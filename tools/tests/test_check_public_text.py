@@ -139,6 +139,14 @@ class CliTests(unittest.TestCase):
         proc = self.run_tool(self.write("ok.md", "All good.\n"))
         self.assertEqual((proc.returncode, proc.stdout), (0, b""), proc.stderr)
 
+    def test_a_file_with_no_text_exits_one(self):
+        for body in ("", " \n\n"):
+            with self.subTest(body=body):
+                empty = self.write("empty.md", body)
+                proc = self.run_tool(empty)
+                self.assertEqual(proc.returncode, 1, proc.stderr)
+                self.assertEqual(proc.stdout.decode("utf-8").splitlines(), [f"{empty}:1: empty: the file has no text"])
+
     def test_a_finding_exits_one_as_file_line_rule_text(self):
         bad = self.write("bad.md", "fine\nsee /e/repos/TAOM\n")
         proc = self.run_tool(bad)

@@ -318,6 +318,11 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.SaveHandler", "SaveHandler", "OnSaveCompleted", "Method", "PendingSaveAdapter.cs:19")]
     [DataRow("TaleWorlds.Core.Game", "Game", "_currentActiveSaveData", "Field", "PendingSaveAdapter.cs:20")]
     [DataRow("TaleWorlds.SaveSystem.Save.SaveOutput", "SaveOutput", "_continuingTask", "Field", "PendingSaveAdapter.cs:21")]
+    // --- Save slimming (StanceStoreAdapter.cs, SaveProbeAdapter.cs, Patch190, #1713): one missing member turns the filter off and saves are ordinary ---
+    [DataRow("TaleWorlds.CampaignSystem.FactionManager", "FactionManager", "_stances", "Field", "StanceStoreAdapter.cs:27")]
+    [DataRow("TaleWorlds.CampaignSystem.FactionManagerStancesData", "FactionManagerStancesData", "_stances", "Field", "StanceStoreAdapter.cs:28")]
+    [DataRow("TaleWorlds.CampaignSystem.StanceLink", "StanceLink", "_dailyTributeFrom1To2", "Field", "StanceStoreAdapter.cs:29")]
+    [DataRow("TaleWorlds.Core.MBSaveLoad", "MBSaveLoad", "set_ActiveSaveSlotName", "Method", "SaveProbeAdapter.cs:15")]
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.VillagerCampaignBehavior", "VillagerCampaignBehavior", "_interactedVillagers", "Field", "EncounterLinesAdapter.cs:35")]
     // The text seam's three ConversationManager fields, bound once in Initialize. A miss logs one warning and the surrender and
     // hideout boss lines stay vanilla.

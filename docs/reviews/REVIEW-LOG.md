@@ -6245,6 +6245,31 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **RCA:** [rca-siege-storm-2026-12-03.md](rca-siege-storm-2026-12-03.md), with the findings table.
 - **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
 
+## Review (number assigned at merge): the save probe and the save filter (#1713), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Main/Features/SaveSlimming/`, its two adapters, the `SaveSerialized` line of the save diagnostics, `taom.save_probe`, `tools/inspect_sav.py --types`, tests and documents. The filter is off in this build.
+- **Lenses:** 5 and 2 in one agent. One HIGH: after a probe the player's saves went into the probe's file, which the probe deletes.
+- **Gemini and Codex:** neither found the HIGH. 28 points with overlaps (10, 12 and 6), MEDIUM and LOW: the second save of a pair after a failed first one, the time of the war check, a load check that a full save could pass, bytes behind the compressed stream, null blocks.
+- **Repair:** built by Gemini in two rounds and tested here. One point was wrong: the diagnostics have 24 targets in 22 patch classes, not 16.
+- **RCA:** [rca-save-probe-slot-2026-12-03.md](rca-save-probe-slot-2026-12-03.md).
+- **In-game owed:** `tools/ingame_checks/1713.toml`, before the filter can be switched on.
+
+## Review (number assigned at merge): the map warm-up (#1714), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Client/Features/MapWarmup/`, its tick in `ClientSubModule`, `Main/_Module/ModuleData/map_warmup.txt` with its allow list, `tools/map_warmup_list.py` and the scan that it runs, tests and documents.
+- **Lenses:** 5 and 2 in one agent, with five small programs on the real runtime. No HIGH. MEDIUM: a solo visit to the map fixed unpatched co-op getters into 373 methods; the filter missed the initialiser of a method's own type and one inside a small getter.
+- **Gemini and Codex:** no HIGH. The same filter hole, the gate's missing module files, a loop without an end on a cut event, a resolve that was tried again on each frame.
+- **Repair:** built by Gemini in two rounds and tested here. The new filter took 289 of 4,702 names out of the list.
+- **In-game owed:** `tools/ingame_checks/1714.toml`.
+
+## Review (number assigned at merge): the far soldiers step far_cost (#1718), tier-1 deep review, Codex, Gemini and Grok blind (2026-12-03)
+
+- **Scope:** `Client/Features/MissionPerf/Trial/*FarCost*`, `Main/Features/MissionPerf/FarCost*`, the Seat trial's script and teardown, `LightenTheHostSettingsProvider`, `tools/run_command_trial.py`, tests and documents. A developer's tool.
+- **Lenses:** 5 and 2 in one agent with the native code. One HIGH: the engine writes its options file on every apply, so a crash left the options lowered. No path reaches a normal player.
+- **Codex, Gemini and Grok:** the missing closing window, the 30 m cut, the restore off the mission tick, the neighbour windows. None could see the HIGH, because they do not read the engine.
+- **RCA:** [rca-far-cost-options-file-2026-12-03.md](rca-far-cost-options-file-2026-12-03.md).
+- **In-game owed:** `tools/ingame_checks/1718.toml`.
+
 ## Review (number assigned at merge): the relief rule of the target ladder and the ledger key `rel` (#1688), tier-1 and tier-2 deep review, outside models on both (2026-12-03)
 
 - **Scope:** `feat/siege-values` on `99b47e203` (relief rule: `CastleReliefMinOdds`, `CoverOdds`) and `feat/siege-ledger` on `29b92b679` (key `rel` of the storm line).
