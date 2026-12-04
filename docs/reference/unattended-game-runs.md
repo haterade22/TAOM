@@ -242,7 +242,7 @@ The wrapper refuses the step without a `--duel`, a count outside 1 to 99, an id 
 `duel=` line for each battle, `fixed_step_ms=` and `draw=0` into the arm file (`CommandTrialOptions` reads them; a bad `duel` line keeps
 its place in the list, and its battle is refused). The game refuses a troop id it does not have before the battle starts: it writes
 `[SeatTrial] step=roles_duel result=FAIL why=refused a= b= bad_key= missing=` and ends that battle as `final`, so the run goes on to the
-next battle. This path has not run in a game yet ("Owed: a game run" below).
+next battle. This path ran in a game on 2026-12-04 ("Proof run" below).
 
 **What the step does.** At the battle's first tick it arms its tally (`DuelTallyLogic`, a mission logic added only in this step,
 so a normal battle pays nothing), takes every formation of both sides off AI control with a stop order, and reads where each side
@@ -304,11 +304,13 @@ line is the battle's result: the run goes on, and the wrapper's judge fails the 
 the run at once and is for a roster that another step cannot field. Over a run of 20 battles (2026-12-03) the process grew by about 20 MB a battle,
 so the runner starts a new game after 20 (`--batch`, 1 to 100).
 
-**Owed: a game run.** The four proof runs of 2026-12-03 ran before the repairs of the refused-battle path, and none of their TAOM logs
-holds a `result=FAIL` line, so a refused battle followed by another battle in the same game has never run in a game. It needs
-one list of three battles (a good pair, a pair with an unknown troop id, the good pair again) at the default pace. Expect `ok`,
-`refused`, `ok`, one clean unload and the done reason `final`. A second list with the unknown id first covers the refusal that
-comes from `OnLoadFinished`. The run folders go into this section when it has run.
+**Proof run (2026-12-04, build fb928c4da).** Two lists ran at the default pace, each in one game, 10 men a side. The first (a good
+pair, a pair with the unknown id `no_such_troop_zz`, the good pair again) gave `ok`, `refused`, `ok`. The second, with the unknown id
+first (the refusal that comes from `OnLoadFinished`), gave `refused`, `ok`. Each run had one clean unload and the done reason `final`,
+and its judge failed it with `FAIL lines: roles_duel`, as above. The game wrote `[SeatTrial] step=roles_duel result=FAIL why=refused
+a=no_such_troop_zz b=mordor_uruk_warrior bad_key=none missing=character:no_such_troop_zz` and then opened the next battle. Run folders:
+`E:/Temp/troop-duels/proof/runs_refused1/erebor_reg_warrior_10_mordor_uruk_warrior_10_r1_and_2_more/20261204-001144` and
+`E:/Temp/troop-duels/proof/runs_refused2/no_such_troop_zz_10_mordor_uruk_warrior_10_r1_and_1_more/20261204-001316`.
 
 **Fast battles (#1678).** `fixed_step_ms` sets `Mission.FixedDeltaTime` and `FixedDeltaTimeMode`: each frame then adds that many
 milliseconds to the mission in place of the frame's own time (`MissionState.cs:150-158`), so the mission runs as fast as the PC makes
