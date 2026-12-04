@@ -474,7 +474,7 @@ class RepoManifestGateTests(unittest.TestCase):
 MANIFESTS_WITHOUT_A_TEST = frozenset({
     882, 894, 1075, 1087, 1099, 1103, 1104, 1105, 1108, 1110, 1111, 1113, 1121, 1127, 1346, 1409, 1482, 1521, 1528,
     1529, 1537, 1569, 1644, 1645, 1649, 1665, 1666, 1670, 1675, 1680, 1685, 1687, 1688, 1690, 1693, 1695, 1697, 1707,
-    1709, 1713, 1718, 1719, 1720, 1727, 1728,
+    1709, 1713, 1718, 1720, 1727, 1728,
 })
 
 
@@ -3633,6 +3633,70 @@ class OwedRoleChecks1737To1740Tests(unittest.TestCase):
         check = self.check("1740.toml", 1740, "taom.troop-roles.shield.held")
         passed = _check_text(self.source, r'void Shield\(.*?log\.Pass\(ShieldId, key, Text\("([^"]*)"')
         self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.shield result=pass " + passed.format(30, 2, 0, 6)), iv.NOT_REACHED)
+
+
+class RoleEffects1719Tests(unittest.TestCase):
+    """The five checks left in 1719.toml (puncture-melee, puncture-bolts, sunder-bolts, wheels, charged) against the details
+    TroopRoleChecks.cs writes, so a field renamed in either file fails here, not as a check that stays NOT REACHED (2026-12-04)."""
+
+    SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs"
+    NO_CAREER = "[Check] id=taom.troop-roles.career result=skip reason=no-career"
+
+    @classmethod
+    def setUpClass(cls):
+        source = cls.SOURCE.read_text(encoding="utf-8")
+        cls.bleed = _check_text(source, r'void Bleed\(.*?log\.Pass\(BleedId, key, Text\("([^"]*)"')
+        cls.sunder = _check_text(source, r'void Sunder\(.*?log\.Pass\(SunderId, key, Text\("([^"]*)"')
+        cls.wheels = _check_text(source, r'void Wheels\(.*?var detail = Text\("([^"]*)"')
+        cls.charged = _check_text(source, r'void Charged\(.*?var detail = Text\("([^"]*)"')
+        cls.manifest = iv.load_manifest(TOOLS / "ingame_checks" / "1719.toml", 1719)
+
+    def verdict(self, check_id, *tails):
+        check = next(c for c in self.manifest.checks if c.id == check_id)
+        lines = [(None, n, f"[2026-12-04 10:00:{n:02d}] [INFO] {tail}") for n, tail in enumerate(tails, 1)]
+        return iv.judge_segment(check, lines, []).verdict
+
+    def test_melee_punctures_with_no_bolt_pass_puncture_melee_only(self):
+        line = "[Check] id=taom.troop-roles.bleed result=pass " + self.bleed.format(9, 30, 41.5, 6.0, 12, 0)
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-melee", line, self.NO_CAREER), iv.PASS)
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-bolts", line, self.NO_CAREER), iv.NOT_REACHED)
+
+    def test_punctures_by_bolts_pass_puncture_bolts_only(self):
+        line = "[Check] id=taom.troop-roles.bleed result=pass " + self.bleed.format(9, 30, 41.5, 6.0, 12, 5)
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-bolts", line, self.NO_CAREER), iv.PASS)
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-melee", line, self.NO_CAREER), iv.NOT_REACHED)
+
+    def test_a_battle_a_career_led_does_not_pass_a_puncture(self):
+        line = "[Check] id=taom.troop-roles.bleed result=pass " + self.bleed.format(9, 30, 41.5, 6.0, 12, 0)
+        career = "[Check] id=taom.troop-roles.career result=pass heroes=1 troops=40 hits=17"
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-melee", line, career), iv.NOT_REACHED)
+
+    def test_dents_by_bolts_pass_sunder_bolts(self):
+        line = "[Check] id=taom.troop-roles.sunder result=pass " + self.sunder.format(7, 20, 3.5, 4)
+        self.assertEqual(self.verdict("taom.troop-roles.sunder-bolts", line, self.NO_CAREER), iv.PASS)
+        no_bolt = "[Check] id=taom.troop-roles.sunder result=pass " + self.sunder.format(7, 20, 3.5, 0)
+        self.assertEqual(self.verdict("taom.troop-roles.sunder-bolts", no_bolt, self.NO_CAREER), iv.NOT_REACHED)
+
+    def test_a_cart_that_floored_men_passes_wheels(self):
+        line = "[Check] id=taom.troop-roles.wheels result=pass " + self.wheels.format(2, 14, 6, 8)
+        self.assertEqual(self.verdict("taom.troop-roles.wheels", line), iv.PASS)
+        self.assertEqual(self.verdict("taom.troop-roles.wheels", line + " refused=1"), iv.PASS)
+        floored_none = "[Check] id=taom.troop-roles.wheels result=skip reason=none-floored " + self.wheels.format(2, 14, 0, 14)
+        self.assertEqual(self.verdict("taom.troop-roles.wheels", floored_none), iv.NOT_REACHED)
+
+    def test_a_charge_that_shook_and_weakened_men_passes_charged(self):
+        line = "[Check] id=taom.troop-roles.charged result=pass " + self.charged.format(10, 6, 4, 12.5, 3)
+        self.assertEqual(self.verdict("taom.troop-roles.charged", line), iv.PASS)
+
+    def test_a_charge_with_no_weaker_blow_or_no_morale_is_not_a_pass(self):
+        no_weaker = "[Check] id=taom.troop-roles.charged result=pass " + self.charged.format(10, 6, 4, 12.5, 0)
+        no_morale = "[Check] id=taom.troop-roles.charged result=pass " + self.charged.format(10, 6, 4, 0.0, 3)
+        self.assertEqual(self.verdict("taom.troop-roles.charged", no_weaker), iv.NOT_REACHED)
+        self.assertEqual(self.verdict("taom.troop-roles.charged", no_morale), iv.NOT_REACHED)
+
+    def test_a_failed_charged_line_fails(self):
+        line = "[Check] id=taom.troop-roles.charged result=fail " + self.charged.format(10, 6, 0, 0.0, 0)
+        self.assertEqual(self.verdict("taom.troop-roles.charged", line), iv.FAIL)
 
 
 if __name__ == "__main__":
