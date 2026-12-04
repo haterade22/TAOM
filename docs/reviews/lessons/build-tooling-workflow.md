@@ -6394,3 +6394,21 @@ measurement gave the right gate.
 **Prevent:** In Git Bash, put `MSYS_NO_PATHCONV=1` before a Windows program that takes `/` flags. Never turn a failed query into a count: keep its stderr visible and print "unknown" for an answer that is not a number, as the entry "A fail-open guard whose failure mode is silence reads as all clear" asks. To find a process by its script, read `Win32_Process.CommandLine` through `Get-CimInstance` with `$ErrorActionPreference = "Stop"`, because its errors do not stop the pipeline by themselves.
 
 **Source:** #1729, `tools/translation_status.sh`, `tools/tests/test_translation_status.py`; [external-repo-adoption.md](../../ai-includes/external-repo-adoption.md) records the same rewrite for `git sparse-checkout`.
+
+### A retry is for a step that failed; a verdict waits for a person (#1736, 2026-12-04)
+
+**Why missed:** The review refresh retried every stop on the next scheduled night, three attempts at most. Three of its stops are judgements: a CRITICAL or HIGH in the second critic pass, a `worse` replay and a disputed finding. A retry asked the same models again, so one sample without the HIGH let the change through, and the stop text never reaches the pull request. The fix of the blind reviews made the first critics resumable and left the other verdicts as they were; no test resumed after a judgement.
+
+**Prevent:** Give a judgement its own stop type that spends the attempts and tells a person, and keep a short note of it for what is published later. Keep the answers of a pass that stopped halfway for the same input, so that a retry never re-asks an answer that was given. Test the attempt after each stop, not only the stop.
+
+A hold that another clock can outlast is no hold. The first fix held a verdict through the attempt counter only, and the cool-down between scheduled runs discarded the waiting run after 7 days; its test resumed on the next day. Keep the hold in the state until a person ends it, and test the next scheduled run after every wait the schedule knows. Give the person the way out: a stop that the documented command only repeats is a dead end. Key a kept answer on the whole question (the input, the prompt and the model), not on the part that changed last time.
+
+**Source:** [rca-review-refresh-v2-2026-12-04.md](../rca-review-refresh-v2-2026-12-04.md) findings 1, 4, 5 and 9; second round 15, 17, 18 and 22.
+
+### A parser of model output is tested on every form a model writes, and voids a look-alike (#1736, 2026-12-04)
+
+**Why missed:** `review_quote_check.py` read only a bare `QUOTE` line, while the brief that asks for the quotes shows them in backticks in a list. A made-up quote in that form was skipped, and the answer passed as "no QUOTE lines". The dispute stop needed the exact heading `## Disputed`, and a `Replay:` claim in a list item survived the strip. Each test used the form of the prompt.
+
+**Prevent:** Test a parser of model output on the forms a model writes: a list item, bold, backticks, a table cell, a heading with one more word. Read the forms you expect, and make any other line that looks like the item a failure, never a skip. A short token proves nothing: set a floor on what a quote must hold. Run the look-alike check on the line with its bold and code marks removed: the first fix tested it on plain text, and a bold `QUOTE:` or a path in backticks still passed as no quote.
+
+**Source:** [rca-review-refresh-v2-2026-12-04.md](../rca-review-refresh-v2-2026-12-04.md) findings 2 and 6; second round 16, 19, 25 and 28.

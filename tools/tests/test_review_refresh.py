@@ -63,7 +63,7 @@ part_limit = 100000
 files = [".claude/review/**"]
 lens_dir = ".claude/review/lenses"
 max_bytes = 600
-also_editable = ["tests/*.py", "tools/review_refresh_kit/cases/*.toml"]
+also_editable = ["tests/*.py"]
 locked = ["tests/test_locked.py"]
 silenced = '^-\\s*def test_|^\\+.*noqa'
 [claude]
@@ -79,6 +79,8 @@ read_commands = ["git log"]
 name = "tests"
 run = ["gate-tests"]
 must_hold = "ran"
+[gate_policy]
+untrusted = "run"
 [[critic]]
 name = "outside"
 inside = "docs/reviews/raw"
@@ -106,10 +108,13 @@ class FakeMachine(rr.Machine):
         self.asked, self.commands, self.notices, self.programs = [], [], [], set()
         self.gates = []
         self.open_prs, self.fail = {}, {}
-        self.real_checks = self.check_fails = self.outside_fails = False
+        self.real_checks = self.check_fails = self.outside_fails = self.outside_raw = self.outside_silent = False
+        self.outside_rc = 0
         self.outside_answer = "FINDINGS: none"
+        self.outside_answers = None
+        self.replay_heads = {}
         self.edit = lambda machine, name, prompt, cwd: None
-        self.replay_answer = lambda lens_text: "src/wave.py:1 a wave is lost"
+        self.replay_answer = lambda lens_text, label="", decoy=False: "FINDING 1: src/wave.py:1\nA wave is lost."
 
     def failing(self, key):
         if self.fail.get(key):
@@ -147,16 +152,20 @@ class FakeMachine(rr.Machine):
         if args[0] == "outside-review":
             if self.outside_fails:
                 return 1, "no answer"
-            Path(args[2]).write_text(self.outside_answer, encoding="utf-8")
+            if self.outside_silent:  # exits 0 and writes nothing
+                return 0, ""
+            answer = self.outside_answers.pop(0) if self.outside_answers else self.outside_answer
+            Path(args[2]).write_text(answer if self.outside_raw else answer + "\nREVIEW COMPLETE", encoding="utf-8")
+            return self.outside_rc, ""
         if args[0] == "failing-cmd":
             return 3, "boom"
         return 0, ""
 
-    def claude(self, prompt_file, cwd, model, tools, timeout, commands=(), dirs=(), edit=False, locked=(), deny=()):
+    def claude(self, prompt_file, cwd, model, tools, timeout, commands=(), dirs=(), edit=False, locked=(), deny=(), hidden=()):
         name = Path(prompt_file).stem
         text = Path(prompt_file).read_text(encoding="utf-8")
         self.asked.append({"name": name, "model": model, "tools": list(tools), "edit": edit, "commands": list(commands),
-                           "folder": Path(prompt_file).parent, "locked": list(locked), "deny": list(deny)})
+                           "folder": Path(prompt_file).parent, "locked": list(locked), "deny": list(deny), "hidden": list(hidden)})
         if name.startswith("prompt_reader"):
             return 0, "# Report\n## 1. Classes\nREVIEW COMPLETE\n"
         if edit:
@@ -165,7 +174,10 @@ class FakeMachine(rr.Machine):
         if name.startswith("prompt_critic"):
             return 0, "FINDINGS: none\nREVIEW COMPLETE"
         lens = re.search(r"Read (\S+) first", text).group(1)
-        return 0, self.replay_answer(Path(lens).read_text(encoding="utf-8")) + "\nREVIEW COMPLETE"
+        label = name.removeprefix("prompt_")
+        self.replay_heads[label] = subprocess.run(["git", "-C", str(cwd), "rev-parse", "HEAD"], capture_output=True,
+                                                  text=True).stdout.strip()
+        return 0, self.replay_answer(Path(lens).read_text(encoding="utf-8"), label, "-2_" in label) + "\nREVIEW COMPLETE"
 
     def running(self):
         return self.programs
@@ -247,6 +259,24 @@ class RefreshCase(unittest.TestCase):
     def remote_branches(self):
         return self.git("ls-remote", "--heads", "origin")
 
+    def edit_config(self, transform):
+        path = self.repo / "tools/review_refresh_kit/config.toml"
+        path.write_text(transform(path.read_text(encoding="utf-8")), encoding="utf-8")
+
+    def enable_escapes(self, keep_records=False, days=None):
+        def change(text):
+            text = text.replace("[due]\n", "[due]\nescapes = 3\n")
+            text = text.replace("[evidence]\n", '[evidence]\nescapes = ["docs/reviews/escapes/*.toml"]\n')
+            if not keep_records:  # only the [due] numbers: the [evidence] glob keeps the records counted
+                text = re.sub(r"(?m)^records(?:_after_days)? = \d+\n", "", text)
+            if days is not None:
+                text = re.sub(r"(?m)^days = \d+$", f"days = {days}", text)
+            return text
+        self.edit_config(change)
+
+    def escape_toml(self, severity="HIGH", reached_user=False):
+        return f'severity = "{severity}"\nreached_user = {"true" if reached_user else "false"}\nmechanism = "missed case"\n'
+
 
 class DueTests(RefreshCase):
     def test_due_at_the_number_of_new_records(self):
@@ -312,6 +342,50 @@ class DueTests(RefreshCase):
         self.assertEqual((rc, out.strip().splitlines()[-1].startswith("due:")), (0, True), out)
         self.assertFalse(self.state.exists())
 
+    def test_due_at_the_number_of_new_escapes_and_status_names_both_counts(self):
+        self.enable_escapes(keep_records=False, days=90)  # 59 days since the first date: the days rule stays quiet
+        self.write("docs/reviews/escapes/example.toml", self.escape_toml("CRITICAL", True))
+        self.write("docs/reviews/escapes/no-date.toml", self.escape_toml("CRITICAL", True))
+        self.write("docs/reviews/escapes/2026-02-10-a.toml", self.escape_toml("HIGH", True))
+        self.write("docs/reviews/escapes/2026-02-11-b.toml", self.escape_toml("HIGH", True))
+        self.commit("two escapes")
+        rc, out = self.call("due")
+        self.assertEqual((rc, "2 new escapes" in out, "3 new records" in out), (1, True, True), out)
+        self.write("docs/reviews/escapes/2026-02-12-c.toml", self.escape_toml("LOW", False))
+        self.commit("third escape")
+        rc, out = self.call("due")
+        self.assertEqual((rc, "3 new escapes" in out, "3 new records" in out), (0, True, True), out)
+
+    def test_due_on_one_critical_escape_that_reached_a_user(self):
+        self.enable_escapes(keep_records=False, days=90)
+        self.write("docs/reviews/escapes/2026-02-10-a.toml", self.escape_toml("CRITICAL", False))
+        self.commit("critical internal")
+        self.assertEqual(self.call("due")[0], 1)
+        self.write("docs/reviews/escapes/2026-02-11-b.toml", self.escape_toml("CRITICAL", True))
+        self.commit("critical user")
+        rc, out = self.call("due")
+        self.assertEqual((rc, "2 new escapes" in out), (0, True), out)
+
+    def test_due_after_days_with_one_new_escape(self):
+        self.enable_escapes(keep_records=False)
+        self.write("docs/reviews/refresh-2026-02-03.md", "# R\n")
+        self.write("docs/reviews/escapes/2026-02-10-a.toml", self.escape_toml("MEDIUM", False))
+        self.commit("refresh and one escape")
+        self.assertEqual(self.call("due", machine=FakeMachine("2026-03-01"))[0], 1)
+        self.assertEqual(self.call("due", machine=FakeMachine("2026-03-06"))[0], 0)
+
+    def test_escapes_added_after_last_read_commit_count_regardless_of_date(self):
+        self.enable_escapes(keep_records=False)
+        base = self.git("rev-parse", "HEAD").strip()
+        self.write("docs/reviews/refresh-2026-02-03.md", f"# R\nRead up to trunk commit: {base}\n")
+        self.commit("refresh")
+        base = self.git("rev-parse", "HEAD").strip()
+        self.write("docs/reviews/refresh-2026-02-03.md", f"# R\nRead up to trunk commit: {base}\n")
+        self.write("docs/reviews/escapes/2026-01-10-late.toml", self.escape_toml("CRITICAL", True))
+        self.commit("late escape")
+        rc, out = self.call("due")
+        self.assertEqual((rc, "1 new escapes" in out), (0, True), out)
+
 
 class PackTests(RefreshCase):
     def pack(self):
@@ -352,6 +426,38 @@ class PackTests(RefreshCase):
         self.assertGreaterEqual(len(parts), 4)
         self.assertEqual(rr.split_parts([], 4, 100), [])
 
+    def test_pack_puts_new_escape_files_first_with_full_text_and_path_heading(self):
+        self.edit_config(lambda t: t.replace("[evidence]\n", '[evidence]\nescapes = ["docs/reviews/escapes/*.toml"]\n'))
+        self.write("docs/reviews/escapes/example.toml", 'mechanism = "ignore example"\n')
+        self.write("docs/reviews/escapes/2026-02-05-missed.toml", 'severity = "HIGH"\nmechanism = "only main hero"\n')
+        self.commit("escapes")
+        _, text = self.pack()
+        self.assertIn("# docs/reviews/escapes/2026-02-05-missed.toml", text)
+        self.assertIn('mechanism = "only main hero"', text)
+        self.assertNotIn("ignore example", text)
+        self.assertLess(text.index("# docs/reviews/escapes/2026-02-05-missed.toml"), text.index("# docs/reviews/rca-x-2026-02-01.md"))
+
+    def test_an_escape_edited_after_the_read_commit_does_not_go_back_into_the_pack(self):
+        self.edit_config(lambda t: t.replace("[evidence]\n", '[evidence]\nescapes = ["docs/reviews/escapes/*.toml"]\n'))
+        self.write("docs/reviews/escapes/2026-01-10-old.toml", 'mechanism = "the first text"\n')
+        self.commit("old escape")
+        base = self.git("rev-parse", "HEAD").strip()
+        self.write("docs/reviews/escapes/2026-01-10-old.toml", 'mechanism = "the first text"\nfixed = "abc1234"\n')
+        self.write("docs/reviews/rca-y-2026-02-04.md", RCA)
+        self.commit("the fix of the old escape and a new record")
+        cfg = rr.load_config(self.repo, self.repo / "tools/review_refresh_kit")
+        parts = rr.write_pack(cfg, self.machine, self.repo, self.tmp / "p4", "2026-01-01", base=base)
+        text = "".join(p.read_text(encoding="utf-8") for p in parts)
+        self.assertIn("rca-y-2026-02-04.md", text)
+        self.assertNotIn("the first text", text)
+
+    def test_pack_expands_root_placeholder_in_evidence_commands(self):
+        cfg = rr.load_config(self.repo, self.repo / "tools/review_refresh_kit")
+        cfg.data["evidence"]["command"] = [{"name": "ledger", "run": ["ledger-cmd", "{root}/tools/review_ledger.py", "stats"]}]
+        rr.write_pack(cfg, self.machine, self.repo, self.tmp / "p3", "2026-01-01")
+        cmd = next(c for c in self.machine.commands if c[0] == "ledger-cmd")
+        self.assertEqual(cmd[1], f"{self.repo.as_posix()}/tools/review_ledger.py")
+
 
 class RunTests(RefreshCase):
     def test_a_good_run_ends_with_a_pushed_branch_and_a_pull_request(self):
@@ -361,13 +467,14 @@ class RunTests(RefreshCase):
         self.assertIn(branch, self.remote_branches())
         self.git("fetch", "-q", "origin")
         self.assertEqual(self.git("show", f"origin/{branch}:.claude/review/lenses/5-flow.md"), "Find a lost wave. New check.\n")
-        self.assertEqual(self.git("log", "-1", "--format=%B", f"origin/{branch}").strip(), "docs(review): v2.0.1 - refresh\n\nOne check is new.")
+        self.assertEqual(self.git("log", "-1", "--format=%B", f"origin/{branch}").strip(),
+                         "docs(review): v2.0.1 - refresh\n\nOne check is new.\n\nReplay: 5-flow.md too few cases (1 cases)")
         created = next(c for c in self.machine.commands if c[:3] == ["gh", "pr", "create"])
         self.assertEqual(created[created.index("--base") + 1], "main")
         self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "origin/main"), "the trunk did not move")
         self.assertEqual(list(self.trees.iterdir()), [])
         self.assertIn("https://example.invalid/pr/7", self.machine.notices[0][1])
-        self.assertIn("replay lost-wave: old found, new found", self.notes())
+        self.assertIn("replay lost-wave (visible): old 3/3, new 3/3, decoy old 0, decoy new 0", self.notes())
 
     def test_only_the_editor_may_edit_and_nobody_may_commit(self):
         self.call("run")
@@ -375,7 +482,7 @@ class RunTests(RefreshCase):
             editor = asked["name"].startswith(("prompt_editor", "prompt_repair"))
             self.assertEqual("Edit" in asked["tools"], editor, asked)
             self.assertEqual(asked["edit"], editor, asked)
-            nothing = asked["name"].startswith(("prompt_reader", "prompt_lost-wave"))
+            nothing = asked["name"].startswith(("prompt_reader", "prompt_case"))
             self.assertEqual(asked["commands"], [] if nothing else ["git log"], asked)
 
     def stopped(self, edit, words):
@@ -499,9 +606,9 @@ class RunTests(RefreshCase):
                 (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/5-flow.md").write_text("Only style.\n", encoding="utf-8")
         self.machine.edit = edit
         self.machine.outside_answer = "FINDINGS: 1\nLOW"
-        self.machine.replay_answer = lambda lens: "nothing" if "Only style" in lens else "src/wave.py: lost"
+        self.machine.replay_answer = lambda lens, label="", decoy=False: "nothing" if "Only style" in lens else "FINDING 1: src/wave.py:1\nA wave is lost."
         rc, out = self.call("run")
-        self.assertEqual((rc, "miss a known defect that the old ones find: lost-wave" in out), (1, True), out)
+        self.assertEqual((rc, "replay verdict is worse for: 5-flow.md" in out), (1, True), out)
 
     def test_a_changed_lens_without_a_case_is_named_beside_one_that_has_a_case(self):
         def edit(machine, name, prompt, cwd):
@@ -512,14 +619,15 @@ class RunTests(RefreshCase):
         self.assertIn("replay: no case covers 6-new.md, so its new text is unproved", self.notes())
 
     def test_a_known_defect_that_the_new_text_misses_stops_the_run(self):
-        self.machine.replay_answer = lambda lens: "nothing" if "New check" in lens else "src/wave.py: lost"
+        self.machine.replay_answer = lambda lens, label="", decoy=False: "nothing" if "New check" in lens else "FINDING 1: src/wave.py:1\nA wave is lost."
         rc, out = self.call("run")
-        self.assertEqual((rc, "miss a known defect that the old ones find: lost-wave" in out), (1, True), out)
-        self.assertEqual(sum(n.startswith("prompt_lost-wave_new") for n in self.machine.names()), 2, "a miss is asked twice")
+        self.assertEqual((rc, "replay verdict is worse for: 5-flow.md" in out), (1, True), out)
+        self.assertEqual(sum(n.startswith("prompt_case1_old") for n in self.machine.names()), 3)
+        self.assertEqual(sum(n.startswith("prompt_case1_new") for n in self.machine.names()), 3)
 
     def test_a_replay_never_shows_the_redacted_example(self):
         seen = []
-        self.machine.replay_answer = lambda lens: seen.append(lens) or "src/wave.py lost"
+        self.machine.replay_answer = lambda lens, label="", decoy=False: seen.append(lens) or "FINDING 1: src/wave.py:1\nA wave is lost."
         self.call("run")
         self.assertTrue(seen)
         self.assertFalse(any("SECRET EXAMPLE" in text for text in seen))
@@ -567,6 +675,481 @@ class RunTests(RefreshCase):
         out = self.call("status")[1]
         self.assertIn("5 of 9 stages", out)
         self.assertIn("STOPPED (attempt 1 of 3)", out)
+
+    def test_editor_cannot_change_cases_even_when_also_editable_lists_them(self):
+        self.edit_config(lambda t: t.replace('also_editable = ["tests/*.py"]',
+                                             'also_editable = ["tests/*.py", "tools/review_refresh_kit/cases/*.toml"]'))
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (cwd / "tools/review_refresh_kit/cases/new.toml").write_text("lens = '5-flow.md'\n", encoding="utf-8")
+        self.stopped(edit, "files it may not change: tools/review_refresh_kit/cases/new.toml")
+
+    def test_hidden_dir_reaches_every_model_run(self):
+        hidden = self.tmp / "hidden"
+        hidden.mkdir()
+        (hidden / "h-case.toml").write_text(CASE.format(commit=self.git("rev-parse", "HEAD").strip()), encoding="utf-8")
+        self.edit_config(lambda t: t + f'\n[replay]\nhidden_dir = "{hidden.as_posix()}"\n')
+        self.machine.gates = [GREEN, RED, GREEN, GREEN]
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            return (rc, "FINDINGS: 1\nLOW\nREVIEW COMPLETE") if Path(prompt_file).stem == "prompt_critic" else (rc, text)
+        self.machine.claude = claude
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        names = self.machine.names()
+        for prefix in ("prompt_reader", "prompt_editor", "prompt_repair_edit_1", "prompt_critic",
+                       "prompt_repair_critic", "prompt_critic_2", "prompt_case1_", "prompt_case2_"):
+            self.assertTrue(any(n.startswith(prefix) for n in names), (prefix, names))
+        for asked in self.machine.asked:
+            self.assertEqual([Path(p).resolve() for p in asked["hidden"]], [hidden.resolve()], asked["name"])
+
+    def test_leak_gate_stops_when_changed_checklist_contains_redact_string(self):
+        def edit(machine, name, prompt, cwd):  # the base text holds the string once; the change adds it again
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/5-flow.md").write_text(
+                "Find a lost wave. SECRET EXAMPLE\nNew check with SECRET EXAMPLE inside.\n", encoding="utf-8")
+        self.stopped(edit, "leaks replay case")
+
+    def test_leak_gate_lets_a_change_keep_case_text_that_a_person_wrote_before(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/5-flow.md").write_text(
+                "Find a lost wave. SECRET EXAMPLE\nNew check.\n", encoding="utf-8")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual((rc, "leaks replay case" in out), (0, False), out)
+
+    def test_leak_gate_stops_when_changed_checklist_contains_sample_line_after_repair(self):
+        hidden = self.tmp / "hidden"
+        hidden.mkdir()
+        sample_line = "This hidden sample sentence is longer than twenty chars."
+        (hidden / "h-case.toml").write_text(
+            CASE.format(commit=self.git("rev-parse", "HEAD").strip()) + f'samples = ["FINDING 1:\\n{sample_line}"]\n',
+            encoding="utf-8",
+        )
+        self.edit_config(lambda t: t + f'\n[replay]\nhidden_dir = "{hidden.as_posix()}"\n')
+        self.machine.gates = [GREEN, RED]
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            draft = Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/5-flow.md"
+            if name == "prompt_editor":
+                draft.write_text("Find a lost wave. FINDING 1:\n", encoding="utf-8")  # <= 20 chars: allowed
+            else:
+                draft.write_text(f"Find a lost wave.\n{sample_line}\n", encoding="utf-8")
+        self.stopped(edit, "leaks replay case")
+
+    def test_untrusted_code_stop_is_default_and_blocks_gates_when_code_changed(self):
+        self.edit_config(lambda t: t.replace('[gate_policy]\nuntrusted = "run"\n', ""))
+        rc, out = self.call("run")
+        self.assertEqual((rc, "tests/test_new.py" in out), (1, True), out)
+        self.assertEqual(sum(c[0] == "gate-tests" for c in self.machine.commands), 1, "trunk gate only")
+
+    def test_untrusted_code_stop_runs_gates_when_only_review_and_markdown_changed(self):
+        self.edit_config(lambda t: t.replace('[gate_policy]\nuntrusted = "run"\n', ""))
+        self.edit_config(lambda t: t.replace('also_editable = ["tests/*.py"]', 'also_editable = ["tests/*.py", "docs/*.md"]'))
+
+        def edit(machine, name, prompt, cwd):
+            draft = Path(re.search(r"DRAFT (\S+)", prompt).group(1))
+            (draft / "_claude/review/lenses/5-flow.md").write_text("Find a lost wave. New check.\n", encoding="utf-8")
+            record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+            record.write_text("# Refresh\n## Summary\nMarkdown only.\n", encoding="utf-8")
+            (cwd / "docs/notes.md").write_text("Note.\n", encoding="utf-8")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sum(c[0] == "gate-tests" for c in self.machine.commands), 2)
+
+    def test_untrusted_code_draft_skips_local_gates_and_opens_draft_pr(self):
+        self.edit_config(lambda t: t.replace('untrusted = "run"', 'untrusted = "draft"'))
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sum(c[0] == "gate-tests" for c in self.machine.commands), 1, "local gate skipped on model code")
+        self.assertIn("gates not run on model-written code: the pull request is a draft", self.notes())
+        created = next(c for c in self.machine.commands if c[:3] == ["gh", "pr", "create"])
+        self.assertIn("--draft", created)
+
+    def test_untrusted_code_run_runs_local_gates_without_draft_flag(self):
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sum(c[0] == "gate-tests" for c in self.machine.commands), 2)
+        created = next(c for c in self.machine.commands if c[:3] == ["gh", "pr", "create"])
+        self.assertNotIn("--draft", created)
+
+    def test_untrusted_code_stop_blocks_code_added_by_critic_repair(self):
+        self.edit_config(lambda t: t.replace('untrusted = "run"', 'untrusted = "stop"'))
+
+        def edit(machine, name, prompt, cwd):
+            draft = Path(re.search(r"DRAFT (\S+)", prompt).group(1))
+            (draft / "_claude/review/lenses/5-flow.md").write_text("Find a lost wave. New check.\n", encoding="utf-8")
+            record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+            record.write_text("# Refresh\n## Summary\nText first.\n", encoding="utf-8")
+            if name == "prompt_repair_critic":
+                (cwd / "tests/test_new.py").write_text("def test_new():\n    pass\n", encoding="utf-8")
+        self.machine.edit = edit
+        self.machine.outside_answers = ["FINDINGS: 1\nLOW", "FINDINGS: none"]
+        rc, out = self.call("run")
+        self.assertEqual((rc, "tests/test_new.py" in out), (1, True), out)
+        self.assertEqual(sum(c[0] == "gate-tests" for c in self.machine.commands), 2, "no gate after critic repair wrote code")
+
+    def test_critic_second_pass_stops_on_critical_or_high(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            stem = Path(prompt_file).stem
+            if stem == "prompt_critic":
+                return 0, "FINDINGS: 1\nHIGH: bad rule\nREVIEW COMPLETE"
+            if stem == "prompt_critic_2":
+                return 0, "FINDINGS: 1\nCRITICAL: still wrong\nREVIEW COMPLETE"
+            return plain(prompt_file, *args, **how)
+        self.machine.claude = claude
+        rc, out = self.call("run")
+        self.assertEqual((rc, "CRITICAL or HIGH" in out, self.machine.open_prs), (1, True, {}), out)
+        self.assertTrue((self.state / "2026-03-01/critic_claude_2.md").exists())
+
+    def test_critic_second_pass_runs_outside_critic_and_notes_remaining_count(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            stem = Path(prompt_file).stem
+            if stem == "prompt_critic":
+                return 0, "FINDINGS: 1\nHIGH: fix me\nREVIEW COMPLETE"
+            if stem == "prompt_critic_2":
+                return 0, "FINDINGS: 1\nLOW: minor phrasing\nREVIEW COMPLETE"
+            return plain(prompt_file, *args, **how)
+        self.machine.claude = claude
+        self.machine.outside_answers = ["FINDINGS: none", "FINDINGS: 2\nMEDIUM: a\nLOW: b"]
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue((self.state / "2026-03-01/critic_claude_2.md").exists())
+        self.assertTrue((self.state / "2026-03-01/critic_outside_2.md").exists())
+        self.assertIn("critic second pass: 3 remaining non-severe findings", self.notes())
+
+    def test_a_repair_that_disputes_a_critic_finding_stops_the_run_for_a_person(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            if Path(prompt_file).stem == "prompt_critic":
+                return 0, "FINDINGS: 1\nHIGH | 5-flow.md:1 | the check is false\nREVIEW COMPLETE"
+            return plain(prompt_file, *args, **how)
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            if name == "prompt_repair_critic":
+                record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+                record.write_text(record.read_text(encoding="utf-8") + "## Disputed\nThe HIGH is wrong: src/wave.py:1.\n",
+                                  encoding="utf-8")
+        self.machine.claude, self.machine.edit = claude, edit
+        rc, out = self.call("run")
+        self.assertEqual((rc, "disputes" in out, self.machine.open_prs), (1, True, {}), out)
+
+    def test_a_disputed_section_that_says_none_lets_the_run_go_on(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            if Path(prompt_file).stem == "prompt_critic":
+                return 0, "FINDINGS: 1\nLOW | 5-flow.md:1 | a word\nREVIEW COMPLETE"
+            return plain(prompt_file, *args, **how)
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+            record.write_text(record.read_text(encoding="utf-8") + "## Disputed\nnone\n", encoding="utf-8")
+        self.machine.claude, self.machine.edit = claude, edit
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+
+    def test_critic_counts_read_the_severity_that_starts_a_finding_never_a_quoted_word(self):
+        quoted = ("FINDINGS: 1\nMEDIUM | lenses/5-flow.md:4 | the rule is vague\n"
+                  "> A HIGH names the defect that now gets past the review.\n"
+                  "What I could not check: CRITICAL paths at run time.\nREVIEW COMPLETE")
+        self.assertEqual(rr.critic_counts(quoted), (0, 1))
+        listed = "FINDINGS: 3\n1. HIGH | a.md:1 | wrong\n**CRITICAL** | b.md:2 | worse\n- LOW | c.md:3 | style\nREVIEW COMPLETE"
+        self.assertEqual(rr.critic_counts(listed), (2, 1))
+
+    def test_critic_counts_take_a_finding_without_a_readable_severity_as_severe(self):
+        self.assertEqual(rr.critic_counts("FINDINGS: 2\nLOW | a.md:1 | style\nsomething else is off\nREVIEW COMPLETE"), (1, 1))
+        self.assertEqual(rr.critic_counts("The diff looks wrong to me.\nREVIEW COMPLETE")[0], 1)
+        self.assertEqual(rr.critic_counts("FINDINGS: none\nREVIEW COMPLETE"), (0, 0))
+
+    def test_critic_counts_never_read_a_severe_finding_as_none(self):
+        contradicted = "FINDINGS: none\nHIGH | a.py:1 | broken\nREVIEW COMPLETE"
+        self.assertFalse(rr.no_findings(contradicted))
+        self.assertEqual(rr.critic_counts(contradicted), (1, 0))
+        self.assertEqual(rr.critic_counts("FINDINGS: several\nFINDING 1: HIGH | a.py:1 | broken\nREVIEW COMPLETE"), (1, 0))
+        self.assertEqual(rr.critic_counts("FINDINGS: several\nthe rule is wrong\nREVIEW COMPLETE"), (1, 0))
+        two = "FINDINGS: 2\nFINDING 1: LOW | a.md:1 | x\nFINDING 2: MEDIUM | b.md:2 | y\nREVIEW COMPLETE"
+        self.assertEqual(rr.critic_counts(two), (0, 2))
+
+    def test_a_resumed_critic_stage_runs_the_gates_and_the_policy_again(self):
+        self.edit_config(lambda t: t.replace('untrusted = "run"', 'untrusted = "stop"'))
+        plain, first = self.machine.claude, {"on": True}
+
+        def claude(prompt_file, *args, **how):
+            if Path(prompt_file).stem == "prompt_critic" and first["on"]:
+                return 0, "FINDINGS: 1\nHIGH | 5-flow.md:1 | wrong\nREVIEW COMPLETE"
+            return plain(prompt_file, *args, **how)
+
+        def edit(machine, name, prompt, cwd):
+            draft = Path(re.search(r"DRAFT (\S+)", prompt).group(1))
+            (draft / "_claude/review/lenses/5-flow.md").write_text("Find a lost wave. New check.\n", encoding="utf-8")
+            (cwd / re.search(r"RECORD (\S+)", prompt).group(1)).write_text("# Refresh\n## Summary\nText.\n", encoding="utf-8")
+            if name == "prompt_repair_critic":
+                (cwd / "tests/test_new.py").write_text("def test_new():\n    pass\n", encoding="utf-8")
+        self.machine.claude, self.machine.edit = claude, edit
+        rc, out = self.call("run")
+        self.assertEqual((rc, "tests/test_new.py" in out), (1, True), out)
+        first["on"] = False
+        rc, out = self.call("run")
+        self.assertEqual((rc, "tests/test_new.py" in out, self.machine.open_prs), (1, True, {}), out)
+
+    def test_the_replay_compares_with_the_commit_the_run_read_not_a_newer_trunk(self):
+        plain, limit = self.machine.claude, {"on": True}
+
+        def claude(prompt_file, *args, **how):
+            if limit["on"] and Path(prompt_file).stem.startswith("prompt_case1_"):
+                return 0, "usage limit reached"
+            return plain(prompt_file, *args, **how)
+        self.machine.claude = claude
+        self.assertEqual(self.call("run")[0], 1)
+        self.write(".claude/review/lenses/5-flow.md", "Find a lost wave. New check.\n")
+        self.commit("the same text reaches the trunk")
+        limit["on"] = False
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("replay lost-wave (visible): old 3/3, new 3/3, decoy old 0, decoy new 0", self.notes())
+
+    def test_an_outside_critic_answer_without_its_end_line_stops_the_run(self):
+        self.machine.outside_raw = True
+        rc, out = self.call("run")
+        self.assertEqual((rc, "outside critic outside gave no complete answer" in out, self.machine.open_prs), (1, True, {}), out)
+
+    def test_an_old_outside_answer_never_stands_for_a_new_one(self):
+        self.machine.outside_rc = 1  # writes its answer, then fails
+        rc, out = self.call("run")
+        self.assertEqual((rc, "outside critic outside gave no answer (exit 1)" in out), (1, True), out)
+        self.machine.outside_rc, self.machine.outside_silent = 0, True
+        rc, out = self.call("run")
+        self.assertEqual((rc, "outside critic outside gave no answer (exit 0)" in out, self.machine.open_prs), (1, True, {}), out)
+
+    def test_a_hidden_case_folder_that_is_missing_stops_the_run(self):
+        self.edit_config(lambda t: t + f'\n[replay]\nhidden_dir = "{(self.tmp / "nowhere").as_posix()}"\n')
+        rc, out = self.call("run")
+        self.assertEqual((rc, "is not a folder" in out, self.machine.open_prs), (1, True, {}), out)
+
+    def test_a_hidden_case_folder_inside_the_repository_stops_the_run(self):
+        (self.repo / "hidden").mkdir()
+        self.edit_config(lambda t: t + f'\n[replay]\nhidden_dir = "{(self.repo / "hidden").as_posix()}"\n')
+        rc, out = self.call("run")
+        self.assertEqual((rc, "inside the repository" in out, self.machine.open_prs), (1, True, {}), out)
+
+    def test_the_record_holds_one_read_marker_that_the_script_wrote_after_every_repair(self):
+        base = self.git("rev-parse", "origin/main").strip()
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            if name == "prompt_editor":
+                record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+                record.write_text(record.read_text(encoding="utf-8") + "Read up to trunk commit: 0000000\n"
+                                  f"Read up to trunk commit: {base}\n", encoding="utf-8")
+        self.machine.edit = edit
+        self.machine.outside_answers = ["FINDINGS: 1\nLOW | 5-flow.md:1 | a word", "FINDINGS: none"]
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertIn("prompt_repair_critic", self.machine.names())
+        self.git("fetch", "-q", "origin")
+        record = self.git("show", "origin/review-refresh/2026-03-01:docs/reviews/refresh-2026-03-01.md")
+        self.assertEqual(re.findall(r"(?m)^Read up to trunk commit: (\S+)", record), [base])
+
+    def test_show_at_reads_a_crlf_blob_as_the_checkout_reads_it(self):
+        self.write(".claude/review/lenses/5-flow.md", "Find a lost wave.\r\nSECRET EXAMPLE\r\n")
+        self.commit("crlf")
+        text = rr.show_at(self.machine, self.repo, "HEAD", ".claude/review/lenses/5-flow.md")
+        self.assertEqual(text, (self.repo / ".claude/review/lenses/5-flow.md").read_text(encoding="utf-8"))
+
+    def test_a_deleted_checklist_without_a_case_is_reported_unproved(self):
+        self.write(".claude/review/lenses/7-old.md", "Old check.\n")
+        self.commit("old lens")
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/7-old.md").unlink(missing_ok=True)
+        self.machine.edit = edit
+        self.assertEqual(self.call("run")[0], 0)
+        self.git("fetch", "-q", "origin")
+        body = self.git("log", "-1", "--format=%B", "origin/review-refresh/2026-03-01")
+        self.assertIn("7-old.md unproved (0 cases)", body)
+
+    def test_case_file_names_keep_names_that_git_would_quote(self):
+        class Quoting:
+            def command(self, args, cwd, timeout):
+                if "-z" in args:
+                    return 0, "src/café.py\0src/other.txt\0"
+                return 0, '"src/caf\\303\\251.py"\nsrc/other.txt\n'
+        self.assertEqual(rr.case_file_names(Quoting(), self.repo, {"commit": "abc", "files": ["src/*.py"]}), ["café.py"])
+
+    def test_a_question_is_no_finding_for_the_replay_judge(self):
+        case = {"expect": [r"lost", r"wave"]}
+        self.assertFalse(rr.case_found("FINDING 1: src/wave.py:1\nIs a wave lost here?\nREVIEW COMPLETE", case, ["wave.py"]))
+        self.assertTrue(rr.case_found("FINDING 1: src/wave.py:1\nIs a wave lost here?\nA wave is lost.", case, ["wave.py"]))
+
+    def test_the_replay_hides_a_sample_line_that_a_person_wrote_into_the_checklist(self):
+        path = self.repo / "tools/review_refresh_kit/cases/lost-wave.toml"
+        path.write_text(path.read_text(encoding="utf-8") + "samples = ['''FINDING 1: src/wave.py:1\nA wave is lost in the long "
+                        "sample sentence.''']\n", encoding="utf-8")
+        self.write(".claude/review/lenses/5-flow.md", "Find a lost wave.\nA wave is lost in the long sample sentence.\n")
+        self.commit("a sample in the checklist")
+        seen = []
+        self.machine.replay_answer = lambda lens, label, decoy: seen.append(lens) or "FINDING 1: src/wave.py:1\nA wave is lost."
+        rr.replay(rr.load_config(self.repo, self.repo / "tools/review_refresh_kit"), self.machine, self.repo, self.tmp / "replay")
+        self.assertEqual(len(seen), 3)
+        self.assertFalse([lens for lens in seen if "long sample sentence" in lens])
+
+    def test_a_leftover_replay_checkout_is_never_judged(self):
+        case_commit = re.search(r'commit = "(\w+)"', (self.repo / "tools/review_refresh_kit/cases/lost-wave.toml")
+                                .read_text(encoding="utf-8")).group(1)
+        self.write("src/wave.py", "class WaveService:\n    pass  # later\n")
+        self.commit("later")
+        out = self.tmp / "replay"
+        self.git("worktree", "add", "--detach", str(out / "tree_case1"), "HEAD")
+        rows = rr.replay(rr.load_config(self.repo, self.repo / "tools/review_refresh_kit"), self.machine, self.repo, out)
+        self.assertEqual([r["new"] for r in rows], [3])
+        self.assertEqual(self.machine.replay_heads["case1_new_1"], case_commit)
+
+    def test_replay_finding_block_requires_expect_and_case_file_in_same_block(self):
+        case = {"expect": [r"lost", r"wave"]}
+        self.assertTrue(rr.case_found("FINDING 1: src/wave.py:1\nA wave is lost.\nREVIEW COMPLETE", case, ["wave.py"]))
+        self.assertFalse(rr.case_found(
+            "FINDING 1: src/wave.py:1\nMissing check.\n\nFINDING 2: src/other.py:2\nA wave is lost.",
+            case, ["wave.py"],
+        ))
+        self.assertFalse(rr.case_found("FINDING 1:\nIs a wave lost?", case, ["wave.py"]))
+        self.assertFalse(rr.case_found("src/wave.py:1 a wave is lost", case, ["wave.py"]))
+        self.assertTrue(rr.case_found("FINDING 1: RegionHint\nA wave is lost.", case, ["RegionHint"]))
+
+    def test_replay_runs_equal_count_and_retries_only_incomplete_answers(self):
+        plain = self.machine.claude
+        incomplete = {"done": False}
+        prompts = []
+
+        def claude(prompt_file, *args, **how):
+            stem = Path(prompt_file).stem
+            if stem.startswith("prompt_case1_"):
+                prompts.append(Path(prompt_file).read_text(encoding="utf-8"))
+            if stem == "prompt_case1_old_1" and not incomplete["done"]:
+                incomplete["done"] = True
+                self.machine.asked.append({"name": stem, "hidden": list(how.get("hidden", ()))})
+                return 0, "cut off before end"
+            return plain(prompt_file, *args, **how)
+        self.machine.claude = claude
+        self.machine.replay_answer = lambda lens, label, decoy: (
+            "nothing" if label == "case1_new_1" else "FINDING 1: src/wave.py:1\nA wave is lost."
+        )
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.machine.names().count("prompt_case1_old_1"), 2, "incomplete answer retried once")
+        self.assertEqual(self.machine.names().count("prompt_case1_new_1"), 1, "miss is never retried")
+        self.assertEqual(sum(n.startswith("prompt_case1_new_") for n in self.machine.names()), 3)
+        self.assertIn("replay lost-wave (visible): old 3/3, new 2/3, decoy old 0, decoy new 0", self.notes())
+        self.assertTrue(any("FINDING <n>:" in p for p in prompts))
+
+    def test_replay_bootstrap_and_small_sample_verdicts(self):
+        def row(old, new, runs=3, d_old=0, d_new=0):
+            return {"old": old, "new": new, "runs": runs, "decoy_old": d_old, "decoy_new": d_new}
+        self.assertEqual(rr.checklist_verdict([]), "unproved")
+        self.assertEqual(rr.checklist_verdict([row(2, 0)]), "worse")  # the gate this one replaced stopped here
+        self.assertEqual(rr.checklist_verdict([row(1, 0)]), "worse")
+        self.assertEqual(rr.checklist_verdict([row(3, 1)]), "too few cases")
+        self.assertEqual(rr.checklist_verdict([row(3, 0)]), "worse")
+        self.assertEqual(rr.checklist_verdict([row(3, 3, d_old=0, d_new=1), row(3, 3, d_old=0, d_new=1)]), "worse")
+        self.assertEqual(rr.checklist_verdict([row(0, 3)] * 4), "better")
+        self.assertEqual(rr.checklist_verdict([row(3, 0)] * 4), "worse")
+        self.assertEqual(rr.checklist_verdict([row(3, 2), row(3, 2), row(3, 2), row(3, 3)]), "worse")
+        self.assertEqual(rr.checklist_verdict([row(2, 3), row(2, 3), row(2, 3), row(3, 3)]), "better")
+        self.assertEqual(rr.checklist_verdict([row(3, 3), row(3, 3), row(3, 3), row(3, 0)]), "worse")
+        self.assertEqual(rr.checklist_verdict([row(2, 3), row(3, 2), row(2, 2), row(1, 1)]), "inconclusive")
+        self.assertEqual(rr.checklist_verdict([row(None, 3, d_old=None)] * 4), "no old text")
+
+    def test_replay_decoy_on_fixed_commit_stops_when_new_exceeds_old_by_two(self):
+        bug_commit = self.git("rev-parse", "HEAD").strip()
+        self.write("src/wave.py", "class WaveService:\n    def fixed(self): pass\n")
+        self.commit("fix wave")
+        fix_commit = self.git("rev-parse", "HEAD").strip()
+        case_text = CASE.format(commit=bug_commit) + f'fixed = "{fix_commit}"\n'
+        self.write("tools/review_refresh_kit/cases/lost-wave.toml", case_text)
+        self.commit("add fixed to case")
+        hidden = self.tmp / "hidden"
+        hidden.mkdir()
+        (hidden / "lost-wave-2.toml").write_text(case_text, encoding="utf-8")
+        self.edit_config(lambda t: t + f'\n[replay]\nhidden_dir = "{hidden.as_posix()}"\n')
+        self.machine.replay_answer = lambda lens, label, decoy: (
+            ("FINDING 1: src/wave.py:1\nA wave is lost." if "New check" in lens else "nothing")
+            if decoy else "FINDING 1: src/wave.py:1\nA wave is lost."
+        )
+        rc, out = self.call("run")
+        self.assertEqual((rc, "replay verdict is worse for: 5-flow.md" in out), (1, True), out)
+        self.assertIn("replay lost-wave (visible): old 3/3, new 3/3, decoy old 0, decoy new 1", self.notes())
+        self.assertIn("replay hidden-1 (hidden): old 3/3, new 3/3, decoy old 0, decoy new 1", self.notes())
+        self.assertFalse([n for n in self.notes() if "lost-wave-2" in n], self.notes())  # the name of a hidden case tells
+        record = (next(self.trees.iterdir()) / "docs/reviews/refresh-2026-03-01.md").read_text(encoding="utf-8")
+        self.assertEqual(("| hidden-1 | hidden |" in record, "lost-wave-2" in record), (True, False), record)
+        self.assertIn("hidden-1: lost-wave-2", (self.state / "2026-03-01/replay/hidden.txt").read_text(encoding="utf-8"))
+        heads = self.machine.replay_heads
+        self.assertEqual({heads["case1-2_old_1"], heads["case1-2_new_1"]}, {fix_commit})
+        self.assertEqual({heads["case1_old_1"], heads["case1_new_3"]}, {bug_commit})
+        self.assertIn("case2: hidden-1", (self.state / "2026-03-01/replay/cases.txt").read_text(encoding="utf-8"))
+
+    def test_replay_writes_record_section_and_commit_summary_ignoring_editor_text(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+            record.write_text(
+                "# Refresh\n## Summary\nOne check is new.\nReplay: 5-flow.md better (99 cases)\n"
+                "## Replay (written by the script)\nFake better verdict.\n",
+                encoding="utf-8",
+            )
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.git("fetch", "-q", "origin")
+        branch = "origin/review-refresh/2026-03-01"
+        record = self.git("show", f"{branch}:docs/reviews/refresh-2026-03-01.md")
+        self.assertIn("## Replay (written by the script)", record)
+        self.assertIn("| lost-wave | visible | 3 | 3 | 3 | 0 | 0 |", record)
+        self.assertIn("- 5-flow.md: too few cases (1 cases)", record)
+        self.assertNotIn("Fake better verdict", record)
+        self.assertNotIn("99 cases", record)
+        body = self.git("log", "-1", "--format=%B", branch)
+        self.assertIn("Replay: 5-flow.md too few cases (1 cases)", body)
+        self.assertNotIn("99 cases", body)
+
+    def test_export_includes_v2_tools_escape_example_and_non_markdown_starter_files(self):
+        fake = self.tmp / "fake_repo"
+        tools = fake / "tools"
+        kit = tools / "review_refresh_kit"
+        for rel in ("tools/review_route.py", "tools/review_ledger.py", "tools/review_quote_check.py",
+                    "tools/register_review_refresh_task.ps1", "tools/tests/test_review_refresh.py",
+                    "tools/tests/test_review_tools.py", "tools/review_refresh_kit/reader.md",
+                    "tools/review_refresh_kit/editor.md", "tools/review_refresh_kit/repair.md",
+                    "tools/review_refresh_kit/critic.md", "tools/review_refresh_kit/handover/HANDOVER.md",
+                    "tools/review_refresh_kit/handover/config.example.toml",
+                    "tools/review_refresh_kit/handover/case.example.toml",
+                    "tools/review_refresh_kit/handover/escape.example.toml",
+                    "tools/review_refresh_kit/handover/starter/skill.md",
+                    "tools/review_refresh_kit/handover/starter/routing.toml"):
+            p = fake / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("# " + rel + "\n", encoding="utf-8")
+        out = self.tmp / "exported"
+        cfg = rr.Config(fake, kit, {})
+        zip_path = rr.export(cfg, out)
+        self.assertTrue(zip_path.exists())
+        for rel in ("tools/review_route.py", "tools/review_ledger.py", "tools/review_quote_check.py",
+                    "tools/tests/test_review_tools.py", "docs/reviews/escapes/example.toml", "starter/routing.toml"):
+            self.assertTrue((out / rel).exists(), rel)
+        with self.assertRaises(rr.Stop):
+            rr.export(cfg, out)
 
 
 class FailurePathTests(RefreshCase):
@@ -631,7 +1214,7 @@ class FailurePathTests(RefreshCase):
 
     def test_h3_a_replay_that_hit_the_usage_limit_is_a_stop_and_no_miss(self):
         plain = self.machine.claude
-        self.machine.claude = lambda prompt_file, *a, **how: (0, "usage limit reached") if Path(prompt_file).stem.startswith("prompt_lost-wave") \
+        self.machine.claude = lambda prompt_file, *a, **how: (0, "usage limit reached") if Path(prompt_file).stem.startswith("prompt_case1_") \
             else plain(prompt_file, *a, **how)
         rc, out = self.call("run")
         self.assertEqual((rc, "gave no complete answer" in out), (1, True), out)
@@ -758,7 +1341,8 @@ class FailurePathTests(RefreshCase):
 
     def test_low_the_two_replays_of_a_case_do_not_share_a_folder(self):
         self.call("run")
-        folders = {a["name"]: a["folder"] for a in self.machine.asked if a["name"].startswith("prompt_lost-wave")}
+        folders = {a["name"]: a["folder"] for a in self.machine.asked if a["name"].startswith("prompt_case1_")}
+        self.assertEqual(len(folders), 6, folders)
         self.assertEqual(len(set(folders.values())), len(folders), folders)
 
     def test_low_a_lock_of_another_owner_is_not_released(self):
@@ -791,15 +1375,24 @@ class FailurePathTests(RefreshCase):
         self.assertEqual(len(self.machine.open_prs), 2)
 
     def test_f3_f4_a_lens_and_a_case_that_the_editor_adds_are_replayed_and_have_no_old_text(self):
+        case = (self.repo / "tools/review_refresh_kit/cases/lost-wave.toml").read_text(encoding="utf-8")
+        self.write("tools/review_refresh_kit/cases/new-case.toml", case.replace("5-flow.md", "9-new.md"))
+        self.commit("case for new lens")
+
         def edit(machine, name, prompt, cwd):
             good_edit(machine, name, prompt, cwd)
             (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/9-new.md").write_text("Find a lost wave. Fresh.\n", encoding="utf-8")
-            case = (cwd / "tools/review_refresh_kit/cases/lost-wave.toml").read_text(encoding="utf-8")
-            (cwd / "tools/review_refresh_kit/cases/new-case.toml").write_text(case.replace("5-flow.md", "9-new.md"), encoding="utf-8")
         self.machine.edit = edit
         self.assertEqual(self.call("run")[0], 0)
-        self.assertIn("replay new-case: old missed, new found", self.notes())
-        self.assertFalse(any(n.startswith("prompt_new-case_old") for n in self.machine.names()))
+        self.assertIn("replay new-case (visible): old -, new 3/3, decoy old -, decoy new 0", self.notes())
+        self.assertIn("case2: new-case", (self.state / "2026-03-01/replay/cases.txt").read_text(encoding="utf-8"))
+        self.assertEqual(sum(n.startswith("prompt_case2_new") for n in self.machine.names()), 3)
+        self.assertFalse(any(n.startswith("prompt_case2_old") for n in self.machine.names()))
+        self.git("fetch", "-q", "origin")
+        branch = "origin/review-refresh/2026-03-01"
+        self.assertIn("9-new.md no old text (1 cases)", self.git("log", "-1", "--format=%B", branch))
+        self.assertIn("| new-case | visible | - | 3 | 3 | - | 0 |",
+                      self.git("show", f"{branch}:docs/reviews/refresh-2026-03-01.md"))
 
     def test_f7_a_locked_file_cannot_be_changed_by_the_editor(self):
         def edit(machine, name, prompt, cwd):
@@ -827,13 +1420,13 @@ class FailurePathTests(RefreshCase):
         self.assertEqual(command[1], "docs/reviews/raw/review-refresh.prompt.md")
         self.assertNotIn("prompt_repair_critic", self.machine.names())
 
-    def test_f15_an_outside_critic_without_an_answer_is_a_note_and_the_pass_is_owed(self):
+    def test_f15_an_outside_critic_without_an_answer_stops_the_run(self):
         self.machine.outside_fails = True
-        self.assertEqual(self.call("run")[0], 0)
-        self.assertTrue(any("outside critic outside gave no answer" in n for n in self.notes()), self.notes())
+        rc, out = self.call("run")
+        self.assertEqual((rc, "outside critic outside gave no answer" in out, self.machine.open_prs), (1, True, {}), out)
 
     def test_f15_findings_of_an_outside_critic_go_to_a_repair(self):
-        self.machine.outside_answer = "FINDINGS: 1\nHIGH"
+        self.machine.outside_answers = ["FINDINGS: 1\nHIGH", "FINDINGS: none"]
         self.assertEqual(self.call("run")[0], 0)
         self.assertIn("prompt_repair_critic", self.machine.names())
 
@@ -843,6 +1436,469 @@ class FailurePathTests(RefreshCase):
         self.assertEqual((rc, "refused" in out, self.machine.open_prs), (1, True, {}), out)
 
 
+
+
+class SecondReviewTests(RefreshCase):
+    """The findings of the second deep review (#1736): what a later attempt may ask again, and what it must not."""
+
+    def later(self, day="2026-03-02"):
+        machine = FakeMachine(day)
+        machine.edit = good_edit
+        return machine
+
+    def critics(self, machine, first, second):
+        plain = machine.claude
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)  # first, so that the call is counted
+            answer = {"prompt_critic": first, "prompt_critic_2": second}.get(Path(prompt_file).stem)
+            return (0, answer + "\nREVIEW COMPLETE") if answer else (rc, text)
+        machine.claude = claude
+
+    def state_data(self):
+        return json.loads((self.state / "2026-03-01/state.json").read_text(encoding="utf-8"))
+
+    def test_a_severe_second_critic_is_asked_again_only_on_a_persons_word(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        self.critics(later, "FINDINGS: none", "FINDINGS: none")
+        rc, out = self.call("run", machine=later)
+        self.assertEqual((rc, later.names(), later.open_prs), (0, [], {}), out)
+        waits = [t for t, _ in [*self.machine.notices, *later.notices] if "waits for a person" in t]
+        self.assertEqual(len(waits), 1, [*self.machine.notices, *later.notices])
+        rc, out = self.call("run", "--now", machine=later)
+        self.assertEqual((rc, len(later.open_prs)), (0, 1), out)
+        self.assertEqual([n for n in later.names() if n.startswith("prompt_critic")], ["prompt_critic_2"])
+        body = (self.state / "2026-03-01/pull-request.md").read_text(encoding="utf-8")
+        self.assertIn("stopped for a person: second critic pass reported CRITICAL or HIGH findings", body)
+
+    def test_a_worse_replay_is_asked_again_only_on_a_persons_word_and_its_rows_are_not_doubled(self):
+        self.machine.replay_answer = lambda lens, label="", decoy=False: (
+            "nothing" if "New check" in lens else "FINDING 1: src/wave.py:1\nA wave is lost.")
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        rc, out = self.call("run", machine=later)
+        self.assertEqual((rc, later.names(), later.open_prs), (0, [], {}), out)
+        rc, out = self.call("run", "--now", machine=later)
+        self.assertEqual((rc, len(later.open_prs)), (0, 1), out)
+        notes = self.notes()
+        self.assertEqual(sum(n.startswith("replay lost-wave ") for n in notes), 1, notes)
+        self.assertIn("stopped for a person: replay verdict is worse for: 5-flow.md. Rows: replay lost-wave (visible): old 3/3, "
+                      "new 0/3, decoy old 0, decoy new 0", notes)
+
+    def test_a_disputed_finding_waits_for_a_person_under_any_heading_of_that_name(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            if Path(prompt_file).stem == "prompt_critic":
+                return 0, "FINDINGS: 1\nHIGH | 5-flow.md:1 | the check is false\nREVIEW COMPLETE"
+            return plain(prompt_file, *args, **how)
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            if name == "prompt_repair_critic":
+                record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+                record.write_text(record.read_text(encoding="utf-8") + "## Disputed findings\nThe HIGH is wrong: src/wave.py:1.\n",
+                                  encoding="utf-8")
+        self.machine.claude, self.machine.edit = claude, edit
+        rc, out = self.call("run")
+        self.assertEqual((rc, "disputes" in out, self.machine.open_prs), (1, True, {}), out)
+        self.assertEqual(self.state_data()["attempts"], rr.MAX_ATTEMPTS)
+
+    def test_the_answers_of_a_critic_pass_that_stopped_halfway_are_kept(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: none")
+        self.machine.outside_fails = True
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        self.critics(later, "FINDINGS: none", "FINDINGS: none")
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("prompt_critic", later.names())
+        self.assertIn("prompt_repair_critic", later.names())
+
+    def test_a_checkout_that_is_gone_after_the_critic_starts_every_model_step_again(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: none")
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            if Path(prompt_file).stem.startswith("prompt_case1_"):
+                return 0, "usage limit reached"
+            return plain(prompt_file, *args, **how)
+        self.machine.claude = claude
+        self.assertEqual(self.call("run")[0], 1)
+        shutil.rmtree(next(self.trees.iterdir()), ignore_errors=True)
+        later = self.later()
+        self.critics(later, "FINDINGS: 1\nHIGH: again", "FINDINGS: none")
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        for name in ("prompt_reader_part_1", "prompt_critic", "prompt_repair_critic"):
+            self.assertIn(name, later.names())
+
+    def test_a_refused_repair_is_refused_again_before_any_gate_runs(self):
+        self.machine.gates = [GREEN, RED]
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            if name.startswith("prompt_repair"):
+                (cwd / "tests/test_old.py").write_text("x = 1\n", encoding="utf-8")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual((rc, "silenced" in out), (1, True), out)
+        later = self.later()
+        rc, out = self.call("run", machine=later)
+        self.assertEqual((rc, "silenced" in out), (1, True), out)
+        self.assertFalse([c for c in later.commands if c[0] == "gate-tests"], later.commands)
+
+    def test_a_replay_line_in_any_markup_never_reaches_the_commit_body(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+            record.write_text("# Refresh\n## Summary\nOne check is new.\n- Replay: 5-flow.md better (98 cases)\n"
+                              "**Replay:** better (97 cases)\n", encoding="utf-8")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        body = (self.state / "2026-03-01/commit-message.txt").read_text(encoding="utf-8")
+        self.assertEqual(("98 cases" in body, "97 cases" in body), (False, False), body)
+
+    def test_the_editor_and_the_repair_are_told_the_gate_policy(self):
+        for name in ("editor.md", "repair.md"):
+            self.assertIn("{{gate_policy}}", (KIT / name).read_text(encoding="utf-8"))
+        self.write("tools/review_refresh_kit/editor.md", "DRAFT {{draft}} RECORD {{record}}\n{{reports}}\n{{extras}}\nPOLICY {{gate_policy}}")
+        self.assertEqual(self.call("run")[0], 0)
+        prompt = (self.state / "2026-03-01/prompt_editor.md").read_text(encoding="utf-8")
+        self.assertIn("POLICY The gates run on code that you write", prompt)
+
+    def test_a_draft_names_the_gates_that_were_red_before_the_repair(self):
+        self.edit_config(lambda t: t.replace('untrusted = "run"', 'untrusted = "draft"'))
+        self.machine.gates = [GREEN, RED]
+
+        def edit(machine, name, prompt, cwd):
+            draft = Path(re.search(r"DRAFT (\S+)", prompt).group(1))
+            (draft / "_claude/review/lenses/5-flow.md").write_text("Find a lost wave. New check.\n", encoding="utf-8")
+            (cwd / re.search(r"RECORD (\S+)", prompt).group(1)).write_text("# Refresh\n## Summary\nText.\n", encoding="utf-8")
+            if name.startswith("prompt_repair"):
+                (cwd / "tests/test_new.py").write_text("def test_new():\n    pass\n", encoding="utf-8")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        drafts = [n for n in self.notes() if n.startswith("gates not run")]
+        self.assertEqual(drafts, ["gates not run on model-written code: the pull request is a draft; red before the repair: tests"])
+
+    def test_a_count_of_zero_findings_is_no_finding(self):
+        self.assertTrue(rr.no_findings("FINDINGS: 0\nREVIEW COMPLETE"))
+        self.assertEqual(rr.critic_counts("FINDINGS: 0\nREVIEW COMPLETE"), (0, 0))
+
+    def test_a_replay_base_that_is_no_commit_stops(self):
+        rc, out = self.call("replay", "--base", "no-such-commit", "--out", str(self.tmp / "replay-out"))
+        self.assertEqual((rc, "no-such-commit" in out), (2, True), out)
+
+    def test_a_leftover_checkout_of_the_fixed_commit_is_never_judged(self):
+        bug_commit = self.git("rev-parse", "HEAD").strip()
+        self.write("src/wave.py", "class WaveService:\n    def fixed(self): pass\n")
+        self.commit("fix wave")
+        fix_commit = self.git("rev-parse", "HEAD").strip()
+        self.write("tools/review_refresh_kit/cases/lost-wave.toml", CASE.format(commit=bug_commit) + f'fixed = "{fix_commit}"\n')
+        self.commit("add fixed to case")
+        out = self.tmp / "replay"
+        self.git("worktree", "add", "--detach", str(out / "tree_case1-2"), bug_commit)
+        rr.replay(rr.load_config(self.repo, self.repo / "tools/review_refresh_kit"), self.machine, self.repo, out)
+        self.assertEqual(self.machine.replay_heads["case1-2_new_1"], fix_commit)
+
+    def test_an_escape_edited_after_the_read_commit_is_not_new_again(self):
+        self.enable_escapes(keep_records=False)
+        self.write("docs/reviews/escapes/2026-01-10-old.toml", self.escape_toml("CRITICAL", True))
+        self.commit("old escape")
+        base = self.git("rev-parse", "HEAD").strip()
+        self.write("docs/reviews/refresh-2026-02-03.md", f"# R\nRead up to trunk commit: {base}\n")
+        self.commit("refresh")
+        self.write("docs/reviews/escapes/2026-01-10-old.toml", self.escape_toml("CRITICAL", True) + 'fixed = "abc1234"\n')
+        self.commit("the fix of the old escape")
+        rc, out = self.call("due")
+        self.assertEqual((rc, "0 new escapes" in out), (1, True), out)
+
+    def test_an_escape_that_is_not_toml_stops_with_its_name_and_a_notice(self):
+        self.enable_escapes(keep_records=False, days=90)
+        self.write("docs/reviews/escapes/2026-02-10-a.toml", "﻿" + self.escape_toml("HIGH", True))
+        self.commit("an escape with a byte order mark")
+        rc, out = self.call("run")
+        self.assertEqual((rc, "2026-02-10-a.toml" in out), (2, True), out)
+        self.assertTrue([t for t, _ in self.machine.notices if "cannot tell" in t], self.machine.notices)
+
+    def test_a_bad_escape_does_not_block_a_stopped_run_from_going_on(self):
+        self.machine.gates = [GREEN, RED, RED]
+        self.assertEqual(self.call("run")[0], 1)
+        self.enable_escapes(keep_records=True)
+        self.write("docs/reviews/escapes/2026-02-10-a.toml", "severity = \n")
+        self.commit("a broken escape")
+        rc, out = self.call("run", machine=self.later())
+        self.assertEqual(rc, 0, out)
+
+    # The second wave, the outside re-review and the convergence pass (#1736)
+
+    def test_a_verdict_holds_every_scheduled_run_until_a_person_says_go_on(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        week = self.later("2026-03-09")
+        self.critics(week, "FINDINGS: none", "FINDINGS: none")
+        rc, out = self.call("run", machine=week)
+        self.assertEqual((rc, week.names(), week.open_prs, "waits for a person" in out), (0, [], {}, True), out)
+        self.assertEqual([p.name for p in self.state.glob("20*")], ["2026-03-01"])
+        self.assertTrue(list(self.trees.iterdir()), "the checkout a person may change stays")
+        rc, out = self.call("status")
+        self.assertIn("run --now", out)
+        rc, out = self.call("run", "--now", machine=week)
+        self.assertEqual((rc, len(week.open_prs)), (0, 1), out)
+        self.assertNotIn("waits", self.state_data())
+        run = self.state / "2026-03-01"
+        self.assertIn("CRITICAL: still wrong", (run / "verdict1_critic_claude_2.md").read_text(encoding="utf-8"))
+        self.assertNotIn("still wrong", (run / "critic_claude_2.md").read_text(encoding="utf-8"))
+        self.assertIn("stopped for a person: second critic pass reported CRITICAL or HIGH findings: verdict1_critic_claude_2.md",
+                      self.notes())
+
+    def test_the_text_a_case_keeps_out_of_a_checklist(self):
+        case = {"redact": ["", "SECRET"], "samples": ["FINDING 1:\nA sample line that is longer than twenty characters."]}
+        self.assertEqual(rr.case_needles(case), ["SECRET", "A sample line that is longer than twenty characters."])
+
+    def test_after_a_dispute_a_person_edits_the_record_and_run_now_goes_on(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            if Path(prompt_file).stem == "prompt_critic":
+                return 0, "FINDINGS: 1\nHIGH | 5-flow.md:1 | the check is false\nREVIEW COMPLETE"
+            return plain(prompt_file, *args, **how)
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            if name == "prompt_repair_critic":
+                record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+                record.write_text(record.read_text(encoding="utf-8") + "## Disputed\nThe HIGH is wrong.\n", encoding="utf-8")
+        self.machine.claude, self.machine.edit = claude, edit
+        self.assertEqual(self.call("run")[0], 1)
+        tree = next(self.trees.iterdir())
+        body = next(b for t, b in self.machine.notices if "waits for a person" in t)
+        self.assertIn(tree.as_posix(), body)
+        self.assertIn("## Disputed", body)
+        later = self.later()
+        self.assertEqual(self.call("run", "--now", machine=later)[0], 1, "the dispute stands until a person decides")
+        record = tree / "docs/reviews/refresh-2026-03-01.md"
+        record.write_text(record.read_text(encoding="utf-8").split("## Disputed")[0], encoding="utf-8")
+        rc, out = self.call("run", "--now", machine=later)
+        self.assertEqual((rc, len(later.open_prs)), (0, 1), out)
+
+    def test_a_dispute_is_read_under_any_heading_level_and_case(self):
+        self.assertTrue(rr.disputes("# R\n## Disputed\n### HIGH finding\nIt is wrong.\n"))
+        self.assertTrue(rr.disputes("# R\n## disputed\nIt is wrong.\n"))
+        self.assertTrue(rr.disputes("# R\n#### Disputed findings\nIt is wrong.\n## Cut\nnothing\n"))
+        self.assertTrue(rr.disputes("# R\n## **Disputed**\nIt is wrong.\n"))
+        self.assertFalse(rr.disputes("# R\n## Disputed\n- None.\n## Cut\nThe HIGH is wrong.\n"))
+        self.assertFalse(rr.disputes("# R\n## Disputed\n\n## Cut\nThe HIGH is wrong.\n"))
+        self.assertFalse(rr.disputes("# R\n## Summary\nNothing is disputed.\n"))
+        self.assertFalse(rr.disputes("# R\n## Disputed\nNone.\n\nRead up to trunk commit: abc1234\n"))
+        self.assertFalse(rr.disputes("# R\n## Disputed\nNo disputes.\n"))
+        self.assertTrue(rr.disputes("# R\n## Disputed\nThe HIGH is wrong.\n\nRead up to trunk commit: abc1234\n"))
+
+    def test_the_replay_prompts_and_paths_name_no_case(self):
+        bug_commit = self.git("rev-parse", "HEAD").strip()
+        self.write("src/wave.py", "class WaveService:\n    def fixed(self): pass\n")
+        self.commit("fix wave")
+        case_text = CASE.format(commit=bug_commit) + f'fixed = "{self.git("rev-parse", "HEAD").strip()}"\n'
+        self.write("tools/review_refresh_kit/cases/lost-wave.toml", case_text)
+        self.commit("add fixed to case")
+        hidden = self.tmp / "hidden"
+        hidden.mkdir()
+        (hidden / "career-defect.toml").write_text(case_text, encoding="utf-8")
+        self.edit_config(lambda t: t + f'\n[replay]\nhidden_dir = "{hidden.as_posix()}"\n')
+        seen = []
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            if Path(prompt_file).stem.startswith("prompt_case"):
+                seen.append(Path(prompt_file).as_posix() + "\n" + Path(prompt_file).read_text(encoding="utf-8"))
+            return plain(prompt_file, *args, **how)
+        self.machine.claude = claude
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertEqual(len(seen), 16)
+        for text in seen:
+            for word in ("lost-wave", "career", "hidden", "decoy", "fixed"):
+                self.assertNotIn(word, text)
+
+    def test_the_answers_of_a_replay_that_stopped_are_kept(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            return (0, "usage limit reached") if Path(prompt_file).stem == "prompt_case1_new_3" else (rc, text)
+        self.machine.claude = claude
+        rc, out = self.call("run")
+        self.assertEqual((rc, "case1_new_3" in out), (1, True), out)
+        later = self.later()
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual([n for n in later.names() if n.startswith("prompt_case")], ["prompt_case1_new_3"])
+        self.assertNotIn("replay_answers", self.state_data())
+
+    def test_a_critic_answer_stands_only_for_the_same_diff(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: none")
+        self.machine.outside_fails = True
+        self.assertEqual(self.call("run")[0], 1)
+        tree = next(self.trees.iterdir())
+        (tree / "docs/reviews/refresh-2026-03-01.md").write_text("# Refresh\n## Summary\nChanged by hand.\n", encoding="utf-8")
+        later = self.later()
+        self.critics(later, "FINDINGS: none", "FINDINGS: none")
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("prompt_critic", later.names())
+
+    def test_a_critic_answer_stands_only_for_the_same_prompt(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: none")
+        self.machine.outside_fails = True
+        self.assertEqual(self.call("run")[0], 1)
+        self.write("tools/review_refresh_kit/critic.md", "A new critic text. {{diff}}")
+        later = self.later()
+        self.critics(later, "FINDINGS: none", "FINDINGS: none")
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("prompt_critic", later.names())
+
+    def test_a_critic_answer_stands_only_for_the_same_critics(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: none")
+        self.machine.outside_fails = True
+        self.assertEqual(self.call("run")[0], 1)
+        self.edit_config(lambda t: t.replace('critic_model = "large"', 'critic_model = "larger"'))
+        later = self.later()
+        self.critics(later, "FINDINGS: none", "FINDINGS: none")
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("prompt_critic", later.names())
+
+    def test_a_kept_replay_answer_stands_only_for_the_same_checklist(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            return (0, "usage limit reached") if Path(prompt_file).stem == "prompt_case1_new_3" else (rc, text)
+        self.machine.claude = claude
+        self.assertEqual(self.call("run")[0], 1)
+        lens = next(self.trees.iterdir()) / ".claude/review/lenses/5-flow.md"
+        lens.write_text("Find a lost wave. A check a person changed.\n", encoding="utf-8")
+        later = self.later()
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        asked = [n for n in later.names() if n.startswith("prompt_case1_")]
+        self.assertEqual(asked, ["prompt_case1_new_1", "prompt_case1_new_2", "prompt_case1_new_3"])
+
+    def test_a_kept_replay_answer_stands_only_for_the_same_case(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            return (0, "usage limit reached") if Path(prompt_file).stem == "prompt_case1_new_3" else (rc, text)
+        self.machine.claude = claude
+        self.assertEqual(self.call("run")[0], 1)
+        case = self.repo / "tools/review_refresh_kit/cases/lost-wave.toml"
+        commit = self.git("rev-parse", "HEAD").strip()  # another commit that still holds the code of the case
+        case.write_text(re.sub(r'(?m)^commit = ".*"$', f'commit = "{commit}"', case.read_text(encoding="utf-8")), encoding="utf-8")
+        later = self.later()
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sum(n.startswith("prompt_case1_") for n in later.names()), 6, later.names())
+
+    def test_a_checkout_that_is_gone_takes_its_pack_its_replay_and_its_notes(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            return (0, "usage limit reached") if Path(prompt_file).stem.startswith("prompt_case1_") else (rc, text)
+        self.machine.claude = claude
+        self.assertEqual(self.call("run")[0], 1)
+        run = self.state / "2026-03-01"
+        (run / "pack/part_9.md").write_text("old evidence\n", encoding="utf-8")
+        (run / "replay/stale.txt").write_text("old\n", encoding="utf-8")
+        shutil.rmtree(next(self.trees.iterdir()), ignore_errors=True)
+        later = self.later()
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("prompt_reader_part_9", later.names())
+        self.assertFalse((run / "replay/stale.txt").exists())
+        self.assertEqual(sum(n.startswith("evidence since") for n in self.notes()), 1, self.notes())
+
+    def test_a_verdict_note_outlives_a_checkout_that_is_gone(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        shutil.rmtree(next(self.trees.iterdir()), ignore_errors=True)
+        later = self.later()
+        self.critics(later, "FINDINGS: none", "FINDINGS: none")
+        rc, out = self.call("run", "--now", machine=later)
+        self.assertEqual(rc, 0, out)
+        self.assertTrue([n for n in self.notes() if n.startswith("stopped for a person")], self.notes())
+
+    def test_a_draft_after_a_repair_whose_answer_failed_still_names_the_red_gates(self):
+        self.edit_config(lambda t: t.replace('untrusted = "run"', 'untrusted = "draft"'))
+        self.machine.gates = [GREEN, RED]
+
+        def edit(machine, name, prompt, cwd):
+            draft = Path(re.search(r"DRAFT (\S+)", prompt).group(1))
+            (draft / "_claude/review/lenses/5-flow.md").write_text("Find a lost wave. New check.\n", encoding="utf-8")
+            (cwd / re.search(r"RECORD (\S+)", prompt).group(1)).write_text("# Refresh\n## Summary\nText.\n", encoding="utf-8")
+            if name.startswith("prompt_repair"):
+                (cwd / "tests/test_new.py").write_text("def test_new():\n    pass\n", encoding="utf-8")
+        self.machine.edit = edit
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            return (0, "cut off") if Path(prompt_file).stem == "prompt_repair_edit_1" else (rc, text)
+        self.machine.claude = claude
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        later.edit = edit
+        rc, out = self.call("run", machine=later)
+        self.assertEqual(rc, 0, out)
+        drafts = [n for n in self.notes() if n.startswith("gates not run")]
+        self.assertEqual(drafts, ["gates not run on model-written code: the pull request is a draft; red before the repair: tests"])
+
+    def test_a_replay_claim_in_a_numbered_or_longer_line_is_stripped(self):
+        for line in ("1. Replay: better", "Replay verdict: better (4 cases)", "Replay (4 cases): better",
+                     "**Replay result**: better", "- Replay: better", "**Replay:** better"):
+            self.assertEqual(rr.REPLAY_CLAIM.sub("", line + "\n"), "", line)
+        for line in ("## Replay (written by the script)", "Replaying the case: no claim", "The replay: kept",
+                     "Replay cases are thin: one case per lens.", "Replay case for 5-data-flow: proposed above, a person adds it.",
+                     "- replay.hidden_dir: left empty"):
+            self.assertEqual(rr.REPLAY_CLAIM.sub("", line + "\n"), line + "\n", line)
+
+    def test_a_misspelt_gate_policy_stops_before_any_model_call(self):
+        self.edit_config(lambda t: t.replace('untrusted = "run"', 'untrusted = "runn"'))
+        rc, out = self.call("run")
+        self.assertEqual((rc, "gate_policy.untrusted" in out, self.machine.names()), (1, True, []), out)
+
+    def test_a_renamed_checklist_counts_as_changed_under_both_names(self):
+        self.write(".claude/review/lenses/6-other.md", "Look at the other things here.\n")
+        self.commit("another lens")
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            lenses = Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses"
+            (lenses / "6-other.md").unlink(missing_ok=True)
+            (lenses / "6-renamed.md").write_text("Look at the other things here.\n", encoding="utf-8")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("replay: no case covers 6-other.md, 6-renamed.md, so its new text is unproved", self.notes())
+
+    def test_hidden_numbers_do_not_depend_on_the_lens_filter(self):
+        self.write(".claude/review/lenses/6-other.md", "Look at the other things here.\n")
+        self.commit("another lens")
+        hidden = self.tmp / "hidden"
+        hidden.mkdir()
+        commit = self.git("rev-parse", "HEAD").strip()
+        (hidden / "a-other.toml").write_text(CASE.format(commit=commit).replace("5-flow.md", "6-other.md"), encoding="utf-8")
+        (hidden / "b-flow.toml").write_text(CASE.format(commit=commit), encoding="utf-8")
+        self.edit_config(lambda t: t + f'\n[replay]\nhidden_dir = "{hidden.as_posix()}"\n')
+        cfg = rr.load_config(self.repo, self.repo / "tools/review_refresh_kit")
+        rows = rr.replay(cfg, self.machine, self.repo, self.tmp / "replay", only="5-flow")
+        self.assertEqual([r["case"] for r in rows], ["lost-wave", "hidden-2"])
 
 
 class SinceCommitTests(RefreshCase):
@@ -949,6 +2005,16 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(line[line.index("--permission-mode") + 1], "acceptEdits")
         self.assertNotIn("bypassPermissions", line)
 
+    def test_hidden_dir_is_denied_to_read_grep_glob_edit_and_write(self):
+        with tempfile.TemporaryDirectory() as folder:
+            line = self.line(hidden=[folder])
+            denied = line[line.index("--disallowedTools"):line.index("--strict-mcp-config")]
+            target = rr.deny_path(folder)
+            for tool in ("Read", "Grep", "Glob", "Edit", "Write"):
+                self.assertIn(f"{tool}({target})", denied)
+            added = [line[i + 1] for i, a in enumerate(line) if a == "--add-dir"]
+            self.assertNotIn(folder, added)
+
 
 class GlobTests(unittest.TestCase):
     def test_globs(self):
@@ -984,7 +2050,8 @@ class ExportTests(unittest.TestCase):
 
     def test_the_example_configuration_has_every_key_the_tool_reads(self):
         cfg = rr.load_config(self.out, self.out / "tools/review_refresh_kit")
-        for key in keys_the_tool_reads():
+        v2 = ["due.escapes", "evidence.escapes", "replay.runs", "replay.hidden_dir", "gate_policy.untrusted"]  # read by cfg.get
+        for key in [*keys_the_tool_reads(), *v2]:
             with self.subTest(key=key):
                 self.assertIsNotNone(cfg[key])
         for pattern in (cfg["evidence.severe_row"], cfg["evidence.why_sections"], cfg["review.silenced"]):
@@ -1001,6 +2068,7 @@ class ExportTests(unittest.TestCase):
         review = repo / ".claude/skills/deep-review"
         shutil.copytree(repo / "starter/checklists", review / "lenses")
         shutil.copyfile(repo / "starter/skill.md", review / "SKILL.md")
+        shutil.copyfile(repo / "starter/routing.toml", review / "routing.toml")
         (repo / ".claude/agents").mkdir()
         shutil.copyfile(repo / "starter/agent.md", repo / ".claude/agents/deep-reviewer.md")
 
@@ -1020,6 +2088,11 @@ class ExportTests(unittest.TestCase):
                               cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace")
         self.assertEqual(done.returncode, 0, done.stderr[-4000:])
         self.assertNotIn("skipped", done.stderr)
+        (repo / "tools/new_tool.py").write_text("print('new')\n", encoding="utf-8")
+        routed = subprocess.run([sys.executable, "-B", "tools/review_route.py", "--root", str(repo)], cwd=repo,
+                                capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(routed.returncode, 0, routed.stdout + routed.stderr)
+        self.assertIn("tools/new_tool.py [tier 2", routed.stdout)
 
     def test_an_existing_zip_is_refused(self):
         target = Path(self.tmp.name) / "again"
@@ -1038,6 +2111,11 @@ class ExportTests(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(rr.main(["export", "--out", str(self.out)]), 2)
         self.assertIn("is not empty", err.getvalue())
+
+    def test_export_contains_v2_tools_escape_example_and_routing(self):
+        for rel in ("tools/review_route.py", "tools/review_ledger.py", "tools/review_quote_check.py",
+                    "tools/tests/test_review_tools.py", "docs/reviews/escapes/example.toml", "starter/routing.toml"):
+            self.assertTrue((self.out / rel).exists(), rel)
 
 
 def keys_the_tool_reads():
@@ -1059,7 +2137,7 @@ class ShippedKitTests(unittest.TestCase):
 
     def test_the_prompts_hold_only_places_that_the_tool_fills(self):
         filled = {"reader": {"part"}, "editor": {"reports", "extras"}, "repair": {"findings"}, "critic": {"diff"}}
-        common = {"since", "date", "repo", "record", "draft", "state", "review_files", "commands"}
+        common = {"since", "date", "repo", "record", "draft", "state", "review_files", "commands", "gate_policy"}
         for name, own in filled.items():
             used = set(re.findall(r"\{\{(\w+)\}\}", (KIT / f"{name}.md").read_text(encoding="utf-8")))
             self.assertLessEqual(used, common | own, name)
@@ -1116,24 +2194,32 @@ class ShippedKitTests(unittest.TestCase):
         locked = self.cfg.get("review.locked", [])
         for path in ("tools/review_refresh.py", "tools/review_refresh_kit/config.toml", "tools/review_refresh_kit/editor.md",
                      ".claude/settings.json", ".claude/hooks/validate-push.sh", "AGENTS.md", "CLAUDE.md",
-                     "tools/check_public_text.py", "tools/tests/test_review_refresh.py"):
+                     "tools/check_public_text.py", "tools/tests/test_review_refresh.py", "tools/tests/test_review_tools.py",
+                     "tools/review_refresh_kit/cases/border-mesh-quadratic.toml"):
             editable = rr.matches(path, [*self.cfg["review.files"], *self.cfg["review.also_editable"]]) and not rr.matches(path, locked)
             self.assertFalse(editable, path)
 
     def test_every_replay_case_can_run(self):
         cases = sorted((KIT / "cases").glob("*.toml"))
         self.assertTrue(cases, "no replay case")
+        machine = rr.Machine()
         for path in cases:
             with self.subTest(case=path.name):
                 case = tomllib.loads(path.read_text(encoding="utf-8"))
                 self.assertTrue((ROOT / self.cfg["review.lens_dir"] / case["lens"]).exists())
-                for sample in case.get("samples", [""]):
-                    for pattern in case["expect"]:
-                        hit = re.search(pattern, sample, re.IGNORECASE | re.DOTALL)
-                        self.assertTrue(hit or not sample, f"{pattern} does not see the finding in: {sample}")
+                names = rr.case_file_names(machine, ROOT, case)
+                self.assertTrue(names, f"{path.name} has no matched file names or region")
+                for sample in case.get("samples", []):
+                    self.assertTrue(rr.case_found(sample, case, names), f"sample did not count as found: {sample}")
+                for bad in case.get("not_samples", []):
+                    self.assertFalse(rr.case_found(bad, case, names), f"not_sample counted as found: {bad}")
                 have = subprocess.run(["git", "cat-file", "-e", case["commit"] + "^{commit}"], cwd=ROOT, capture_output=True)
                 if have.returncode:
                     self.skipTest("a shallow clone does not hold the commit " + case["commit"])
+                if case.get("fixed"):
+                    have_fixed = subprocess.run(["git", "cat-file", "-e", case["fixed"] + "^{commit}"], cwd=ROOT, capture_output=True)
+                    if have_fixed.returncode:
+                        self.skipTest("a shallow clone does not hold the commit " + case["fixed"])
                 for name in case["files"]:
                     listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", case["commit"], "--", name.rstrip("*").rstrip("/")],
                                             cwd=ROOT, capture_output=True, text=True).stdout

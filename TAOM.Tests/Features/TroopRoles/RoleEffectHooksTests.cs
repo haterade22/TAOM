@@ -1335,7 +1335,8 @@ public class RoleEffectHooksTests
             return info;
         }
 
-        var melee = CollisionDataFixture.With(isColliderAgent: true);
+        var melee = CollisionDataFixture.With(isColliderAgent: true, collisionResult: CombatCollisionResult.StrikeAgent);
+        var unlanded = CollisionDataFixture.With(isColliderAgent: true);
         var missile = CollisionDataFixture.With(isMissile: true);
         var kick = CollisionDataFixture.With(isAlternativeAttack: true);
         var charge = CollisionDataFixture.With(chargeVelocity: 6f);
@@ -1346,7 +1347,9 @@ public class RoleEffectHooksTests
         Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in missile, 100f), Delta, "missile untouched");
         Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in kick, 100f), Delta, "kick untouched");
         Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in charge, 100f), Delta, "charge untouched");
-        Assert.AreEqual(3L, runtime.Telemetry.Snapshot().ChargedWeaker);
+        Assert.AreEqual(90f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in unlanded, 100f), Delta, "a call that lands no strike (#1735) scales as before");
+        Assert.AreEqual(99f, TroopRoleHooks.ScaleDamage(AttackOf(swordsman), in unlanded, 100f), Delta, "also on the path of a troop with traits");
+        Assert.AreEqual(3L, runtime.Telemetry.Snapshot().ChargedWeaker, "and is not counted as a weaker blow");
     }
 
     // ---- poisoned missiles, poisoned blades and spider bites ----

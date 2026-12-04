@@ -227,7 +227,7 @@ public class MachineryHooksTests
     {
         var runtime = Arm();
         var attack = AtTheMount("charioteer");
-        var collision = CollisionDataFixture.With(isColliderAgent: true);
+        var collision = CollisionDataFixture.With(isColliderAgent: true, collisionResult: CombatCollisionResult.StrikeAgent);
 
         Assert.AreEqual(100f, Scale(in attack, in collision), Delta);
         Assert.AreEqual(0, runtime.Telemetry.Snapshot().MountWeak);

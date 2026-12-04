@@ -1,0 +1,77 @@
+# Routing rules for tools/review_route.py. Copy to .claude/skills/deep-review/routing.toml and adjust globs.
+# Globs: ** matches any depth, * stays inside one folder. The lowest tier number across changed files wins.
+
+[docs]
+# A file that matches these globs and no [[rule]] is tier 3. A change of only such files runs no review checklists.
+globs = ["**/*.md", "docs/**"]
+
+[default]
+# Any file that matches no rule and no docs glob falls back to this tier and checklist set.
+tier = 1
+checklists = ["data-flow", "library-behaviour", "runtime-cost", "design-and-standards"]
+
+# Persistent state, save formats, and schema migrations risk silent data loss.
+[[rule]]
+name = "saved data and migrations"
+globs = ["src/**", "app/**", "lib/**", "migrations/**", "db/**"]
+pattern = 'migrat|serializ|deserializ|schema|persist|storage|checkpoint|backup'
+tier = 1
+checklists = ["data-flow", "library-behaviour", "runtime-cost"]
+
+# Shared mutable state, locks, and async tasks can race or deadlock under load.
+[[rule]]
+name = "concurrency"
+globs = ["src/**", "app/**", "lib/**"]
+pattern = 'lock|mutex|semaphore|thread|async\b|await\b|atomic|concurrent|queue|channel'
+tier = 1
+checklists = ["data-flow", "library-behaviour", "runtime-cost"]
+
+# Auth, access control, secrets, and billing paths need full review coverage.
+[[rule]]
+name = "security and permissions"
+globs = ["src/**", "app/**", "lib/**", "auth/**", "security/**"]
+pattern = 'auth|permission|token|secret|password|crypt|hmac|jwt|rbac|policy|billing|payment'
+tier = 1
+checklists = ["data-flow", "library-behaviour", "design-and-standards"]
+
+# Wire formats, API routes, and RPC schemas break callers when fields drift.
+[[rule]]
+name = "network contracts"
+globs = ["src/**", "app/**", "api/**", "proto/**", "openapi/**", "schemas/**"]
+pattern = 'endpoint|route|http|grpc|graphql|websocket|fetch\(|request|response|proto|openapi'
+tier = 1
+checklists = ["data-flow", "library-behaviour", "runtime-cost"]
+
+# Tight loops, rendering ticks, and batch processors are sensitive to latency and memory.
+[[rule]]
+name = "hot paths"
+globs = ["src/**", "app/**", "lib/**"]
+pattern = 'tick|render|frame|batch|worker|cache|index|search|query|parser'
+tier = 1
+checklists = ["runtime-cost", "data-flow"]
+
+# Build, release, and automation scripts affect developer machines and CI.
+[[rule]]
+name = "scripts and tools"
+globs = ["tools/**", "scripts/**", ".github/workflows/**"]
+tier = 2
+checklists = ["tests-and-tools", "design-and-standards"]
+
+# Test suites must guard regressions without hiding assertions or relying on flaky mocks.
+[[rule]]
+name = "tests"
+globs = ["tests/**", "test/**", "**/test_*.py", "**/*_test.py", "**/*.test.*", "**/*.spec.*"]
+tier = 2
+checklists = ["tests-and-tools"]
+
+# User interface views and components depend on framework lifecycle and state updates.
+[[rule]]
+name = "user interface"
+globs = ["ui/**", "web/**", "frontend/**", "src/ui/**", "src/components/**"]
+tier = 2
+checklists = ["data-flow", "library-behaviour", "design-and-standards"]
+
+[whole_change]
+# One reviewer with no checklist reads the full change at these tiers; empty model uses the checklist model.
+tiers = [1, 2]
+model = ""

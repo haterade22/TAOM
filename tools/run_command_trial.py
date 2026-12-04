@@ -115,8 +115,8 @@ when any mesh has no material or the engine's default one, unless its name is in
 The far_cost step (docs/features/mission-perf-heartbeat.md, "The far_cost step") fields the 950 against 900 armies of roles_full with AI paused and the Seat camera fixed (--steps far_cost, alone or with enter),
 times 41 windows (five rounds of A S A L A H30 A H0 plus a closing A, 8 s each with the first 2 s dropped), defaults --live-limit to 540 s, copies engine_config.txt before the start and, after the game ends in any way
 once no game process of this run is alive, atomically writes those bytes back whenever the file differs (logging one line with the first differing option without failing the run by that alone; a restore failure fails the run
-and names engine_config.before.txt in the run folder), and prints each arm's difference to the mean of its two neighbouring A windows (by window number) with the A spread, "no change on this PC" naming the options and their
-values when an arm lowers nothing, and "no difference" below twice that spread.
+and names engine_config.before.txt in the run folder), and prints each arm's difference to the mean of its two neighbouring A windows (by window number) with the A spread (the sample stdev of the A residuals, each A window n
+minus the mean of A windows n - 2 and n + 2, which leaves out a slow drift over the battle), "no change on this PC" naming the options and their values when an arm lowers nothing, and "no difference" below twice that spread.
 
 The helmets steps (#1728, docs/features/skeleton-buffer-guard.md, "The helmets_full steps") field 1,500 Erebor dwarf foot soldiers with helmets on each side with Host Size Limit raised in memory to 4,080 slots
 and Large Battles at 3,400 slots. --steps helmets_full_off (forces budget off via HelmetFitTrial.Override) and --steps helmets_full (forces budget on via HelmetFitTrial.Override) can run alone or together in one launch (--steps helmets_full_off,helmets_full),
@@ -406,12 +406,20 @@ def format_far_cost_arm_options(arm, options):
 
 
 def summarize_far_cost(windows, metric="frame_mean_ms"):
-    """Per-arm mean difference to its neighbouring A windows, the A spread (sample stdev), and the 2-spread verdict."""
+    """Per-arm mean difference to its neighbouring A windows, the A spread (sample stdev of A residuals: each A window minus the mean of the A windows two numbers before and after it, leaving out slow drift over the battle), and the 2-spread verdict."""
     by_number = {w["number"]: w for w in windows}
     a_rows = [w for w in windows if w["arm"] == "A"]
     a_vals = [w[metric] for w in a_rows if math.isfinite(w[metric])]
+    a_residuals = []
+    for row in a_rows:
+        left = by_number.get(row["number"] - 2)
+        right = by_number.get(row["number"] + 2)
+        if (left is None or right is None or left["arm"] != "A" or right["arm"] != "A"
+                or not all(math.isfinite(w[metric]) for w in (row, left, right))):
+            continue
+        a_residuals.append(row[metric] - 0.5 * (left[metric] + right[metric]))
     a_mean = statistics.fmean(a_vals) if a_vals else None
-    a_spread = statistics.stdev(a_vals) if len(a_vals) >= 2 else None
+    a_spread = statistics.stdev(a_residuals) if len(a_residuals) >= 2 else None
     a_opts = {w["options"] for w in a_rows if w.get("options") is not None}
     arms = {}
     for arm in FAR_COST_ARMS:

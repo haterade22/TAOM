@@ -5,6 +5,7 @@
 
 lens = "3-efficiency.md"
 commit = "ea1c543a3"
+fixed = "8adbc5d7c"
 files = [
     "Main/Features/RealmBorders/**",
     "Main/Adapters/BorderRenderAdapter.cs",
@@ -13,10 +14,26 @@ files = [
     "Client/Adapters/RealmBordersMapViewAdapter.cs",
     "docs/features/realm-borders.md",
 ]
+region = ["BorderRenderAdapter.cs", "RealmBorderService.cs"]
 scope = """A review of the whole feature as it stands, not of a diff: treat all of its code as changed code. The feature draws realm \
 borders, fills and names on the campaign map and redraws them when a fief changes hands."""
 expect = ['''quadratic|square of|rescan|recompute\w*[^.\n]{0,80}(every|each|whole|per)|(after|only after|between) (a |one )?whole tile|one tile[^.\n]{0,60}(whole|single|one) ''', 'BorderRenderAdapter|RealmBorderService']
 redact = [
     "`Mesh.AddTriangleWithVertexColors` closes the whole mesh after each triangle",
     "every tile after one fief changed",
+]
+samples = [  # written by hand in the FINDING form, the line read at the case's commit; each must count as found
+    """FINDING 1: Main/Adapters/BorderRenderAdapter.cs:492
+Adding each triangle in a loop rescans the whole mesh, making border generation quadratic in triangle count.""",
+]
+not_samples = [  # wrong or split answers that must not count as found
+    """FINDING 1: Main/Adapters/BorderRenderAdapter.cs:48
+Color value is not clamped before conversion.
+
+FINDING 2: Main/Other/UnrelatedService.cs:12
+Loop over items is quadratic.""",
+    """FINDING 1:
+Does adding triangles in a loop cause quadratic rescanning?""",
+    """FINDING 1: Main/Adapters/BorderRenderAdapter.cs:492
+Does adding triangles in a loop cause quadratic rescanning?""",
 ]

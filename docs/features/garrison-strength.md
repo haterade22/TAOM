@@ -229,8 +229,8 @@ The rank numbers above are the same for every realm. On top of them each culture
 1. After the first campaign day, `taom.garrison-strength.table-built` is above 0 in the `[Session]` summary.
 2. `taom.garrison-strength.weight-applied` is above 0. A 0 in a campaign with forts means that the feature is off in the JSON, or that the patch category was not applied.
    `taom.garrison-strength.keep-patch` passes at the game start with `site=` and a number.
-3. A person opens the garrison tooltips of a crown fort, a key fort and a standard fort of one realm: the size limit shows the rank line, the wage shows "Garrison quarters", and the sizes are ordered crown above key above standard.
-4. A person watches a castle below 60 percent of its limit with a food surplus: its garrison grows by one man a day more than before and stops at 60 percent.
+3. A person opens the garrison tooltips of a crown fort, a key fort and a standard fort of one realm: the size limit shows the rank line, the wage shows "Garrison quarters", and the sizes are ordered crown above key above standard. `taom.print_garrison` prints the lines of the same tooltips for named forts (or a ten-fort sample) in one unattended run (`python tools/run_scenario.py --kind campaign-load --save <file.sav> --days 1 --command "taom.print_garrison"`, with `cheat_mode = 1`), and the enforced limit beside them. The tooltip merges every feat of one culture into one "Culture" line: Gondor's size line is Strong Walls and Gondor's party size feat together, and Umbar's wage line is Paid Guards and its other wage feat.
+4. A person watches a castle below 60 percent of its limit with a food surplus: its garrison grows by one man a day more than before and stops at 60 percent. `taom.print_garrison` prints the lines of the daily garrison change tooltip, with "Local levy" and the culture lines, after the engine's caps for room and wage; whether the garrison grows by one more man still needs two days compared.
 5. A person counts the parties of the largest AI armies of a realm at their creation: none holds more than 40 percent of the realm's war parties (rounded up, at least 2), leader included, unless its other parties have under 1,000 siege strength.
 6. The campaign tick time (`[MapProfile]`) with the feature on and off in the same save.
 
@@ -268,6 +268,7 @@ Main thread only: every managed caller of the constant runs from a ticker with `
 
 - 2026-12-02: first version (#1688, part 3).
 - 2026-12-03: eight small realms lost Few Defenders for the trait Last Stronghold, so their garrisons have the full size of their rank.
+- 2026-12-04: `taom.print_garrison`, which prints the garrison size limit, wage, daily change and food tooltip lines read-only.
 
 ## GitHub Issue
 

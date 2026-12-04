@@ -28,7 +28,7 @@ internal static class SpearsTrialRules
     /// <summary>The share of its starting soldiers a side has lost when the watch ends.</summary>
     internal const float LossLimit = 0.7f;
 
-    /// <summary>Blows that reached the damage hook: with this many the melee is on, and its picture is taken.</summary>
+    /// <summary>Damage-model calls that reached the damage hook, a crush-through contact with no blow included: with this many the melee is on, and its picture is taken.</summary>
     internal const long PictureCalls = 40;
 
     /// <summary>Real seconds after the charge at which the picture is taken whatever the counts say.</summary>

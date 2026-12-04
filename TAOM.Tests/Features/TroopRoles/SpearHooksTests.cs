@@ -58,7 +58,7 @@ public class SpearHooksTests
     private static Blow Swing() => new Blow { StrikeType = StrikeType.Swing };
 
     private static AttackCollisionData TipThrust(BoneBodyPartType part = BoneBodyPartType.Chest) =>
-        CollisionDataFixture.With(isColliderAgent: true, strikeType: 1, thrustTipHit: true, bodyPart: part);
+        CollisionDataFixture.With(isColliderAgent: true, strikeType: 1, thrustTipHit: true, bodyPart: part, collisionResult: CombatCollisionResult.StrikeAgent);
 
     // ---- the gate ----
 
@@ -288,7 +288,7 @@ public class SpearHooksTests
         var runtime = ReachRuntime();
         var attack = HumanOnFoot();
         var tip = TipThrust();
-        var missedTip = CollisionDataFixture.With(isColliderAgent: true, strikeType: 1, thrustTipHit: false);
+        var missedTip = CollisionDataFixture.With(isColliderAgent: true, strikeType: 1, thrustTipHit: false, collisionResult: CombatCollisionResult.StrikeAgent);
 
         foreach (var weaponClass in new[] { WeaponClass.OneHandedPolearm, WeaponClass.TwoHandedPolearm, WeaponClass.LowGripPolearm })
             TroopRoleHooks.NoteReachThrust(runtime, Traits("spearman"), in attack, in tip, Bit(weaponClass));
@@ -306,6 +306,7 @@ public class SpearHooksTests
     [DataRow("a horse as the victim")]
     [DataRow("a man on a horse as the victim")]
     [DataRow("a victim that is not human")]
+    [DataRow("a call that landed no strike")]
     public void NoteReachThrust_EachConditionBrokenAlone_CountsNothing(string broken)
     {
         var runtime = ReachRuntime();
@@ -313,8 +314,9 @@ public class SpearHooksTests
         attack.IsVictimAgentMount = broken == "a horse as the victim";
         attack.DoesVictimHaveMountAgent = broken == "a man on a horse as the victim";
         attack.IsVictimAgentHuman = broken != "a victim that is not human" && broken != "a horse as the victim";
-        var collision = broken == "a swing" ? CollisionDataFixture.With(isColliderAgent: true, strikeType: 0, thrustTipHit: true)
-            : broken == "a missile" ? CollisionDataFixture.With(isColliderAgent: true, isMissile: true, strikeType: 1, thrustTipHit: true)
+        var collision = broken == "a swing" ? CollisionDataFixture.With(isColliderAgent: true, strikeType: 0, thrustTipHit: true, collisionResult: CombatCollisionResult.StrikeAgent)
+            : broken == "a missile" ? CollisionDataFixture.With(isColliderAgent: true, isMissile: true, strikeType: 1, thrustTipHit: true, collisionResult: CombatCollisionResult.StrikeAgent)
+            : broken == "a call that landed no strike" ? CollisionDataFixture.With(isColliderAgent: true, strikeType: 1, thrustTipHit: true)
             : TipThrust();
         var bit = broken == "a sword" ? Bit(WeaponClass.OneHandedSword) : broken == "no weapon" ? 0UL : Bit(WeaponClass.TwoHandedPolearm);
 

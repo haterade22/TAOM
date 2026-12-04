@@ -7,6 +7,7 @@ import contextlib
 import io
 import os
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -2673,8 +2674,8 @@ class FarCostStepTests(unittest.TestCase):
         self.assertEqual(summary["a_count"], 21)
         expected_a_mean = sum(a_values * 5 + [19.5]) / 21
         self.assertAlmostEqual(summary["a_mean"], expected_a_mean, places=5)
-        self.assertGreater(summary["a_spread"], 0.4)
-        self.assertLess(summary["a_spread"], 0.6)
+        self.assertGreater(summary["a_spread"], 0.9)
+        self.assertLess(summary["a_spread"], 1.1)
         self.assertAlmostEqual(summary["arms"]["S"]["delta"], -3.0, places=5)
         self.assertEqual(summary["arms"]["S"]["verdict"], "faster")
         self.assertAlmostEqual(summary["arms"]["L"]["delta"], -0.3, places=5)
@@ -2689,6 +2690,64 @@ class FarCostStepTests(unittest.TestCase):
         self.assertIn("verdict=no difference", report)
         self.assertIn("arm=H30", report)
         self.assertNotIn("omitted=", report)
+
+    def test_a_spread_leaves_out_a_steady_rise_over_the_battle(self):
+        offsets = {"A": 0.0, "S": -2.0, "L": -0.2, "H30": -1.0, "H0": 1.5}
+        order = ("A", "S", "A", "L", "A", "H30", "A", "H0") * 5 + ("A",)
+        lines = []
+        a_values = []
+        a_index = 0
+        for number, arm in enumerate(order, start=1):
+            val = 10.0 + 0.5 * number + offsets[arm]
+            if arm == "A":
+                val += 0.1 if a_index % 2 == 0 else -0.1
+                a_values.append(val)
+                a_index += 1
+            lines.append(self.window_line(number, arm, val))
+        self.assertEqual(len(lines), 41)
+        self.assertGreater(statistics.stdev(a_values), 5.0)
+
+        windows = trial.parse_far_cost_windows("\n".join(lines))
+        summary = trial.summarize_far_cost(windows, "frame_mean_ms")
+        self.assertEqual(summary["a_count"], 21)
+        self.assertIsNotNone(summary["a_spread"])
+        self.assertGreater(summary["a_spread"], 0.0)
+        self.assertLess(summary["a_spread"], 0.5)
+        self.assertAlmostEqual(summary["arms"]["S"]["delta"], -2.0, places=5)
+        self.assertEqual(summary["arms"]["S"]["verdict"], "faster")
+        self.assertAlmostEqual(summary["arms"]["L"]["delta"], -0.2, places=5)
+        self.assertEqual(summary["arms"]["L"]["verdict"], "no difference")
+        self.assertAlmostEqual(summary["arms"]["H30"]["delta"], -1.0, places=5)
+        self.assertEqual(summary["arms"]["H30"]["verdict"], "faster")
+        self.assertAlmostEqual(summary["arms"]["H0"]["delta"], 1.5, places=5)
+        self.assertEqual(summary["arms"]["H0"]["verdict"], "slower")
+
+    def test_a_spread_skips_an_a_window_whose_a_neighbour_is_missing(self):
+        # A windows on every odd number 1 to 17 rise by 1 ms a window; A window 5 is missing. A3 and A7 lose a
+        # neighbour and give no residual, so the rise stays out of the spread and S (1 ms below its neighbours) is faster.
+        lines = [self.window_line(number, "A", 10.0 + number) for number in range(1, 18, 2) if number != 5]
+        lines.append(self.window_line(8, "S", 17.0))
+        windows = trial.parse_far_cost_windows("\n".join(lines))
+        summary = trial.summarize_far_cost(windows, "frame_mean_ms")
+        self.assertEqual(summary["a_count"], 8)
+        self.assertAlmostEqual(summary["a_spread"], 0.0, places=9)
+        self.assertAlmostEqual(summary["arms"]["S"]["delta"], -1.0, places=9)
+        self.assertEqual(summary["arms"]["S"]["verdict"], "faster")
+
+    def test_a_spread_is_none_with_fewer_than_two_a_residuals(self):
+        lines = [
+            self.window_line(1, "A", 20.0),
+            self.window_line(2, "S", 17.0),
+            self.window_line(3, "A", 20.5),
+            self.window_line(5, "A", 20.2),
+        ]
+        windows = trial.parse_far_cost_windows("\n".join(lines))
+        summary = trial.summarize_far_cost(windows, "frame_mean_ms")
+        self.assertEqual(summary["a_count"], 3)
+        self.assertIsNone(summary["a_spread"])
+        self.assertEqual(summary["arms"]["S"]["count"], 1)
+        self.assertAlmostEqual(summary["arms"]["S"]["delta"], -3.25, places=5)
+        self.assertEqual(summary["arms"]["S"]["verdict"], "inconclusive")
 
     def test_missing_neighbour_omits_window_by_window_number_and_report_says_so(self):
         lines = [
