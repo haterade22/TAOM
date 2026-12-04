@@ -52,6 +52,8 @@ The ladder. TAOM divides the engine value term out of the engine score and multi
               CurrentObjectiveValue, and a committed army whose value drops under 0.01 stops buying cohesion (Army.cs:286-299)
   running siege = the rung and the engine's factor 4 do not stack: the product is max(4, 1.3 * rung), so an army does not
               turn around at the moment its camp stands
+  one army per castle siege = a castle that the own realm besieges with castle_join_odds times the men inside scores nothing
+              for an army outside that siege. Every own siege here is led by an AI; C# leaves out one that a player leads
   one relief per siege = once the other armies of the realm that defend the fort have cover_odds times the besiegers
               together, the tier no longer counts and the score takes relief_damping. A relief starts its battle above
               1.2 times the camp (MobilePartyAi.cs:1243), so two armies at 1.0 go to one fort and not to one each
@@ -360,6 +362,7 @@ class LadderParams:
     relief_min_odds: float = 0.5
     castle_relief_min_odds: float = 1.0
     cover_odds: float = 1.25
+    castle_join_odds: float = 2.0
     defender_odds_cap: float = 1.1
     exposure_range: float = 3.0
     attack_travel: float = 1.0
@@ -387,6 +390,7 @@ LADDER_JSON_KEYS = {
     "ReliefMinOdds": "relief_min_odds",
     "CastleReliefMinOdds": "castle_relief_min_odds",
     "CoverOdds": "cover_odds",
+    "CastleJoinOdds": "castle_join_odds",
     "DefenderOddsCap": "defender_odds_cap",
 }
 
@@ -664,6 +668,10 @@ def _besiege(s, army, fort, mode, p):
     running = army.sieging and army.target == fort
     estimate = s.defence[fort]
     walls = 1.0 + 0.33 * f.walls
+    if mode == "ladder" and f.castle and fort in s.sieges and not running:
+        camp, inside = s.sieges[fort][1], estimate / walls
+        if camp > 0.0 and inside >= 0.0 and camp >= p.castle_join_odds * inside:
+            return NOTHING
     engine_value = w.engine_value(fort, army.kingdom)
 
     def engine(inflation):
@@ -1067,6 +1075,37 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
     out.append(Scenario("t", "Fake data: two own castles at the same exposure, the same tier and the same distance, both besieged; "
                              "one has villages with twice the goods", "the richer castle", tuple(
         (f"{gaps} gaps away, relief {r}x", richer_first(gaps, r)) for gaps in EQUAL_GAPS for r in RELIEF_ODDS)))
+
+    join_defence = MEN / 2.5
+    join_inside = join_defence / (1.0 + 0.33 * twins.forts["castle A"].walls)
+    out.append(Scenario("u", "Fake data: an enemy castle our realm already besieges with 2x, 3x or 4x the men inside, "
+                             "and another winnable castle farther away", "take the other castle", tuple(
+        (f"camp {mult:g}x the men inside",
+         versus(twins, "home", ("castle B", BESIEGE, 2.0), ("castle A", BESIEGE, 1.0),
+                {"castle A": ("home", mult * join_inside)}, {"castle A": join_defence, "castle B": join_defence}),
+         ZERO)
+        for mult in (2.0, 3.0, 4.0))))
+
+    def town_and_castle():
+        forts = {"base": twins.forts["base"],
+                 "town A": Fort("town A", "town A", "foe", False, "standard", 2, sv.engine_value(False, 4000, [400, 400, 400], False), 1.0),
+                 "castle B": twins.forts["castle B"]}
+        return World.synthetic(forts, {"base": (0.0, 0.0), "town A": (world.gap, 0.0), "castle B": (-world.gap, 0.0)},
+                               {"base": ["town A", "castle B"], "town A": ["base"], "castle B": ["base"]}, [("home", "foe")], world.gap)
+    town_siege = town_and_castle()
+
+    def can_join(w, fort, mult):
+        inside = join_defence / (1.0 + 0.33 * w.forts[fort].walls)
+
+        def fn(mode, p):
+            army = Army("x", "home", MEN, gaps={fort: 1.0})
+            s = Situation(w, [army], {fort: ("home", mult * inside)}, {fort: join_defence}, config=cfg)
+            return math.inf if score(s, army, fort, BESIEGE, mode, p).total > 0.0 else 0.0
+        return fn
+    out.append(Scenario("v", "Fake data: an own siege at a castle with 1x or 1.5x the men inside, or at a town with 2x or 3x",
+                        "the army may join", tuple(
+        [(f"castle, camp {mult:g}x", can_join(twins, "castle A", mult), ZERO) for mult in (1.0, 1.5)] +
+        [(f"town, camp {mult:g}x", can_join(town_siege, "town A", mult), ZERO) for mult in (2.0, 3.0)])))
     return out
 
 
@@ -1091,6 +1130,7 @@ SWEEP = {
     "relief_min_odds": [round(0.05 * i, 2) for i in range(1, 31)],
     "castle_relief_min_odds": [round(0.05 * i, 2) for i in range(1, 41)],
     "cover_odds": [round(0.05 * i, 2) for i in range(20, 61)],
+    "castle_join_odds": [round(0.25 * i, 2) for i in range(4, 25)],
     "retake_odds": [1.0, 1.1, 1.2, 1.25, 1.3, 1.5, 2.0],
     "exposure_range": [round(0.25 * i, 2) for i in range(4, 33)],
     "attack_travel": [round(0.1 * i, 2) for i in range(0, 31)],

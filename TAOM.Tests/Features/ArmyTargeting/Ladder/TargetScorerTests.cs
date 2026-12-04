@@ -190,6 +190,76 @@ public class TargetScorerTests
         Assert.AreEqual(14.625f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 4.5 x 1.3 / 4");
     }
 
+    [TestMethod]
+    public void Siege_ACastleWithAFullOwnAiCamp_IsZeroWithoutAQuestion_AndCounts()
+    {
+        var castle = FortOf(_mordor, "castle_ES1", castle: true);
+        _sieges.IsOwnAiSiegeOfOthers(castle, _lord).Returns(true);
+        _sieges.BesiegerStrength(castle).Returns(2000f);
+        _sieges.GarrisonStrength(castle).Returns(1000f);
+        long full = Outcomes.Counter(TargetScorer.CampFullId).Passes;
+        long sieges = Outcomes.Counter(TargetScorer.SiegeId).Passes;
+
+        Assert.AreEqual(0f, Score(castle, Army.ArmyTypes.Besieger, _ => 10f));
+        Assert.AreEqual(0, _asked.Count);
+        Assert.AreEqual(full + 1, Outcomes.Counter(TargetScorer.CampFullId).Passes);
+        Assert.AreEqual(sieges, Outcomes.Counter(TargetScorer.SiegeId).Passes);
+        _contexts.DidNotReceive().Create(Arg.Any<Settlement>(), Arg.Any<Army.ArmyTypes>(), Arg.Any<MobileParty>(), Arg.Any<float>(), Arg.Any<float>());
+    }
+
+    [TestMethod]
+    public void Siege_ACastleWithACampUnderTheLimit_StillScores()
+    {
+        var castle = FortOf(_mordor, "castle_ES1", castle: true);
+        _sieges.IsOwnAiSiegeOfOthers(castle, _lord).Returns(true);
+        _sieges.BesiegerStrength(castle).Returns(1999f);
+        _sieges.GarrisonStrength(castle).Returns(1000f);
+        long full = Outcomes.Counter(TargetScorer.CampFullId).Passes;
+
+        Assert.AreEqual(15f, Score(castle, Army.ArmyTypes.Besieger, _ => 10f), Tol);
+        Assert.AreEqual(1, _asked.Count);
+        Assert.AreEqual(full, Outcomes.Counter(TargetScorer.CampFullId).Passes);
+    }
+
+    [TestMethod]
+    public void Siege_ATownWithAFullOwnAiCamp_KeepsTheOldWay_AndAsksNothingOfTheSituation()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        _sieges.IsOwnAiSiegeOfOthers(town, _lord).Returns(true);
+        _sieges.BesiegerStrength(town).Returns(5000f);
+        _sieges.GarrisonStrength(town).Returns(1000f);
+
+        Assert.AreEqual(45f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol);
+        _sieges.DidNotReceive().IsOwnAiSiegeOfOthers(town, _lord);
+        _sieges.DidNotReceive().BesiegerStrength(town);
+        _sieges.DidNotReceive().GarrisonStrength(town);
+    }
+
+    [TestMethod]
+    public void Siege_OwnCampOrPlayersCamp_KeepsTheOldWay()
+    {
+        var castle = FortOf(_mordor, "castle_ES1", castle: true);
+        _sieges.IsOwnAiSiegeOfOthers(castle, _lord).Returns(false);
+        _sieges.BesiegerStrength(castle).Returns(5000f);
+        _sieges.GarrisonStrength(castle).Returns(1000f);
+
+        Assert.AreEqual(15f, Score(castle, Army.ArmyTypes.Besieger, _ => 10f), Tol, "own camp or a player's camp");
+        _sieges.DidNotReceive().BesiegerStrength(castle);
+        _sieges.DidNotReceive().GarrisonStrength(castle);
+    }
+
+    [TestMethod]
+    public void Siege_WithLadderOff_AsksNothingOfTheSituation()
+    {
+        _config.Ladder.Enabled = false;
+        var castle = FortOf(_mordor, "castle_ES1", castle: true);
+
+        Assert.AreEqual(10f, Score(castle, Army.ArmyTypes.Besieger, _ => 10f), Tol);
+        _sieges.DidNotReceiveWithAnyArgs().IsOwnAiSiegeOfOthers(default!, default!);
+        _sieges.DidNotReceiveWithAnyArgs().BesiegerStrength(default!);
+        _sieges.DidNotReceiveWithAnyArgs().GarrisonStrength(default!);
+    }
+
     private Settlement Besieged(string id, float besiegers, float friends = 0f, bool castle = false)
     {
         var fort = FortOf(_gondor, id, castle);

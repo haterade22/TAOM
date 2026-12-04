@@ -180,6 +180,7 @@
     "ReliefMinOdds": 0.5,
     "CastleReliefMinOdds": 1.0,
     "CoverOdds": 1.25,
+    "CastleJoinOdds": 2.0,
     "DefenderOddsCap": 1.1
   }
 }

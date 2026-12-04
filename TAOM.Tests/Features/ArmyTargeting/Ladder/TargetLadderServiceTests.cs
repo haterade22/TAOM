@@ -199,6 +199,35 @@ public class TargetLadderServiceTests
     }
 
     [DataTestMethod]
+    [DataRow(1990f, 1000f, false, "1.99x is below 2x")]
+    [DataRow(2000f, 1000f, true, "2x is enough")]
+    [DataRow(3000f, 1000f, true, "3x is enough")]
+    [DataRow(10f, 0f, true, "nobody left inside")]
+    [DataRow(0f, 0f, false, "no camp strength")]
+    [DataRow(0f, 1000f, false, "zero camp")]
+    [DataRow(-1f, 1000f, false, "negative camp")]
+    [DataRow(float.NaN, 1000f, false, "NaN camp")]
+    [DataRow(float.PositiveInfinity, 1000f, false, "+Inf camp")]
+    [DataRow(float.NegativeInfinity, 1000f, false, "-Inf camp")]
+    [DataRow(5000f, -1f, false, "negative inside")]
+    [DataRow(5000f, float.NaN, false, "NaN inside")]
+    [DataRow(5000f, float.PositiveInfinity, false, "+Inf inside")]
+    [DataRow(5000f, float.NegativeInfinity, false, "-Inf inside")]
+    public void HasEnoughBesiegers_DefaultConfig_FromTwiceTheInsideStrength(float camp, float inside, bool expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.HasEnoughBesiegers(camp, inside), note);
+    }
+
+    [TestMethod]
+    public void HasEnoughBesiegers_CastleJoinOddsSix_AllowsUpToSixTimes()
+    {
+        _config.Ladder.CastleJoinOdds = 6f;
+
+        Assert.IsFalse(_sut.HasEnoughBesiegers(5999f, 1000f));
+        Assert.IsTrue(_sut.HasEnoughBesiegers(6000f, 1000f));
+    }
+
+    [DataTestMethod]
     [DataRow(0f, 1.25f, "0.1 + 1.15 = 1.25")]
     [DataRow(4.015f, 0.675f, "half of 8.03 days: 0.1 + 1.15 / 2")]
     [DataRow(8.01f, 0.1028643f, "0.1 + 1.15 * (1 - 8.01 / 8.03)")]

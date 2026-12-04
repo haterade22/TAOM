@@ -65,7 +65,18 @@ class LadderParityFixtureTests(unittest.TestCase):
         self.assertTrue(any(c["travelTerm"] == 0.1 for c in attacks + retakes), "a siege beyond 8.02 days keeps 0.1")
         self.assertTrue(any(c["aggression"] > 2.0 / lp.ls.CHOSEN.attack_odds and c["engine"][0][1] == 0.0 < c["engine"][-1][1]
                             for c in attacks), "legal only by aggression")
-        self.assertTrue(any(c["expected"] == 0.0 and not c["engine"] for c in self.cases), "a hopeless relief asks nothing")
+        self.assertTrue(any(c["move"].startswith("Defend") and c["expected"] == 0.0 and not c["engine"]
+                            and c["strength"] + c["friends"] < lp.ls.CHOSEN.relief_min_odds * c["besiegers"] for c in self.cases), "a hopeless relief asks nothing")
+        self.assertTrue(any(c["castle"] and not c["isRunningSiege"] and c["camp"] > 0.0
+                            and c["camp"] >= lp.ls.CHOSEN.castle_join_odds * c["inside"] and c["expected"] == 0.0 and not c["engine"]
+                            for c in self.cases), "a full castle camp asks nothing")
+        self.assertTrue(any(c["castle"] and not c["isRunningSiege"]
+                            and 0.0 < c["camp"] < lp.ls.CHOSEN.castle_join_odds * c["inside"] and c["expected"] > 0.0
+                            for c in self.cases), "a castle camp under the limit still scores")
+        for move in ("AttackTown", "RetakeTown"):
+            self.assertTrue(any(c["move"] == move and not c["isRunningSiege"] and c["camp"] > 0.0
+                                and c["camp"] >= lp.ls.CHOSEN.castle_join_odds * c["inside"] and c["expected"] > 0.0
+                                for c in self.cases), f"{move}: a town camp above the castle limit still scores")
 
 
 if __name__ == "__main__":

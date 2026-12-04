@@ -265,6 +265,16 @@ class ClockRuleTests(unittest.TestCase):
     def test_a_fed_fort_is_not_assaulted_by_a_besieger_no_stronger_than_its_defenders(self):
         self.assertEqual(sc.assault_chance_per_check(100.0, 100.0, 2, True, 1, 0.0, 0.0, True, None), 0.0)
 
+    def test_a_fed_castle_is_not_stormed_before_the_earliest_day(self):
+        camp = 12.0 * sc.defender_power(CASTLE)
+        self.assertLess(sc.simulate(CASTLE, camp, KNOBS, horizon_days=30)["end_day"], 10)
+        floored = replace(KNOBS, storm_earliest_castle=10)
+        self.assertEqual(sc.simulate(CASTLE, camp, floored, horizon_days=30)["end_day"], 11)
+        self.assertLess(sc.simulate(TOWN, 12.0 * sc.defender_power(TOWN), floored, horizon_days=30)["end_day"], 10, "towns are not held")
+        self.assertLess(sc.simulate(CASTLE, camp, replace(floored, starve_clock=False), horizon_days=30)["end_day"], 10, "starve clock off: not held")
+        hungry = dict(CASTLE, prosperity=18000.0)
+        self.assertLess(sc.simulate(hungry, 12.0 * sc.defender_power(hungry), floored, horizon_days=30)["end_day"], 10, "starving castle: not held")
+
 
 class OptionTests(unittest.TestCase):
     def test_the_town_ration_lengthens_a_town_siege_and_never_touches_a_castle(self):
@@ -351,12 +361,12 @@ class ShippedValueTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             food = self.write(tmp, "food.json", dict(CFG, garrisonFoodDivisor=77, castleBaseFood=3))
             clock = {"starveClock": False, "townSiegeRation": 0.5, "townFoodStockBonus": 123, "besiegerSiegeForage": 0.5, "stormCaution": 1.7, "aiWallHitFactor": 0.3,
-                     "stormCautionDaysCastle": 11, "stormCautionDaysTown": 33}
+                     "stormCautionDaysCastle": 11, "stormCautionDaysTown": 33, "stormEarliestDayCastle": 12}
             with mock.patch.object(sc, "FOOD_CONFIG_PATH", food), mock.patch.object(sc.sv, "load_siege_clock", return_value=clock):
                 k = sc.shipped_knobs()
         self.assertEqual((k.cfg["garrisonFoodDivisor"], k.cfg["castleBaseFood"]), (77, 3))
         self.assertEqual((k.ration, k.town_bonus, k.starve_clock, k.storm_caution, k.wall_hits), (0.5, 123, False, 1.7, 0.3))
-        self.assertEqual((k.caution_days_castle, k.caution_days_town), (11, 33))
+        self.assertEqual((k.caution_days_castle, k.caution_days_town, k.storm_earliest_castle), (11, 33, 12))
 
     def test_each_option_overrides_only_its_own_value(self):
         base = sc.shipped_knobs()
@@ -367,6 +377,7 @@ class ShippedValueTests(unittest.TestCase):
                                ({"storm_caution": 2.0}, replace(base, storm_caution=2.0)),
                                ({"caution_days_castle": 9}, replace(base, caution_days_castle=9)),
                                ({"caution_days_town": 99}, replace(base, caution_days_town=99)),
+                               ({"storm_earliest_castle": 14}, replace(base, storm_earliest_castle=14)),
                                ({"wall_hits": 0.0}, replace(base, wall_hits=0.0))):
             with self.subTest(over=over):
                 self.assertEqual(sc.shipped_knobs(over), expected)
@@ -380,14 +391,15 @@ class ShippedValueTests(unittest.TestCase):
             clock = json.load(fh)
         self.assertEqual((k.ration, k.town_bonus, k.starve_clock, k.storm_caution, k.wall_hits),
                          (clock["townSiegeRation"], clock["townFoodStockBonus"], clock["starveClock"], clock["stormCaution"], clock["aiWallHitFactor"]))
-        self.assertEqual((k.caution_days_castle, k.caution_days_town), (clock["stormCautionDaysCastle"], clock["stormCautionDaysTown"]))
+        self.assertEqual((k.caution_days_castle, k.caution_days_town, k.storm_earliest_castle),
+                         (clock["stormCautionDaysCastle"], clock["stormCautionDaysTown"], clock["stormEarliestDayCastle"]))
         self.assertEqual(set(clock), set(sc.RANGES) | {"starveClock"}, "each key of the file has a range here")
 
 
 class ConfigRangeTests(unittest.TestCase):
     """SiegeClockConfigProvider puts the engine's value in place of a bad one, with a warning in the player's log: the clock the file asks for is off."""
     GOOD = {"starveClock": True, "townSiegeRation": 0.25, "townFoodStockBonus": 900, "besiegerSiegeForage": 0.55, "stormCaution": 1.25, "aiWallHitFactor": 0.06,
-            "stormCautionDaysCastle": 21, "stormCautionDaysTown": 42}
+            "stormCautionDaysCastle": 21, "stormCautionDaysTown": 42, "stormEarliestDayCastle": 10}
 
     def knobs(self, **changes):
         clock = {k: v for k, v in dict(self.GOOD, **changes).items() if v != "gone"}
@@ -683,6 +695,7 @@ class MainTests(unittest.TestCase):
     def test_the_report_puts_the_town_and_castle_medians_in_their_own_columns(self):
         with mock.patch.object(sc, "named_cases", return_value={"case": TOWN}):
             text = sc.report({}, KNOBS, {"gondor": ([40, 44], [25]), "x": ([], [30])})
+        self.assertIn("castle storm floor day 0", text.splitlines()[0])
         self.assertIn("| 1.2 | - | - |", text)
         self.assertIn("| gondor | 2 | 42 | 1 | 25 |", text)
         self.assertIn("| x | 0 | - | 1 | 30 |", text)
@@ -711,18 +724,20 @@ class MainTests(unittest.TestCase):
                 mock.patch.object(sc, "realm_medians", side_effect=fake_medians):
             code, _, _ = self.run_main(["--check", "--garrison-scale", "1.5", "--garrison-div", "30",
                                         "--castle-base-food", "18", "--town-bonus", "700", "--ration", "0.3",
-                                        "--storm-caution", "1.5", "--caution-days", "20", "41", "--wall-hits", "0.07"])
+                                        "--storm-caution", "1.5", "--caution-days", "20", "41",
+                                        "--storm-earliest", "12", "--wall-hits", "0.07"])
         self.assertEqual(code, 0)
         k = seen["knobs"]
         self.assertEqual((seen["scale"], k.cfg["garrisonFoodDivisor"], k.cfg["castleBaseFood"], k.town_bonus, k.ration, k.storm_caution,
-                          k.caution_days_castle, k.caution_days_town, k.wall_hits),
-                         (1.5, 30, 18, 700, 0.3, 1.5, 20, 41, 0.07))
+                          k.caution_days_castle, k.caution_days_town, k.storm_earliest_castle, k.wall_hits),
+                         (1.5, 30, 18, 700, 0.3, 1.5, 20, 41, 12, 0.07))
 
     def test_a_bad_option_value_is_a_usage_error_with_exit_2(self):
         for argv in (["--ration", "1.5"], ["--ration", "-0.1"], ["--garrison-scale", "0"], ["--garrison-div", "-1"],
                      ["--town-bonus", "nan"], ["--castle-base-food", "inf"], ["--ration", "x"],
                      ["--storm-caution", "0.9"], ["--storm-caution", "3.1"], ["--caution-days", "21"],
-                     ["--caution-days", "-1", "42"], ["--caution-days", "21", "366"], ["--caution-days", "7.5", "42"], ["--wall-hits", "1.1"], ["--wall-hits", "nan"]):
+                     ["--caution-days", "-1", "42"], ["--caution-days", "21", "366"], ["--caution-days", "7.5", "42"],
+                     ["--storm-earliest", "-1"], ["--storm-earliest", "61"], ["--storm-earliest", "7.5"], ["--wall-hits", "1.1"], ["--wall-hits", "nan"]):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as cm:
                     sc.main(argv)

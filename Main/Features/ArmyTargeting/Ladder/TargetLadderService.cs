@@ -58,6 +58,14 @@ public sealed class TargetLadderService
         return friends > 0.0 && besiegers >= 0f && friends >= (double)_config.CoverOdds * besiegers;
     }
 
+    public bool HasEnoughBesiegers(float camp, float inside)
+    {
+        if (!FiniteFloatValidator.IsFinite(camp) || !(camp > 0f) || !FiniteFloatValidator.IsFinite(inside) || !(inside >= 0f))
+            return false;
+
+        return camp >= (double)_config.CastleJoinOdds * inside;
+    }
+
     public float DefenderStrength(float ours, float friendsOnTheWay, float besiegers, float minOdds)
     {
         if (!FiniteFloatValidator.IsFinite(besiegers) || !(besiegers > 0f))

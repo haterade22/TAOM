@@ -93,6 +93,13 @@ public class SiegeClockConfigProvider : ISiegeClockConfigProvider
             rejected = true;
         }
 
+        if (parsed.StormEarliestDayCastle < 0 || parsed.StormEarliestDayCastle > 60)
+        {
+            _logger.LogWarning($"SiegeClockConfigProvider: stormEarliestDayCastle={parsed.StormEarliestDayCastle} outside [0,60], reverting to default {defaults.StormEarliestDayCastle}");
+            parsed.StormEarliestDayCastle = defaults.StormEarliestDayCastle;
+            rejected = true;
+        }
+
         if (!FiniteFloatValidator.IsFiniteInRange(parsed.AiWallHitFactor, 0f, 1f))
         {
             _logger.LogWarning($"SiegeClockConfigProvider: aiWallHitFactor={parsed.AiWallHitFactor} must be a finite value in [0,1], reverting to default {defaults.AiWallHitFactor}");

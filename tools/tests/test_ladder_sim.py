@@ -347,6 +347,23 @@ class LadderRuleTests(unittest.TestCase):
         self.assertGreater(ls.score(ls.Situation(w, [a], sieges=siege), a, "ally1", ls.DEFEND, "ladder", on).total, 0.0)
         self.assertEqual(ls.score(ls.Situation(w, [a, owner_army], sieges=siege), a, "ally1", ls.DEFEND, "ladder", on).total, 0.0)
 
+    def test_a_castle_siege_with_enough_besiegers_takes_no_second_army(self):
+        defence = 1000.0
+        inside = defence / (1.0 + 0.33 * self.w.forts["f2"].walls)
+        outsider = ls.Army("a", "home", 2000.0, gaps={"f2": 1.0, "f1": 1.0})
+        in_camp = ls.Army("b", "home", 2000.0, gaps={"f2": 0.0}, target="f2", mission=ls.BESIEGE, sieging=True)
+        full = self.situation([outsider], defence={"f2": defence}, sieges={"f2": ("home", 2.0 * inside)})
+        under = self.situation([outsider], defence={"f2": defence}, sieges={"f2": ("home", 1.99 * inside)})
+        town = self.situation([outsider], defence={"f1": defence}, sieges={"f1": ("home", 3.0 * inside)})
+        self.assertTrue(self.w.forts["f2"].castle and not self.w.forts["f1"].castle)
+        self.assertEqual(ls.score(full, outsider, "f2", ls.BESIEGE, "ladder").total, 0.0)
+        self.assertGreater(ls.score(full, outsider, "f2", ls.BESIEGE, "phase1").total, 0.0)
+        self.assertGreater(ls.score(under, outsider, "f2", ls.BESIEGE, "ladder").total, 0.0)
+        self.assertGreater(ls.score(town, outsider, "f1", ls.BESIEGE, "ladder").total, 0.0)
+        self.assertGreater(ls.score(self.situation([in_camp], defence={"f2": defence}, sieges={"f2": ("home", 3.0 * inside)}),
+                                    in_camp, "f2", ls.BESIEGE, "ladder").total, 0.0)
+        self.assertGreater(ls.score(full, outsider, "f2", ls.BESIEGE, "ladder", replace(ls.CHOSEN, castle_join_odds=6.0)).total, 0.0)
+
 
 class ReliefRuleTests(unittest.TestCase):
     def test_an_enemy_army_counts_only_above_the_ratio(self):
@@ -482,7 +499,7 @@ class LiveScenarioTests(unittest.TestCase):
         self.assertEqual(failed, [])
 
     def test_the_requested_scenarios_are_all_there(self):
-        self.assertTrue(set("abcdefghijklmnopqrst") <= {r.key for r in ls.run_scenarios(self.world, "ladder", ls.CHOSEN)})
+        self.assertTrue(set("abcdefghijklmnopqrstuv") <= {r.key for r in ls.run_scenarios(self.world, "ladder", ls.CHOSEN)})
 
     def test_no_scenario_of_the_ladder_column_has_a_vacuous_case(self):
         self.assertEqual([(r.key, r.no_rival) for r in ls.run_scenarios(self.world, "ladder", ls.CHOSEN) if r.no_rival], [])
@@ -519,7 +536,8 @@ class LiveScenarioTests(unittest.TestCase):
     def test_each_remaining_weight_is_held_by_a_scenario_when_it_alone_is_neutral(self):
         for change, expected in ((dict(production_exponent=0.0), {"t"}), (dict(w_exposure=0.0), {"b", "c"}),
                                  (dict(crown=1.0), {"a", "d", "p"}), (dict(key=1.0), {"j"}),
-                                 (dict(cover_odds=1.2), {"h", "i"}), (dict(castle_relief_min_odds=0.5), {"r"})):
+                                 (dict(cover_odds=1.2), {"h", "i"}), (dict(castle_relief_min_odds=0.5), {"r"}),
+                                 (dict(castle_join_odds=6.0), {"u"})):
             failed = {r.key for r in ls.run_scenarios(self.world, "ladder", replace(ls.CHOSEN, **change)) if not r.ok}
             self.assertTrue(expected <= failed, (change, failed))
 
@@ -528,9 +546,10 @@ class LiveScenarioTests(unittest.TestCase):
         self.assertTrue({"h", "r"} <= failed, failed)
 
     def test_the_sweep_gives_a_range_around_both_relief_limits(self):
-        rows = {r[0]: r[1:4] for r in ls.sweep(self.world, ls.CHOSEN, ("castle_relief_min_odds", "cover_odds"))}
+        rows = {r[0]: r[1:4] for r in ls.sweep(self.world, ls.CHOSEN, ("castle_relief_min_odds", "cover_odds", "castle_join_odds"))}
         self.assertEqual(rows["castle_relief_min_odds"], (1.0, 1.0, 1.0))
         self.assertEqual(rows["cover_odds"], (1.25, 1.25, 1.25))
+        self.assertEqual(rows["castle_join_odds"], (2.0, 1.75, 2.0))
 
     def attack_ratios(self, castle):
         """Ladder score over phase 1 score of an attack on every real fort at war with front score above 0, 3,000 men against 1,200."""

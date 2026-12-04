@@ -1,3 +1,4 @@
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TaleWorlds.CampaignSystem;
@@ -11,7 +12,7 @@ public class SiegeClockServiceTests
     private const float Nan = float.NaN;
 
     private static SiegeClockService Make(bool clock = true, float ration = 0.25f, int bonus = 900, float forage = 0.55f,
-        float caution = 1.25f, float wallHits = 0.12f, int castleDays = 0, int townDays = 0)
+        float caution = 1.25f, float wallHits = 0.12f, int castleDays = 0, int townDays = 0, int earliestCastle = 0)
     {
         var provider = Substitute.For<ISiegeClockConfigProvider>();
         provider.GetConfig().Returns(new SiegeClockConfig
@@ -23,6 +24,7 @@ public class SiegeClockServiceTests
             StormCaution = caution,
             StormCautionDaysCastle = castleDays,
             StormCautionDaysTown = townDays,
+            StormEarliestDayCastle = earliestCastle,
             AiWallHitFactor = wallHits,
         });
         return new SiegeClockService(provider);
@@ -76,8 +78,8 @@ public class SiegeClockServiceTests
     [DataRow(1.25f, 1f, 1f)]
     public void StormAdvantage_IsTheAdvantageToThePowerOfTheCaution(float caution, float advantage, float expected)
     {
-        Assert.AreEqual(expected, Make(caution: caution).StormAdvantage(advantage, 0f, castle: true), 0.001f);
-        Assert.AreEqual(expected, Make(caution: caution).StormAdvantage(advantage, 500f, castle: false), 0.001f, "0 days: the caution does not fall");
+        Assert.AreEqual(expected, Make(caution: caution).StormAdvantage(advantage, 0f, castle: true, fortStarving: false), 0.001f);
+        Assert.AreEqual(expected, Make(caution: caution).StormAdvantage(advantage, 500f, castle: false, fortStarving: false), 0.001f, "0 days: the caution does not fall");
     }
 
     [DataTestMethod]
@@ -92,18 +94,62 @@ public class SiegeClockServiceTests
     [DataRow(false, -3f, 9f)]
     [DataRow(true, Nan, 9f)]
     public void StormAdvantage_TheCautionFallsToOneOverTheDaysOfTheFortsKind(bool castle, float siegeDays, float expected) =>
-        Assert.AreEqual(expected, Make(caution: 2f, castleDays: 20, townDays: 40).StormAdvantage(3f, siegeDays, castle), 0.001f);
+        Assert.AreEqual(expected, Make(caution: 2f, castleDays: 20, townDays: 40).StormAdvantage(3f, siegeDays, castle, fortStarving: false), 0.001f);
 
     [TestMethod]
     public void StormAdvantage_AFortWeakerThanAnOpenField_IsNotMadeWeaker() =>
-        Assert.AreEqual(0.5f, Make(caution: 2f).StormAdvantage(0.5f, 0f, castle: true), 0.0001f);
+        Assert.AreEqual(0.5f, Make(caution: 2f).StormAdvantage(0.5f, 0f, castle: true, fortStarving: false), 0.0001f);
 
     [TestMethod]
     public void StormAdvantage_NotFinite_IsTheEnginesValue()
     {
-        Assert.IsTrue(float.IsNaN(Make().StormAdvantage(Nan, 0f, castle: true)));
-        Assert.AreEqual(float.PositiveInfinity, Make().StormAdvantage(float.PositiveInfinity, 0f, castle: true));
-        Assert.AreEqual(float.MaxValue, Make(caution: 3f).StormAdvantage(float.MaxValue, 0f, castle: true), "a power past the largest float gives the engine's value");
+        Assert.IsTrue(float.IsNaN(Make().StormAdvantage(Nan, 0f, castle: true, fortStarving: false)));
+        Assert.AreEqual(float.PositiveInfinity, Make().StormAdvantage(float.PositiveInfinity, 0f, castle: true, fortStarving: false));
+        Assert.AreEqual(float.MaxValue, Make(caution: 3f).StormAdvantage(float.MaxValue, 0f, castle: true, fortStarving: false), "a power past the largest float gives the engine's value");
+    }
+
+    [DataTestMethod]
+    [DataRow(0f, SiegeClockService.TooEarlyAdvantage, "day 0")]
+    [DataRow(9.99f, SiegeClockService.TooEarlyAdvantage, "before day 10")]
+    [DataRow(10f, 5.196152f, "on day 10: 3^1.5")]
+    [DataRow(15f, 3.948222f, "after day 10: 3^1.25")]
+    [DataRow(Nan, 9f, "NaN days gives no hold")]
+    public void StormAdvantage_FedCastleBeforeEarliestDay_ReturnsTooEarlyAdvantage(float siegeDays, float expected, string note)
+    {
+        var sut = Make(clock: true, caution: 2f, castleDays: 20, earliestCastle: 10);
+
+        Assert.AreEqual(expected, sut.StormAdvantage(3f, siegeDays, castle: true, fortStarving: false), 0.001f, note);
+    }
+
+    [TestMethod]
+    public void StormAdvantage_EarliestDayDoesNotHoldATownAStarvingCastleStarveClockOffOrZero()
+    {
+        var sut = Make(clock: true, caution: 1f, earliestCastle: 10);
+
+        Assert.AreEqual(3f, sut.StormAdvantage(3f, 5f, castle: false, fortStarving: false), 0.001f, "a town");
+        Assert.AreEqual(3f, sut.StormAdvantage(3f, 5f, castle: true, fortStarving: true), 0.001f, "a starving castle");
+        Assert.AreEqual(3f, Make(clock: false, caution: 1f, earliestCastle: 10).StormAdvantage(3f, 5f, castle: true, fortStarving: false), 0.001f, "starve clock off");
+        Assert.AreEqual(3f, Make(clock: true, caution: 1f, earliestCastle: 0).StormAdvantage(3f, 5f, castle: true, fortStarving: false), 0.001f, "0 is off");
+        Assert.AreEqual(3f, Make(clock: true, caution: 1f, earliestCastle: 0).StormAdvantage(3f, -1f, castle: true, fortStarving: false), 0.001f, "0 is off even for negative days");
+    }
+
+    [DataTestMethod]
+    [DataRow(0.8, DisplayName = "with a ram and a tower")]
+    [DataRow(1.0, DisplayName = "without one of them")]
+    [DataRow(1.25, DisplayName = "without both")]
+    public void StormAdvantage_BeforeTheEarliestDay_NoCampPassesTheEnginesTest(double exponent)
+    {
+        float advantage = Make(clock: true, caution: 1f, earliestCastle: 10).StormAdvantage(1f, 5f, castle: true, fortStarving: false);
+
+        Assert.IsTrue(1e6 / (1.0 * Math.Pow(advantage, exponent)) < 0.01, "a camp of a million times the strength inside");
+    }
+
+    [TestMethod]
+    public void StormAdvantage_AdvantageBelowOne_IsStillHeldBeforeTheEarliestDay()
+    {
+        var sut = Make(clock: true, caution: 2f, earliestCastle: 10);
+
+        Assert.AreEqual(SiegeClockService.TooEarlyAdvantage, sut.StormAdvantage(0.5f, 5f, castle: true, fortStarving: false), 1f);
     }
 
     [TestMethod]

@@ -42,5 +42,7 @@ public sealed class LadderConfig
 
     public float CoverOdds { get; set; } = 1.25f;
 
+    public float CastleJoinOdds { get; set; } = 2.0f;
+
     public float DefenderOddsCap { get; set; } = 1.1f;
 }

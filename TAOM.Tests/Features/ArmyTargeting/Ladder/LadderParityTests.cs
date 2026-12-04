@@ -40,6 +40,8 @@ public class LadderParityTests
         public float Aggression;
         public float Besiegers;
         public float Friends;
+        public float Camp;
+        public float Inside;
         public bool IsRunningSiege;
         public bool IsMarching;
         public float[][] Engine = Array.Empty<float[]>();
@@ -115,7 +117,9 @@ public class LadderParityTests
             .Returns(x => new TargetScoreContext { BaseScore = x.ArgAt<float>(4) });
         var sieges = Substitute.For<ISiegeSituation>();
         sieges.IsUnderHostileSiege(target, us).Returns(isDefence);
-        sieges.BesiegerStrength(target).Returns(c.Besiegers);
+        sieges.IsOwnAiSiegeOfOthers(target, lord).Returns(!isDefence && c.Camp > 0f);
+        sieges.BesiegerStrength(target).Returns(isDefence ? c.Besiegers : c.Camp);
+        sieges.GarrisonStrength(target).Returns(c.Inside);
         sieges.TravelDays(lord, target).Returns(c.TravelDays);
         sieges.ReliefOnTheWay(target, lord).Returns(c.Friends);
         var forts = Substitute.For<IFortStanding>();

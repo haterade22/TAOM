@@ -138,6 +138,39 @@ public class SiegeClockPatchTests
     }
 
     [TestMethod]
+    public void StormAdvantage_PassesTheStarvingStateOfTheFort()
+    {
+        using var map = new BareMap();
+        var provider = Substitute.For<ISiegeClockConfigProvider>();
+        provider.GetConfig().Returns(new SiegeClockConfig { StarveClock = true, StormCaution = 2f, StormCautionDaysCastle = 20, StormEarliestDayCastle = 10 });
+        var model = Substitute.For<CombatSimulationModel>();
+        model.GetSettlementAdvantage(Arg.Any<Settlement>()).Returns(3f);
+        BareMap.SetHour(100);
+        var start = CampaignTime.Now;
+        BareMap.SetHour(100 + 9 * 24);
+        var fort = BareMap.Fort(BareMap.ClanOf(null), castle: true);
+        var siege = BareMap.Bare<SiegeEvent>();
+        BareMap.Set(siege, "SiegeStartTime", start);
+        BareMap.Set(fort, "SiegeEvent", siege);
+        AssaultClockHook.Initialize(new SiegeClockService(provider));
+        try
+        {
+            BareMap.Set(fort.Party, "_remainingFoodPercentage", 0);
+            Assert.AreEqual(SiegeClockService.TooEarlyAdvantage, AssaultClockHook.StormAdvantage(model, fort), 1f, "fed castle on day 9 is held");
+
+            BareMap.Set(fort.Party, "_remainingFoodPercentage", -1);
+            Assert.AreEqual(5.48957f, AssaultClockHook.StormAdvantage(model, fort), 0.001f, "starving castle on day 9 gets 3^(2 - 9/20)");
+
+            BareMap.Set(fort, "Party", null);
+            Assert.AreEqual(5.48957f, AssaultClockHook.StormAdvantage(model, fort), 0.001f, "no party, so the clock is not held either: a hold would start the storm");
+        }
+        finally
+        {
+            AssaultClockHook.Initialize(null!);
+        }
+    }
+
+    [TestMethod]
     public void StormAdvantage_AsksTheModelOnce_AndRaisesItsAnswer()
     {
         var model = Substitute.For<CombatSimulationModel>();

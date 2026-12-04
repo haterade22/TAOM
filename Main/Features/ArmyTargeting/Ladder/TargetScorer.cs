@@ -20,8 +20,10 @@ public sealed class TargetScorer : ITargetScorer
 {
     internal const string SiegeId = "taom.army-targeting.ladder-siege";
     internal const string ReliefId = "taom.army-targeting.ladder-relief";
+    internal const string CampFullId = "taom.army-targeting.camp-full";
     private static readonly OutcomeCounter Sieges = Outcomes.Counter(SiegeId);
     private static readonly OutcomeCounter Reliefs = Outcomes.Counter(ReliefId);
+    private static readonly OutcomeCounter CampFull = Outcomes.Counter(CampFullId);
 
     private readonly TargetLadderService _ladder;
     private readonly IArmyTargetingService _service;
@@ -83,6 +85,14 @@ public sealed class TargetScorer : ITargetScorer
     private float ScoreSiege(
         VanillaTargetScore vanilla, Settlement target, Army.ArmyTypes missionType, MobileParty party, float ourStrength)
     {
+        if (target.IsCastle
+            && _sieges.IsOwnAiSiegeOfOthers(target, party)
+            && _ladder.HasEnoughBesiegers(_sieges.BesiegerStrength(target), _sieges.GarrisonStrength(target)))
+        {
+            CampFull.Pass();
+            return 0f;
+        }
+
         string? attackerId = party.MapFaction?.StringId;
         var move = _ladder.BesiegeMove(attackerId, target.StringId);
         float aggression = _service.GetStrengthMultiplier(attackerId);

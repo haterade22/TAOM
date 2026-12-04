@@ -123,7 +123,7 @@ SIEGE_KEYS = {
     'end': ('f', 'kind', 'by', 'of', 'days', 'out', 'men', 'food', 'starved'),
 }
 SIEGE_BATTLE_TYPES = ('assault', 'sally', 'relief')
-EARLY_STORM_DAY = 10  # the AI's storms before this day are what the storm caution is against (docs/features/siege-clock.md)
+EARLY_STORM_DAY = 10  # the AI's storms before this day are what the storm caution and the earliest castle storm are against (docs/features/siege-clock.md)
 RELIEF_BANDS = (0.5, 1.0, 1.2)
 SIEGE_WORDS = {'kind': ('town', 'castle', 'na'), 'type': SIEGE_BATTLE_TYPES, 'win': ('att', 'def'), 'out': ('taken', 'lifted')}
 SIEGE_NUMBERS = {'camp': float, 'def': int, 'men': int, 'cap': int, 'food': float, 'days': float, 'starved': float,

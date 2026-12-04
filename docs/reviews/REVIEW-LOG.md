@@ -6287,3 +6287,13 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Built and repaired by Gemini** in three rounds, tested here. Found here: the new tests left the shared runner changed for the next test file.
 - **RCA:** [rca-campaign-load-menu-clock-2026-12-03.md](rca-campaign-load-menu-clock-2026-12-03.md).
 - **In-game owed:** `tools/ingame_checks/1075.toml`, and one load of a save from a town menu that must end `menu_stuck`.
+
+## Review (number assigned at merge): who may join a castle siege and the earliest castle storm (#1688), tier-1 deep review, Codex, Kimi and Grok blind (2026-12-03)
+
+- **Scope:** `CastleJoinOdds` (`TargetScorer`, `TargetLadderService`, `SiegeSituation`), `stormEarliestDayCastle` (`SiegeClockService`, `AssaultClockHook`), both configs, the three simulators of `tools/sim/siege_ai/`, tests and documents, on `3873f17c2`.
+- **Built by Gemini** as two diffs after a debate of four outside models ([review page](garrison-siege-ai-2026-12-02.md), "Who may join a siege"). Found here before the review: a context line that was not in the file, a test that set a property without a setter, a check that could never be true, and a shared case that a changed random draw had lost.
+- **Lenses:** 5, 2 and Tooling. 0 CRITICAL, 0 HIGH, 2 MEDIUM. The earliest day also binds a lord who took over a siege that the player started: kept, and named in the documents. The new draws of `ladder_parity.py` had moved every later case, so no case held `relief_min_odds` any more, and the assertion for it passed on other cases: a fixed case and a specific assertion now.
+- **Codex, Kimi and Grok:** no fault in the two rules. Confirmed and fixed: the walk over the parties inside was behind a test seam, so a walk that finds nobody passed (the test runs the engine's own walk now, and the seam is gone); no test tied the constant 1e12 to the engine's formula; the day-10 test accepted each value under 10; a fort without a party record would have been held while its clock ran, which starts a storm.
+- **Refused, with the engine line:** the strength inside as the storm rule counts it (Grok, HIGH: the engine's own rule for a second army makes the same two sums as ours, `DefaultTargetScoreCalculatingModel.cs:365-366`); the hold from the store and not from the starving state (Codex, Kimi: `Town.DailyTick` sets that state when the store is empty); a castle with nobody inside (Codex: intended); other compiled defaults (Kimi: they are the engine's way on purpose).
+- **RCA:** none needed (no HIGH, nothing reached a player). Lesson: `lessons/testing-qa.md`, "A new random draw in a generated fixture moves every later case".
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
