@@ -107,7 +107,8 @@ refresh starts.
    test runner that finds no tests exits 0 too.
 3. Write your replay cases (section 4, step 7) and delete `example.toml`.
 4. Prove the parts one by one:
-   - `python -m unittest tools.tests.test_review_refresh` passes;
+   - `python -m unittest tools.tests.test_review_refresh` passes. Before steps 2 and 3 are done, the tests of `ShippedKitTests` are
+     red for the review files and the example case that you have not filled in yet;
    - `review.locked` names the commit-check script and this package's test file, and `commit.checks` runs from the main checkout;
    - `python tools/review_refresh.py due` gives a number you believe;
    - `python tools/review_refresh.py pack --out <folder>`: open a part and see that it holds the severe rows;
