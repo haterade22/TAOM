@@ -36,6 +36,16 @@ internal static class BoardOpening
         }
 
         var grid = new BoardGrid(rules.BoardWidth, rules.BoardHeight, BoardScatter.Lay(rules, BoardSetup.Stones(rules), setup.Seed, BoardGroundFinder.BlockedHexes(ground, place.Geometry)));
+        foreach (var (side, army) in new[] { (BoardSide.West, west), (BoardSide.East, east) })
+        {
+            var free = BoardSetup.FreeDeployHexes(rules, side, grid);
+            if (free < army.Count)
+            {
+                logger.LogError($"[BoardIsSet] {map.Scene}: the board's place leaves the {side} side {free} free hexes for {army.Count} squads; the match cannot start");
+                return null;
+            }
+        }
+
         return (BoardSetup.Create(rules, west, east, grid, setup.Seed, dice.Roll(2) == 1 ? BoardSide.West : BoardSide.East), place);
     }
 

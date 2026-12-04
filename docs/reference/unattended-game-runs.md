@@ -233,12 +233,13 @@ fights as many of these battles as the arm file lists (#1678). It runs alone or 
 python tools/run_command_trial.py --steps roles_duel --duel <id>,30,<id>,30 [--duel <id>,30,<id>,30,enemy ...] [--fixed-step-ms 16.7] [--no-draw]
 ```
 
-Each `--duel a,count_a,b,count_b[,player|enemy]` is one battle, fought in the order given; the last word is the side A stands on
-(default `player`). `--fixed-step-ms` and `--no-draw` set the pace of every battle of the run ("Fast battles" below); with neither, the
+Each `--duel a,count_a,b,count_b[,player|enemy[,charge|wall]]` is one battle, fought in the order given; the fifth word is the side A
+stands on (default `player`, also when the word is empty), and a sixth word `wall` puts A in Shield Wall at its own place while B
+charges (#1738, #1740; default `charge`, also when the word is empty). `--fixed-step-ms` and `--no-draw` set the pace of every battle of the run ("Fast battles" below); with neither, the
 battle runs in real time and is drawn.
 
 The wrapper refuses the step without a `--duel`, a count outside 1 to 99, an id that is not ASCII letters, digits, `_`, `.` and `-`
-(the game's rule too), a side that is neither word, a step outside 1 to 50 ms, and any of these flags without the step. It writes one
+(the game's rule too), a side or an order that is neither of its words, a step outside 1 to 50 ms, and any of these flags without the step. It writes one
 `duel=` line for each battle, `fixed_step_ms=` and `draw=0` into the arm file (`CommandTrialOptions` reads them; a bad `duel` line keeps
 its place in the list, and its battle is refused). The game refuses a troop id it does not have before the battle starts: it writes
 `[SeatTrial] step=roles_duel result=FAIL why=refused a= b= bad_key= missing=` and ends that battle as `final`, so the run goes on to the
@@ -248,14 +249,14 @@ next battle. This path ran in a game on 2026-12-04 ("Proof run" below).
 so a normal battle pays nothing), takes every formation of both sides off AI control with a stop order, and reads where each side
 stands. Without the hold the enemy team's formations run their AI tactics in the wait while the player's team stands, and in 70
 battles of the first night the enemy side won 33 of the 62 decided ones and a mirror pair twice. It gives the hold again once a
-second through the wait, as it gives the charge later: the team AI turns AI control back on for a formation it splits
-(`Formation.CopyOrdersFrom`) or that empties outside deployment (`Formation.cs:2376-2378`), and a formation with no men at the first
-tick is skipped until it has some. Whether either happens in the 4 s is not known yet; `a_moved` and `b_moved` show a side that
+second through the wait, as it gives the charge later: the AI takes back a formation that empties outside deployment
+(`Formation.cs:2376-2378`) and the player's team when the hero dies (`Team.DelegateCommandToAI`), and a formation with no men at the
+first tick is skipped until it has some. The team AI cannot split a formation that is off AI control here, because both teams have a
+player general (`Formation.IsSplittableByAI`). Whether either happens in the 4 s is not known yet; `a_moved` and `b_moved` show a side that
 moved all the same. After 4 s of mission time it reads both sides
 again, sets the tally back to zero (so the counts, `_start` and `real_s` all begin at the charge), moves the trial's hero 80, 60 or
 40 m behind his own side's centre (the first point inside the boundary and on the navmesh), and orders every formation of both
-sides to charge. It gives the charge again at each one-second read: the team AI turns AI control back on for a formation it splits
-(`Formation.CopyOrdersFrom`), and a repeated order that is the same costs nothing (`Formation.SetMovementOrder` cancels nothing
+sides to charge. It gives the charge again at each one-second read, for the same reasons, and a repeated order that is the same costs nothing (`Formation.SetMovementOrder` cancels nothing
 when the orders are practically the same). Both sides charge so neither stands and receives: the team AI of the two sides is not
 the same, and the troop roles' spear screen and brace run only for a formation the AI controls, so both are off for both sides
 alike. The hero is left out of every count: `hero_gave` counts his blows, `hero_took` the blows on him and `hero_kills` the men he
@@ -265,7 +266,17 @@ rider and not the horse), so a blow by or on a riderless mount counts for no sid
 or after 150 s of mission time (`ended=limit`, `winner=none`). The step passes when it measured and the roles were live; it fails when it could not
 (no battle, no armies, no duel armed, the roles off).
 
-**The line.** `a= b= a_side= a_culture= b_culture= winner=a|b|draw|none ended= real_s= mission_s= step_ms= drawn= gap=`, then for `a` and then
+**The wall** (`wall` as the sixth word, #1738, #1740). A's formations get a move to their own order place and Shield Wall in the hold
+and at each one-second read, in place of the hold or the charge; B's formations hold and charge as above (`DuelTrialRules.WallsSide`,
+`CommandTrialHost.OrderBoth`). The move comes first, as in the engine's own Shield Wall order (`OrderController.TryCancelStopOrder`,
+v1.5.7): under a stop order each man stands where he is (`Formation.GetOrderPositionOfUnit`, `StandGround`), so the wall would never
+close. Given again, the move goes to the same place and the same arrangement does nothing (`Formation.SetArrangementOrder` calls only
+`ArrangementOrder.SoftUpdate`, which acts on Scatter alone). In the wall the AI gives A's men a weight of 0 for shooting (the
+`DefensiveArrangementMove` set of `HumanAIComponent`), so expect `a_shots=0`; the step walls a troop without shields too. It is the
+battle for the checks that need a Shield Wall under missiles or under heavy swings; as in a charge, no AI controls A, so the spear
+screen and the brace stay off.
+
+**The line.** `a= b= a_side= a_order=charge|wall a_culture= b_culture= winner=a|b|draw|none ended= real_s= mission_s= step_ms= drawn= gap=`, then for `a` and then
 `b`: `_count _start _moved _left _fleeing _mounted _hp _hp_full _hp_start _kills _dead _wounded _routed _hits _blocked _dmg _taken
 _mount_hits _mount_dmg _mhits _shots _walk_shots _ff`, then `hero_gave hero_took hero_kills hero_moved` and the troop roles counters of the
 battle. `step_ms` is the fixed step (0.0 in real time) and `drawn` is `true` or `false`. `gap` is the distance in metres between the two sides' centres at the charge, and `_moved` how far a side's centre moved

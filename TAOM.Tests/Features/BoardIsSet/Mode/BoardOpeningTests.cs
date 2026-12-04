@@ -52,6 +52,18 @@ public class BoardOpeningTests
     }
 
     [TestMethod]
+    public void Open_PlaceWithTooFewFreeDeployHexes_OpensNothingAndLogsError()
+    {
+        // A 24 m disk around (0, 0) keeps 100 of 144 hexes open at every turn (accepted by BoardGroundFinder) while blocking every deploy hex (all >= 25 m from centre).
+        var ground = new Ground(p => p.X * p.X + p.Y * p.Y < 24f * 24f ? 0f : (float?)null);
+
+        var opening = BoardOpening.Open(Setup(1u), Field, ground, _rosters, _logger);
+
+        Assert.IsNull(opening);
+        _logger.Received(1).LogError("[BoardIsSet] field: the board's place leaves the West side 0 free hexes for 2 squads; the match cannot start");
+    }
+
+    [TestMethod]
     public void Open_TroopsNamedForOneSide_TakesThoseAndDraftsOnlyTheOther()
     {
         var opening = BoardOpening.Open(Setup(1u) with { WestTroops = "a,b" }, Field, new Ground(_ => 0f), _rosters, _logger);

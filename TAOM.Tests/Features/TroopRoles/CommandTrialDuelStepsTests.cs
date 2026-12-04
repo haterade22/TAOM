@@ -89,7 +89,7 @@ public class CommandTrialDuelStepsTests
         Run(Step);
 
         var line = Line();
-        StringAssert.StartsWith(line, "[SeatTrial] step=roles_duel result=PASS a=troop_a b=troop_b a_side=player a_culture=troop_a_culture b_culture=troop_b_culture winner=");
+        StringAssert.StartsWith(line, "[SeatTrial] step=roles_duel result=PASS a=troop_a b=troop_b a_side=player a_order=charge a_culture=troop_a_culture b_culture=troop_b_culture winner=");
         Assert.AreEqual("30", Fact(line, "a_count"));
         Assert.AreEqual("30", Fact(line, "a_start"));
         Assert.AreEqual("30", Fact(line, "b_start"));

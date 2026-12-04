@@ -25,6 +25,7 @@ import functools
 import os
 import re
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -152,6 +153,20 @@ def parse(argv):
     return known, rest
 
 
+def show_results(done_text, log_copy, report_json, say):
+    """The Fords printer labels verdict rows the board does not write: print the board's match and check lines instead."""
+    print(f"---- {DONE_FILE} ----\n" + done_text.strip())
+    if log_copy is not None:
+        text = Path(log_copy).read_text(encoding="utf-8", errors="replace")
+        print("---- board lines in the log ----")
+        for line in text.splitlines():
+            if "[BoardIsSet][Match]" in line or "[Check] id=taom.board-is-set.match" in line:
+                print(line)
+        stamp = [line for line in text.splitlines() if "[BuildStamp]" in line]
+        print(stamp[0] if stamp else "no [BuildStamp] line")
+        say("clean module unload line: " + ("present" if "[Shutdown] clean module unload" in text else "ABSENT"))
+
+
 def main(argv=None):
     known, rest = parse(argv)
     checkout, refusal = autorun_build.read_checkout_for_launch()
@@ -167,9 +182,11 @@ def main(argv=None):
     runner.DONE_FILE = DONE_FILE
     runner.STATUS_FILE = STATUS_FILE
     runner.RUNS_ROOT = RUNS_ROOT
+    runner.COPIES_REPORT = False
     runner.arm_text_for = arm_text_for
     runner.judge = functools.partial(judge, checkout=checkout, looks=not plays_a_match(known), hand_pictures=hand_pictures(known) and plays_a_match(known),
                                      look_count=look_count(known))
+    runner.show_results = show_results
     return runner.main(rest)
 
 
