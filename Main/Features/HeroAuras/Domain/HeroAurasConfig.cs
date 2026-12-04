@@ -34,6 +34,6 @@ public sealed class HeroAuraDefinition
     // Race names the aura reaches; empty: every allied soldier.
     public List<string> Races { get; set; } = new List<string>();
 
-    // The race abilities' effect channels, read through RaceAbilityHooks.
+    // The shared effect channels, read through RaceAbilityHooks.
     public RaceAbilityEffects Effects { get; set; } = new RaceAbilityEffects();
 }

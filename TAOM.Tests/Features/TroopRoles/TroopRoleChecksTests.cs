@@ -121,6 +121,8 @@ public class TroopRoleChecksTests
         Pierced = 6,
         ShieldBreaks = 5,
         ChargesHeld = 3,
+        BlocksHeld = 4,
+        FrenzySwings = 2,
         MarksmanPasses = 52,
         RangeProbed = true,
         RangeBefore = 101.1f,
@@ -346,13 +348,13 @@ public class TroopRoleChecksTests
     [TestMethod]
     public void Shield_SomeBlows_Passes_None_Skips()
     {
-        TroopRoleChecks.Shield(_log, Key, blows: 5, chargesHeld: 3);
-        TroopRoleChecks.Shield(_log, "m4", blows: 0, chargesHeld: 0);
-        TroopRoleChecks.Shield(_log, "m5", blows: 0, chargesHeld: 4);
+        TroopRoleChecks.Shield(_log, Key, blows: 5, chargesHeld: 3, blocksHeld: 4, frenzySwings: 2);
+        TroopRoleChecks.Shield(_log, "m4", blows: 0, chargesHeld: 0, blocksHeld: 0, frenzySwings: 0);
+        TroopRoleChecks.Shield(_log, "m5", blows: 0, chargesHeld: 4, blocksHeld: 1, frenzySwings: 2);
 
-        _log.Received(1).Pass(TroopRoleChecks.ShieldId, Key, "blows=5 charges_held=3");
-        _log.Received(1).Skip(TroopRoleChecks.ShieldId, "m4", "reason=none charges_held=0");
-        _log.Received(1).Skip(TroopRoleChecks.ShieldId, "m5", "reason=none charges_held=4");
+        _log.Received(1).Pass(TroopRoleChecks.ShieldId, Key, "blows=5 charges_held=3 blocks_held=4 frenzy_swings=2");
+        _log.Received(1).Skip(TroopRoleChecks.ShieldId, "m4", "reason=none charges_held=0 blocks_held=0 frenzy_swings=0");
+        _log.Received(1).Skip(TroopRoleChecks.ShieldId, "m5", "reason=none charges_held=4 blocks_held=1 frenzy_swings=2");
     }
 
     // ---- the longbowman's range (#1680): one soldier's native range, read before and after the stat update at the gate ----
@@ -679,7 +681,7 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.WardId, Key, "rolls=10 warded=3");
         _log.Received(1).Pass(TroopRoleChecks.KnockdownId, Key, "rolls=8 knockdowns=2");
         _log.Received(1).Pass(TroopRoleChecks.PierceId, Key, "pierced=6");
-        _log.Received(1).Pass(TroopRoleChecks.ShieldId, Key, "blows=5 charges_held=3");
+        _log.Received(1).Pass(TroopRoleChecks.ShieldId, Key, "blows=5 charges_held=3 blocks_held=4 frenzy_swings=2");
         _log.Received(1).Pass(TroopRoleChecks.MarksmanId, Key, "passes=52");
         _log.Received(1).Pass(TroopRoleChecks.RangeId, Key, "percent=12.0 before=101.1 after=113.2 gain=12.0 expected=12.0 speed=79 spread=0.01607");
         _log.Received(1).Pass(TroopRoleChecks.RallyId, Key, "sources=2 pulses=14 allies=30 morale=45.5 slowest_ms=0.457 slowest_at=33.3 total_ms=12.3 first_ms=3.457 nearby=420");
@@ -715,7 +717,7 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.WardId, Key, "reason=no-rolls");
         _log.Received(1).Skip(TroopRoleChecks.KnockdownId, Key, "reason=no-rolls");
         _log.Received(1).Skip(TroopRoleChecks.PierceId, Key, "reason=none");
-        _log.Received(1).Skip(TroopRoleChecks.ShieldId, Key, "reason=none charges_held=0");
+        _log.Received(1).Skip(TroopRoleChecks.ShieldId, Key, "reason=none charges_held=0 blocks_held=0 frenzy_swings=0");
         _log.Received(1).Skip(TroopRoleChecks.MarksmanId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.RangeId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.RallyId, Key, "reason=no-sources");

@@ -10,7 +10,7 @@ namespace TAOM.Features.TroopRoles;
 /// Reads one conditional entry of a row, <c>{ "when": {...}, "traits": {...} }</c> (#1652 slice 1), for the loader. An entry that is
 /// wrong in any way is refused whole, with the first problem as its reason: half a condition would fire on blows it was not meant for.
 /// The <c>when</c> keys are the static ones (light, weather, ground, siege) and, since slice 3, the dynamic ones (outnumbered, winning,
-/// leaderDead, still, shieldWall, inBody, healthBelow). <c>braced</c> is one of them since 2026-11-29. An entry with a dynamic key may carry only might, holdNerve and the four damage percents of resist (the five resistances of #1652 slice 4 are baked, so a dynamic entry that names one is refused). A culture's
+/// leaderDead, still, shieldWall, inBody, healthBelow). <c>braced</c> is one of them since 2026-11-29. An entry with a dynamic key may carry only might, holdNerve, holdBlock and the four damage percents of resist (the five resistances of #1652 slice 4 are baked, so a dynamic entry that names one is refused). A culture's
 /// entry may carry <c>functions</c> and, since #1720, <c>troops</c>; a <c>when</c> may be one <c>any</c> list of static conditions, which stands alone.
 /// </summary>
 internal static class ConditionalRowsReader

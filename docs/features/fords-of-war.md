@@ -973,7 +973,7 @@ or the setup flow, registered in `taom_module_strings.xml` and seeded in English
   `FordsMissionLauncherTests` pins the omission), because troops that rout would leave their lanes. The
   engine's default mission behaviors do not add it, and at the shipped `moraleFloor` of 10 the drain never
   reaches the engine's 0.01 panic threshold anyway. The aura still works through the fear voice
-  (`fearVoiceChancePerPulse`) and race-ability frights. The no-rout claim was not seen in game.
+  (`fearVoiceChancePerPulse`). The no-rout claim was not seen in game.
 - **A camp's ring is the map decal.** Its look on the ground is unconfirmed until someone sees it in game.
 - **Translations.** The `TAOM_FOW_` texts are English in all 12 languages until the translation backlog,
   issue #763.

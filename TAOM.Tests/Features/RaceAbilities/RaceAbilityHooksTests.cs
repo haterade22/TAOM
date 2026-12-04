@@ -36,7 +36,6 @@ public class RaceAbilityHooksTests
     [TestMethod]
     public void NoRuntime_TheCombatRulesHaveNoOpinion()
     {
-        Assert.IsNull(RaceAbilityHooks.CrushVerdict(null!, null!, StrikeType.Swing, isPassiveUsage: false));
         Assert.IsFalse(RaceAbilityHooks.ShrugsOff(null!));
         Assert.IsFalse(RaceAbilityHooks.IsShruggingOff(null!));
         Assert.IsFalse(RaceAbilityHooks.HoldsNerve(null!));
@@ -73,12 +72,13 @@ public class RaceAbilityHooksTests
     }
 
     [TestMethod]
-    public void EffectsOf_MergesTheBuffSource()
+    public void EffectsOf_MergesAuraAndBuffSources()
     {
         var source = RepoPaths.ReadSource("Main/Features/RaceAbilities/Hooks/RaceAbilityHooks.cs", stripComments: true);
 
+        StringAssert.Contains(source, "AuraEffects?.Invoke(agent)");
         StringAssert.Contains(source, "BuffEffects?.Invoke(agent)");
-        StringAssert.Contains(source, "RaceAbilityEffectsMerge.Combine(own, aura, buff)");
+        StringAssert.Contains(source, "RaceAbilityEffectsMerge.Combine(AuraEffects?.Invoke(agent), BuffEffects?.Invoke(agent))");
     }
 
     [TestMethod]
@@ -86,6 +86,6 @@ public class RaceAbilityHooksTests
     {
         var source = RepoPaths.ReadSource("Main/Features/RaceAbilities/Hooks/RaceAbilityHooks.cs", stripComments: true);
 
-        StringAssert.Contains(source, "return runtime != null && EffectsOf(runtime, agent, out _) != null;");
+        StringAssert.Contains(source, "return Runtime != null && EffectsOf(agent) != null;");
     }
 }

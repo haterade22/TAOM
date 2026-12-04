@@ -288,7 +288,7 @@ public class LanguageTextIntegrityTests
     [DataRow("CNs", "控制台命令 taom.tactic_status 可以随时输出")]
     [DataRow("CNs", "每次批量操作后播放 'event:/ui/transfer' 提示音。")]
     [DataRow("CNs", "向taom_debug.log写入一条[ScreenOpen]记录")]
-    [DataRow("CNt", "數量由 race_abilities.json 的 visuals.maxGlowing 控制")]
+    [DataRow("CNt", "設定由 castle_patrols.json 的 guardHousePriorityChance 控制")]
     public void WritingSystemProblems_CleanRow_IsNotReported(string language, string text)
     {
         var problems = WritingSystemProblems(language, text);

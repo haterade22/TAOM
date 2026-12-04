@@ -80,8 +80,8 @@ public class ShippedMissionHeroesTests
     public void EveryHero_IsLevel36_SoACampaignReadsBattleTierSeven()
     {
         // With no Hero entry a campaign reads the XML level: BasicCharacterObject.GetBattleTier returns 7 for a hero but
-        // Min(Max(Ceiling((Level - 5) / 5), 0), 7) otherwise, so a missing level is tier 0 and the elf and dwarf race abilities
-        // would run at their minimum. Level 36 gives ceil(31 / 5) = 7, the tier a Custom Game already gives the heroes.
+        // Min(Max(Ceiling((Level - 5) / 5), 0), 7) otherwise, so a missing level is tier 0.
+        // Level 36 gives ceil(31 / 5) = 7, the tier a Custom Game already gives the heroes.
         // The level does more, and that is accepted: in a Custom Game GetPower rises from 0.50 to 5.49 (BasicCharacterObject.cs:257-261) and SkillFactor
         // from 1/32 to 1 (:74), which the AI's formation power sums and the agent's position error read (Agent.cs:1440, :5119-5120); in a campaign GetPower
         // and GetBattlePower follow the tier (CharacterObject.cs:609-616).

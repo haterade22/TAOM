@@ -409,4 +409,18 @@ public class CrushThroughServiceTests
         Assert.AreEqual(true, result);
         _ = _settings.DidNotReceive().OrcShieldCrushEnabled;
     }
+
+    [TestMethod]
+    public void IsMonsterAttacker_ListedMonstersSettlementSuffixesAndTrollStrikes_ReturnTrue()
+    {
+        _trollStrikes.CrushesEveryBlock("custom_troll").Returns(true);
+
+        Assert.IsTrue(_sut.IsMonsterAttacker("cave_troll"));
+        Assert.IsTrue(_sut.IsMonsterAttacker("cave_troll_settlement"));
+        Assert.IsTrue(_sut.IsMonsterAttacker("sauron"));
+        Assert.IsTrue(_sut.IsMonsterAttacker("custom_troll"));
+        Assert.IsFalse(_sut.IsMonsterAttacker("human"));
+        Assert.IsFalse(_sut.IsMonsterAttacker("berserker"));
+        Assert.IsFalse(_sut.IsMonsterAttacker(null));
+    }
 }

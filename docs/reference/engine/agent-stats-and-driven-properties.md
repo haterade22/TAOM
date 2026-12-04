@@ -60,17 +60,17 @@ only when something actually changed. Making it a GameModel lets mods retune any
   - `UpdateAgentStats` → `base` → `ICareerAgentStatService.ApplyAgentStatModifiers(...)` (career passives mutate the
     ADP) → set `ADP.MountDifficulty` to `ElephantConfig.MountDifficulty`, `SpiderConfig.MountDifficulty` or
     `MumakilConfig.MountDifficulty` for that creature's Monster (near-infinite → non-rider AI can't take it; 1-for-1
-    ADOD_Beasts mount-lock) → culture aggression (`AgentAggressionApplier`, then `StandWeaponFavor`) → race ability stats
+    ADOD_Beasts mount-lock) -> culture aggression (`AgentAggressionApplier`, then `StandWeaponFavor`) -> weapon choice and troop roles -> hero aura and hero-ability buff stats
     (`RaceAbilityHooks.ApplyStats`) → mount-side career bonuses (`ApplyMountStatModifiers`) → culture charge multiplier
     (`MountChargeDamageApplier`).
   - `InitializeMissionEquipment` → `base`, then the Ammo career passive for heroes (`CareerAmmoApplier`, #613).
   - `CanAgentRideMount` → `false` for an elephant, spider or Mûmakil Monster.
-  - `GetKnockBackResistance` / `GetDismountResistance` → race ability resistance over `base`;
+  - `GetKnockBackResistance` / `GetDismountResistance` -> hero aura and hero-ability buff resistance (`RaceAbilityHooks`), then troop-role resistance (`TroopRoleHooks`), over `base`;
     `GetDetachmentCostMultiplierOfAgent` → `CreatureSiegeHooks.DetachmentCost`.
   - `GetEffectiveMaxHealth` → the career `MountHealth` passive for a mount whose rider is a hero. The hero's own Health pip is not applied here: it lives in `TaomCharacterStatsModel.MaxHitpoints` (#394).
-  - `GetKnockDownResistance` → race ability resistance first, then the career knockdown counter (`CareerTroopHooks.KnockDownResistance`, #769), over `base`.
+  - `GetKnockDownResistance` -> hero aura and hero-ability buff resistance (`RaceAbilityHooks`), then troop-role resistance (`TroopRoleHooks`), then the career knockdown counter (`CareerTroopHooks.KnockDownResistance`, #769), over `base`.
 - **One override per type → consolidation** (Phase 7 last-added-wins): the **single** `AgentStatCalculateModel` slot
-  carries career passives, the creature mount-locks, culture aggression, race abilities, cavalry charge and creature siege
+  carries career passives, the creature mount-locks, culture aggression, hero auras and hero-ability buffs, cavalry charge and creature siege
   detachment (order and history: the `TaomAgentStatCalculateModel` row of `docs/reference/gamemodel-registry.md`). You
   cannot register two, so combine them in one model (the career model gained the elephant branch via `IElephantAttackService`).
 - **Thin boundary** (gamemodels.md rule 4): the model only extracts primitives from the sealed `Agent` and delegates;

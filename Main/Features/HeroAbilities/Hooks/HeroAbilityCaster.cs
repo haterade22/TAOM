@@ -52,9 +52,9 @@ internal sealed class HeroAbilityCaster
         var shocked = team == null ? 0 : Shock(mission, hero, team, ability);
 
         var visuals = _runtime.RaceAbilities.Visuals;
-        // The race abilities' own switch (RaceAbilityActivator.Activate): the MCM option mutes the cry.
+        // The MCM war-cry switch mutes the cry.
         if (_runtime.RaceAbilities.Settings.WarCries)
-            RaceAbilityActivator.WarCry(hero, ability.WarCry);
+            RaceAbilityVisuals.WarCry(hero, ability.WarCry);
         visuals.Burst(hero);
         if (glow.HasValue)
             visuals.Outline(hero, glow);

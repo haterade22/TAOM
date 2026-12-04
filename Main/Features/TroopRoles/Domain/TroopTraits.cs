@@ -150,6 +150,14 @@ public sealed class ShockResistTrait
     public float FearPercent { get; }
 }
 
+/// <summary>Frenzy (#1727): below this share of his health limit (10 to 90 percent), the attacker's own swing breaks a block.</summary>
+public sealed class FrenzyTrait
+{
+    public FrenzyTrait(float belowHealthPercent) => BelowHealthPercent = belowHealthPercent;
+
+    public float BelowHealthPercent { get; }
+}
+
 /// <summary>What a troop's role, culture, race and override come to. Immutable once built, so any thread may read one.</summary>
 public sealed class TroopTraits
 {
@@ -253,6 +261,12 @@ public sealed class TroopTraits
     /// <summary>True when a row gave the troop <c>holdNerve</c> unconditionally: his morale never makes him panic.</summary>
     public bool HoldsNerve { get; init; }
 
+    /// <summary>True when a row gave the troop <c>holdBlock</c> unconditionally: on foot, no man's swing breaks his block.</summary>
+    public bool HoldsBlock { get; init; }
+
+    /// <summary>Frenzy (#1727): below this share of his health limit, his own swing breaks a block; null for nearly every troop.</summary>
+    public FrenzyTrait? Frenzy { get; init; }
+
     /// <summary>
     /// The conditional entries with a dynamic key whose static keys held when the profile was resolved (#1652 slice 3), in the order the rows
     /// were read. Empty for nearly every troop, which is how a hook path skips all dynamic work with one length test.
@@ -285,6 +299,9 @@ public sealed class TroopTraits
     /// <summary>True when the troop can hold his nerve: unconditionally, or while a dynamic rule holds.</summary>
     public bool CanHoldNerve => HoldsNerve || (HasDynamic && AnyRule(NerveRules));
 
+    /// <summary>True when the troop can hold his block: unconditionally, or while a dynamic rule holds.</summary>
+    public bool CanHoldBlock => HoldsBlock || (HasDynamic && AnyRule(BlockRules));
+
     /// <summary>The inputs the profile's dynamic rules read, so a hook reads no more than that. None without a rule.</summary>
     public DynamicNeeds DynamicNeeds
     {
@@ -298,7 +315,7 @@ public sealed class TroopTraits
     }
 
     /// <summary>True when no trait does anything; <see cref="TroopTraitsBuilder"/> then returns <see cref="None"/>.</summary>
-    public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null || Marksman != null
+    public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HoldsBlock || Frenzy != null || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null || Marksman != null
         || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f || HasMeleeEffect || Stun != null || Suppress != null || Wheels != null || ChargeDefence != null || TerrorPercent > 0f || Fearless || Reckless != null);
 
     private static readonly Func<DynamicRule, bool> MightRules = rule => rule.Might != null;
@@ -306,6 +323,8 @@ public sealed class TroopTraits
     private static readonly Func<DynamicRule, bool> ResistRules = rule => rule.Resist != null;
 
     private static readonly Func<DynamicRule, bool> NerveRules = rule => rule.HoldNerve;
+
+    private static readonly Func<DynamicRule, bool> BlockRules = rule => rule.HoldBlock;
 
     private bool AnyRule(Func<DynamicRule, bool> test)
     {

@@ -14,13 +14,13 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// </summary>
 public static partial class TroopRoleHooks
 {
-    /// <summary>GetKnockDownResistance of both TAOM stat models, after the race ability's step and before the career counter.</summary>
+    /// <summary>GetKnockDownResistance of both TAOM stat models, after RaceAbilityHooks' step and before the career counter.</summary>
     public static float KnockDownResistance(Agent? agent, float resistance) => KnockDownOf(agent?.Character, resistance);
 
-    /// <summary>GetKnockBackResistance of both TAOM stat models, after the race ability's step.</summary>
+    /// <summary>GetKnockBackResistance of both TAOM stat models, after RaceAbilityHooks' step.</summary>
     public static float KnockBackResistance(Agent? agent, float resistance) => KnockBackOf(agent?.Character, resistance);
 
-    /// <summary>GetDismountResistance of both TAOM stat models, after the race ability's step.</summary>
+    /// <summary>GetDismountResistance of both TAOM stat models, after RaceAbilityHooks' step.</summary>
     public static float DismountResistance(Agent? agent, float resistance) => DismountOf(agent?.Character, resistance);
 
     /// <summary>CalculateStaggerThresholdDamage of both TAOM damage models, after the combat mechanics' step: the victim's threshold, raised by his stagger resistance.</summary>

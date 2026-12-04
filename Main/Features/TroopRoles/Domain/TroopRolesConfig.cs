@@ -269,6 +269,12 @@ public sealed class RecklessRow
     public float CalmSeconds { get; set; }
 }
 
+/// <summary>frenzy (#1727): below this percent of his health limit (10 to 90), the attacker's own swing breaks a block. Static rows only, never scaled.</summary>
+public sealed class FrenzyRow
+{
+    public float BelowHealthPercent { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -292,6 +298,12 @@ public sealed class TraitSet
 
     /// <summary>holdNerve: the troop never panics from morale. Null when the row does not name it, so an override can replace it by name.</summary>
     public bool? HoldNerve { get; set; }
+
+    /// <summary>holdBlock (#1727): on foot, the troop keeps his block against a man's crush-through swing; trolls and listed monsters still break it. Allowed in static and dynamic rows.</summary>
+    public bool? HoldBlock { get; set; }
+
+    /// <summary>frenzy (#1727): below this share of his health limit, the attacker's own swing breaks a block. Static rows only, never scaled.</summary>
+    public FrenzyRow? Frenzy { get; set; }
 
     /// <summary>auras (#1652 slice 7): a list of aura rows, so one source carries several. Null when the row names none; an override that names it replaces the list whole.</summary>
     public List<AuraRow>? Auras { get; set; }

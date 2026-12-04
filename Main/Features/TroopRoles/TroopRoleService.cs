@@ -121,6 +121,29 @@ public class TroopRoleService
     }
 
     /// <summary>
+    /// True when the defender's block holds against a man's crush-through swing (#1727): his profile holds block unconditionally,
+    /// or a dynamic rule carrying <c>holdBlock</c> holds now.
+    /// </summary>
+    public bool HoldsBlock(TroopTraits traits, in DynamicInputs inputs)
+    {
+        if (traits.HoldsBlock)
+            return true;
+        var rules = traits.DynamicRules;
+        for (var i = 0; i < rules.Length; i++)
+            if (rules[i].HoldBlock && rules[i].Condition.Holds(in inputs))
+                return true;
+        return false;
+    }
+
+    /// <summary>True when the attacker's frenzy acts (#1727): his health is strictly under that share of his health limit.</summary>
+    public bool FrenzyCrushes(TroopTraits attacker, float health, float healthLimit)
+    {
+        if (attacker.Frenzy == null || !(healthLimit > 0f) || float.IsInfinity(healthLimit) || !(health >= 0f) || float.IsInfinity(health))
+            return false;
+        return health / healthLimit < attacker.Frenzy.BelowHealthPercent / 100f;
+    }
+
+    /// <summary>
     /// True when a charging attacker knocks the victim down: the roll is under the knockdown chance times how far up the
     /// charge speed is. Null otherwise, which leaves the decision to the next rule; it never says no.
     /// </summary>
@@ -161,7 +184,7 @@ public class TroopRoleService
     /// <summary>
     /// A knock, knock-back or dismount resistance raised by the troop's percent (#1652 slice 4): the engine floors a man when
     /// <c>damage &gt;= max health x Max(0, resistance - penetration)</c> (<c>MissionCombatMechanicsHelper.DecideCombatEffect</c>), and this is the
-    /// resistance it reads, so +100 doubles it and -50 halves it, as a Race Ability's percent does (<c>RaceAbilityService.Times</c>). The percent is held to
+    /// resistance it reads, so +100 doubles it and -50 halves it, as <c>RaceAbilityService.Times</c> does. The percent is held to
     /// the row's range first, which keeps the factor between a tenth and four, so the result is never zero, negative or infinite. A percent that is
     /// not a number, or a resistance that is not above zero, or at the engine's <c>float.MaxValue</c> for a non-human, is returned as it was.
     /// </summary>

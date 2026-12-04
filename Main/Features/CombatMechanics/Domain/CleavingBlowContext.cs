@@ -31,7 +31,7 @@ public readonly struct CleavingBlowContext
     public readonly bool HitWithAnotherBone;
 
     // The blow carries the engine's ShrugOff flag: vanilla sets it on a non-fatal hit at or under the stagger threshold (a weak
-    // follow-on hit then bounces and ends the swing); troll stagger immunity, a live Stand Fast and career passives set it too.
+    // follow-on hit then bounces and ends the swing); troll stagger immunity, a live hero shrug-off and career passives set it too.
     public readonly bool VictimShruggedOff;
 
     // The victim's health is spent after this blow.

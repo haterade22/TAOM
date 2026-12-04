@@ -6,7 +6,6 @@ using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TAOM.Features.AdvancedCombat;
-using TAOM.Features.RaceAbilities;
 using TAOM.Features.LostFooting.Domain;
 
 namespace TAOM.Adapters;
@@ -75,8 +74,8 @@ public sealed class LostFootingAdapter : ILostFootingAdapter
             InFormation = agent.Formation != null,
             IsRouter = agent.IsRunningAway,
             IsMount = agent.IsMount,
-            // Race Abilities puts a tree on every profiled soldier; only a built tree of another kind marks one of TAOM's creatures (a failed build leaves Tree null).
-            IsCreature = agent.GetComponent<BehaviorTreeAgentComponent>() is { } tree && tree.Tree != null && !(tree.Tree is RaceAbilityBehaviorTree),
+            // Only TAOM's creatures carry a BehaviorTreeAgentComponent; a failed build leaves Tree null.
+            IsCreature = agent.GetComponent<BehaviorTreeAgentComponent>() is { } tree && tree.Tree != null,
             IsUsingObject = agent.IsUsingGameObject,
             // Not Land is the test the engine uses to withhold the formation frame (Agent.cs:2089).
             InWaterMode = !agent.IsOnLand(),

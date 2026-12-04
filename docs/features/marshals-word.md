@@ -673,8 +673,8 @@ wall section; it keeps its size at the section's middle.
   and the standing places, not the lines of the preview. The mark step proves what the AI aimed at in one battle, with the enemy the step
   chose, and says nothing about a different enemy or a different weapon. The archers are found by the cached ranged flag
   (`IsRangedFormationReadOnly`), which the engine's own tick fills, so a company that has not been ticked yet reads as no archers.
-- **Two outline writers.** An agent that carries a race ability glow (`RaceAbilityVisuals`) can be repainted by either writer. The race
-  writer repaints every pass while it has a colour for the agent, so it wins while it has one; when it clears the agent, it clears this
+- **Two outline writers.** A hero carrying an active ability outline (`RaceAbilityVisuals`) can be repainted by either writer. The hero-ability
+  writer repaints every pass while an ability runs, so it wins while it has a colour; when it clears the hero, it clears this
   outline too. A new banner bearer's equipment rebuild replaces the mesh the outline was painted on, and this writer repaints only on a
   change.
 - **Outlines only change.** The service paints a unit when its colour is new or changed and does not repaint, so an outline lost to an
@@ -708,7 +708,7 @@ wall section; it keeps its size at the section's middle.
   cheats issue no controller order. `EnlistmentBattleRoleMissionBehavior` takes command away with `SetPlayerRole(false, false)`, which puts
   every formation under AI control, so the queue drops every company. Patch92 is scoped by the public overload the array layout calls.
 - **Interference read for stages M3 and M4** (build-time, from the source and from metadata scans, nothing run):
-  - `Main/Features/RaceAbilities/` writes contours in `RaceAbilityVisuals.Paint` (lines 120-127) and nowhere else in the feature; this
+  - `Main/Features/RaceAbilities/` writes contours in `RaceAbilityVisuals.Paint` (lines 79-86) and nowhere else in the feature; this
     feature's writer is the separate `MarshalOutlineAdapter`, because `RaceAbilitiesWiringTests` pins one write site per file. The two
     can repaint one agent, accepted above.
   - Patch31b postfixes `Formation.SetTargetFormation` and `Main/Adapters/CavalryCommandAdapter.cs:53` calls it for the smart cavalry's own

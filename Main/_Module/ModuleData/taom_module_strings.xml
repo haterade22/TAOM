@@ -3460,30 +3460,6 @@
 	<string id="taom_tr_choose" text="{=taom_tr_choose}Choose" />
 	<string id="taom_tr_cancel" text="{=taom_tr_cancel}Cancel" />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
-	<!-- RaceAbilities -->
-	<string id="taom_race_ability_berserk" text="{=taom_race_ability_berserk}Berserk" />
-	<string id="taom_race_ability_bloodlust" text="{=taom_race_ability_bloodlust}Bloodlust" />
-	<string id="taom_race_ability_stand_fast" text="{=taom_race_ability_stand_fast}Stand Fast" />
-	<string id="taom_race_ability_swiftness" text="{=taom_race_ability_swiftness}Swiftness of the Eldar" />
-	<string id="taom_race_ability_wave_ally" text="{=taom_race_ability_wave_ally}{ABILITY}: {COUNT} soldiers on your side" />
-	<string id="taom_race_ability_wave_enemy" text="{=taom_race_ability_wave_enemy}Enemy {ABILITY}: {COUNT} soldiers" />
-	<!-- harvested by tools/harvest_literal_loc_keys.py -->
-	<!-- RaceAbilities -->
-	<string id="taom_race_ability_swarm" text="{=taom_race_ability_swarm}Swarm" />
-	<string id="taom_race_ability_scurry" text="{=taom_race_ability_scurry}Scurry" />
-	<string id="taom_race_ability_iron_discipline" text="{=taom_race_ability_iron_discipline}Iron Discipline" />
-	<string id="taom_race_ability_hunters_rush" text="{=taom_race_ability_hunters_rush}Hunter's Rush" />
-	<string id="taom_race_ability_necromancer_shadow" text="{=taom_race_ability_necromancer_shadow}Shadow of the Necromancer" />
-	<string id="taom_race_ability_citadel_guard" text="{=taom_race_ability_citadel_guard}Guard of the Citadel" />
-	<string id="taom_race_ability_forth_eorlingas" text="{=taom_race_ability_forth_eorlingas}Forth Eorlingas" />
-	<string id="taom_race_ability_bards_aim" text="{=taom_race_ability_bards_aim}Bard's Aim" />
-	<string id="taom_race_ability_hillclan_fury" text="{=taom_race_ability_hillclan_fury}Hill-clan Fury" />
-	<string id="taom_race_ability_serpent_venom" text="{=taom_race_ability_serpent_venom}Serpent's Venom" />
-	<string id="taom_race_ability_wainrider_wall" text="{=taom_race_ability_wainrider_wall}Wainrider Wall" />
-	<string id="taom_race_ability_corsair_raid" text="{=taom_race_ability_corsair_raid}Corsair Raid" />
-	<string id="taom_race_ability_variag_ferocity" text="{=taom_race_ability_variag_ferocity}Variag Ferocity" />
-	<string id="taom_race_ability_shadow_servants" text="{=taom_race_ability_shadow_servants}Servants of the Shadow" />
-	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- ShaderCompileNotice -->
 	<string id="taom_shader_notice_title_total" text="{=taom_shader_notice_title_total}Compiling shaders: {COUNT} of about {TOTAL}" />
 	<string id="taom_shader_notice_title_count" text="{=taom_shader_notice_title_count}Compiling shaders: {COUNT}" />
@@ -5289,7 +5265,7 @@
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- TaomSettings.cs -->
 	<string id="taom_hero_auras_mcm_enabled" text="{=taom_hero_auras_mcm_enabled}Enable Hero Auras" />
-	<string id="taom_hero_auras_mcm_enabled_hint" text="{=taom_hero_auras_mcm_enabled_hint}Named heroes strengthen the allied soldiers near them, each in his own way: Dain's dwarves keep their feet, Aragorn's men hold their nerve, the elven lords' archers draw faster. Only the heroes listed in hero_auras.json carry an aura. Where an aura and a soldier's own race ability give the same thing, the stronger counts; they never add. Takes effect from the next aura pulse." />
+	<string id="taom_hero_auras_mcm_enabled_hint" text="{=taom_hero_auras_mcm_enabled_hint}Named heroes strengthen the allied soldiers near them, each in his own way: Dain's dwarves keep their feet, Aragorn's men hold their nerve, the elven lords' archers draw faster. Only the heroes listed in hero_auras.json carry an aura. Where an aura and a hero ability buff give the same thing, the stronger counts; they never add. Takes effect from the next aura pulse." />
 	<string id="taom_hero_auras_mcm_strength" text="{=taom_hero_auras_mcm_strength}Hero Aura Strength" />
 	<string id="taom_hero_auras_mcm_strength_hint" text="{=taom_hero_auras_mcm_strength_hint}Multiplies every aura's bonuses. 1.0 is as authored in hero_auras.json; 0 turns every aura off. Morale floors and on/off effects such as shrug-off do not scale. Default: 1.0." />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
@@ -6479,7 +6455,7 @@
 	<string id="taom_mcm_SignatureStrikeCooldownMultiplier" text="{=taom_mcm_SignatureStrikeCooldownMultiplier}Signature Strike Cooldown Multiplier" />
 	<string id="taom_mcm_SignatureStrikeCooldownMultiplier_hint" text="{=taom_mcm_SignatureStrikeCooldownMultiplier_hint}Multiplies every signature-strike cooldown (shipped: Sauron's Slam 20 s and Sweep 12 s, the Nine's Scream 15 s). Raise it if Sauron or the Nazgul feel overpowered; the JSON values need a full restart, this slider applies live." />
 	<string id="taom_mcm_EnableShieldBashKnockdown" text="{=taom_mcm_EnableShieldBashKnockdown}Hammerhand (Shield Bash Knockdown)" />
-	<string id="taom_mcm_EnableShieldBashKnockdown_hint" text="{=taom_mcm_EnableShieldBashKnockdown_hint}A shield bash or a kick can floor a man. The chance grows with the attacker's Athletics lead over the victim; the victim's race and any race ability that toughens him cut it, a kick is weaker than a bash, and you resist more than a soldier does. Fighters who shrug off blows never fall: trolls while Creature Stagger Immunity is on, a soldier with a live race ability that shrugs off blows, and a hero with a career shrug-off passive. The numbers live in combat_mechanics_config.json." />
+	<string id="taom_mcm_EnableShieldBashKnockdown_hint" text="{=taom_mcm_EnableShieldBashKnockdown_hint}A shield bash or a kick can floor a man. The chance grows with the attacker's Athletics lead over the victim; the victim's race and any hero aura or ability buff that toughens him cut it, a kick is weaker than a bash, and you resist more than a soldier does. Fighters who shrug off blows never fall: trolls while Creature Stagger Immunity is on, a soldier with a live hero aura or ability buff that shrugs off blows, and a hero with a career shrug-off passive. The numbers live in combat_mechanics_config.json." />
 	<string id="taom_mcm_group_aura_of_dread" text="{=taom_mcm_group_aura_of_dread}Aura of Dread" />
 	<string id="taom_mcm_EnableDreadAura" text="{=taom_mcm_EnableDreadAura}Enable Aura of Dread" />
 	<string id="taom_mcm_EnableDreadAura_hint" text="{=taom_mcm_EnableDreadAura_hint}Nazgul and Sauron drain the morale of enemy troops right beside them. The aura weakens them so they break sooner in the fighting, but it never routs anyone by itself. Takes effect immediately, but morale already drained is not restored when you switch it off." />
@@ -6489,17 +6465,11 @@
 	<string id="taom_mcm_DreadAuraMoralePerSecond_hint" text="{=taom_mcm_DreadAuraMoralePerSecond_hint}Morale per second drained at full strength, before the target's tier/hero resistance and its racial resistance. The aura stops at a morale floor of 10 (dread_aura_config.json), so it never routs anyone by itself. At the default 5.0, in an even fight, a tier-3 human reaches the floor after about 22 seconds of contact, a tier-6 elite about 37, and an elven hero of level 16 or more never. Below about 1.0 the engine's own morale recovery outpaces the drain." />
 	<string id="taom_mcm_DreadAuraAffectsPlayerTroops" text="{=taom_mcm_DreadAuraAffectsPlayerTroops}Affects Your Own Troops" />
 	<string id="taom_mcm_DreadAuraAffectsPlayerTroops_hint" text="{=taom_mcm_DreadAuraAffectsPlayerTroops_hint}When off, your team is immune and dread only touches the AI. Left on, an enemy wraith weakens your soldiers so they rout sooner in combat, and routed troops are LOST from your party. Your own character is always immune either way: the engine gives player-controlled agents no morale component at all." />
-	<string id="taom_mcm_group_race_abilities" text="{=taom_mcm_group_race_abilities}Race Abilities" />
-	<string id="taom_mcm_EnableRaceAbilities" text="{=taom_mcm_EnableRaceAbilities}Enable Race Abilities" />
-	<string id="taom_mcm_EnableRaceAbilities_hint" text="{=taom_mcm_EnableRaceAbilities_hint}AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen. This setting was renamed when its default changed to off, so a value you saved earlier was reset: the effects of the troop roles do most of this work now. Switch it on here if you want both." />
+	<string id="taom_mcm_group_hero_abilities" text="{=taom_mcm_group_hero_abilities}Hero Abilities" />
 	<string id="taom_mcm_RaceAbilityWarCries" text="{=taom_mcm_RaceAbilityWarCries}War Cries" />
-	<string id="taom_mcm_RaceAbilityWarCries_hint" text="{=taom_mcm_RaceAbilityWarCries_hint}The soldier who fires an ability, and a few of the kin who join him, shout in their own voice." />
-	<string id="taom_mcm_RaceAbilityMessages" text="{=taom_mcm_RaceAbilityMessages}Show Ability Messages" />
-	<string id="taom_mcm_RaceAbilityMessages_hint" text="{=taom_mcm_RaceAbilityMessages_hint}One line in the message log when five or more soldiers on either side fire the same ability within two seconds. Never one line per soldier." />
-	<string id="taom_mcm_RaceAbilityDebugLog" text="{=taom_mcm_RaceAbilityDebugLog}Race Ability Debug Log" />
-	<string id="taom_mcm_RaceAbilityDebugLog_hint" text="{=taom_mcm_RaceAbilityDebugLog_hint}Writes one log line for every wave of abilities and every phase change (active, spent, ready). Off, the log still gets a summary every 30 s of activity and at the end of each battle. For checking that the abilities work; leave off in normal play." />
+	<string id="taom_mcm_RaceAbilityWarCries_hint" text="{=taom_mcm_RaceAbilityWarCries_hint}A hero who uses an ability shouts a war cry." />
 	<string id="taom_mcm_RaceAbilityGlow" text="{=taom_mcm_RaceAbilityGlow}Ability Glow and Sparks" />
-	<string id="taom_mcm_RaceAbilityGlow_hint" text="{=taom_mcm_RaceAbilityGlow_hint}A soldier whose ability is active wears a coloured outline: red for fury, steel blue for a guard, violet for dread; the speed and aim abilities stay unlit. Sparks burst on the soldier who fires and on a few of the kin who join him. Only the soldiers nearest the camera are outlined (visuals.maxGlowing in race_abilities.json). Drawn on this client only, and hidden while Hide Battle UI is on." />
+	<string id="taom_mcm_RaceAbilityGlow_hint" text="{=taom_mcm_RaceAbilityGlow_hint}A hero whose ability is active wears a coloured outline and bursts with sparks as he casts. Drawn on this client only, and hidden while Hide Battle UI is on." />
 	<string id="taom_mcm_group_hero_auras" text="{=taom_mcm_group_hero_auras}Hero Auras" />
 	<string id="taom_mcm_group_uncapturable_heroes" text="{=taom_mcm_group_uncapturable_heroes}Uncapturable Heroes" />
 	<string id="taom_mcm_EnableUncapturableHeroes" text="{=taom_mcm_EnableUncapturableHeroes}Sauron and the Nazgûl Cannot Be Captured" />
@@ -7949,6 +7919,9 @@
 	<string id="taom_troop_trait_thick_skin" text="{=taom_troop_trait_thick_skin}Thick skin: weapons and missiles do {PERCENT}% less damage" />
 	<string id="taom_troop_trait_woodland_forest" text="{=taom_troop_trait_woodland_forest}Woodland cover: {PERCENT}% less damage from missiles in a forest" />
 	<string id="taom_troop_trait_woodland_forest_night" text="{=taom_troop_trait_woodland_forest_night}Woodland cover: {PERCENT}% less damage from missiles in a forest or at night" />
+	<string id="taom_troop_trait_hold_block" text="{=taom_troop_trait_hold_block}Steady block: no man's swing breaks his guard; a troll's does" />
+	<string id="taom_troop_trait_hold_block_wall" text="{=taom_troop_trait_hold_block_wall}Steady block: in a shield wall no man's swing breaks his guard; a troll's does" />
+	<string id="taom_troop_trait_frenzy" text="{=taom_troop_trait_frenzy}Frenzy: below {PERCENT}% of his health his swing breaks a guard, but no steady block" />
 	<string id="taom_career_battle_hero" text="{=taom_career_battle_hero}Your career adds to your own hits:" />
 	<string id="taom_career_battle_troops" text="{=taom_career_battle_troops}Your career adds to the hits of your party's soldiers:" />
 	<!-- BattleHud -->

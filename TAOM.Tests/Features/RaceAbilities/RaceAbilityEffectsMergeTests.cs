@@ -4,8 +4,8 @@ using TAOM.Features.RaceAbilities.Domain;
 namespace TAOM.Tests.Features.RaceAbilities;
 
 /// <summary>
-/// The merge a soldier's own race ability and a hero aura go through (#1127): per channel the stronger value
-/// counts and the two never add, and a price the ability pays on purpose (a negative value) stays.
+/// The merge two effect sets go through (#1127, #1359): per channel the stronger value counts and the two
+/// never add, and a negative value in the first set stays.
 /// </summary>
 [TestClass]
 public class RaceAbilityEffectsMergeTests
@@ -86,58 +86,9 @@ public class RaceAbilityEffectsMergeTests
     {
         var merged = RaceAbilityEffectsMerge.Combine(
             new RaceAbilityEffects { ShrugOffBlows = true, MoraleFloor = 20f },
-            new RaceAbilityEffects { HoldAgainstCrush = true, MoraleFloor = 30f })!;
+            new RaceAbilityEffects { MoraleFloor = 30f })!;
 
         Assert.IsTrue(merged.ShrugOffBlows);
-        Assert.IsTrue(merged.HoldAgainstCrush);
         Assert.AreEqual(30f, merged.MoraleFloor, 0.001f);
-    }
-
-    [TestMethod]
-    public void Combine_AbilityOnlyFields_ComeFromOwn()
-    {
-        var merged = RaceAbilityEffectsMerge.Combine(
-            new RaceAbilityEffects { MoraleOnEnd = -15f, HealPerKill = 5f },
-            new RaceAbilityEffects { MeleeDamagePercent = 5f })!;
-
-        Assert.AreEqual(-15f, merged.MoraleOnEnd, 0.001f);
-        Assert.AreEqual(5f, merged.HealPerKill, 0.001f);
-    }
-
-    [TestMethod]
-    public void Combine3_BuffOnly()
-    {
-        var buff = new RaceAbilityEffects { MeleeDamagePercent = 15f };
-
-        Assert.AreSame(buff, RaceAbilityEffectsMerge.Combine(null, null, buff));
-    }
-
-    [TestMethod]
-    public void Combine3_AllNull() =>
-        Assert.IsNull(RaceAbilityEffectsMerge.Combine(null, null, null));
-
-    [TestMethod]
-    public void Combine3_StrongerPerChannel()
-    {
-        var merged = RaceAbilityEffectsMerge.Combine(
-            new RaceAbilityEffects { MeleeDamagePercent = 20f, DamageReductionPercent = 5f },
-            new RaceAbilityEffects { MeleeDamagePercent = 10f, DamageReductionPercent = 15f },
-            new RaceAbilityEffects { MeleeDamagePercent = 12f, DamageReductionPercent = 30f, ShrugOffBlows = true })!;
-
-        Assert.AreEqual(20f, merged.MeleeDamagePercent, 0.001f);
-        Assert.AreEqual(30f, merged.DamageReductionPercent, 0.001f);
-        Assert.IsTrue(merged.ShrugOffBlows);
-    }
-
-    [TestMethod]
-    public void Combine3_OwnOnlyFieldsFromOwn()
-    {
-        var merged = RaceAbilityEffectsMerge.Combine(
-            new RaceAbilityEffects { MoraleOnEnd = -15f },
-            new RaceAbilityEffects { MeleeDamagePercent = 5f },
-            new RaceAbilityEffects { MoraleOnEnd = -40f, MeleeDamagePercent = 9f })!;
-
-        Assert.AreEqual(-15f, merged.MoraleOnEnd, 0.001f);
-        Assert.AreEqual(9f, merged.MeleeDamagePercent, 0.001f);
     }
 }

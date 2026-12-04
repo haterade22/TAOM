@@ -800,6 +800,27 @@ class TroopRolesTests(unittest.TestCase):
             day = next(row for row in races[race]["conditional"] if row["when"]["light"] == "day")
             self.assertLess(day["traits"]["might"]["meleePercent"], 0, race)
 
+    def test_shipped_hold_block_and_frenzy_rows_match_spec(self):
+        hand = tr.load_hand_file()
+        self.assertNotIn("berserker", hand["races"])
+        self.assertEqual([race for race, row in hand["races"].items() if "frenzy" in row], [])
+        frenzied = {troop for troop, row in hand["overrides"].items() if isinstance(row, dict) and "frenzy" in row.get("traits", {})}
+        self.assertEqual(frenzied, {"urukhai_berserker", "urukhai_nazg_hai"})
+        for troop in frenzied:
+            self.assertEqual(hand["overrides"][troop]["traits"]["frenzy"], {"belowHealthPercent": 50}, troop)
+        expected = {"gondor", "gondor_soldiers", "arthedain", "cardolan", "erebor", "eredluin", "erebor_warriors", "khuzait", "rhun_raiders"}
+        actual = set()
+        for culture, row in hand["cultures"].items():
+            if culture.startswith("_"):
+                continue
+            matches = [e for e in row.get("conditional", []) if e.get("traits", {}).get("holdBlock") is True]
+            if matches:
+                self.assertEqual(len(matches), 1, culture)
+                self.assertEqual(matches[0]["when"], {"shieldWall": True}, culture)
+                self.assertEqual(set(matches[0]["functions"]), {"line", "spear", "pike", "shieldbearer"}, culture)
+                actual.add(culture)
+        self.assertEqual(actual, expected)
+
     def test_every_ground_row_in_the_repo_names_a_real_ground_and_starts_a_real_scene(self):
         grounds = {"plain", "steppe", "desert", "forest", "snow", "swamp", "mountain"}
         table = tr.load_hand_file()["grounds"]["scenes"]

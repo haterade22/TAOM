@@ -5,7 +5,7 @@ using TaleWorlds.MountAndBlade;
 namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
-/// The stat hook of the marksman trait (#1649), the post-pass both TAOM agent stat models run before the race ability's and stamina's. It scales values
+/// The stat hook of the marksman trait (#1649), the post-pass both TAOM agent stat models run before RaceAbilityHooks.ApplyStats and stamina's. It scales values
 /// the engine writes afresh on every <c>UpdateAgentStats</c>, so a multiply never compounds: <c>ReloadSpeed</c> (v1.5.7 Custom Battle
 /// <c>UpdateHumanStats</c> :218, Sandbox :691), <c>WeaponInaccuracy</c> (<c>SetAllWeaponInaccuracy</c>, called from both at :222 and :695), and in
 /// <c>SetAiRelatedProperties</c> (called from both) <c>AiShooterError</c> (:198) and the two errors an AI shooter's skill sets,

@@ -141,7 +141,7 @@ Every table that names `arthedain` was decided for both. Four keep no row for ei
 | `configs/battle_balance_config.json` survival bonus | 0.3 | 0.2 (hill-men a step under) |
 | `combat_mechanics/combat_mechanics_config.json` charge multiplier | 1.3 (the horse realm) | 1.2, as Dale |
 | `crown_guard/crown_guard_cultures.json` | `cardolan_warden` (the capstone rides) | `rhudaur_lord_of_the_angle` |
-| `banner_bearers`, `lord_banners`, `race_abilities`, `hall_of_fire`, `voice_accents`, Postern Gate | Arthedain's rows | Arthedain's rows |
+| `banner_bearers`, `lord_banners`, `hall_of_fire`, `voice_accents`, Postern Gate | Arthedain's rows | Arthedain's rows |
 | `culture_marketplace_config.xml` | Gondor's whole pool (it wears Gondor's armour) | Arthedain's three `<Stock>` rows, the crown blacklisted |
 | `special_resources_config.xml` | Castar, with Gondor and Arthedain | Castar |
 | `startup_resources_config.xml` gold | 90,000 | 80,000 |
@@ -177,7 +177,7 @@ Every table that names `arthedain` was decided for both. Four keep no row for ei
   and the Bridge Guard carries a pike, no shield, and fights it at its best melee skill.
 - `TAOM.Tests/Features/TroopProgression/VolunteerRecruitmentServiceTests.cs`: both pools.
 - Count and list pins moved with the data: `TroopUpgradeSkillMonotonicityTests`
-  (`ExpectedMilitiaCultures`), `ShippedRaceAbilitiesConfigTests` (24 cultures),
+  (`ExpectedMilitiaCultures`),
   `SettingsFingerprintTests` (474 in `TaomSettings`), `ShippedClanSideCoverageTests` (`NeutralRealmIds`),
   `LotrIssueConfigProviderTests` (82 issues), `GlobalStringsOverridesTests` (the picker names).
 - `TAOM.Tests/Core/FemaleLordHairDataTests.cs`: every human lady on a face template carries her own

@@ -290,7 +290,7 @@ public class ShieldBashKnockdownServiceTests
         Assert.AreEqual(true, _sut.Decide(Context(victimRaceId: 4, attackerAthletics: 0, victimAthletics: 100, randomRoll: 0.999f)));
     }
 
-    // ---- a live race ability's knockdown resistance ----
+    // ---- a live hero aura's or buff's knockdown resistance ----
 
     [TestMethod]
     public void Decide_AbilityResistanceOfTwo_HalvesTheChance()

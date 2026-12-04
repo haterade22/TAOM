@@ -5327,45 +5327,25 @@
 
     <string id="taom_tr_cancel" text="取消" />
 
-    <string id="taom_race_ability_berserk" text="狂暴" />
 
-    <string id="taom_race_ability_bloodlust" text="嗜血" />
 
-    <string id="taom_race_ability_stand_fast" text="堅守不退" />
 
-    <string id="taom_race_ability_swiftness" text="埃爾達的敏捷" />
 
-    <string id="taom_race_ability_wave_ally" text="{ABILITY}：我方{COUNT}名士兵" />
 
-    <string id="taom_race_ability_wave_enemy" text="敵方{ABILITY}：{COUNT}名士兵" />
 
-    <string id="taom_race_ability_swarm" text="蜂擁" />
 
-    <string id="taom_race_ability_scurry" text="疾竄" />
 
-    <string id="taom_race_ability_iron_discipline" text="鐵血紀律" />
 
-    <string id="taom_race_ability_hunters_rush" text="獵手突進" />
 
-    <string id="taom_race_ability_necromancer_shadow" text="死靈法師之影" />
 
-    <string id="taom_race_ability_citadel_guard" text="堡壘守衛" />
 
-    <string id="taom_race_ability_forth_eorlingas" text="前進，埃奧爾的後裔" />
 
-    <string id="taom_race_ability_bards_aim" text="巴德的準頭" />
 
-    <string id="taom_race_ability_hillclan_fury" text="山地氏族之怒" />
 
-    <string id="taom_race_ability_serpent_venom" text="毒蛇之毒" />
 
-    <string id="taom_race_ability_wainrider_wall" text="馬車民壁壘" />
 
-    <string id="taom_race_ability_corsair_raid" text="海盜突襲" />
 
-    <string id="taom_race_ability_variag_ferocity" text="瓦良格的兇猛" />
 
-    <string id="taom_race_ability_shadow_servants" text="暗影僕從" />
 
     <string id="taom_shader_notice_title_total" text="正在編譯着色器：{COUNT}，總計約{TOTAL}" />
 
@@ -7834,7 +7814,7 @@
     <string id="taom_battlehud_mcm_colour_mode" text="戰鬥HUD配色" />
     <string id="taom_battlehud_mcm_colour_mode_hint" text="僅改變圓形戰鬥HUD的三個環：你的角色生命、坐騎生命與盾牌。默認保持其石質外觀與配色。其餘選項會在深色底軌上，以更易分辨的純色繪製這些環，適配對應類型的色覺。環的順序與填充方式不變，因此位置與長度同樣可供分辨。職業能力的中心圖示、彈藥計數及其他所有界面均不改變。更改在當前戰鬥中立即生效，無需重啓。" />
     <string id="taom_hero_auras_mcm_enabled" text="啓用英雄光環" />
-    <string id="taom_hero_auras_mcm_enabled_hint" text="具名英雄會以各自的方式強化附近的友軍：戴因的矮人站得更穩，亞拉岡的人類更為沉著，精靈領主的弓手拉弓更快。只有hero_auras.json中列出的英雄纔擁有光環。當光環與士兵自身的種族能力提供相同效果時，取較強者，二者不疊加。自下一次光環脈衝起生效。" />
+    <string id="taom_hero_auras_mcm_enabled_hint" text="Named heroes strengthen the allied soldiers near them, each in his own way: Dain's dwarves keep their feet, Aragorn's men hold their nerve, the elven lords' archers draw faster. Only the heroes listed in hero_auras.json carry an aura. Where an aura and a hero ability buff give the same thing, the stronger counts; they never add. Takes effect from the next aura pulse." />
     <string id="taom_hero_auras_mcm_strength" text="英雄光環強度" />
     <string id="taom_hero_auras_mcm_strength_hint" text="所有光環加成的倍率。1.0為hero_auras.json中設定的原值；0為關閉所有光環。士氣下限以及諸如免疫擊退之類的開關型效果不受倍率影響。默認：1.0。" />
     <string id="taom_messenger_waiting" text="你的信使暫時找不到{HERO_NAME}，將一直等到能夠聯繫上為止。" />
@@ -8842,7 +8822,6 @@
     <string id="taom_mcm_EnablePrisonerRecruitmentWaiver_hint" text="開啓時（默認），招募來自本勢力或戰爭中同一陣營的俘虜，不會消耗士氣。例如，艾森加德招募魔多、貢達巴德或黑蠻地士兵時不會損失士氣，因爲他們都爲索隆效力。立場來自 execution/alignment.json。可汗德、烏姆巴爾等中立勢力只對本文化免除消耗，彼此之間不免除。關閉後使用原版規則，每名普通士兵消耗1點士氣，每名強盜消耗2點。" />
     <string id="taom_mcm_EnableQuickActions" text="啓用快捷操作" />
     <string id="taom_mcm_EnableQuickActions_hint" text="總開關。關閉後，物品欄的“全部出售”使用原版方式。開啓後，會彈出包含4個選項的菜單。" />
-    <string id="taom_mcm_EnableRaceAbilities" text="啓用種族能力" />
     <string id="taom_mcm_EnableRaceCombatModifiers" text="種族戰鬥修正" />
     <string id="taom_mcm_EnableRaceCombatModifiers_hint" text="應用 combat_mechanics_config.json 中的種族戰鬥特色：矮人抵抗擊倒和硬直，精靈更擅長破防且從各個角度攻擊都更準確，半獸人則靠蠻力揮擊。關閉後，所有種族都使用中性數值。" />
     <string id="taom_mcm_EnableRandomGaitSet" text="隨機分配士兵步態" />
@@ -8864,7 +8843,7 @@
     <string id="taom_mcm_EnableSettlementFoodTuning" text="啓用聚落糧食調整" />
     <string id="taom_mcm_EnableSettlementFoodTuning_hint" text="修正駐軍的糧食消耗，使兵種權重不再增加精銳駐軍的耗糧量，並應用 settlement_food/settlement_food_config.json 中的糧食設置，包括消耗除數、基礎產量、村莊產量、固定產量和儲量上限。關閉後使用原版引擎的糧食計算方式，駐軍耗糧仍受兵種權重影響。修改配置後需要重啓遊戲。" />
     <string id="taom_mcm_EnableShieldBashKnockdown" text="錘手（盾擊倒地）" />
-    <string id="taom_mcm_EnableShieldBashKnockdown_hint" text="盾擊或踢擊可以將人擊倒。攻擊者的跑動技能高出目標越多，擊倒概率越大；目標的種族以及增強抗擊打能力的種族技能會降低概率。踢擊比盾擊弱，玩家的抵抗力也高於普通士兵。免疫硬直的戰士不會倒地，包括開啓巨獸硬直免疫時的食人妖、擁有已生效硬直免疫種族技能的士兵，以及擁有對應職業被動的英雄。數值設在combat_mechanics_config.json中。" />
+    <string id="taom_mcm_EnableShieldBashKnockdown_hint" text="A shield bash or a kick can floor a man. The chance grows with the attacker's Athletics lead over the victim; the victim's race and any hero aura or ability buff that toughens him cut it, a kick is weaker than a bash, and you resist more than a soldier does. Fighters who shrug off blows never fall: trolls while Creature Stagger Immunity is on, a soldier with a live hero aura or ability buff that shrugs off blows, and a hero with a career shrug-off passive. The numbers live in combat_mechanics_config.json." />
     <string id="taom_mcm_EnableShieldPenetration" text="盾牌穿透" />
     <string id="taom_mcm_EnableShieldPenetration_hint" text="配置列表中指定武器類別或物品的投射物，可以穿透盾牌並傷害後方士兵。默認關閉，隨MOD提供的列表也是空的，因此標槍仍與原版相同：只有擁有投擲“穿刺”特長的英雄才能穿盾。無論原版還是這裏，普通士兵都不能。配置爲空時，開啓此項不會改變任何效果，請先在 combat_mechanics_config.json 中添加條目。" />
     <string id="taom_mcm_EnableSiegeDefenseEvents" text="啓用圍城防禦事件" />
@@ -9213,13 +9192,9 @@
     <string id="taom_mcm_QuickActionsPlaySounds" text="播放音效" />
     <string id="taom_mcm_QuickActionsShowConfirmation" text="顯示確認對話框" />
     <string id="taom_mcm_QuickActionsShowConfirmation_hint" text="批量出售前要求確認。默認：開啓。" />
-    <string id="taom_mcm_RaceAbilityDebugLog" text="種族能力調試日誌" />
-    <string id="taom_mcm_RaceAbilityDebugLog_hint" text="每波能力和每次階段切換（生效、已消耗、就緒）都寫一條日誌。關閉後仍會在活躍期間每30秒和戰鬥結束時寫總結。用於檢查能力是否正常，平時遊玩建議關閉。" />
     <string id="taom_mcm_RaceAbilityGlow" text="能力輪廓光與火花" />
-    <string id="taom_mcm_RaceAbilityMessages" text="顯示能力消息" />
-    <string id="taom_mcm_RaceAbilityMessages_hint" text="任一方在兩秒內有至少5名士兵觸發同一種能力時，消息記錄中顯示一條提示。不會給每名士兵單獨刷屏。" />
     <string id="taom_mcm_RaceAbilityWarCries" text="戰吼" />
-    <string id="taom_mcm_RaceAbilityWarCries_hint" text="觸發能力的士兵，以及部分響應的同族士兵，會用自己的聲音喊叫。" />
+    <string id="taom_mcm_RaceAbilityWarCries_hint" text="A hero who uses an ability shouts a war cry." />
     <string id="taom_mcm_RealmBordersBlendMode" text="國境混合模式" />
     <string id="taom_mcm_RealmBordersBlendMode_hint" text="高級選項：國境線如何與下方地圖混合。“材質默認”保留引擎材質原有設置。如果國境發光且沒有深色墨線，請嘗試“調製”；“因子”會關閉混合。" />
     <string id="taom_mcm_RealmBordersCrossingNotices" text="越境提示" />
@@ -9574,7 +9549,6 @@
     <string id="taom_mcm_group_provender_master" text="軍需官後勤" />
     <string id="taom_mcm_group_qa_dev_triggers" text="質量測試：開發觸發器" />
     <string id="taom_mcm_group_quick_actions" text="快捷操作" />
-    <string id="taom_mcm_group_race_abilities" text="種族能力" />
     <string id="taom_mcm_group_rally" text="重整旗鼓" />
     <string id="taom_mcm_group_realm_borders" text="國境" />
     <string id="taom_mcm_group_realm_colours" text="國家顏色" />
@@ -9616,9 +9590,8 @@
     <string id="taom_mcm_group_watchful_holds" text="城防襲擾" />
     <string id="taom_mcm_group_world" text="世界" />
     <string id="taom_mcm_CultureDoctrineDebug_hint" text="每5秒戰鬥時間向 TAOM 日誌寫入一條 [Doctrine] 狀態：各隊伍當前戰術，以及各編隊正在執行的行爲和陣型。控制台命令 taom.tactic_status 可以隨時輸出同樣的信息。HUD 上不顯示。" />
-    <string id="taom_mcm_EnableRaceAbilities_hint" text="AI 士兵會在合適時機使用各自種族（人類則按文化）的戰鬥能力，具有冷卻時間，附近同族也會一起響應：狂戰士近戰受傷後進入狂暴，烏魯克擊殺後進入嗜血，矮人面對沖鋒或圍攻時堅守，精靈加速，奧克蜂擁進攻，洛汗騎手催馬，剛鐸士兵收緊陣線等。玩家角色不會自行觸發。開啓後從下次戰鬥生效；關閉後立即停止觸發新能力，正在持續的能力會正常結束。參數位於 race_abilities.json；控制台命令 taom.print_race_abilities 可顯示當前戰鬥各項能力的效果。" />
     <string id="taom_mcm_QuickActionsPlaySounds_hint" text="每次批量操作後播放 'event:/ui/transfer' 提示音。默認：開啓。" />
-    <string id="taom_mcm_RaceAbilityGlow_hint" text="能力生效的士兵會出現彩色輪廓：憤怒爲紅色，守護爲鋼藍色，恐懼爲紫色；速度和瞄準能力不發光。觸發者和部分響應者會迸出火花。僅鏡頭附近的士兵顯示輪廓，數量由 race_abilities.json 的 visuals.maxGlowing 控制。只在本客戶端顯示，開啓“隱藏戰鬥界面”時隱藏。" />
+    <string id="taom_mcm_RaceAbilityGlow_hint" text="A hero whose ability is active wears a coloured outline and bursts with sparks as he casts. Drawn on this client only, and hidden while Hide Battle UI is on." />
     <string id="taom_mcm_ShowAllEncyclopediaCharacters_hint" text="在百科全書中顯示所有角色，包括尚未遇見的人物。效果等同於作弊指令 'campaign.toggle_information_restrictions'。" />
     <string id="taom_mcm_bld_LogScreenOpenTimes_hint" text="每次打開界面時，向taom_debug.log寫入一條[ScreenOpen]記錄，註明界面名稱、階段及耗時毫秒數。可用於對比快速打開功能開關前後的表現。默認：關閉。" />
     <string id="taom_mcm_RealmColourDale" text="河谷邦" />
@@ -10752,6 +10725,10 @@
     <string id="taom_troop_role_report_score_hint" text="Kills, and a quarter for each man who still stands, for 100 men of the group. A small group is pulled toward the average of its side." />
     <string id="taom_troop_role_report_coop_notice" text="Counted on this machine only." />
     <string id="taom_troop_trait_poison_blade" text="Poisoned strikes: {DPS} damage a second for {SECONDS} s" />
+    <string id="taom_mcm_group_hero_abilities" text="Hero Abilities" />
+    <string id="taom_troop_trait_hold_block" text="Steady block: no man's swing breaks his guard; a troll's does" />
+    <string id="taom_troop_trait_hold_block_wall" text="Steady block: in a shield wall no man's swing breaks his guard; a troll's does" />
+    <string id="taom_troop_trait_frenzy" text="Frenzy: below {PERCENT}% of his health his swing breaks a guard, but no steady block" />
   </strings>
 
 </base>

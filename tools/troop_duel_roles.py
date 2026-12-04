@@ -64,6 +64,7 @@ BOUNDS = {
     "stun": {"chance": (0.0, 0.25)},
     "poison": {"damagePerSecond": (0.0, 20.0), "seconds": (1.0, 60.0)},
     "poisonBlade": {"damagePerSecond": (0.0, 20.0), "seconds": (1.0, 60.0)},
+    "frenzy": {"belowHealthPercent": (10.0, 90.0)},
 }
 
 # The strength values each trait's rows add, each scaled by its side's factor (TraitMerge.cs).
@@ -213,6 +214,12 @@ def combine(first: dict | None, first_factor: float, second: dict | None, second
                           "regen": _stamina_scaled(sa.get("regen"), first_factor) * _stamina_scaled(sb.get("regen"), second_factor)}
     if "holdNerve" in a or "holdNerve" in b:
         out["holdNerve"] = a.get("holdNerve") is True or b.get("holdNerve") is True
+    if "holdBlock" in a or "holdBlock" in b:
+        out["holdBlock"] = a.get("holdBlock") is True or b.get("holdBlock") is True
+    if "frenzy" in a or "frenzy" in b:
+        fa, fb = a.get("frenzy"), b.get("frenzy")
+        win = fb if fb is not None else fa
+        out["frenzy"] = {"belowHealthPercent": float(win.get("belowHealthPercent", 0.0))}
     if "auras" in a or "auras" in b:
         out["auras"] = [dict(r, **{k: _scaled(r.get(k), f) for k in _AURA_SCALED if k in r})
                         for rows, f in ((a.get("auras") or [], first_factor), (b.get("auras") or [], second_factor))

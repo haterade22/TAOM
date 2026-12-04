@@ -5,17 +5,14 @@ using DryIoc;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Composition;
-using TAOM.Core.Domain;
-using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
-using TAOM.Features.CareerSystem.Abilities;
 using TAOM.Features.RaceAbilities;
 using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Tests.Infrastructure;
 
-// The race abilities reach the engine only through six models owned by three other features, in both the
-// campaign and Custom Battle, plus one mission logic their module adds. Nothing fails at build time if a
-// model loses its call, so each call site is pinned here, with the module's registration.
+// The shared combat-effect hooks reach the engine through six models owned by three other features, in both
+// the campaign and Custom Battle. Nothing fails at build time if a model loses its call, so each call site
+// is pinned here, with the module's registration and mission-end cleanup.
 
 namespace TAOM.Tests.Features.RaceAbilities;
 
@@ -50,21 +47,10 @@ public class RaceAbilitiesWiringTests
         {
             "RaceAbilityHooks.ReduceDamage(in attackInformation, in collisionData,",
             "RaceAbilityHooks.AmplifyDamage(in attackInformation, in collisionData,",
-            "RaceAbilityHooks.CrushVerdict(attackerAgent, defenderAgent, strikeType,",
             "RaceAbilityHooks.ShrugsOff(victimAgent)",
         };
         AssertCalls("Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs", calls);
         AssertCalls("Main/Features/CombatMechanics/Models/TaomCustomBattleDamageModel.cs", calls);
-    }
-
-    [TestMethod]
-    public void CrushVerdict_IsAskedBeforeTheCombatRules()
-    {
-        var source = RepoPaths.ReadSource("Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs", stripComments: true);
-
-        Assert.IsTrue(source.IndexOf("RaceAbilityHooks.CrushVerdict(", System.StringComparison.Ordinal)
-                      < source.IndexOf("_combat.CrushThrough(", System.StringComparison.Ordinal),
-            "a defender standing fast must hold before the troll or skill rules can crush through");
     }
 
     [TestMethod]
@@ -75,13 +61,11 @@ public class RaceAbilitiesWiringTests
     }
 
     [TestMethod]
-    public void Module_IsListed_AndAddsTheMissionLogic()
+    public void Module_IsListed_AndAddsNoMissionBehavior()
     {
         Assert.AreEqual(1, FeatureModules.All.OfType<RaceAbilitiesModule>().Count());
 
-        var behavior = new RaceAbilitiesModule().MissionBehaviors.Single();
-
-        Assert.AreEqual(typeof(RaceAbilitiesMissionLogic), behavior.BehaviorType);
+        Assert.AreEqual(0, new RaceAbilitiesModule().MissionBehaviors.Count);
     }
 
     // Building the runtime builds its engine-facing parts, which hold engine lists: on hosted CI's reference
@@ -91,10 +75,7 @@ public class RaceAbilitiesWiringTests
     public void Module_RegistersARuntimeTheContainerCanBuild_AsOneInstance()
     {
         using var container = new Container();
-        container.RegisterInstance(Substitute.For<IPathService>());
-        container.RegisterInstance(Substitute.For<IRaceManager>());
         container.RegisterInstance(Substitute.For<IModLogger>());
-        container.RegisterInstance(Substitute.For<ICareerAgentStatService>());
 
         new RaceAbilitiesModule().RegisterServices(container);
 
@@ -105,54 +86,30 @@ public class RaceAbilitiesWiringTests
     }
 
     [TestMethod]
-    public void MissionLogic_MarksTheMainThread_AndDefersRemovals()
-    {
-        // It owns a DeferredCallbackQueue, so it marks the main thread itself (harmony-patches.md), and
-        // OnAgentRemoved can arrive off it (#634).
-        AssertCalls("Main/Features/RaceAbilities/Hooks/RaceAbilitiesMissionLogic.cs",
-            "MissionThreadGuard.MarkMainThread();",
-            "_deferred.RunOrDefer(\"RaceAbilitiesMissionLogic.OnAgentRemoved\"");
-    }
-
-    [TestMethod]
-    public void MissionLogic_TellsTheDeathsWhetherTheVictimWasASoldier()
-    {
-        // A horse has no Character and no team; kill credit needs to know (RaceAbilityService.CreditsKill).
-        AssertCalls("Main/Features/RaceAbilities/Hooks/RaceAbilitiesMissionLogic.cs",
-            "var soldier = affectedAgent.Character != null;",
-            "_runtime.Deaths.OnAgentRemoved(affectedAgent, soldier,");
-    }
-
-    [TestMethod]
     public void RuntimeClear_EmptiesEveryEngineFacingPart()
     {
         // Their buffers hold agents, and through their teams the ended mission, until cleared.
         AssertCalls("Main/Features/RaceAbilities/Hooks/RaceAbilityRuntime.cs",
-            "Sensor.Clear();", "Activator.Clear();", "Ticker.Clear();", "Deaths.Clear();", "Visuals.Clear();");
-        AssertCalls("Main/Features/RaceAbilities/Hooks/RaceAbilityTicker.cs", "_scratch.Clear();");
+            "Sensor.Clear();", "Visuals.Clear();");
+        AssertCalls("Main/Features/HeroAbilities/Hooks/HeroAbilityHost.cs", "_runtime.RaceAbilities.Clear();");
     }
 
     [TestMethod]
     public void Visuals_RunOnlyFromMainThreadSteps()
     {
-        // The outline and the sparks never run off the main thread (#634): the activator (the tree tick), the
-        // ticker, and the deaths handler, which the mission logic runs inline when the removal callback is on the
-        // main thread and parks for the next tick when it is not. The models reach RaceAbilityHooks and the stat
-        // applier from any thread, so no other file in the feature may call the visuals.
-        AssertCalls("Main/Features/RaceAbilities/Hooks/RaceAbilityActivator.cs", "_runtime.Visuals.Burst(agent);", "_runtime.Visuals.Refresh();");
-        AssertCalls("Main/Features/RaceAbilities/Hooks/RaceAbilityTicker.cs", "_runtime.Visuals.Refresh();", "_runtime.Visuals.Forget(agent);");
-        AssertCalls("Main/Features/RaceAbilities/Hooks/RaceAbilityDeaths.cs", "_runtime.Visuals.Forget(affected);");
+        // The outline and the sparks never run off the main thread (#634). In Main/Features only the runtime, the caster
+        // and the host may call them, each on the main thread.
+        AssertCalls("Main/Features/HeroAbilities/Hooks/HeroAbilityCaster.cs", "visuals.Burst(hero);", "visuals.Outline(hero, glow);");
+        AssertCalls("Main/Features/HeroAbilities/Hooks/HeroAbilityHost.cs", "_runtime.RaceAbilities.Visuals.Outline(");
 
-        // The runtime reaches the any-thread models too (StateOf), so it may only clear at mission end.
         var allowed = new System.Collections.Generic.Dictionary<string, string[]>
         {
-            ["RaceAbilityActivator.cs"] = new[] { "Burst", "Refresh" },
-            ["RaceAbilityTicker.cs"] = new[] { "Refresh", "Forget" },
-            ["RaceAbilityDeaths.cs"] = new[] { "Forget" },
             ["RaceAbilityRuntime.cs"] = new[] { "Clear" },
+            ["HeroAbilityCaster.cs"] = new[] { "Burst", "Outline" },
+            ["HeroAbilityHost.cs"] = new[] { "Outline" },
         };
-        var call = new Regex(@"\bVisuals\.(Refresh|Burst|Forget|Clear)\(");
-        var root = RepoPaths.RepoPath("Main", "Features", "RaceAbilities");
+        var call = new Regex(@"\b[Vv]isuals\.(Burst|Outline|Clear)\(");
+        var root = RepoPaths.RepoPath("Main", "Features");
         foreach (var file in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
             foreach (Match match in call.Matches(RepoPaths.StripComments(File.ReadAllText(file))))
             {
@@ -200,8 +157,4 @@ public class RaceAbilitiesWiringTests
         Assert.Fail("unbalanced braces after " + signature);
         return "";
     }
-
-    [TestMethod]
-    public void MissionLogic_ClearsTheRuntimeAtMissionEnd() =>
-        AssertCalls("Main/Features/RaceAbilities/Hooks/RaceAbilitiesMissionLogic.cs", "_runtime.Clear();");
 }

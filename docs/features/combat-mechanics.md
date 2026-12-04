@@ -29,11 +29,11 @@ Thin model → `CombatMechanicsHooks` → six pure services (ADR-002/007; gamemo
 
 | Override | Service | Mechanic |
 |---|---|---|
-| `DecideCrushedThrough` | `CrushThroughService` | race-ability verdict first (Stand Fast holds, Berserk forces; [race-abilities.md](race-abilities.md)) → Troll Strikes (a listed troll crushes every block, shields included) → monster auto-CTB → orc shield-CTB → skill CTB curve; `?? base` keeps the vanilla 58f path; campaign model only, the whole verdict then passes through `CareerTroopHooks.ApplyCrushHold` (#769 E10): a crush-through on a defending troop whose leader holds the `TroopCrushHold` pip can become a hold, and a hold is never turned into a crush |
-| `ApplyDamageAmplifications` | `RaceAbilityHooks` | a live race ability's melee or ranged damage, after the career amplification the parent model applies |
+| `DecideCrushedThrough` | `CrushThroughService` | Troop Roles steady block (`TroopRoleHooks.HoldBlock`) wrapping `TroopRoleHooks.FrenzyCrush` (#1727, [troop-roles.md](troop-roles.md)), Troll Strikes (a listed troll crushes every block, shields included), monster auto-CTB, orc shield-CTB, skill CTB curve and `?? base` (vanilla 58f path); campaign model only, the whole verdict then passes through `CareerTroopHooks.ApplyCrushHold` (#769 E10): a crush-through on a defending troop whose leader holds the `TroopCrushHold` pip can become a hold, and a hold is never turned into a crush |
+| `ApplyDamageAmplifications` | `RaceAbilityHooks` | a live hero aura or hero-ability buff's melee or ranged damage, after the career amplification the parent model applies |
 | `CalculateRemainingMomentum` | `CreatureCombatService` | `TrollStrikeService` first (a listed troll: the crushed-block share, the crushed block's memory and the five-enemy sweep, see [Troll Strikes](#troll-strikes)); then cleave momentum 0.3× for listed creatures (default zeroes momentum for ordinary weapons); then `CleavingBlowService` (Cleaving Blows) for a qualifying swing |
 | `DecideWeaponCollisionReaction` | `CreatureCombatService` | force `SlicedThrough`: prevents chain-termination on Bounced/Stuck branches (shield block, axe <50% HP, shrug-off, wrong bone); then `CleavingBlowService` (Cleaving Blows) for a qualifying swing |
-| `DecideAgentShrugOffBlow` | `CreatureCombatService` | base (vanilla + career) OR per-creature damage threshold OR a live race ability's shrug-off (`RaceAbilityHooks.ShrugsOff`); true sets `BlowFlags.ShrugOff`, which suppresses knock-back, knockdown and dismount for weapon hits (intended); an alternative attack still knocks back (`MissionCombatMechanicsHelper` :63-66), and Hammerhand ignores the flag because vanilla sets it on nearly every bash and kick (see Hammerhand) |
+| `DecideAgentShrugOffBlow` | `CreatureCombatService` | base (vanilla + career) OR per-creature damage threshold OR a live hero aura or hero-ability buff's shrug-off (`RaceAbilityHooks.ShrugsOff`); true sets `BlowFlags.ShrugOff`, which suppresses knock-back, knockdown and dismount for weapon hits (intended); an alternative attack still knocks back (`MissionCombatMechanicsHelper` :63-66), and Hammerhand ignores the flag because vanilla sets it on nearly every bash and kick (see Hammerhand) |
 | `CalculateStaggerThresholdDamage` | `CreatureCombatService` | × race `staggerThresholdMultiplier`; vanilla shrug-off re-enters this via the REGISTERED model, so the multiplier feeds vanilla stagger automatically |
 | `DecideAgentKnockedDownByBlow` | `ChargeKnockdownService` | a signature slam first (`SignatureStrikeVerdicts`), then the weight-driven two-branch rules (below), which `CombatMechanicsHooks.ChargeKnockdown` asks for a horse charge only, then Hammerhand (`ShieldBashKnockdownService`, below), which `CombatMechanicsHooks.ShieldBashKnockdown` asks for a shield bash or kick only; then Troll Strikes (`TrollStrikeService`: a listed troll's hard weapon hit); every other hit is base. `DecideAgentKnockedBackByBlow` and the new `DecideAgentDismountedByBlow` override ask Troll Strikes the same way |
 | `DecideMissileWeaponFlags` | `ShieldPenetrationService` | after base (preserves vanilla Javelin+Impale grant): OR-in `CanPenetrateShield`/`MultiplePenetration` for config-listed ids/classes. **SHIPS OFF since 2026-08-17, lists empty** (see "Shield penetration ships off" below). Since #1361 `CombatMechanicsHooks.PenetrationFlags` then adds `CanPenetrateShield` (never `MultiplePenetration`) for a ranged hero kit's shooter; that grant is not behind the MCM switch (`ShieldPenetrationService.cs:51`) |
@@ -64,11 +64,11 @@ Custom Battle (and the editor's test battle) installs the engine's `CustomAgentA
 | `DecideMissileWeaponFlags` | grants nothing | grants the Impale flag to a javelin thrower with the perk | penetration flags start from the weapon's own flags with no perk grant; ships off, lists empty |
 | `GetKnockDownPenetration`, `GetKnockBackPenetration`, `GetDismountPenetration` | flat values, no perks | add Polearm, Two-Handed, Crossbow and Throwing perk bonuses | `GetKnockBackPenetration` is overridden since #1652 slice 10 (a Troop Roles reach adds its penetration to the base value for a melee polearm thrust that hit with the tip; `CanWeaponKnockback` is overridden beside it, and `DecideMountRearedByBlow` for a still spearman's rear: docs/features/troop-roles.md, "Spears that matter: set spear and reach (#1652)"); the other two are not overridden by TAOM. They apply to the weapon knockdown, knock-back and dismount fall-throughs only. A charge's fall-through reads `GetHorseChargePenetration` (the weapon is null in `ChargeDamageCallback`), and the Signature Strikes verdicts read no penetration |
 | `CalculateRemainingMomentum`, `DecideWeaponCollisionReaction`, `GetHorseChargePenetration` | the engine's default momentum, `MissionCombatMechanicsHelper`'s reaction, 0.4 | the same | none: the cleave, slice-through and charge-penetration delegates behave as in the campaign. (`DecidePassiveAttackCollisionReaction` does differ between the bases, Bounced against a 5% chance of reaction 0 plus the Skewer perk on a fatal mounted hit, but TAOM overrides neither) |
-| `ApplyDamageReductions` | banner reductions for any character, and a naval-battle rule: minus 15% for an AI archer's arrow or bolt | banner and perk and trait reductions, only for a `CharacterObject` victim, and, for a mounted attacker not using a crossbow, the mounted-weapon riding penalty (the line that throws outside a campaign) | the creature bandit and race-ability reductions ride after either base; the campaign's mounted-attacker penalty is absent in Custom Battle |
+| `ApplyDamageReductions` | banner reductions for any character, and a naval-battle rule: minus 15% for an AI archer's arrow or bolt | banner and perk and trait reductions, only for a `CharacterObject` victim, and, for a mounted attacker not using a crossbow, the mounted-weapon riding penalty (the line that throws outside a campaign) | the creature bandit and `RaceAbilityHooks` reductions ride after either base; the campaign's mounted-attacker penalty is absent in Custom Battle |
 
 Charge knockdown reads the victim's knockdown resistance through `MissionGameModels.Current.AgentStatCalculateModel`, which in Custom Battle is `TaomCustomBattleAgentStatCalculateModel` over the Custom Battle base. The two stat models use the same formula (0.4 + 0.001 x Athletics, +0.1 mounted, +0.15 against a thrust; `CustomBattleAgentStatCalculateModel.cs:134-151` against `SandboxAgentStatCalculateModel.cs:437-455`, whose skill effect is 0.4 base and 0.001 per point), so there is no gap to measure. In a campaign, `TaomAgentStatCalculateModel.GetKnockDownResistance` ends with the career knockdown counter (`CareerTroopHooks.KnockDownResistance`, `TroopKnockdownResistance`, #769 E10), so the engine's weapon, charge and dismount knockdown checks all read it, and Hammerhand, which never asks that method, takes the counter's `1 + m` as its victim resistance factor (`CombatMechanicsHooks.BuildShieldBashContext`); TAOM's forced knockdowns (Sauron's overhead slam, the struck foe and the ring, while the Nine's strikes never knock down; the elephant-like creature attacks: elephant, mumakil trample and tusk swing, war ram, great elk, Animalia elk and moose; the troll brute-force ring) set the flag without reading resistance and ignore it, and the heavy-charge Branch A ignores the resistance. TAOM's synthetic creature blows (the warg, spider, elephant, mumakil, war ram, elk and troll brute-force behaviours register a pre-computed blow through `CustomAttacksUtils` into `Mission.RegisterBlow` and `Agent.HandleBlow`) ask no damage-model method in either mode, and the twin does not touch them. `NavalCustomGame` also builds a `BasicGameStarter` and installs `NavalDLCCustomAgentApplyDamageModel`, which the twin would replace; TAOM declares the Naval DLC incompatible, so this is moot unless that changes.
 
-**Baselines that move:** the Custom Battle A/B measurements (culture doctrine, see [culture-doctrine.md](culture-doctrine.md)) and the Signature Strikes smoke ([signature-strikes.md](signature-strikes.md)) both run in Custom Battle. With #788 the crush-through, cleave, unstoppable, stagger, charge knockdown and Signature Strikes knockdown rules are live there, so any earlier Custom Battle result is a pre-#788 baseline: re-run it before comparing. The same holds for the Race Abilities Custom Battle runs ([race-abilities.md](race-abilities.md), "How to verify in game" and the 2026-10-04 test): test 1 now mixes the berserkers' forced crush-through with the orc shield crush-through, so only the `crush forced` counter isolates the ability.
+**Baselines that move:** the Custom Battle A/B measurements (culture doctrine, see [culture-doctrine.md](culture-doctrine.md)) and the Signature Strikes smoke ([signature-strikes.md](signature-strikes.md)) both run in Custom Battle. With #788 the crush-through, cleave, unstoppable, stagger, charge knockdown and Signature Strikes knockdown rules are live there, so any earlier Custom Battle result is a pre-#788 baseline: re-run it before comparing.
 
 ### Missile blocked with a weapon
 
@@ -122,8 +122,8 @@ nothing at range.
 
 `GetDefendCollisionResults` is an engine callback marked `[MBCallback(null, true)]` (multi-thread callable,
 v1.5.4), and native calls it from inside the parallel melee sweep, so `DecideCrushedThrough` may run off the
-main thread. The whole crush path (race-ability verdict, `CrushThroughService`, settings and race lookups) writes
-only the race-ability telemetry (`RaceAbilityTelemetry.Add`, `Interlocked`) and, from the career hold, the troop counter tally and the hook fault set under a lock; it logs nothing per call but a first hook fault; keep it that way (the thread table in
+main thread. The whole crush path (`TroopRoleHooks.HoldBlock`, `TroopRoleHooks.FrenzyCrush`, `CrushThroughService`, settings and race lookups) writes
+only the Troop Roles crush counters (`TroopRoleTelemetry.CountBlockHeld` and `CountFrenzySwing`, `Interlocked`) and, from the career hold, the troop counter tally and the hook fault set under a lock; it logs nothing per call but a first hook fault; keep it that way (the thread table in
 `.claude/rules/harmony-patches.md`). It is not read-only: `CombatMechanicsHooks` draws `MBRandom.RandomFloat`
 (`Game.Current.RandomGenerator`, unsynchronized) for the skill roll on this multi-threaded callback. That is the
 campaign model's long-standing behaviour and, since #788, Custom Battle's too. Two concurrent draws corrupt the
@@ -132,7 +132,7 @@ crush checks at once is unverified, and moving this draw to a locked generator i
 model's career hold at the end of the chain (`CareerTroopHooks.ApplyCrushHold`, #769 E10) draws its own
 `System.Random` under its own lock, never `MBRandom`, and only when the verdict is a crush-through and the
 defending troop's leader holds a `TroopCrushHold` pip for its class. On a hold it also counts the hold in the stat service's
-troop counter tally under a lock, and a first fault logs once; those, with the race-ability telemetry, are the only TAOM writes on this path.
+troop counter tally under a lock, and a first fault logs once; those, with the Troop Roles crush counters, are the only TAOM writes on this path.
 
 **Existing players keep their own MCM value.** MCM merges over JSON per read
 (`CombatMechanicsSettingsProvider.ShieldPenetrationEnabled`), so a profile that saved "Shield Penetration" as on stays on.
@@ -222,7 +222,7 @@ so the weapon-knockdown rule never says yes, and a kick has no weapon at all.
 4. divided by the victim race's `knockdownResistanceMultiplier` (dwarf 2.5, Sauron 3, trolls 4), after the clamp. A row of 0
    means no resistance, so the man always falls, as in `ChargeKnockdownService`, while the clamped chance is above 0 (with
    `minChancePercent` 0 and no lead, 0 divided by 0 is NaN and nobody falls).
-5. divided by a live race ability's knockdown resistance factor (`RaceAbilityHooks.KnockDownResistance(victim, 1f)`: 1 with no
+5. divided by a live hero aura or hero-ability buff's knockdown resistance factor (`RaceAbilityHooks.KnockDownResistance(victim, 1f)`: 1 with no
    ability, 2 for +100%), first scaled by the career `TroopKnockdownResistance` counter of the victim's party leader, class
    filtered (`1 + m`, #769 E10; the service applies it only here, after the gates above, so a declined bash is not counted).
    A non-finite or non-positive factor counts as 1.
@@ -248,14 +248,13 @@ never read. Three deliberate immunities replace it, folded into one context bool
 - **Creature stagger immunity:** `CreatureCombatService.IsUnstoppable(victim monster id, inflicted damage)`. Trolls are immune
   while Creature Stagger Immunity is on (the default; their threshold, 15, is above any bash), so the 2.5% to 18.75% a troll
   would face holds only with that toggle off.
-- **A live race ability that shrugs off blows:** `RaceAbilityHooks.IsShruggingOff(victim)` (the dwarves' Stand Fast). It is the
-  answer `ShrugsOff` gives without adding to the race ability's shrug-offs telemetry, since Hammerhand only asks.
+- **A live hero aura or hero-ability buff that shrugs off blows:** `RaceAbilityHooks.IsShruggingOff(victim)`.
 - **The hero career shrug-off passive:** `victim.IsHero && ICareerAgentStatService.ShouldShrugOffBlow(hero id)`, the test
   `TaomAgentApplyDamageModel.DecideAgentShrugOffBlow` makes. Custom Battle has no campaign heroes, so it answers false there.
 
 **Wiring.** `CombatMechanicsHooks.ShieldBashKnockdown` is the facade, with one cost gate: `collisionData.IsAlternativeAttack` and a
 `Character` on both fighters, else `null` before any skill read. The builder then reads both fighters' Athletics through the
-registered `AgentStatCalculateModel.GetEffectiveSkill` (`int`; no perk or race ability touches Athletics in v1.5.5), the
+registered `AgentStatCalculateModel.GetEffectiveSkill` (`int`; no perk, hero aura or hero-ability buff touches Athletics in v1.5.5), the
 immunities, the victim's race id and ability resistance factor, `Agent.IsHuman` of the attacker, `Agent.IsMainAgent` of the victim
 and `MBRandom.RandomFloat`. The toggle, the horse charge, the shield class (`IsShieldClass`), the humanoid test and the immunity
 verdict are the service's. Both damage models add one `??` link in `DecideAgentKnockedDownByBlow`: Signature Strikes, then the
@@ -298,8 +297,7 @@ it is counted in the settings fingerprint.
    shield bashes and 20 kicks. Read the `[BlowDiag]` lines in the newest `Logs/taom_debug_*.log`: `KnockDown` should appear in the
    flags on about the computed share and the victim should fall. `KnockDown` in the flags but nobody falls means the engine ignores
    it; no `KnockDown` at all means the shield is not arriving as `attackerWeapon` (or a gate is wrong).
-2. Expected rates at an Athletics lead of 75 or more: a bash about 15 of 20, a kick about 7 of 20; a dwarf victim (Race Abilities
-   off, or before Stand Fast glows) about 6 of 20 and 3 of 20.
+2. Expected rates at an Athletics lead of 75 or more: a bash about 15 of 20, a kick about 7 of 20; a dwarf victim about 6 of 20 and 3 of 20.
 3. A troll victim: nobody falls (creature immunity).
 4. An AI soldier bashing the player: it happens, rarely; note how often over a battle.
 5. Toggle off, same setup as 2: nobody falls in 20 bashes.
@@ -337,7 +335,7 @@ TwoHandedSword, so AI spear and glaive lines keep vanilla even with the AI switc
 **Which hits.** All of these must hold, else the rule answers `null` and the chain falls through to vanilla: a swing (never a
 thrust), not an alternative attack (bash, kick), not a passive attack (couched or braced), not a horse charge, a collider agent,
 not shield blocked (`AttackBlockedWithShield` or `CollidedWithShieldOnBack`), not `HitWithAnotherBone`, not shrugged off (the
-`ShrugOff` blow flag, which also covers troll stagger immunity and a live Stand Fast), damage above 0, `AbsorbedByArmor >= 0` and
+`ShrugOff` blow flag, which also covers troll stagger immunity and a live hero shrug-off), damage above 0, `AbsorbedByArmor >= 0` and
 finite, `originalMomentum > 0` and finite, and never the crush-through call (vanilla's 0.3 stands). Each gate is a positive
 requirement, so a NaN fails it.
 
@@ -484,13 +482,13 @@ variants match too). The mumak, the war elephant, the spider and Sauron are not 
 1. **Fixed damage.** A troll's melee strike on a body deals a rolled damage between `minDamage` and `maxDamage` (50 to 70),
    whatever the armour and whatever the engine computed. `CombatMechanicsHooks.TrollStrikeDamage` replaces the number in
    `ApplyDamageScaling`, after the amplifications and before the reductions, so the victim's own reductions still apply: a
-   soldier standing fast, a career passive, the Refuge, a troll's damage-taken row (a troll hit by a troll takes half). The
+   soldier under a hero aura or hero-ability buff, a career passive, the Refuge, a troll's damage-taken row (a troll hit by a troll takes half). The
    engine's difficulty factor is kept (`AttackInformation.CombatDifficultyMultiplier`). A fist counts as a strike; a thrown
    rock, a kick, a charge and a fall do not. Both bounds at 0 keep the engine's damage.
 2. **Unblockable.** `CrushThroughService.DecideCrushThrough` asks `ITrollStrikeService.CrushesEveryBlock` first and answers
-   true for any block, a shield block included (monster auto-CTB still stops on a shield for the other creatures). Three holds
+   true for any block, a shield block included (monster auto-CTB still stops on a shield for the other creatures). Two holds
    stand because they answer before or after the combat rules: a chamber block (`MissionCombatMechanicsHelper.cs:319` never
-   asks), a defender standing fast (`RaceAbilityHooks.CrushVerdict` is asked first) and the career crush hold
+   asks) and the career crush hold
    (`CareerTroopHooks.ApplyCrushHold`, campaign only).
 3. **A shield takes the blow, and breaks.** A shield that meets a strike loses at least `shieldDamageShare` (0.3) of its full
    hit points (`CombatMechanicsHooks.ShieldDamage`, the `CalculateShieldDamage` seam), so three strikes leave it and the fourth
@@ -526,7 +524,7 @@ variants match too). The mumak, the war elephant, the spider and Sauron are not 
 9. **Send them flying.** Every enemy a troll's weapon blow damages is knocked back; a blow of at least `knockdownMinDamage`
    (10), times the victim race's `knockdownResistanceMultiplier` (a dwarf needs 25, so the fixed damage floors him too), knocks
    him down. A rider is unhorsed in place of floored (`dismountRiders`). Nobody is thrown who shrugged the blow off (creature
-   stagger immunity, a live race ability, a career passive: the `ShrugOff` flag; the engine's own stagger threshold of 5 no
+   stagger immunity, a live hero aura or hero-ability buff, a career passive: the `ShrugOff` flag; the engine's own stagger threshold of 5 no
    longer matters at 50 damage), nor a victim in `knockdownImmuneMonsterIds` (the trolls themselves, the elephants, the spider,
    Sauron). Thrown rocks, kicks and charges are not strikes: the kick is the [Troll Skills](troll-skills.md) stomp.
 
@@ -596,7 +594,7 @@ under its own lock, cleared at mission end (`ITrollStrikeService.Reset`) and sel
 
 **The race table's damage-taken row.** `raceModifiers.<race>.incomingDamageMultiplier` (default 1, both trolls 0.5) scales
 every hit a fighter of that race takes: melee, missile, charge and fall. `CombatMechanicsHooks.RaceDamageTaken` is the last
-TAOM step of `ApplyDamageReductions` shared by both models (after Race Abilities; Custom Battle's Fords of War and Long
+TAOM step of `ApplyDamageReductions` shared by both models (after `RaceAbilityHooks.ReduceDamage`; Custom Battle's Fords of War and Long
 Defeat factors follow it), so the campaign and Custom Battle agree. A hit a raised shield stopped is returned unchanged: that
 damage is the shield's. It rides the Race Combat Modifiers toggle, like the rest of the table.
 

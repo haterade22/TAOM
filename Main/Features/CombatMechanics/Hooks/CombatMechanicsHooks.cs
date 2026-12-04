@@ -65,7 +65,7 @@ public sealed class CombatMechanicsHooks
         _raceModifiers = raceModifiers;
     }
 
-    // The crush context (two skill lookups and a roll) is built only when the model asks, after the race abilities.
+    // The crush context (two skill lookups and a roll) is built only when the model asks, after RaceAbilityHooks and frenzy.
     public bool? CrushThrough(Agent attackerAgent, Agent defenderAgent, float totalAttackEnergy, Agent.UsageDirection attackDirection, StrikeType strikeType, WeaponComponentData defendItem, bool isPassiveUsageHit)
         => _crushThroughService.DecideCrushThrough(BuildCrushThroughContext(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit));
 
@@ -434,8 +434,8 @@ public sealed class CombatMechanicsHooks
             holdsAgainstCharge: ShieldWallHoldsCharge != null ? ShieldWallHoldsChargeAdapter : null);
     }
 
-    // The immunities replace the ShrugOff blow flag, which vanilla sets on nearly every bash and kick: creature stagger immunity, a live
-    // race ability that shrugs off blows, and the hero career shrug-off passive (the test TaomAgentApplyDamageModel makes).
+    // The immunities replace the ShrugOff blow flag, which vanilla sets on nearly every bash and kick: creature stagger immunity,
+    // a live hero aura or hero-ability buff that shrugs off blows, and the hero career shrug-off passive (the test TaomAgentApplyDamageModel makes).
     private ShieldBashContext BuildShieldBashContext(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, WeaponComponentData attackerWeapon)
     {
         var statModel = MissionGameModels.Current.AgentStatCalculateModel;

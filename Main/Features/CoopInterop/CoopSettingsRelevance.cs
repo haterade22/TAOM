@@ -54,7 +54,7 @@ public static class CoopSettingsRelevance
         "BattleActionBarDebug", "CompanionRolesDebug", "EnableSiegePropDiagnostics",
         "FormationPresetsDebug", "MixedFormationsDebug", "SiegeDismountDebug",
         "SiegePropDiagnosticsVerbose", "SmartCavalryDebug", "FiefManagementDebug",
-        "EquipPresetsDebug", "QuickActionsDebug", "RaceAbilityDebugLog",
+        "EquipPresetsDebug", "QuickActionsDebug",
         "EnableBattleLoadDiagnostics", "EnableBlowDiagnostics", "EnableCrashCapture",
         "EnableNativeToManagedCapture", "SuspendButterLibHandler", "WriteCrashBundle",
         // Whether a throw out of a mission start call is survived (Patch103): crash containment, filed here with
@@ -240,9 +240,9 @@ public static class CoopSettingsRelevance
         "FrontEndCustomLoadingImages", "FrontEndSkillIcons",
         "FrontEndCustomFaceGen", "FrontEndCustomNarrativeStage", "FrontEndCustomReviewStage",
         "FrontEndCustomBannerEditor", "FrontEndCustomClanNaming", "FrontEndCustomOptionsStage",
-        // Race Abilities: the war cry is a voice line, the wave line a log message and the glow an outline
-        // and sparks, all on this client only. RaceAbilitiesEnabled stays in: it changes who fights how.
-        "RaceAbilityWarCries", "RaceAbilityMessages", "RaceAbilityGlowEffects",
+        // Hero Abilities presentation: the war cry is a voice line and the glow is an outline and sparks,
+        // all on this client only.
+        "RaceAbilityWarCries", "RaceAbilityGlowEffects",
         // War Chronicle (#765): the event popups are drawn on this client only. The chronicle itself runs on
         // the host; WarChronicleEnabled and WarChronicleArmyFocus stay in.
         "WarChronicleAnnouncements",

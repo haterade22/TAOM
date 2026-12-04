@@ -10,7 +10,7 @@
 #   shut out by a Shield Wall, or with reason=none-paid victims={n} walled={n}. Each line with walled above 0 proves the Shield Wall suppression gate fired.
 issue = 1719
 title = "Role effects: puncture and the shield wall against suppressing fire"
-fixed_in = "b96d4e8bf"
+fixed_in = "62dfee4ab"
 logs = ["taom"]
 
 [[check]]

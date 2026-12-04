@@ -82,6 +82,9 @@ public class CrushThroughService : ICrushThroughService
             logger.LogWarning("CrushThroughService: skill curve denominator is non-positive (skillTargetDelta must exceed skillDeadZone with a positive skillCurveExponent) — skill-based crush-through is disabled");
     }
 
+    public bool IsMonsterAttacker(string? attackerMonsterId)
+        => attackerMonsterId != null && (_trollStrikes.CrushesEveryBlock(attackerMonsterId) || _monsterCrushIds.Contains(attackerMonsterId));
+
     public bool? DecideCrushThrough(in CrushThroughContext context)
     {
         if (_trollStrikes.CrushesEveryBlock(context.AttackerMonsterId))

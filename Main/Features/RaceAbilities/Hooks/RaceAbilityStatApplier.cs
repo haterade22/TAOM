@@ -5,13 +5,13 @@ using static TAOM.Features.RaceAbilities.RaceAbilityService;
 namespace TAOM.Features.RaceAbilities.Hooks;
 
 /// <summary>
-/// The post-pass that writes a soldier's live race ability onto his driven properties, after the base
-/// model, the career rules and the culture aggression pass have set them. Every property here is one the
-/// engine assigns afresh on each <c>UpdateAgentStats</c> in both <c>SandboxAgentStatCalculateModel</c>
-/// and <c>CustomBattleAgentStatCalculateModel</c> (v1.5.3: <c>UpdateHumanStats</c>, and
+/// The post-pass that writes a live hero aura, hero-ability buff or Long Defeat stat record onto driven
+/// properties, after the base model, the career rules and the culture aggression pass have set them. Every
+/// property here is one the engine assigns afresh on each <c>UpdateAgentStats</c> in both
+/// <c>SandboxAgentStatCalculateModel</c> and <c>CustomBattleAgentStatCalculateModel</c> (v1.5.3: <c>UpdateHumanStats</c>, and
 /// <c>SetAiRelatedProperties</c> for the AI values), so a multiply here never compounds. Armour and
 /// <c>OffhandWeaponDefendSpeedMultiplier</c> are set only at spawn in Custom Battle, which is why the
-/// abilities never touch them. Runs wherever <c>Agent.UpdateAgentProperties</c> runs, the async AI
+/// effects never touch them. Runs wherever <c>Agent.UpdateAgentProperties</c> runs, the async AI
 /// thread included: arithmetic over immutable data and nothing else. The arithmetic itself
 /// (<see cref="RaceAbilityService.Times"/>, <c>Over</c>, <c>Chance</c>) is the service's.
 /// </summary>
@@ -35,7 +35,7 @@ public static class RaceAbilityStatApplier
         p.AiShooterErrorWoRangeUpdate = Times(p.AiShooterErrorWoRangeUpdate, effects.AimErrorPercent);
     }
 
-    // A horse ridden by a soldier whose ability is live. MountSpeed is assigned afresh on every
+    // A horse ridden by a soldier carrying live mount effects. MountSpeed is assigned afresh on every
     // UpdateHorseStats in both models (v1.5.3 Sandbox :1266/:1271, Custom Battle :386/:391), so this never
     // compounds either.
     public static void ApplyMount(AgentDrivenProperties p, RaceAbilityEffects? effects)

@@ -157,18 +157,6 @@ public class HeroAurasConfigProviderTests
     }
 
     [TestMethod]
-    public void GetConfig_AbilityOnlyField_IsZeroedWithAWarning()
-    {
-        WriteConfig(OneAura("{ \"healPerKill\": 10, \"moraleOnEnd\": 5 }"));
-
-        var effects = _sut.GetConfig().Auras[0].Effects;
-
-        Assert.AreEqual(0f, effects.HealPerKill, 0.001f);
-        Assert.AreEqual(0f, effects.MoraleOnEnd, 0.001f);
-        _logger.Received().LogWarning(Arg.Is<string>(m => m.Contains("healPerKill")));
-    }
-
-    [TestMethod]
     public void GetConfig_MoraleFloorAbove50_IsCapped()
     {
         WriteConfig(OneAura("{ \"moraleFloor\": 80 }"));

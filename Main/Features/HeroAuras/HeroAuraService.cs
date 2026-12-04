@@ -51,7 +51,7 @@ public sealed class HeroAuraService
         return map.TryGetValue(heroId!, out var aura) ? aura : null;
     }
 
-    // The aura's effects at this strength (1 = as authored), clamped as a race ability's are.
+    // The aura's effects at this strength (1 = as authored), clamped to valid ranges.
     public RaceAbilityEffects EffectsFor(HeroAura aura, float strength)
     {
         if (aura.CachedEffects != null && aura.CachedStrength.Equals(strength))

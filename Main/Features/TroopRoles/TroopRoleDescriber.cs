@@ -150,6 +150,15 @@ public class TroopRoleDescriber
         if (Whole(traits.Marksman?.RangePercent ?? 0f) > 0)
             lines.Add(new TextObject("{=taom_troop_trait_marksman_range}Long shot: shoots from up to {PERCENT}% farther away")
                 .SetTextVariable("PERCENT", Whole(traits.Marksman?.RangePercent ?? 0f)));
+        if (traits.HoldsBlock)
+            lines.Add(new TextObject("{=taom_troop_trait_hold_block}Steady block: no man's swing breaks his guard; a troll's does"));
+        else if (_resolver.ShieldWallHoldsBlock(troop.IsHero ? null : troop.TroopId, troop.CultureId,
+            profile.HasRole ? profile.Function : (TroopRoleFunction?)null, troop.Race,
+            profile.HasRole ? profile.Weight : (TroopRoleWeight?)null))
+            lines.Add(new TextObject("{=taom_troop_trait_hold_block_wall}Steady block: in a shield wall no man's swing breaks his guard; a troll's does"));
+        if (traits.Frenzy != null && Whole(traits.Frenzy.BelowHealthPercent) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_frenzy}Frenzy: below {PERCENT}% of his health his swing breaks a guard, but no steady block")
+                .SetTextVariable("PERCENT", Whole(traits.Frenzy.BelowHealthPercent)));
         if (traits.HoldsNerve)
             lines.Add(new TextObject("{=taom_troop_trait_nerve}Never routs"));
         return lines;
@@ -466,7 +475,7 @@ public class TroopRoleDescriber
     private TextObject WeightRoleText(TroopRoleWeight weight) =>
         new TextObject("{=taom_troop_specialty_weight}{WEIGHT} troops").SetTextVariable("WEIGHT", WeightText(weight));
 
-    /// <summary>The page is outside a battle, so it resolves with neutral conditions: it shows the role a troop has unconditionally, and of the conditional rows only the shield wall's missile line and the woodland cover, which <see cref="TraitLines"/> reads from the function and the culture.</summary>
+    /// <summary>The page is outside a battle, so it resolves with neutral conditions: it shows the role a troop has unconditionally, and of the conditional rows only the shield wall's missile and steady-block lines and the woodland cover, which <see cref="TraitLines"/> reads from the resolver.</summary>
     private TroopRoleProfile? ProfileOf(TroopRoleSubject troop)
     {
         if (!_settings.Enabled)

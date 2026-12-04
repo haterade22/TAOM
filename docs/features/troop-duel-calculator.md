@@ -678,9 +678,8 @@ in the simulator), stamina, knockdown, friendly hits, the missile accuracy of a 
 The report's own table lists these. In short: the AI's aim, block and parry; hit location; the seconds one
 blow really takes (only the mean interval of a man's blows in a group is measured); formations, morale and routing;
 terrain, light and weather; auras, conditional rows, stamina, knockdown, poison, bane, set spear and
-reach; item modifiers, perks and captains; the TAOM combat services (crush through, cleaving
-blows, troll strikes, signature strikes, the troll shield floor); and the race abilities (berserk,
-bloodlust, stand fast and the others in `race_abilities.json`). A rider charges once. The armour a
+reach; item modifiers, perks and captains; and the TAOM combat services (crush through, including `holdBlock`
+and `frenzy`, cleaving blows, troll strikes, signature strikes, the troll shield floor). A rider charges once. The armour a
 shield on the back adds to a hit from behind and the passive attack scaling of a couch are not
 modelled, and a horse charge is taken as blunt. A shield that blocks no missile (`CanBlockRanged`)
 is taken to block them, and a missile's launch speed (the 500 cap before the drag) is not read.

@@ -52,9 +52,9 @@ public class CareerTroopHooksWiringTests
             "A CalculateMoraleChangeToCharacter call must sit inside CareerTroopHooks.ScaleFearDrain(<stats>, <the same victim>, ...): "
             + string.Join("; ", unwrapped));
         CollectionAssert.IsSubsetOf(
-            new[] { "DreadPulseRunner.cs", "MoraleShock.cs", "RaceAbilityDeaths.cs", "RaceAbilityTicker.cs" },
+            new[] { "DreadPulseRunner.cs", "MoraleShock.cs" },
             wrappedFiles,
-            "the scan found fewer fear sites than the four known ones: the pattern is stale");
+            "the scan found fewer fear sites than the two known ones: the pattern is stale");
     }
 
     [TestMethod]
@@ -86,9 +86,9 @@ public class CareerTroopHooksWiringTests
     {
         var source = Squash(ReadSource("Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs", stripComments: true));
 
-        StringAssert.Contains(source, "=> CareerTroopHooks.ApplyCrushHold(AgentStatService, defenderAgent, RaceAbilityHooks.CrushVerdict(attackerAgent, defenderAgent, strikeType, isPassiveUsageHit)");
+        StringAssert.Contains(source, "=> CareerTroopHooks.ApplyCrushHold(AgentStatService, defenderAgent, TroopRoleHooks.HoldBlock(attackerAgent, defenderAgent, TroopRoleHooks.FrenzyCrush(attackerAgent, strikeType, isPassiveUsageHit)");
         StringAssert.Contains(source, "?? _combat.CrushThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)");
-        StringAssert.Contains(source, "?? base.DecideCrushedThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit));");
+        StringAssert.Contains(source, "?? base.DecideCrushedThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)));");
     }
 
     [TestMethod]
@@ -142,8 +142,6 @@ public class CareerTroopHooksWiringTests
     [DataTestMethod]
     [DataRow("Main/Features/DreadAura/Hooks/DreadPulseRunner.cs", "CareerTroopHooks.ScaleFearDrain(_careerStats, target,")]
     [DataRow("Main/Features/DreadAura/Hooks/MoraleShock.cs", "CareerTroopHooks.ScaleFearDrain(careerStats, victim,")]
-    [DataRow("Main/Features/RaceAbilities/Hooks/RaceAbilityDeaths.cs", "CareerTroopHooks.ScaleFearDrain(_runtime.CareerStats, victim,")]
-    [DataRow("Main/Features/RaceAbilities/Hooks/RaceAbilityTicker.cs", "CareerTroopHooks.ScaleFearDrain(_runtime.CareerStats, victim,")]
     public void EveryFearSite_PassesItsOwnInjectedService(string path, string expected)
     {
         StringAssert.Contains(Squash(ReadSource(path, stripComments: true)), expected);
@@ -186,8 +184,6 @@ public class CareerTroopHooksWiringTests
         {
             "Main/Features/DreadAura/Hooks/DreadPulseRunner.cs",
             "Main/Features/DreadAura/Hooks/MoraleShock.cs",
-            "Main/Features/RaceAbilities/Hooks/RaceAbilityDeaths.cs",
-            "Main/Features/RaceAbilities/Hooks/RaceAbilityTicker.cs",
             "Main/Features/TroopRoles/Hooks/RoleEffectRunner.cs",
         })
         {

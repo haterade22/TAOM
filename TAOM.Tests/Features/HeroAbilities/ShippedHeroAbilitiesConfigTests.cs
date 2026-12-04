@@ -162,7 +162,5 @@ public class ShippedHeroAbilitiesConfigTests
     {
         // The shipped triggers sit inside these limits; a change to one would revert a shipped range without a word here.
         Assert.AreEqual(40f, RaceAbilityTriggerCheck.MaxRange);
-        Assert.AreEqual(15f, RaceAbilityTriggerCheck.MaxKinRadius);
-        Assert.AreEqual(30f, RaceAbilityTriggerCheck.MaxEventSeconds);
     }
 }

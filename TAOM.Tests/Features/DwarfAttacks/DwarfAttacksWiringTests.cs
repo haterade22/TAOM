@@ -62,9 +62,9 @@ public class DwarfAttacksWiringTests
             "AddTaomBehavior(() => new Features.DwarfAttacks.DwarfAttacksMissionBehavior());");
     }
 
-    // BehaviorTreeMissionLogic keeps ONE tree per agent, and every dwarf soldier carries the race-ability tree (Stand
-    // Fast). A dwarf-attack tree attached as an agent component takes that slot, and RaceAbilityRuntime.CarriesTree
-    // then skips the dwarf (deep review 2026-11-06, HIGH). The dwarf trees must be held and run by the feature itself.
+    // BehaviorTreeMissionLogic keeps ONE tree per agent, and an agent that carries one counts as a TAOM creature
+    // (LostFootingAdapter.IsCreature). The dwarf trees must be held and run by the feature itself (deep review
+    // 2026-11-06, HIGH).
     [TestMethod]
     public void Feature_NeverTakesTheAgentsTreeSlot()
     {
@@ -73,7 +73,7 @@ public class DwarfAttacksWiringTests
         {
             string code = string.Join("\n", File.ReadAllLines(file).Where(l => !l.TrimStart().StartsWith("//")));
             foreach (string banned in new[] { "new BehaviorTreeAgentComponent", "CreatureTreeTracker", "AddComponent(", "AddBehaviorTree(" })
-                Assert.IsFalse(code.Contains(banned), $"{Path.GetFileName(file)} uses {banned}: it would take the race-ability tree's slot");
+                Assert.IsFalse(code.Contains(banned), $"{Path.GetFileName(file)} uses {banned}: the dwarf would count as a creature");
         }
     }
 

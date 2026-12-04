@@ -215,7 +215,6 @@ Troop and career names are the builders' choices (Known gaps).
 | `culture_doctrine` | Dale's row | Rohan's row |
 | `culture_marketplace` | `armour_from` `sturgia` | `armour_from` `vlandia` |
 | `special_resources_config.xml` | `lake_fish` | `marks` |
-| `race_abilities` | Dale's Bard's Aim | Rohan's Forth Eorlingas |
 | `crown_guard` | `dorwinion_vineholm_guard` | `southrhovanion_horse_lord` |
 | `lotr_issues` Armourer's Commission | `sk_dale_chest_chivalry_a03` | `cts_rohan_armor2` |
 | `realm_borders/palette.json` and MCM | `#722721`, `RealmColourDorwinion` (Order 28) | `#4B3F0F`, `RealmColourSouthRhovanion` (29); Your Realm moved to 30 |
@@ -291,7 +290,7 @@ carries `culture="Culture.khuzait"`, and `generate_starter_kit.py` routes twins 
 - Menu, career, equipment and career-kit tests in `tools/tests/` extended for the new cultures.
 - Pins that moved with the data, among them `SettingsFingerprintTests`, `ServerSettingsSchemaTests`,
   `LotrIssueConfigProviderTests`, `ArmourAcquisitionShippedDataTests`, `InnRoundsDataTests`,
-  `ShippedRaceAbilitiesConfigTests`, `ShippedCultureDoctrinesConfigTests`,
+  `ShippedCultureDoctrinesConfigTests`,
   `TroopUpgradeSkillMonotonicityTests`, `VolunteerRecruitmentServiceTests`, `ClonedCultureFlavorTests`
   and `CareerChoicesIntegrationTests`.
 - Map: `python tools/add_map_fortifications.py --check` and `python tools/add_map_villages.py --check`.
@@ -371,8 +370,6 @@ so the live map and the deployed TAOM agree.
     the band.
   - South Rhovanion's vassal reward is still Rohan's `Item.eomer_sword`.
   - Troop and career names are the builders' choices.
-  - Both realms share their scaffold's race ability (Bard's Aim, Forth Eorlingas), which are Rohan
-    and Dale names.
 - `town_SRH1` still has four children named `template_empire_town_*` (an editor rename).
 - The faction-map regions of both cards were not checked against the fiefs (#1057 found Angáladh's
   misplaced).

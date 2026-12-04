@@ -30,8 +30,8 @@ public class TaomBattleMoraleModel : SandboxBattleMoraleModel
         _morale = morale;
     }
 
-    // Creature Bandits (#692): a creature bandit never panics, whatever its morale. Race Abilities: nor does a
-    // soldier while his ability or a hero aura (#1127) holds a morale floor (Berserk, Iron Discipline, Stand Fast and others). Seat of Seeing: nor does the hero
+    // Creature Bandits (#692): a creature bandit never panics, whatever its morale. Hero auras (#1127) and hero-ability
+    // buffs (#1359): nor does a soldier while an aura or buff holds a morale floor. Seat of Seeing: nor does the hero
     // while he fights on in the Seat; a refused panic sets morale to 0.01 and carries on (CommonAIComponent.cs:84-93). A story mission
     // hosted in a campaign runs the Long Defeat's waves, which end only when no attacker stands, so its attackers never panic either;
     // the hold is inert outside the mission that armed it.

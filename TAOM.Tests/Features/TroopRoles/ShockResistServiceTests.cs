@@ -4,7 +4,7 @@ using TAOM.Features.TroopRoles.Domain;
 
 // The arithmetic of the five resistances of #1652 slice 4. The engine decides a knockdown, a knock-back and a dismount by
 // "damage >= max health x Max(0, resistance - penetration)" (MissionCombatMechanicsHelper.DecideCombatEffect), and a stagger by
-// "damage <= threshold" (DecideAgentShrugOffBlow), so a role raises the resistance or the threshold by a percent, as a Race Ability
+// "damage <= threshold" (DecideAgentShrugOffBlow), so a role raises the resistance or the threshold by a percent, as a hero ability
 // does (RaceAbilityService.Times). Fear scales the dread drain by one less the percent. Every gate is a positive requirement, so a
 // value that is not a number is left as it was.
 

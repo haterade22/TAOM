@@ -7,7 +7,7 @@ namespace TAOM.Features.Stamina.Hooks;
 
 /// <summary>
 /// The post-pass that writes a soldier's stamina band onto his driven properties, after the base model, the career
-/// rules, the culture aggression pass and the race abilities have set them. Both base models
+/// rules, the culture aggression pass and <c>RaceAbilityHooks.ApplyStats</c> have set them. Both base models
 /// (SandboxAgentStatCalculateModel, CustomBattleAgentStatCalculateModel) assign every property here afresh on each
 /// UpdateAgentStats (v1.5.7: Sandbox :686-688, :797, :801; Custom Battle :213, :215, :323, :327; the AI values in
 /// AgentStatCalculateModel.SetAiRelatedProperties), so a multiply never compounds. Runs wherever

@@ -52,17 +52,6 @@ public class HeroEffectsCheckTests
     }
 
     [TestMethod]
-    public void Validate_AbilityOnlyField_ZeroedWithMessage()
-    {
-        var messages = new List<string>();
-
-        var result = HeroEffectsCheck.Validate("L", new RaceAbilityEffects { HealPerKill = 5f }, 50f, messages.Add);
-
-        Assert.AreEqual(0f, result.HealPerKill);
-        CollectionAssert.AreEqual(new[] { "L: healPerKill is read only for a race ability, set to 0" }, messages);
-    }
-
-    [TestMethod]
     public void Validate_MoraleFloor_CappedAtTheCallersMaximum()
     {
         var messages = new List<string>();

@@ -29,7 +29,7 @@ internal sealed partial class LongDefeatDirector
         _affixesToRead = _effects != null && rolled.Any(id => LongDefeatAffixChecks.Expectations(_plan.Affixes, id).Count > 0);
     }
 
-    /// <summary>Once per wave, with the first batch standing: each stat power and <c>hide</c> read back from a sampled attacker with no live race ability.</summary>
+    /// <summary>Once per wave, with the first batch standing: each stat power and <c>hide</c> read back from a sampled attacker with no live hero aura or hero-ability buff.</summary>
     private void ReadAffixEffects()
     {
         if (!_affixesToRead || _effects == null)

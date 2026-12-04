@@ -75,7 +75,7 @@ public static class TroopRoleChecks
         Ward(log, key, s.WardRolls, s.Warded);
         Knockdown(log, key, s.KnockdownRolls, s.Knockdowns);
         Pierce(log, key, s.Pierced);
-        Shield(log, key, s.ShieldBreaks, s.ChargesHeld);
+        Shield(log, key, s.ShieldBreaks, s.ChargesHeld, s.BlocksHeld, s.FrenzySwings);
         Marksman(log, key, s.MarksmanPasses);
         Range(log, key, s);
         Rally(log, key, s.RallySources, s.RallyPulses, s.RallyAllies, s.RallyMorale, s.RallySlowestMs, s.RallySlowestAt, s.RallyTotalMs, s.RallyStoodDown, s.RallyFirstMs, s.RallyNearby);
@@ -186,12 +186,12 @@ public static class TroopRoleChecks
             log.Skip(PierceId, key, "reason=none");
     }
 
-    public static void Shield(IOutcomeLog log, string key, long blows, long chargesHeld = 0)
+    public static void Shield(IOutcomeLog log, string key, long blows, long chargesHeld = 0, long blocksHeld = 0, long frenzySwings = 0)
     {
         if (blows > 0)
-            log.Pass(ShieldId, key, Text("blows={0} charges_held={1}", blows, chargesHeld));
+            log.Pass(ShieldId, key, Text("blows={0} charges_held={1} blocks_held={2} frenzy_swings={3}", blows, chargesHeld, blocksHeld, frenzySwings));
         else
-            log.Skip(ShieldId, key, Text("reason=none charges_held={0}", chargesHeld));
+            log.Skip(ShieldId, key, Text("reason=none charges_held={0} blocks_held={1} frenzy_swings={2}", chargesHeld, blocksHeld, frenzySwings));
     }
 
     /// <summary>

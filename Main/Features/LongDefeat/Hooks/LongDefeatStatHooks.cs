@@ -10,7 +10,7 @@ namespace TAOM.Features.LongDefeat.Hooks;
 
 /// <summary>
 /// The stat powers and <c>hide</c> of a wave's affixes and the stat boons of the player's side (phase2-plan.md section 4, "Hooks and models"), applied from the Custom Battle stat
-/// model. <see cref="UpdateStats"/> runs after the race abilities' post-pass on every <c>UpdateAgentStats</c>, on any thread the engine uses, so it
+/// model. <see cref="UpdateStats"/> runs after <c>RaceAbilityHooks.ApplyStats</c> and Stamina on every <c>UpdateAgentStats</c>, on any thread the engine uses, so it
 /// reads the one published table (<see cref="LongDefeatHookState"/>) and compares the agent's mission with the armed one before it touches anything else; the record is the same
 /// <c>RaceAbilityEffects</c> the abilities use and goes through the same applier, so a percentage multiplies what the engine just derived and never
 /// compounds (<see cref="RaceAbilityStatApplier"/>). A horse takes its rider's record (a riderless one, whose own Character is null, takes nothing). A defender takes the record

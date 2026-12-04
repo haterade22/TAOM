@@ -52,8 +52,7 @@ UNKNOWNS = (
     ("Movement", "Run speed, the horse's acceleration and the AI's kiting are native. A rider charges once, then fights from the saddle."),
     ("Item modifiers", "A campaign battle rolls a random modifier (cracked, masterwork) per item. Base values are used."),
     ("Perks and captains", "No party, captain or career perk; no MCM setting other than the shipped data."),
-    ("TAOM combat services", "Crush through, cleaving blows, troll strikes, signature strikes and the troll shield floor are not modelled."),
-    ("Race abilities", "Berserk, bloodlust, stand fast and the other triggered race abilities (race_abilities.json) are not applied."),
+    ("TAOM combat services", "Crush through (including holdBlock and frenzy), cleaving blows, troll strikes, signature strikes and the troll shield floor are not modelled."),
     ("Shields that block no missile", "The engine gives a shield without the CanBlockRanged flag no damage from any blow; the "
                                       "calculator damages every shield. Whether a TAOM shield lacks the flag was not checked."),
     ("Missile speed", "A missile's damage is taken at the launcher's base speed (its launch speed is not read), and its magnitude "

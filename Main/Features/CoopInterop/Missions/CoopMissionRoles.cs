@@ -36,7 +36,6 @@ using TAOM.Features.MixedFormations.Hooks;
 using TAOM.Features.MountDespawn.Hooks;
 using TAOM.Features.Mumakil;
 using TAOM.Features.OrcBattleVoice.Hooks;
-using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Features.ShaderPrecompilation;
 using TAOM.Features.SiegeDismount.Hooks;
 using TAOM.Features.SiegeGateLink;
@@ -104,7 +103,6 @@ public static class CoopMissionRoles
         [nameof(CareerPerkMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(CreatureSiegeRoleMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(CreatureBanditMissionBehavior)] = CoopMissionRole.AgentOwner,
-        [nameof(RaceAbilitiesMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroAurasMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(TroopRolesMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(TroopRoleHitLogic)] = CoopMissionRole.AgentOwner,

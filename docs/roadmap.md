@@ -25,7 +25,7 @@ Each override follows the established TAOM pattern (feature module + service + a
 
 | Model | Override Goal |
 |-------|---------------|
-| `AgentStatCalculateModel` | Race-based stat bonuses (Uruk strength, Elf agility). SLOT TAKEN: `TaomAgentStatCalculateModel` (CareerSystem) already carries the career, mount-lock, culture aggression, race ability and creature siege rules, so a static race stat rule goes into that model through its service seam, never a second `AddModel`. Race identity in melee shipped on the damage side: per-race knockdown, stagger and swing modifiers, see [combat-mechanics.md](features/combat-mechanics.md) |
+| `AgentStatCalculateModel` | Race-based stat bonuses (Uruk strength, Elf agility). SLOT TAKEN: `TaomAgentStatCalculateModel` (CareerSystem) already carries the career, mount-lock, culture aggression, hero aura and hero-ability buff, and creature siege rules, so a static race stat rule goes into that model through its service seam, never a second `AddModel`. Race identity in melee shipped on the damage side: per-race knockdown, stagger and swing modifiers, see [combat-mechanics.md](features/combat-mechanics.md) |
 
 ### Tier 2 — Army & Campaign
 

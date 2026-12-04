@@ -18,8 +18,8 @@ namespace TAOM.Features.DwarfAttacks;
 /// <c>: MissionLogic</c>, NEVER <c>: MissionBehavior</c> (rca-looter-battle-nre-2026-05-24.md, pinned by
 /// BehaviorTreeMissionLogicInheritanceTests). Trees build whatever the MCM switch says, so switching it on mid-battle
 /// works; the ready decorator reads the switch live. Only combat missions outside the training yard and the tournament
-/// (<see cref="SignatureMissionGate.IsCombatOutsideArena"/>, #1537): the yard and a tournament match get no tree, as the
-/// race abilities and signature strikes get none.
+/// (<see cref="SignatureMissionGate.IsCombatOutsideArena"/>, #1537): the yard and a tournament match get no tree, as
+/// signature strikes get none.
 /// </summary>
 public class DwarfAttacksMissionBehavior : MissionLogic
 {

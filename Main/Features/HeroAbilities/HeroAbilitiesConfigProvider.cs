@@ -18,8 +18,7 @@ namespace TAOM.Features.HeroAbilities;
 /// Validating loader for <c>hero_abilities/hero_abilities.json</c> (#1359). A missing file gives no kits and a
 /// warning, a parse failure no kits and an error. An ability with a bad id, a cooldown outside 60 to 120 s, a duration
 /// outside (0, cooldown] or no usable trigger is dropped; a bad radius or morale reverts to 0; an effect only
-/// strengthens (<see cref="HeroEffectsCheck"/>) and is capped. A kit or ability id may appear once in the file. The
-/// triggers that read kin (a synthetic profile has none) are skipped. One summary warning follows any rejection.
+/// strengthens (<see cref="HeroEffectsCheck"/>) and is capped. A kit or ability id may appear once in the file. One summary warning follows any rejection.
 /// </summary>
 public sealed class HeroAbilitiesConfigProvider : IHeroAbilitiesConfigProvider
 {
@@ -224,19 +223,8 @@ public sealed class HeroAbilitiesConfigProvider : IHeroAbilitiesConfigProvider
         };
     }
 
-    private List<RaceAbilityTrigger> ValidateTriggers(List<RaceAbilityTrigger>? parsed, string field)
-    {
-        var triggers = RaceAbilityTriggerCheck.ValidateAll(parsed, field, Reject);
-        triggers.RemoveAll(t =>
-        {
-            var reads = t.ParsedKind == RaceAbilityTriggerKind.KinWithin || t.ParsedKind == RaceAbilityTriggerKind.KinFell
-                || t.ParsedKind == RaceAbilityTriggerKind.LandedKill;
-            if (reads)
-                Reject($"{field}: trigger kind '{t.Kind}' needs kin soldiers or a kill record a hero kit does not have, trigger skipped");
-            return reads;
-        });
-        return triggers;
-    }
+    private List<RaceAbilityTrigger> ValidateTriggers(List<RaceAbilityTrigger>? parsed, string field) =>
+        RaceAbilityTriggerCheck.ValidateAll(parsed, field, Reject);
 
     private RaceAbilityEffects ValidateEffects(string label, RaceAbilityEffects? parsed)
     {
@@ -295,7 +283,7 @@ public sealed class HeroAbilitiesConfigProvider : IHeroAbilitiesConfigProvider
 
     private string ValidateWarCry(string? value, string abilityId)
     {
-        foreach (var cry in RaceAbilitiesConfigProvider.WarCries)
+        foreach (var cry in RaceAbilityTriggerCheck.WarCries)
             if (string.Equals(cry, value ?? "", StringComparison.OrdinalIgnoreCase))
                 return cry;
         Reject($"ability '{abilityId}': warCry '{value}' is not one of Yell, Charge, Victory, Grunt or empty, silenced");

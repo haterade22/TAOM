@@ -27,24 +27,22 @@ arenas or multiplayer. Status: Slice 1, not yet played in game.
 
 ### Design Challenge
 
-- **No new stat system.** The [Race Abilities](race-abilities.md) already carry the channels an aura needs
+- **No new stat system.** The shared [RaceAbilities](race-abilities.md) layer already carries the channels an aura needs
   (damage, damage reduction, knockdown, knock-back and dismount resistance, block, parry, draw speed, a morale
   floor), and six TAOM models already apply them, in the campaign and in Custom Battle.
 - **No compounding.** The stat post-pass multiplies, so two sources that add would compound. A soldier under an
-  aura can also have his own race ability live.
+  aura can also carry a hero-ability buff or a second aura.
 - **Any thread.** The stat and damage models run off the main thread.
 
 ### Solution Approach
 
 - Every model reads a soldier's effects in one seam, `RaceAbilityHooks`. Its helper `EffectsOf` now merges the
-  soldier's own live ability with the aura he carries, through `RaceAbilityEffectsMerge.Combine`. No new GameModel
+  soldier's hero aura with his hero-ability buff, through `RaceAbilityEffectsMerge.Combine`. No new GameModel
   override and no Harmony patch.
 - **The merge rule,** per channel: the stronger value counts and values never add. A negative value in the
-  soldier's own ability is a price paid on purpose (berserk's block of -60 percent), so it stays. For
+  first argument stays. For
   `aimErrorPercent` lower is better, so the rule is mirrored. Flags are granted by either source, and the morale
   floor is the higher one. Two auras on one soldier merge by the same rule.
-- The race abilities' telemetry counts the events in which a live race ability took part. A soldier with an aura
-  alone adds nothing to it; on a soldier with both, the aura's share is counted under his ability.
 - `HeroAuraLedger` holds each soldier's aura effects and their end time in a concurrent map of immutable
   entries, keyed by the agent reference (never `Agent.Index`). The models read it from any thread.
 - The source side follows the Dread Aura, with one difference: heroes are found by StringId through
@@ -86,11 +84,10 @@ FeatureModules -> HeroAurasModule (TaomFeatureModule)
 | `auras[].heroIds` | Hero StringIds; a hero carries at most one aura (a later one drops him with a warning) |
 | `auras[].radius` | Optional own reach |
 | `auras[].races` | Optional race names the aura reaches (`human`, `dwarf`, `elf`, `orc`, `goblin`, `uruk`, `uruk_hai`, `berserker`, ...); empty: every allied soldier |
-| `auras[].effects` | The race abilities' effect keys ([race-abilities.md](race-abilities.md), the effect table) |
+| `auras[].effects` | The `RaceAbilityEffects` keys ([race-abilities.md](race-abilities.md)) |
 
-An aura only strengthens: the loader sets a negative bonus, a positive `aimErrorPercent` and the fields only a
-race ability reads (`moraleOnEnd`, `healPerKill`, the fear fields) to 0 with a warning. The morale floor is capped
-at 50.
+An aura only strengthens: the loader (`HeroEffectsCheck`) sets a negative bonus to 0 with a warning, and so
+an `aimErrorPercent` above 0 or under -95. The morale floor is capped at 50.
 
 MCM, `Battle Tactics/Hero Auras`: **Enable Hero Auras** (on) and **Hero Aura Strength** (0 to 2, default 1; it
 multiplies the bonuses through `RaceAbilityService.Scale`, and 0 turns every aura off, because `Scale` reads a
