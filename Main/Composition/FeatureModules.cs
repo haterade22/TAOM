@@ -110,6 +110,7 @@ internal static class FeatureModules
         new Features.ShadowfaxScreens.ShadowfaxScreensModule(),
         new Features.FordsOfWar.FordsOfWarModule(),
         new Features.LongDefeat.LongDefeatModule(),
+        new Features.BoardIsSet.BoardIsSetModule(),
         new Features.StoryMissions.StoryMissionsModule(),
         new Features.SeatOfSeeing.SeatOfSeeingModule(),
         new Features.MarshalsWord.MarshalsWordModule(),
@@ -149,5 +150,6 @@ internal static class FeatureModules
         new Features.MotionMatrixFix.MotionMatrixFixModule(),
         new Features.SaveLoadDiagnostics.SaveLoadDiagnosticsModule(),
         new Features.SaveSlimming.SaveSlimmingModule(),
+        new Features.PartySearch.PartySearchModule(),
     };
 }

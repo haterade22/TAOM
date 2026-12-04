@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Xml;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TAOM.Client.Features.BoardIsSet;
+using TAOM.Features.BoardIsSet.Domain;
+using TAOM.Features.FactionUI.Resources;
+using TAOM.Tests.Infrastructure;
+
+namespace TAOM.Tests.Features.BoardIsSet.Client;
+
+/// <summary>A binding or a brush that names nothing draws nothing and says nothing, so the panel's names are checked here.</summary>
+[TestClass]
+public class BoardHudPrefabTests
+{
+    private static readonly string Gui = RepoPaths.RepoPath("Main", "_Module", "GUI");
+
+    [TestMethod]
+    public void EveryBinding_NamesAMemberOfItsViewModel()
+    {
+        var failures = new List<string>();
+        var bindings = 0;
+        var pending = new Queue<(XmlElement Root, Type Vm, Type? Parent)>();
+        pending.Enqueue(((XmlElement)Load("PreFabs/BoardIsSet/BoardHud.xml").SelectSingleNode("/Prefab/Window/Widget")!, typeof(BoardHudVM), null));
+        while (pending.Count > 0)
+        {
+            var (root, vm, parent) = pending.Dequeue();
+            var (found, count) = PrefabBindingWalker.Walk(root, vm, null, parent);
+            failures.AddRange(found);
+            bindings += count;
+            foreach (var (template, list) in TemplatesUnder(root, vm))
+                pending.Enqueue((template, list.GetGenericArguments()[0], list));
+        }
+
+        Assert.AreEqual("", string.Join("\n", failures));
+        Assert.IsTrue(bindings > 80, $"only {bindings} bindings were walked");
+    }
+
+    [TestMethod]
+    public void EveryBoardBrush_IsDefinedAndUsed()
+    {
+        var prefab = File.ReadAllText(Path.Combine(Gui, "PreFabs/BoardIsSet/BoardHud.xml"));
+        var used = Regex.Matches(prefab, "Brush=\"(TAOM\\.Board\\.[A-Za-z]+)\"").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().OrderBy(n => n, StringComparer.Ordinal);
+        var defined = Load("Brushes/TAOMBoardIsSet.xml").SelectNodes("/Brushes/Brush")!.Cast<XmlElement>().Select(b => b.GetAttribute("Name")).OrderBy(n => n, StringComparer.Ordinal);
+
+        CollectionAssert.AreEqual(defined.ToList(), used.ToList());
+    }
+
+    [TestMethod]
+    public void EveryButton_IsTheOnlyThingThatTakesTheMouse()
+    {
+        var takers = Load("PreFabs/BoardIsSet/BoardHud.xml").SelectNodes("/Prefab/Window//*")!.Cast<XmlElement>()
+            .Where(e => e.HasAttribute("WidthSizePolicy") && e.GetAttribute("DoNotAcceptEvents") != "true")
+            .Where(e => e.Name is not ("ButtonWidget" or "ScrollablePanel" or "ScrollbarWidget") && !e.GetAttribute("Id").StartsWith("Offer", StringComparison.Ordinal))
+            .Select(e => e.OuterXml.Substring(0, Math.Min(160, e.OuterXml.Length)));
+
+        Assert.AreEqual("", string.Join("\n", takers));
+    }
+
+    [TestMethod]
+    public void EveryRoleAndEffect_HasItsMark()
+    {
+        var marks = ShippedRoster.ByCulture.Values.SelectMany(squads => squads).Select(BoardPalette.RoleSprite)
+            .Concat(Enum.GetValues(typeof(BoardEffect)).Cast<BoardEffect>().Select(BoardPalette.EffectSprite)).Append(BoardPalette.StunSprite).Distinct().ToList();
+        var inGroup = FrontEndSpriteCatalog.SpritesForGroup(FrontEndImageGroups.BoardIsSet);
+
+        var missing = marks.Where(m => !inGroup.Contains(m) || !File.Exists(Path.Combine(Gui, "FactionUI", "RuntimeSprites", m + ".png")));
+
+        Assert.AreEqual("", string.Join(", ", missing));
+    }
+
+    /// <summary>
+    /// The board's role marks are copies of the faction map's role art (SpriteData/FactionMap), so a change to that art must reach both. Every role a troop on the
+    /// board can have gets its mark; the four that cannot muster (PieceFactory.CanMuster) have none.
+    /// </summary>
+    [TestMethod]
+    public void EveryRoleMark_IsTheFactionMapsArt_ForEveryRoleThatCanMuster()
+    {
+        var art = Path.Combine(Gui, "SpriteData", "FactionMap");
+        var runtime = Path.Combine(Gui, "FactionUI", "RuntimeSprites");
+        var cannotMuster = new[] { "captain", "charioteer", "commander", "machinery" };
+        var inGroup = FrontEndSpriteCatalog.SpritesForGroup(FrontEndImageGroups.BoardIsSet);
+        var roles = Directory.GetFiles(art, "role_*.png").Select(f => Path.GetFileNameWithoutExtension(f).Substring("role_".Length)).ToList();
+
+        var wrong = roles.Where(r => !cannotMuster.Contains(r)).Where(r => !inGroup.Contains("bd_role_" + r)
+                || !File.Exists(Path.Combine(runtime, "bd_role_" + r + ".png"))
+                || !File.ReadAllBytes(Path.Combine(runtime, "bd_role_" + r + ".png")).SequenceEqual(File.ReadAllBytes(Path.Combine(art, "role_" + r + ".png"))))
+            .Concat(Directory.GetFiles(runtime, "bd_role_*.png").Select(f => Path.GetFileNameWithoutExtension(f).Substring("bd_role_".Length)).Where(r => !roles.Contains(r)));
+
+        Assert.IsTrue(roles.Count > 0);
+        Assert.AreEqual("", string.Join(", ", wrong));
+    }
+
+    /// <summary>The item templates under <paramref name="root"/> but not under another template, with the list each is filled from.</summary>
+    private static IEnumerable<(XmlElement Template, Type List)> TemplatesUnder(XmlElement root, Type vm)
+    {
+        var own = root.GetAttribute("DataSource");
+        var scope = own.Length == 0 ? vm : vm.GetProperty(own.Trim('{', '}'))!.PropertyType;
+        foreach (XmlElement child in root.ChildNodes.OfType<XmlElement>())
+        {
+            if (child.Name == "ItemTemplate")
+                yield return ((XmlElement)child.SelectSingleNode("*")!, scope);
+            else if (child.Name == "Children")
+                foreach (var found in child.ChildNodes.OfType<XmlElement>().SelectMany(c => TemplatesUnder(c, scope)))
+                    yield return found;
+        }
+    }
+
+    private static XmlDocument Load(string path)
+    {
+        var document = new XmlDocument();
+        document.Load(Path.Combine(Gui, path));
+        return document;
+    }
+}

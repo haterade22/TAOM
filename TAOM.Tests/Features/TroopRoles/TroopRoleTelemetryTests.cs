@@ -279,13 +279,22 @@ public class TroopRoleTelemetryTests
         _sut.CountPierced();
         _sut.CountPlaced(new object(), 2);
         _sut.CountRoutedBack(new object());
+        _sut.CountCrush();
+        foreach (HoldMiss miss in Enum.GetValues(typeof(HoldMiss)))
+            _sut.CountHoldMiss(miss);
+        foreach (WallState state in Enum.GetValues(typeof(WallState)))
+            _sut.CountWallMiss(state);
+        foreach (RageMiss miss in Enum.GetValues(typeof(RageMiss)))
+            _sut.CountRageMiss(miss);
+        foreach (CareerMiss miss in Enum.GetValues(typeof(CareerMiss)))
+            _sut.CountCareerMiss(miss);
         var counted = _sut.Snapshot();
         var filledByTelemetry = typeof(TroopRoleSnapshot).GetProperties().Where(p => p.PropertyType == typeof(long) && (long)p.GetValue(counted)! > 0).Select(p => p.Name).ToArray();
 
         _sut.Reset();
 
         var after = _sut.Snapshot();
-        Assert.IsTrue(filledByTelemetry.Length == 14, "every counter the telemetry keeps was counted once: " + string.Join(",", filledByTelemetry));
+        Assert.IsTrue(filledByTelemetry.Length == 31, "every counter the telemetry keeps was counted once (14, and the 17 reasons of #1737 to #1740): " + string.Join(",", filledByTelemetry));
         foreach (var property in typeof(TroopRoleSnapshot).GetProperties().Where(p => p.PropertyType == typeof(long) || p.PropertyType == typeof(double)))
             Assert.AreEqual(0d, Convert.ToDouble(property.GetValue(after)), property.Name + " survived Reset");
         CollectionAssert.AreEqual(new long[TroopRoleTelemetry.SlotCount], after.Slots);

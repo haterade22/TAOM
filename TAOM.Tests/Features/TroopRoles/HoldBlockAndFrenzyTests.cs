@@ -12,6 +12,7 @@ using NSubstitute;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Features;
+using TAOM.Features.MissionPerf;
 using TAOM.Features.TroopRoles;
 using TAOM.Features.TroopRoles.Domain;
 using TAOM.Features.TroopRoles.Hooks;
@@ -104,6 +105,51 @@ public class HoldBlockAndFrenzyTests
         Assert.AreEqual(0, runtime.Telemetry.Snapshot().BlocksHeld);
     }
 
+    [DataTestMethod]
+    [DataRow(false, true, true, "human", HoldMiss.NoWall, DisplayName = "the company stands in another order")]
+    [DataRow(true, false, true, "human", HoldMiss.Mounted, DisplayName = "the defender rides or is no man")]
+    [DataRow(true, true, false, "warg", HoldMiss.Beast, DisplayName = "the attacker is no man")]
+    [DataRow(true, true, true, "cave_troll", HoldMiss.Beast, DisplayName = "the attacker is a listed monster")]
+    public void HoldsAgainst_OneConditionMissing_CountsWhyOnce(bool shieldWall, bool onFoot, bool human, string monster, HoldMiss expected)
+    {
+        var runtime = NewRuntime(isMonster: id => id == "cave_troll");
+
+        TroopRoleHooks.HoldsAgainst(runtime, ShieldWallHoldBlockTraits(), WallInputs(shieldWall), onFoot, human, monster);
+
+        var s = runtime.Telemetry.Snapshot();
+        Assert.AreEqual(1L, s.HoldNoWall + s.HoldMounted + s.HoldBeast + s.HoldDetached);
+        Assert.AreEqual(1L, expected switch { HoldMiss.NoWall => s.HoldNoWall, HoldMiss.Mounted => s.HoldMounted, HoldMiss.Beast => s.HoldBeast, _ => s.HoldDetached });
+    }
+
+    [TestMethod]
+    public void HoldsAgainst_AMissAndAHold_AllocateNothing()
+    {
+        Assert.IsTrue(AllocationCounter.Available, "without the counter this test proves nothing");
+        var runtime = NewRuntime(isMonster: id => id == "cave_troll");
+        var traits = ShieldWallHoldBlockTraits();
+        var open = WallInputs(false);
+        var wall = WallInputs(true);
+        TroopRoleHooks.HoldsAgainst(runtime, traits, open, true, true, "human");
+        TroopRoleHooks.HoldsAgainst(runtime, traits, wall, true, true, "human");
+
+        const int batch = 200;
+        var allocated = long.MaxValue;
+        for (var run = 0; run < 5 && allocated != 0; run++)
+        {
+            var before = AllocationCounter.ReadOrZero();
+            for (var i = 0; i < batch; i++)
+            {
+                TroopRoleHooks.HoldsAgainst(runtime, traits, open, true, true, "human");
+                TroopRoleHooks.HoldsAgainst(runtime, traits, wall, true, true, "human");
+            }
+            allocated = System.Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
+        }
+
+        Assert.AreEqual(0, allocated, "bytes for 200 misses and 200 holds");
+        var s = runtime.Telemetry.Snapshot();
+        Assert.IsTrue(s.HoldNoWall > batch && s.BlocksHeld > batch, "both paths ran");
+    }
+
     /// <summary>An engine man without a native agent answers until his flags are asked, so each early exit is seen: one that went on would throw.</summary>
     [TestMethod]
     public void HoldBlock_NothingToHold_ReturnsTheVerdictBeforeItReadsTheAgents()
@@ -122,9 +168,13 @@ public class HoldBlockAndFrenzyTests
             runtime.Live = false;
             Assert.IsTrue(TroopRoleHooks.HoldBlock(attacker, waller, verdict: true), "the mission gate is closed");
             runtime.Live = true;
+            runtime.SetConditions(new MissionConditions(LightCondition.Day, WeatherCondition.Clear, GroundCondition.Plain, false));
+            Assert.IsTrue(runtime.ProfileOf(waller.Character).Traits.CanHoldBlock, "in a battle the wall's rule reaches him, so the next verdict is the detached one");
             Set(waller, "_detachment", Substitute.For<IDetachment>());
             Assert.IsTrue(TroopRoleHooks.HoldBlock(attacker, waller, verdict: true), "a man sent to a ladder stands in no wall");
             Assert.AreEqual(0, runtime.Telemetry.Snapshot().BlocksHeld);
+            Assert.AreEqual(1L, runtime.Telemetry.Snapshot().HoldDetached, "the man sent away is counted");
+            Assert.AreEqual(2L, runtime.Telemetry.Snapshot().Crushes, "the crushes on the plain man and on the man sent away; no verdict without both agents and an open gate");
         }
         finally { TroopRoleHooks.Runtime = previous; }
     }

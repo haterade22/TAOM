@@ -1,0 +1,138 @@
+{
+  "_about": "The Board Is Set (#1721): the fields the board can be laid on and the kingdoms of the main menu. reach: how many metres from the middle of the field the level ground is searched. turned: West stands on the other side, for a field where the sun would stand in the face of the camera.",
+  "maps": [
+    {
+      "scene": "battle_terrain_a",
+      "name": "{=TAOM_BIS_Map_Anorien}Meadows of Anórien",
+      "reach": 160
+    },
+    {
+      "scene": "battle_terrain_biome_053",
+      "name": "{=TAOM_BIS_Map_Harondor}Hills of Harondor",
+      "reach": 160
+    },
+    {
+      "scene": "taom_rohan_battle_fords_of_isen_forceatmo",
+      "name": "{=aom_taom_rohan_battle_fords_of_isen_forceatmo_name}[Rohan] Fords of Isen",
+      "reach": 160,
+      "turned": true
+    },
+    {
+      "scene": "taom_gondor_pelennor_fields_forceatmo",
+      "name": "{=aom_taom_gondor_pelennor_fields_forceatmo_name}[Gondor] Pelennor Fields",
+      "reach": 160,
+      "turned": true
+    },
+    {
+      "scene": "taom_mordor_battle_002_forceatmo",
+      "name": "{=aom_taom_mordor_battle_002_forceatmo_name}[Mordor] Mordor Plains II",
+      "reach": 160
+    }
+  ],
+  "kingdoms": [
+    {
+      "culture": "arthedain",
+      "name": "{=aom_arthedain_name}Arthedain"
+    },
+    {
+      "culture": "sturgia",
+      "name": "{=TAOM_sturgia_culture}Barding"
+    },
+    {
+      "culture": "anduinvale",
+      "name": "{=aom_anduinvale_name}Beornings"
+    },
+    {
+      "culture": "cardolan",
+      "name": "{=aom_cardolan_name}Cardolan"
+    },
+    {
+      "culture": "dolguldur",
+      "name": "{=aom_dolguldur_name}Dol Guldur Orcs"
+    },
+    {
+      "culture": "empire",
+      "name": "{=aom_empire_name}Dunlendings"
+    },
+    {
+      "culture": "erebor",
+      "name": "{=aom_erebor_name}Dwarves"
+    },
+    {
+      "culture": "eredluin",
+      "name": "{=aom_eredluin_name}Dwarves of Ered Luin"
+    },
+    {
+      "culture": "khuzait",
+      "name": "{=aom_khuzait_name}Easterlings"
+    },
+    {
+      "culture": "lindon",
+      "name": "{=aom_lindon_name}Falathrim Elves"
+    },
+    {
+      "culture": "lothlorien",
+      "name": "{=aom_lothlorien_name}Galadhrim Elves"
+    },
+    {
+      "culture": "goblin",
+      "name": "{=aom_goblin_name}Goblins"
+    },
+    {
+      "culture": "gondor",
+      "name": "{=aom_gondor_name}Gondorian"
+    },
+    {
+      "culture": "gundabad",
+      "name": "{=aom_gundabad_name}Gundabad Orcs"
+    },
+    {
+      "culture": "aserai",
+      "name": "{=aom_aserai_name}Haradrim"
+    },
+    {
+      "culture": "isengard",
+      "name": "{=aom_isengard_name}Isengard"
+    },
+    {
+      "culture": "dorwinion",
+      "name": "{=aom_dorwinion_name}Men of Dorwinion"
+    },
+    {
+      "culture": "mordor",
+      "name": "{=aom_mordor_name}Mordor"
+    },
+    {
+      "culture": "southrhovanion",
+      "name": "{=aom_southrhovanion_name}Northmen of Rhovanion"
+    },
+    {
+      "culture": "rhudaur",
+      "name": "{=aom_rhudaur_name}Rhudaur"
+    },
+    {
+      "culture": "vlandia",
+      "name": "{=aom_vlandia_name}Rohirrim"
+    },
+    {
+      "culture": "shaghana",
+      "name": "{=aom_shaghana_name}Shaghâna"
+    },
+    {
+      "culture": "mirkwood",
+      "name": "{=aom_mirkwood_name}Silvan Elves"
+    },
+    {
+      "culture": "umbar",
+      "name": "{=aom_umbar_name}Umbar"
+    },
+    {
+      "culture": "angaladh",
+      "name": "{=aom_angaladh_name}Woodmen"
+    },
+    {
+      "culture": "rivendell",
+      "name": "{=aom_rivendell_name}Ñoldor Elves"
+    }
+  ]
+}

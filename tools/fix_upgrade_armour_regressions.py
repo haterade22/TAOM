@@ -31,7 +31,8 @@ set of the child whose value in that slot is below the parent's slot average get
      visual identity and simply steps up its own ladder;
   3. else the parent's own item, which by construction meets the value.
 
-Before any edge is judged, DEMOTE runs unconditionally over every troop below its listed level:
+Before any edge is judged, DEMOTE runs over every troop below its listed level, except the
+fixed-look troops (taom_schema.Validator._FIXED_LOOK_TROOPS):
 hero-tier items (the elf lord torsos and circlets a level-21 recruit was wearing) are swapped for
 the troop's own strongest ordinary item in that slot, because raising a whole tree to lord kit is
 the wrong fix when the parent is the anomaly. A slot the parent fills and the child never fills
@@ -75,15 +76,16 @@ ARMOUR_STATS = ('head_armor', 'body_armor', 'arm_armor', 'leg_armor')
 OVERRIDES = {}
 
 # Troops bare-chested on purpose (a slave in rags, the hill troll in its own cloth, the Uruk-hai
-# champions, whose only Body item is a skirt that leaves the torso bare). Kept in one place,
+# berserker, whose only Body item is a skirt that leaves the torso bare). Kept in one place,
 # taom_schema.Validator._BODYLESS_BY_DESIGN, so the validator's MISSING_BODY_ARMOUR gate and this
 # clamp cannot disagree about who is allowed a bare torso. For these troops the Body slot is left
 # out of the comparison on BOTH sides of the edge.
-try:
-    import taom_schema as _ts
-    BODYLESS_BY_DESIGN = frozenset(_ts.Validator._BODYLESS_BY_DESIGN)
-except Exception:  # the schema module needs its JSON schemas; a bare checkout still gets the ids
-    BODYLESS_BY_DESIGN = frozenset({'dg_goblin_slave', 'urukhai_champion', 'urukhai_berserker'})
+# Fixed-look troops (taom_schema.Validator._FIXED_LOOK_TROOPS): an edge with one at either end is
+# never judged or raised, and their kit is never demoted, because it is a chosen look.
+import taom_schema as _ts  # noqa: E402  (standard library only; no fallback copy to drift)
+
+BODYLESS_BY_DESIGN = frozenset(_ts.Validator._BODYLESS_BY_DESIGN)
+FIXED_LOOK = frozenset(_ts.Validator._FIXED_LOOK_TROOPS)
 
 # The parent is the anomaly, not the child. Some low troops carry a few HERO-tier sets among a
 # dozen ordinary ones (imladris_recruit, level 21, wears a lord's circlet in 8 of its 13 sets and
@@ -239,12 +241,12 @@ def slot_avg(troop, items):
 
 
 def compared_slots(parent, child):
-    """The slots an edge is judged on: every armour slot, minus Body and Cape when either end is
-    bare-chested by design (a chest is not a stat such a troop could ever keep or hand down)."""
-    # The bare-chested Uruk-hai wear the berserker skirt (89 armour, covers_body=false) as their
-    # only Body item and no Cape, so Cape goes with Body for them: a champion with no pauldron is
-    # not a regression from a swordman wearing one, and the nazg-hai's plate (79) is not a drop
-    # from the berserker's skirt (89).
+    """The slots an edge is judged on: none when either end has a fixed look; every armour slot,
+    minus Body and Cape when either end is bare-chested by design (a chest is not a stat such a
+    troop could ever keep or hand down); else every armour slot."""
+    # A bare-chested troop wears no Cape either, so Cape goes with Body for it.
+    if child['id'] in FIXED_LOOK or parent['id'] in FIXED_LOOK:
+        return ()
     if child['id'] in BODYLESS_BY_DESIGN or parent['id'] in BODYLESS_BY_DESIGN:
         return tuple(s for s in ARMOUR_SLOTS if s not in ('Body', 'Cape'))
     return ARMOUR_SLOTS
@@ -259,7 +261,7 @@ def demote_hero_kit(troops, items):
     """Apply DEMOTE (see the constant). Returns the change list, same shape as plan_fixes."""
     changes = []
     for troop in troops.values():
-        if troop['external'] or not troop['sets']:
+        if troop['external'] or not troop['sets'] or troop['id'] in FIXED_LOOK:
             continue
         for pattern, below_level in DEMOTE:
             if troop['level'] >= below_level:

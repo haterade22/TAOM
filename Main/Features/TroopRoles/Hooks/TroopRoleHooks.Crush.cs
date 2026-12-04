@@ -15,18 +15,31 @@ public static partial class TroopRoleHooks
         var runtime = Runtime;
         if (!verdict || runtime == null || !runtime.Live || attacker == null || defender == null)
             return verdict;
+        runtime.Telemetry.CountCrush();
         var traits = runtime.ProfileOf(defender.Character).Traits;
-        if (!traits.CanHoldBlock || (!traits.HoldsBlock && defender.IsDetachedFromFormation))
+        if (!traits.CanHoldBlock)
             return true;
+        if (!traits.HoldsBlock && defender.IsDetachedFromFormation)
+        {
+            runtime.Telemetry.CountHoldMiss(HoldMiss.Detached);
+            return true;
+        }
         var inputs = traits.HoldsBlock ? default : NerveInputs(runtime, traits, defender);
         return !HoldsAgainst(runtime, traits, in inputs, defender.IsHuman && !defender.HasMount, attacker.IsHuman, attacker.Monster?.StringId);
     }
 
-    /// <summary>The rule of <see cref="HoldBlock"/> on the values read from the two agents, with the count of the held blocks.</summary>
+    /// <summary>The rule of <see cref="HoldBlock"/> on the values read from the two agents, with the count of the held blocks and of the swings that went through, by why.</summary>
     internal static bool HoldsAgainst(TroopRoleRuntime runtime, TroopTraits defender, in DynamicInputs inputs, bool defenderOnFoot, bool attackerIsHuman, string? attackerMonsterId)
     {
-        if (!defenderOnFoot || !attackerIsHuman || runtime.IsMonsterCrushAttacker(attackerMonsterId) || !runtime.Service.HoldsBlock(defender, in inputs))
+        HoldMiss? miss = !defenderOnFoot ? HoldMiss.Mounted
+            : !attackerIsHuman || runtime.IsMonsterCrushAttacker(attackerMonsterId) ? HoldMiss.Beast
+            : !runtime.Service.HoldsBlock(defender, in inputs) ? HoldMiss.NoWall
+            : null;
+        if (miss is { } why)
+        {
+            runtime.Telemetry.CountHoldMiss(why);
             return false;
+        }
         runtime.Telemetry.CountBlockHeld();
         return true;
     }

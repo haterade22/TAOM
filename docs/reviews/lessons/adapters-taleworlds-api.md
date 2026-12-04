@@ -2290,3 +2290,11 @@ The beasts' rage was given to the function `beast`, and the text said 11 troops.
 The end of a rage took the beast off the list first and then gave its group flag back. An exception in the native call left a troll with no flag and no record, and the stand-down, which walks the list, could not help him.
 - **Prevent:** order the end as: restore on the engine's side, remove the record, publish, then the work that reads the published list. Pin it with a fake whose restore throws once and a stand-down after it.
 - **Source:** `RecklessStore.EndLive`.
+
+### A mission from `MissionState.OpenNew` is friendly: set `IsFriendlyMission = false` before a mode binds Tab (The Board Is Set, #1721, 2026-12-04)
+
+`Mission.IsFriendlyMission` starts true (`Mission.cs:956`), and a friendly mission ends on game key 4, Leave, which is Tab (`Mission.cs:3767-3771`, `GenericGameKeyContext.cs:54`). The board bound Tab to "next squad" and its launcher discarded the mission `OpenNew` returns, so a held Tab ended the match by the engine's exit and skipped the board's own end.
+
+- **Why missed:** the fix lived only as comments in `LongDefeatMissionLauncher.cs:94-96` and `StoryMissionLauncher.cs:75-77`, and the board's launcher has the shape of `FordsMissionLauncher`, which binds nothing to Tab and keeps the default.
+- **Prevent:** a launcher keeps the mission `OpenNew` returns and states the friendly flag. Before a mode binds a key, read the engine's binding of that key in `GenericGameKeyContext` and what the mission does with it. Pin the flag with a test (`BoardMissionLauncherTests`).
+- **Source:** [rca-board-is-set-2026-12-04.md](../rca-board-is-set-2026-12-04.md) F2.

@@ -1,20 +1,24 @@
 # In-game checks for #1715, read by tools/ingame_verdict.py. The [Check] lines come from
 # Main/Features/Realms/RealmsCampaign.Claims.cs through ClaimSchedule.RecordDay, one per campaign day from
-# day 7 on when at least one AI clan is asked: pass at 20 ms or less, fail above 20 ms.
+# day 7 on when at least one AI clan is asked: pass at 20 ms or less, fail above 20 ms. The first claim
+# day of each campaign session writes result=skip reason=first-day with its time and is not judged: in
+# the first session of a game process the runtime compiles most of the claim code in that frame (Mike's
+# decision, 2026-12-04, from four runs of 22 to 26 ms). A claim line of any result before day 7 fails, the
+# first-day skip included. The outcome log writes one line per day number and result per game process.
 issue = 1715
 title = "Realms AI claims run each clan on its own weekday"
-fixed_in = "11a6c4f61"   # trunk before the change: the manifest ships with the emitter
+fixed_in = "80d81d3dd"   # the first-day skip: older builds fail their first claim day on the compile cost
 logs = ["taom"]
 
 [[check]]
 id = "taom.realms.ai-claims"
-needs = "a campaign with AI Lords Press Claims on (the default), played past day 7 for at least 7 days (one full week of weekdays)"
+needs = "a campaign with AI Lords Press Claims on (the default), played in one game run for 7 claim days after that run's first claim day, which is skipped: to day 14 in a new campaign, or 8 days after loading a save"
 reached = ['\[Check\] id=taom\.realms\.ai-claims result=(pass|fail) day=[0-9]+ ']
 pass = ['\[Check\] id=taom\.realms\.ai-claims result=pass day=([7-9]|[1-9][0-9]+) clans=[1-9][0-9]* ms=[0-9]+ events=[0-9]+$']
 min = 7
 fail = [
   '\[Check\] id=taom\.realms\.ai-claims result=fail ',
-  '\[Check\] id=taom\.realms\.ai-claims result=(pass|fail) day=[0-6] ',
+  '\[Check\] id=taom\.realms\.ai-claims result=(pass|fail|skip) (reason=\S+ )?day=[0-6] ',
 ]
 absence = "not-reached"
 

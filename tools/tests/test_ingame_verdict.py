@@ -471,6 +471,60 @@ class RepoManifestGateTests(unittest.TestCase):
             self.assertEqual(rc, 0, f"#{m.issue} fixed_in {m.fixed_in} is not a commit in this clone")
 
 
+MANIFESTS_WITHOUT_A_TEST = frozenset({
+    882, 894, 1075, 1087, 1099, 1103, 1104, 1105, 1108, 1110, 1111, 1113, 1121, 1127, 1346, 1409, 1482, 1521, 1528,
+    1529, 1537, 1569, 1644, 1645, 1649, 1665, 1666, 1670, 1675, 1680, 1685, 1687, 1688, 1690, 1693, 1695, 1697, 1707,
+    1709, 1713, 1718, 1720, 1727, 1728,
+})
+
+
+def manifest_test_gaps(manifests, test_texts, frozen):
+    """(missing, stale) for ManifestTestGateTests (#1742). Missing: manifest numbers that no text names as a quoted file
+    name and that the frozen set does not hold. Stale: frozen numbers that a text names now, or that have no manifest.
+    The frozen set holds numbers, not quoted names, so it does not name its own manifests."""
+    named = set()
+    for text in test_texts:
+        named.update(int(n) for n in re.findall(r'"(\d+)\.toml"', text))
+    missing = sorted(set(manifests) - named - set(frozen))
+    stale = sorted((set(frozen) & named) | (set(frozen) - set(manifests)))
+    return missing, stale
+
+
+class ManifestTestGateTests(unittest.TestCase):
+    """Every manifest in tools/ingame_checks is named, as a quoted file name, by a test under TAOM.Tests or tools/tests
+    (#1742). The name is a proxy for the test the lesson asks for: one that renders the real line and judges it on the
+    real manifest (testing-qa.md, "A verdict manifest needs a test that renders the real line and judges it"). The
+    manifests that had no such test on 2026-12-04 are frozen in MANIFESTS_WITHOUT_A_TEST, and that set only shrinks."""
+
+    def test_a_manifest_that_no_test_names_is_missing(self):
+        self.assertEqual(manifest_test_gaps([5, 6], ['load("5.toml")'], frozenset()), ([6], []))
+
+    def test_a_frozen_manifest_that_no_test_names_passes(self):
+        self.assertEqual(manifest_test_gaps([5, 6], ['load("5.toml")'], frozenset({6})), ([], []))
+
+    def test_a_frozen_manifest_that_a_test_now_names_is_stale(self):
+        self.assertEqual(manifest_test_gaps([5, 6], ['"5.toml"', '"6.toml"'], frozenset({6})), ([], [6]))
+
+    def test_a_frozen_number_with_no_manifest_is_stale(self):
+        self.assertEqual(manifest_test_gaps([5], ['"5.toml"'], frozenset({7})), ([], [7]))
+
+    def test_an_unquoted_or_longer_name_does_not_name_the_manifest(self):
+        self.assertEqual(manifest_test_gaps([5], ['5.toml', '"15.toml"', '"5.toml.bak"', '"a5.toml"'], frozenset()), ([5], []))
+
+    def test_every_manifest_in_the_repo_is_named_by_a_test_or_frozen(self):
+        manifests = [int(p.stem) for p in (TOOLS / "ingame_checks").glob("*.toml")]
+        self.assertTrue(manifests, "tools/ingame_checks holds no manifest")
+        texts = [p.read_text(encoding="utf-8", errors="replace")
+                 for root, pattern in ((REPO / "TAOM.Tests", "*.cs"), (TOOLS / "tests", "*.py")) for p in root.rglob(pattern)]
+        missing, stale = manifest_test_gaps(manifests, texts, MANIFESTS_WITHOUT_A_TEST)
+        self.assertEqual(missing, [], "no test names these manifests: add a test that names \"<issue>.toml\" and judges the "
+                         "line the code writes, such as Claims1715Tests in this file (a Python test that renders the real "
+                         "line and judges it on the manifest) or a C# test through the real OutcomeLog. Do not add the "
+                         "number to MANIFESTS_WITHOUT_A_TEST.")
+        self.assertEqual(stale, [], "take these numbers out of MANIFESTS_WITHOUT_A_TEST: a test names the manifest now, "
+                         "or the manifest is gone")
+
+
 class HollowParent1076Tests(unittest.TestCase):
     """The real #1076 manifest: the repair line is written before the birth runs, so only the birth line proves it."""
 
@@ -3345,14 +3399,14 @@ class MapWarmupVerdictTests(unittest.TestCase):
         self.assertNotIn("reached, but", out)
 
 
-class Reckless1719Tests(unittest.TestCase):
-    """The real #1719 reckless check against the detail TroopRoleChecks.Reckless writes, so a field renamed in either file fails
-    here, not as a check that stays NOT REACHED. A line from before the rename (blows=) must not pass (#1719, 2026-12-04)."""
+class Reckless1739Tests(unittest.TestCase):
+    """The real reckless check (#1739, moved from #1719) against the detail TroopRoleChecks.Reckless writes, so a field renamed in
+    either file fails here, not as a check that stays NOT REACHED. A line from before the rename (blows=) must not pass (2026-12-04)."""
 
     CHECK_ID = "taom.troop-roles.reckless"
 
     def setUp(self):
-        manifest = iv.load_manifest(TOOLS / "ingame_checks" / "1719.toml", 1719)
+        manifest = iv.load_manifest(TOOLS / "ingame_checks" / "1739.toml", 1739)
         self.check = next(c for c in manifest.checks if c.id == self.CHECK_ID)
         source = (REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs").read_text(encoding="utf-8")
         found = re.search(r'void Reckless\(.*?Text\("([^"]*)"', source, re.S)
@@ -3375,6 +3429,319 @@ class Reckless1719Tests(unittest.TestCase):
 
     def test_a_stand_down_fails(self):
         self.assertEqual(self.verdict("result=fail reason=stood-down " + self.detail.format(2, 0, 0, 0, 0, 0, 0)), iv.FAIL)
+
+
+class Claims1715Tests(unittest.TestCase):
+    """The real #1715 manifest against the lines ClaimSchedule.RecordDay writes: the first claim day of a session is a
+    skip that the check never counts, later days pass or fail at 20 ms, and a claim line of any result before day 7
+    fails, the first-day skip included (#1715, 2026-12-04)."""
+
+    CHECK_ID = "taom.realms.ai-claims"
+
+    def setUp(self):
+        self.check = iv.load_manifest(TOOLS / "ingame_checks" / "1715.toml", 1715).checks[0]
+        source = (REPO / "Main" / "Features" / "Realms" / "ClaimSchedule.cs").read_text(encoding="utf-8")
+        found = re.search(r'"(day=\{0\} clans=\{1\} ms=\{2\} events=\{3\})"', source)
+        self.assertIsNotNone(found, "ClaimSchedule.RecordDay writes no day=... detail")
+        self.detail = found.group(1)
+        self.assertIn('"reason=first-day " + detail', source)
+
+    def line(self, result, day, ms):
+        reason = "reason=first-day " if result == "skip" else ""
+        return f"[2026-12-04 10:00:00] [INFO] [Check] id={self.CHECK_ID} result={result} {reason}" + self.detail.format(day, 31, ms, 2)
+
+    def verdict(self, rows):
+        return iv.judge_segment(self.check, [(None, i + 1, self.line(*row)) for i, row in enumerate(rows)], []).verdict
+
+    def test_a_first_day_skip_and_seven_passing_days_pass(self):
+        self.assertEqual(self.verdict([("skip", 7, 26)] + [("pass", d, 9) for d in range(8, 15)]), iv.PASS)
+
+    def test_a_first_day_skip_alone_is_not_reached(self):
+        self.assertEqual(self.verdict([("skip", 7, 26)]), iv.NOT_REACHED)
+
+    def test_six_passing_days_after_the_skip_are_not_reached(self):
+        self.assertEqual(self.verdict([("skip", 7, 26)] + [("pass", d, 9) for d in range(8, 14)]), iv.NOT_REACHED)
+
+    def test_a_slow_later_day_fails(self):
+        self.assertEqual(self.verdict([("skip", 7, 26)] + [("pass", d, 9) for d in range(8, 14)] + [("fail", 14, 21)]), iv.FAIL)
+
+    def test_a_first_day_judged_by_an_older_build_fails(self):
+        self.assertEqual(self.verdict([("fail", 7, 26)] + [("pass", d, 9) for d in range(8, 15)]), iv.FAIL)
+
+    def test_a_claim_line_before_day_7_fails_even_as_the_first_day_skip(self):
+        self.assertEqual(self.verdict([("skip", 6, 26)] + [("pass", d, 9) for d in range(7, 14)]), iv.FAIL)
+
+    def test_the_lines_the_csharp_test_renders_through_the_real_outcome_log(self):
+        skip = "[Check] id=taom.realms.ai-claims result=skip reason=first-day day=7 clans=31 ms=26 events=2"
+        passed = "[Check] id=taom.realms.ai-claims result=pass day=8 clans=31 ms=9 events=2"
+        failed = "[Check] id=taom.realms.ai-claims result=fail day=14 clans=31 ms=21 events=2"
+        csharp = (REPO / "TAOM.Tests" / "Features" / "Realms" / "WeeklySweepTests.cs").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'"(\[Check\] id=taom\.realms\.ai-claims [^"]+)"', csharp), [skip, passed, failed],
+                         "the C# test that renders these lines through the real OutcomeLog holds other literals")
+        self.assertEqual(skip, self.line("skip", 7, 26).split("[INFO] ", 1)[1])
+        self.assertEqual(passed, self.line("pass", 8, 9).split("[INFO] ", 1)[1])
+        self.assertEqual(failed, self.line("fail", 14, 21).split("[INFO] ", 1)[1])
+
+        def judge(lines):
+            return iv.judge_segment(self.check, [(None, i + 1, "[2026-12-04 10:00:00] [INFO] " + text) for i, text in enumerate(lines)], []).verdict
+
+        days = [passed.replace("day=8 ", f"day={d} ") for d in range(8, 15)]
+        self.assertEqual(judge([skip] + days), iv.PASS)
+        self.assertEqual(judge([skip] + days[:6] + [failed]), iv.FAIL)
+
+
+class PartySearch1731Tests(unittest.TestCase):
+    """The real 1731.toml check against the line PartySearchMixin.PassCheckOnce writes (its detail and the id in
+    PartyTroopSearch.FilterCheckId), so a field or id renamed in either file fails here, not as a check that stays
+    NOT REACHED (lessons/testing-qa.md, a verdict manifest needs a test that renders the real line)."""
+
+    def setUp(self):
+        manifest = iv.load_manifest(TOOLS / "ingame_checks" / "1731.toml", 1731)
+        self.assertEqual(len(manifest.checks), 1)
+        self.check = manifest.checks[0]
+        search = (REPO / "Client" / "Features" / "PartySearch" / "PartyTroopSearch.cs").read_text(encoding="utf-8")
+        found_id = re.search(r'FilterCheckId = "([^"]+)"', search)
+        self.assertIsNotNone(found_id, "PartyTroopSearch.FilterCheckId is gone")
+        self.assertEqual(self.check.id, found_id.group(1))
+        mixin = (REPO / "Client" / "Features" / "PartySearch" / "PartySearchMixin.cs").read_text(encoding="utf-8")
+        found = re.search(r'Outcomes\.Pass\(PartyTroopSearch\.FilterCheckId, "", \$"([^"]*)"\)', mixin)
+        self.assertIsNotNone(found, "PartySearchMixin writes no Outcomes.Pass detail for the filter check")
+        self.detail = found.group(1)
+        module = (REPO / "Main" / "Features" / "PartySearch" / "PartySearchModule.cs").read_text(encoding="utf-8")
+        self.category = re.search(r'PatchCategory = "([^"]+)"', module).group(1)
+
+    def verdict(self, *lines):
+        rows = [(None, i + 1, f"[2026-12-04 10:00:{i:02d}] [INFO] {line}") for i, line in enumerate(lines)]
+        return iv.judge_segment(self.check, rows, []).verdict
+
+    def check_line(self, side, hidden):
+        return f"[Check] id={self.check.id} result=pass " + self.detail.replace("{side}", side).replace("{hidden}", str(hidden))
+
+    def test_the_line_the_mixin_writes_passes(self):
+        for side in ("left", "right"):
+            with self.subTest(side=side):
+                self.assertEqual(self.verdict(self.check_line(side, 12)), iv.PASS)
+
+    def test_no_line_is_not_reached(self):
+        self.assertEqual(self.verdict("[PartySearch] some other line"), iv.NOT_REACHED)
+
+    def test_a_swallowed_fault_fails_even_after_a_pass(self):
+        swallowed = "[Swallowed] feature=PartySearch site=PartySearchMixin.SetQuery first=NullReferenceException. x"
+        self.assertEqual(self.verdict(self.check_line("left", 3), swallowed), iv.FAIL)
+
+    def test_patch192_that_did_not_apply_fails(self):
+        failed = f"[PatchApply] {self.category} FAILED (Harmony stops a category at its first failing class): System.Exception: x"
+        self.assertEqual(self.verdict(self.check_line("right", 3), failed), iv.FAIL)
+
+
+def _check_text(source, pattern):
+    """The C# format of one Text(...) detail in TroopRoleChecks.cs, as a Python format ({2:0.0} becomes {2:.1f})."""
+    found = re.search(pattern, source, re.S)
+    if found is None:
+        raise AssertionError(f"TroopRoleChecks.cs writes no detail matching {pattern!r}")
+    return re.sub(r"\{(\d+):0\.0\}", r"{\1:.1f}", found.group(1))
+
+
+class OwedRoleChecks1737To1740Tests(unittest.TestCase):
+    """The owed checks of 1737.toml, 1738.toml and 1740.toml (moved from 1690, 1719 and 1727 on 2026-12-04) against the details
+    TroopRoleChecks.cs writes, so a field renamed in either file fails here, not as a check that stays NOT REACHED."""
+
+    SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.source = cls.SOURCE.read_text(encoding="utf-8")
+
+    def check(self, manifest, issue, check_id):
+        m = iv.load_manifest(TOOLS / "ingame_checks" / manifest, issue)
+        return next(c for c in m.checks if c.id == check_id)
+
+    @staticmethod
+    def lines(*tails):
+        return [(None, n, f"[2026-12-04 10:00:{n:02d}] [INFO] {tail}") for n, tail in enumerate(tails, 1)]
+
+    def verdict(self, check, *tails):
+        return iv.judge_segment(check, self.lines(*tails), []).verdict
+
+    # 1737.toml: the career innate leads its men in a campaign battle.
+
+    def test_1737_a_career_that_led_men_who_hit_passes(self):
+        check = self.check("1737.toml", 1737, "taom.troop-roles.career")
+        detail = _check_text(self.source, r'void Career\(.*?log\.Pass\(CareerId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.career result=pass " + detail.format(1, 42, 17)), iv.PASS)
+
+    def test_1737_a_custom_battle_with_no_career_is_not_reached(self):
+        check = self.check("1737.toml", 1737, "taom.troop-roles.career")
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.NOT_REACHED)
+
+    def test_1737_men_led_with_no_hit_are_not_reached(self):
+        check = self.check("1737.toml", 1737, "taom.troop-roles.career")
+        detail = _check_text(self.source, r'void Career\(.*?Text\("(reason=no-hits[^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.career result=skip " + detail.format(1, 42)), iv.NOT_REACHED)
+
+    def test_1737_a_share_that_could_not_be_read_fails_a_passing_battle(self):
+        check = self.check("1737.toml", 1737, "taom.troop-roles.career")
+        reader = (REPO / "Main" / "Features" / "TroopRoles" / "Hooks" / "CareerShareReader.cs").read_text(encoding="utf-8")
+        logged = re.search(r'LogError\("(\[TroopRoles\] the career share of a man could not be read[^"]*)"', reader)
+        self.assertIsNotNone(logged, "CareerShareReader logs no fault line the manifest's fail pattern names")
+        detail = _check_text(self.source, r'void Career\(.*?log\.Pass\(CareerId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, logged.group(1) + "System.NullReferenceException",
+                                      "[Check] id=taom.troop-roles.career result=pass " + detail.format(1, 42, 17)), iv.FAIL)
+
+    # 1738.toml: the Shield Wall shuts out suppressing fire.
+
+    def test_1738_a_pass_with_walled_missiles_in_a_custom_battle_passes(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?log\.Pass\(MoraleId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=pass " + detail.format(12, 40, 6.5, 1.5, 30, 9, 168),
+                                      "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.PASS)
+
+    def test_1738_every_missile_shut_out_passes(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?Text\("(reason=walled [^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=skip " + detail.format(23),
+                                      "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.PASS)
+
+    def test_1738_victims_none_paid_with_walled_missiles_passes(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?Text\("(reason=none-paid[^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=skip " + detail.format(4, 44),
+                                      "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.PASS)
+
+    def test_1738_no_missile_walled_is_not_reached(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?log\.Pass\(MoraleId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=pass " + detail.format(12, 40, 6.5, 1.5, 30, 9, 0),
+                                      "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.NOT_REACHED)
+
+    def test_1738_a_battle_a_career_led_is_not_reached(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?Text\("(reason=walled [^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=skip " + detail.format(23),
+                                      "[Check] id=taom.troop-roles.career result=pass heroes=1 troops=42 hits=17"), iv.NOT_REACHED)
+
+    # 1740.toml: the steady block holds in Shield Wall.
+
+    def test_1740_a_held_block_passes_on_a_pass_or_a_skip_line(self):
+        check = self.check("1740.toml", 1740, "taom.troop-roles.shield.held")
+        passed = _check_text(self.source, r'void Shield\(.*?log\.Pass\(ShieldId, key, Text\("([^"]*)"')
+        skipped = _check_text(self.source, r'void Shield\(.*?log\.Skip\(ShieldId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.shield result=pass " + passed.format(30, 2, 5, 6)), iv.PASS)
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.shield result=skip " + skipped.format(0, 5, 6)), iv.PASS)
+
+    def test_1740_no_held_block_is_not_reached(self):
+        check = self.check("1740.toml", 1740, "taom.troop-roles.shield.held")
+        passed = _check_text(self.source, r'void Shield\(.*?log\.Pass\(ShieldId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.shield result=pass " + passed.format(30, 2, 0, 6)), iv.NOT_REACHED)
+
+
+class RoleEffects1719Tests(unittest.TestCase):
+    """The five checks left in 1719.toml (puncture-melee, puncture-bolts, sunder-bolts, wheels, charged) against the details
+    TroopRoleChecks.cs writes, so a field renamed in either file fails here, not as a check that stays NOT REACHED (2026-12-04)."""
+
+    SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs"
+    NO_CAREER = "[Check] id=taom.troop-roles.career result=skip reason=no-career"
+
+    @classmethod
+    def setUpClass(cls):
+        source = cls.SOURCE.read_text(encoding="utf-8")
+        cls.bleed = _check_text(source, r'void Bleed\(.*?log\.Pass\(BleedId, key, Text\("([^"]*)"')
+        cls.sunder = _check_text(source, r'void Sunder\(.*?log\.Pass\(SunderId, key, Text\("([^"]*)"')
+        cls.wheels = _check_text(source, r'void Wheels\(.*?var detail = Text\("([^"]*)"')
+        cls.charged = _check_text(source, r'void Charged\(.*?var detail = Text\("([^"]*)"')
+        cls.manifest = iv.load_manifest(TOOLS / "ingame_checks" / "1719.toml", 1719)
+
+    def verdict(self, check_id, *tails):
+        check = next(c for c in self.manifest.checks if c.id == check_id)
+        lines = [(None, n, f"[2026-12-04 10:00:{n:02d}] [INFO] {tail}") for n, tail in enumerate(tails, 1)]
+        return iv.judge_segment(check, lines, []).verdict
+
+    def test_melee_punctures_with_no_bolt_pass_puncture_melee_only(self):
+        line = "[Check] id=taom.troop-roles.bleed result=pass " + self.bleed.format(9, 30, 41.5, 6.0, 12, 0)
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-melee", line, self.NO_CAREER), iv.PASS)
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-bolts", line, self.NO_CAREER), iv.NOT_REACHED)
+
+    def test_punctures_by_bolts_pass_puncture_bolts_only(self):
+        line = "[Check] id=taom.troop-roles.bleed result=pass " + self.bleed.format(9, 30, 41.5, 6.0, 12, 5)
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-bolts", line, self.NO_CAREER), iv.PASS)
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-melee", line, self.NO_CAREER), iv.NOT_REACHED)
+
+    def test_a_battle_a_career_led_does_not_pass_a_puncture(self):
+        line = "[Check] id=taom.troop-roles.bleed result=pass " + self.bleed.format(9, 30, 41.5, 6.0, 12, 0)
+        career = "[Check] id=taom.troop-roles.career result=pass heroes=1 troops=40 hits=17"
+        self.assertEqual(self.verdict("taom.troop-roles.puncture-melee", line, career), iv.NOT_REACHED)
+
+    def test_dents_by_bolts_pass_sunder_bolts(self):
+        line = "[Check] id=taom.troop-roles.sunder result=pass " + self.sunder.format(7, 20, 3.5, 4)
+        self.assertEqual(self.verdict("taom.troop-roles.sunder-bolts", line, self.NO_CAREER), iv.PASS)
+        no_bolt = "[Check] id=taom.troop-roles.sunder result=pass " + self.sunder.format(7, 20, 3.5, 0)
+        self.assertEqual(self.verdict("taom.troop-roles.sunder-bolts", no_bolt, self.NO_CAREER), iv.NOT_REACHED)
+
+    def test_a_cart_that_floored_men_passes_wheels(self):
+        line = "[Check] id=taom.troop-roles.wheels result=pass " + self.wheels.format(2, 14, 6, 8)
+        self.assertEqual(self.verdict("taom.troop-roles.wheels", line), iv.PASS)
+        self.assertEqual(self.verdict("taom.troop-roles.wheels", line + " refused=1"), iv.PASS)
+        floored_none = "[Check] id=taom.troop-roles.wheels result=skip reason=none-floored " + self.wheels.format(2, 14, 0, 14)
+        self.assertEqual(self.verdict("taom.troop-roles.wheels", floored_none), iv.NOT_REACHED)
+
+    def test_a_charge_that_shook_and_weakened_men_passes_charged(self):
+        line = "[Check] id=taom.troop-roles.charged result=pass " + self.charged.format(10, 6, 4, 12.5, 3)
+        self.assertEqual(self.verdict("taom.troop-roles.charged", line), iv.PASS)
+
+    def test_a_charge_with_no_weaker_blow_or_no_morale_is_not_a_pass(self):
+        no_weaker = "[Check] id=taom.troop-roles.charged result=pass " + self.charged.format(10, 6, 4, 12.5, 0)
+        no_morale = "[Check] id=taom.troop-roles.charged result=pass " + self.charged.format(10, 6, 4, 0.0, 3)
+        self.assertEqual(self.verdict("taom.troop-roles.charged", no_weaker), iv.NOT_REACHED)
+        self.assertEqual(self.verdict("taom.troop-roles.charged", no_morale), iv.NOT_REACHED)
+
+    def test_a_failed_charged_line_fails(self):
+        line = "[Check] id=taom.troop-roles.charged result=fail " + self.charged.format(10, 6, 0, 0.0, 0)
+        self.assertEqual(self.verdict("taom.troop-roles.charged", line), iv.FAIL)
+
+
+class BoardIsSetManifestTests(unittest.TestCase):
+    """The real #1721 manifest. The pass and fail fixtures hold the [Match] and [Check] lines BoardRunReport writes through the real
+    OutcomeLog (BoardRunReportTests.RenderedLines_OfAPassAndAFail_AreTheOnesTheManifestFixturesHold pins them); the others carry the
+    mode's failure lines, which write no [Check] line of their own."""
+
+    ID = "taom.board-is-set.match"
+
+    def setUp(self):
+        self.t = Tree(self)
+        self.t.real_manifest("1721.toml")
+
+    def judge(self, fixture):
+        self.t.taom(fixture, "2026-12-04_12-00-01")
+        return self.t.run(["--issue", "1721"])
+
+    def test_a_match_that_ends_with_no_fault_passes(self):
+        code, out, _ = self.judge("board_match_pass.txt")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(verdict_of(out, self.ID), "PASS", out)
+
+    def test_a_match_with_a_wrong_look_fails(self):
+        code, out, _ = self.judge("board_match_fail.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
+
+    def test_a_pass_after_an_earlier_match_left_with_a_wrong_look_fails(self):
+        code, out, _ = self.judge("board_match_earlier_wrong.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
+
+    def test_a_pass_beside_an_error_of_the_mode_fails(self):
+        code, out, _ = self.judge("board_match_error.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
+
+    def test_a_session_with_no_match_is_not_reached(self):
+        _, out, _ = self.judge("board_match_none.txt")
+        self.assertEqual(verdict_of(out, self.ID), "NOT REACHED", out)
+
+    def test_a_pass_line_whose_fields_moved_fails_rather_than_waits(self):
+        code, out, _ = self.judge("board_match_drift.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
 
 
 if __name__ == "__main__":

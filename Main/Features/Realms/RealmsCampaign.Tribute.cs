@@ -109,7 +109,7 @@ public sealed partial class RealmsCampaign
     /// feats count. Never with withdrawals: those take accumulated trade tax out of the town on every call. It does not read
     /// the clan's gold change, so tribute never counts towards tribute.
     /// </summary>
-    private static int FiefIncome(Clan clan)
+    internal static int FiefIncome(Clan clan)
     {
         var models = Campaign.Current.Models;
         var income = 0;

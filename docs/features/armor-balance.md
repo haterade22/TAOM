@@ -68,7 +68,7 @@ wearer (`level_to_band`: light to 13, medium 14 to 18, heavy 19 to 30, elite 31 
 `--tier-source roster-first`; an id keyword decides only for kit no troop wears, and kit with
 neither is left alone. Civilian sets never anchor, and the ladder-exempt troops
 (`taom_schema.Validator._ARMOUR_LADDER_EXEMPT`: the Ithilien ranger, the troll, the Harad mount
-riders, the five Feral Orc bandits) wear their kit without anchoring it, so the ranger's hood stays a hood. Since 2026-09-25
+riders, the five Feral Orc bandits, and the fixed-look Uruk-hai champion and berserker of #1730) wear their kit without anchoring it, so the ranger's hood stays a hood. Since 2026-09-25
 two narrower mechanisms sit beside it: noble-line troops anchor a band up, and a `(troop, item)`
 pair excuses one piece (see the 2026-09-25 subsection below).
 

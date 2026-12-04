@@ -156,6 +156,9 @@ public sealed class FrontEndMovieService
             case "LongDefeatPanel" when dataSourceTypeName == "LongDefeatHudVM":
                 return Themed(movieName, "TAOM" + movieName, FrontEndImageGroups.LongDefeat);
 
+            case "BoardHud" when dataSourceTypeName == "BoardHudVM":
+                return Themed(movieName, movieName, FrontEndImageGroups.BoardIsSet);
+
             // The circular battle HUD (#1095) is a UIExtenderEx extension of the native AgentStatus prefab,
             // which this movie includes. The native movie loads unchanged; only its icon hold is taken, so
             // the bh_* images are registered before the movie binds them and released after it closes.

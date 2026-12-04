@@ -634,6 +634,44 @@ Build `52ebcba7e`. New campaign, Gondor, nobody plays, 200 days in 19 minutes. S
 - Towns fall by storm after about 3 weeks, not after 1 to 3 months by hunger (decision `1bb2` expected 42 days).
 - The small realms lose a larger share of their besieged homeland forts than the rest (30 against 19 percent; decision `de2e` expected the reverse). They are besieged less often than in B2.
 
+## Decisions after B4 (2026-12-04)
+
+The maintainer's wishes (towns that hold 1 to 3 months, small realms that are hard to take) are a preferred end state, not fixed rules. For each open point the question was whether it is possible, and whether it should be built. The answer for all three: no value change (decision `d-20261204160552-59b6`). The scripts are in the session scratchpad: `towns_b4.py`, `should.py`, `town_storms.py`, `score_b4.py`.
+
+**Town sieges of 1 to 3 months: possible, not built.** No AI camp stood at a town longer than 29.5 days in B4. Of the 49 town sieges that ended, 27 ended in a relief battle (18 of them within 7 days), 12 with no battle and 4 after a sally. At the rate their stores fell, the median town store would have lasted about 96 days (23 sieges with a measurable fall). The 5 storms that took a town came on siege days 14.7 to 23.8, with 4.05 to 8.74 times the strength inside and 1,057 to 1,435 food in store, after the camp had grown a median of 2.42 times. A rule against the storm of a fed town would ask a camp to stand about twice as long as any did, through the relief battles. The AI would then take almost no towns, and the player, whose sieges keep the old rules, would be the only one who takes them. If a longer town siege is wanted later, simulate a join limit at towns first (`CastleJoinOdds` is the one at castles). Decision `1bb2` (towns about 42 days): corrected; the 42 days are now the simulator's target for a siege that no relief breaks.
+
+**Small realms hard to take: met; the measure was wrong.** The share of besieged forts that fell is biased: weak camps avoid these realms and their homeland towns get no weak siege, so most sieges they get are strong ones. Per fort they lose about as many as the rest, or fewer:
+
+| Run | Small realms' homeland forts lost to the first owner at least once | Other forts | Homeland forts held on day 200 |
+|---|---|---|---|
+| B1 | 9 of 58 (16 percent) | 37 of 222 (17 percent) | 49 of 58 |
+| B2 | 9 of 58 (16 percent) | 32 of 222 (14 percent) | 51 of 58 |
+| B3 | 5 of 58 (9 percent) | 25 of 222 (11 percent) | 55 of 58 |
+| B4 | 7 of 58 (12 percent) | 34 of 222 (15 percent) | 52 of 58 |
+
+In B4 they had 0.52 sieges per fort against 1.21 elsewhere, and their storms came on a median siege day of 14.9 against 11.9. The losses fall on Blue Craig (to Ered Luin and Lindon) and Rivendell (to Gundabad and the Misty Mountain orcs). Decision `de2e` (the trait Last Stronghold): held. The claim "Last Stronghold" in `tools/ingame_checks/1688.toml` now counts per fort.
+
+**Camps that leave with no battle: the goal is dropped.** The goal of under 70 was not the maintainer's; this review set it from B2. 84 of the 95 camps left while a fort of their own realm was under siege, which is the rule that defence comes before attack. In 42 of those 84 a home fort fell anyway; the ledger does not show whether the army came too late or went elsewhere. The fault that was fixed stays watched: town sieges lifted under half a day with no battle (0 of 49 in B4).
+
+**No more 200-day campaigns for these points.** The runs differ too much to measure a small change: the small realms' share of besieged forts that fell went from 18 percent in B3 to 30 in B4.
+
+**The claims B4 answers** (`tools/ingame_checks/1688.toml`, read from the war ledger):
+
+| Claim | B4 | Verdict |
+|---|---|---|
+| A second army at a castle | 11 of 66 castle storms came after the camp grew over 1.5 times (26 of 35 before the rule) | PASS |
+| Weak town siege | 51 town sieges in 200 days; 3 towns taken in the first 100 days; no siege of a small realm's homeland town; how weak camps end: 0 by hunger, 5 by storm, 27 in a relief battle, 12 with no battle, but the army end lines carry no fort, so the camps that broke up are not counted | UNVERIFIED (last part) |
+| War ledger order | 0 lines out of order; after 45 of 45 captures the next siege at that fort names the new owner, after 180 of 180 lifted sieges the old one | PASS |
+| Siege length | Towns: no town siege reached its food's end (the new text). Castles: the 37 taken after their food ran out fell after a median of 15.5 days, not 26 to 32; they began the siege with a median of 348 food (all castle sieges 518, none empty) and starved a median of 5.6 days before the fall | FAIL (castles) |
+| Storm caution and walls | Storms before day 10: 0 at towns, 17 at starving castles, 0 at fed or empty castles. Walls at 0.00: 3 castles, which began with damaged walls or held out to day 38.5, and Edoras (level 2), full on the first day and broken by siege day 19.7 | FAIL (Edoras) |
+| Last Stronghold (per fort) | 12 against 15 percent lost; storms at median day 14.9 against 11.9 | PASS |
+| No frozen map | 61 captures; fief changes in 18 of the 21 ten-day buckets of the report | PASS |
+| After a sally, a relief still comes | All 22 sieges with a sally ended the same day (21 sallies won by the fort) | NOT REACHED |
+
+The other claims need a person in the game, a console command, a co-op session or the tick time with a part on and off.
+
+**Castles, decided the same day** (decision `d-20261204161700-c992`): the castle part of "Siege length" now asks for a median of 14 days or more, not 26 to 32. The castles begin a siege with part of their store, so they starve before the simulator's full store would; castles that fall before towns match the order town above castle. **Edoras:** no change unless another AI camp breaks standing walls of level 2 or 3 before day 30; then the ledger needs a wall line between the start and the storm to find the cause.
+
 ## Open
 
 - How the engine picks the winning behaviour (`AiPartyThinkBehavior.cs`): the highest score wins and

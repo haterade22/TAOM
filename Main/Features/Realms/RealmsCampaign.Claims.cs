@@ -19,6 +19,8 @@ public sealed partial class RealmsCampaign
 {
     private readonly ClaimWorld _claimWorld = new();
 
+    private bool _claimDayRecorded;
+
     private FiefNeighbors Neighbors => _claimWorld.Neighbors(Config.Claims.Neighbors);
 
     public ClaimQuote QuoteBuyClaim(Hero hero, string titleId) =>
@@ -102,7 +104,8 @@ public sealed partial class RealmsCampaign
             return;
 
         Report(events, everyParty: false);
-        ClaimSchedule.RecordDay(_outcomes, day, asked, clock.ElapsedMilliseconds, events.Count);
+        ClaimSchedule.RecordDay(_outcomes, day, asked, clock.ElapsedMilliseconds, events.Count, firstOfSession: !_claimDayRecorded);
+        _claimDayRecorded = true;
     }
 
     /// <summary>A clan the AI claims are for: not a player's (<see cref="IsAPlayersClan"/>), not bandits, a living AI leader, and a town or castle.</summary>

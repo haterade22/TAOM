@@ -31,7 +31,10 @@ public static partial class TroopRoleHooks
         if (runtime == null || !runtime.EffectsLive || !(damage > 0f))
             return damage;
         if (!IsMeleeBodyStrike(in attackInformation, in collisionData))
+        {
+            NoteRageMiss(runtime, in attackInformation, in collisionData);
             return damage;
+        }
         var attacker = attackInformation.AttackerAgent;
         if (attacker == null || runtime.ProfileOf(attackInformation.AttackerAgentCharacter).Traits.Reckless == null)
             return damage;
@@ -41,6 +44,26 @@ public static partial class TroopRoleHooks
         runtime.Telemetry.CountRecklessBlow();
         return damage * (1f + percent / 100f);
     }
+
+    /// <summary>
+    /// Counts a melee call of a raging beast that is no landed strike, by why, for the rage line (#1719). A missile or a fall is not asked; any other call reads
+    /// the rage list, which is empty while no beast rages. Only a kill by a beast with the reckless trait puts him on it (<c>RecklessStore.PostKill</c>), so the
+    /// profile is not read again here.
+    /// </summary>
+    private static void NoteRageMiss(TroopRoleRuntime runtime, in AttackInformation attackInformation, in AttackCollisionData collisionData)
+    {
+        if (collisionData.IsMissile || collisionData.IsFallDamage || !(attackInformation.AttackerAgent is { } attacker)
+            || !(runtime.Reckless.DamagePercentOf(attacker.Index, attacker) > 0f))
+            return;
+        runtime.Telemetry.CountRageMiss(RageMissOf(collisionData.CollisionResult, collisionData.AttackBlockedWithShield));
+    }
+
+    /// <summary>
+    /// Why a raging beast's melee call landed no strike: no agent collision (a crush-through call), a shield, or any other. A weapon block, a parry and a chamber
+    /// block never reach the damage model (v1.5.7 Mission.cs:5372), so a shield is the only block it sees.
+    /// </summary>
+    internal static RageMiss RageMissOf(CombatCollisionResult result, bool blockedWithShield) =>
+        result == CombatCollisionResult.None ? RageMiss.Unlanded : blockedWithShield ? RageMiss.Blocked : RageMiss.Other;
 
     /// <summary>
     /// A melee strike that lands on a body. <c>StrikeAgent</c> is required: <c>Mission.MeleeHitCallback</c> asks the damage model (v1.5.7 Mission.cs:5387) before

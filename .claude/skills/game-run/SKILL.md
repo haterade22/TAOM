@@ -12,13 +12,14 @@ the logs. The permission, the launch recipe, every game-side file touched and th
 
 **Test your own work in a custom battle** (Mike, 2026-11-20). A session that changes mission code proves it in the game
 by itself, and the custom battle of the command trial is the first driver to try: its armies are chosen by the code, it
-has a camera that can follow one soldier, and it saves pictures. The four drivers, all under the same gate:
+has a camera that can follow one soldier, and it saves pictures. The five drivers, all under the same gate:
 
 | Your change | Driver | Runs in |
 |---|---|---|
 | A thing you can watch in an ordinary battle: troops, mounts, creatures and their crews, formations, orders, the Seat of Seeing, Marshal's Word | the custom battle: `python tools/run_command_trial.py --steps enter,<step>,...` | `E:/Temp/command-trial-runs` |
 | Fords of War code, or a whole match with towers, heroes and upgrades | `python tools/run_fords_autorun.py` | `E:/Temp/fords-runs` |
 | Code under `LongDefeat` (#1079) | `python tools/run_long_defeat.py --waves 5` (add `--lose` for the loss case) | its own folder |
+| Code under `BoardIsSet` (#1721) | `python tools/run_board_autorun.py --west gondor --east mordor` | `E:/Temp/board-runs` |
 | A new campaign for N days (#1075) | `python tools/run_scenario.py --days N` (it does not build, so Phase 3 comes first) | its own folder |
 
 Run these phases in order. `$ARGUMENTS` are passed to the launcher in Phase 4.

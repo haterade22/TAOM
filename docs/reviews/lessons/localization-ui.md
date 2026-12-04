@@ -956,6 +956,7 @@ A card click on the faction screen (`FactionScreenVM.SelectHero`, #704) ran the 
 - **Why missed:** TAOM's "entry points delegate and never throw" habit is attached to Harmony patches and behaviours; a view model's `Execute`/`Select` method reached from a prefab command did not register as one.
 - **Prevent:** any method a prefab command reaches, which does more than set a view-model property, wraps the work so a failure degrades the screen's action (here: copy instead of take over) and logs `{ex}`, with a test that makes the dependency throw.
 - **Source:** `docs/reviews/rca-faction-ui-takeover-2026-10-01.md` T6.
+- **Recurrence (#1721, 2026-12-04):** the Board Is Set's panel and muster commands did work with nothing to catch a throw. `BoardClick.Safely` guards them, and `BoardClickTests` pins every command that does work. [rca-board-is-set-2026-12-04.md](../rca-board-is-set-2026-12-04.md) W3.
 
 ### Never register a vanilla key a stylesheet keeps; vanilla's translation is the better one (2026-10-02)
 The 2026-10-01 run registered 36 keys `comment_strings.xslt` and `action_strings.xslt` write, believing them TAOM's own.
@@ -1767,3 +1768,9 @@ A widget that reads a value another layer's widget writes reads it in `OnLateUpd
 **Prevent:** Grep the Coop checkout for the target type and method (`SPScoreboardVM`, `OnTick`) when the refresh method is chosen. For a state that comes once, subscribe to the property's own change event.
 
 **Source:** `docs/reviews/rca-battle-report-poison-blades-2026-12-03.md` finding 3.
+
+### A text box on a screen TAOM extends stops that screen's hotkeys while it has the focus (2026-12-04)
+Gauntlet gives the typed letters to the focused `EditableTextWidget` and to the screen's hotkey poll in the same frame; the engine blocks nothing (`GauntletLayer.IsFocusedOnInput` only reports). Vanilla guards by hand where it has a box (`GauntletInventoryScreen.OnFrameTick` :45, `CustomBattleScreen.OnFrameTick` :80). The party screen has none, so the #1731 search box let Q, E, A and D move whole rosters, P and Escape cancel and Enter commit while the player typed.
+- **Why missed:** the design read the view models and the prefab, never the hosting screen's `OnFrameTick`. The 2026-09-13 rule (supply order screen) was applied to a screen TAOM owns; a box added to a vanilla screen through a prefab clone has no screen code of TAOM's to remind anyone.
+- **Prevent:** before adding a text box, open the hosting screen's `OnFrameTick` or `Tick` and list every key it polls. If it polls any, return while the layer `IsFocusedOnInput`; on a vanilla screen, a void prefix that sets the layer's `Input.IsKeysAllowed` to false for that frame (Patch192; the engine sets it again before the next frame). Gate: `TextBoxHotkeyGuardGateTests` lists every TAOM prefab with a text box (an `EditableTextWidget` or a subclass, which `IsFocusedOnInput` counts) and the guard of its screen.
+- **Source:** `docs/reviews/rca-party-troop-search-2026-12-04.md` finding 1.

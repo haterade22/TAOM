@@ -1,0 +1,5 @@
+[2026-12-04 12:00:01] [INFO] [Client] composition applied: TAOM.Client.TaomClientComposition (client=v2.0.0.0 build.20261204-115900Z+2434d62aa33776fae18839632e30781bcbbde5e4, core=v2.0.0.0 build.20261204-115900Z+2434d62aa33776fae18839632e30781bcbbde5e4)
+[2026-12-04 12:00:01] [INFO] [BuildStamp] TAOM=v2.0.0.0 build.20261204-115900Z+2434d62aa33776fae18839632e30781bcbbde5e4 TAOM.Dependencies=v0.1.0.0 build.20261204-115900Z+2434d62aa33776fae18839632e30781bcbbde5e4 (pair OK)
+[2026-12-04 12:10:00] [INFO] [BoardIsSet][Match] result=draw reason=RoundLimit round=10 points=0:0 orders=0 refused=0 seconds=0 felled=0 shots=0 late=0 looks=1 wrong=1 first=round1;#0:rules=4,field=0;#1:rules=4,field=0;#2:rules=4,field=0;#3:rules=4,field=0
+[2026-12-04 12:10:00] [INFO] [Check] id=taom.board-is-set.match result=fail result=draw reason=RoundLimit round=10 points=0:0 orders=0 refused=0 seconds=0 felled=0 shots=0 late=0 looks=1 wrong=1 first=round1;#0:rules=4,field=0;#1:rules=4,field=0;#2:rules=4,field=0;#3:rules=4,field=0
+[2026-12-04 12:20:00] [INFO] [Shutdown] clean module unload

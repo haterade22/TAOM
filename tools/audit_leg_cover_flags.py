@@ -5,7 +5,8 @@ WHY THIS EXISTS
 
 `covers_legs="true"` clears `SkinMask.LegsVisible` for the whole outfit (`ArmorComponent.Deserialize`, v1.5.6), so a
 greave or boot that draws the shin needs it, and a shoe that leaves the shin bare must not have it
-(docs/modding/items-armor.md rule 5). Mike's rule of 2026-11-06: every leg piece is true, except the Uruk-hai shoes.
+(docs/modding/items-armor.md rule 5). Mike's rule of 2026-11-06: every leg piece is true, except the Uruk-hai shoes;
+on 2026-12-03 he added the Isengard Medium Greaves I to VI, which are sandals.
 
 Two defects got through with no gate noticing. The Lorien armour generator wrote `covers_legs="false"` on all eight of
 its leg pieces. A one-off script then flipped every false in the Isengard starter file, which included three boots that
@@ -42,6 +43,9 @@ REPO = Path(__file__).resolve().parent.parent
 # mesh -> why its items are false. Add a mesh here only on the maintainer's word.
 BARE_SHIN_MESHES = {
     "sk_uruk_hai_shoes_a1": "the Uruk-hai shoes leave the shin bare (Mike, 2026-11-06)",
+    **{f"sk_uruk_hai_greaves_medium_{v}": "the Isengard Medium Greaves I to VI are sandals that show the feet "
+                                          "(Mike, 2026-12-03)"
+       for v in ("a1", "a2", "a3", "b1", "b2", "b3")},
 }
 
 SCAN_ROOTS = (

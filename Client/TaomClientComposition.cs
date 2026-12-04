@@ -68,6 +68,8 @@ internal sealed class TaomClientComposition : IClientComposition
         registrator.Register<ILongDefeatGameManagerFactory, LongDefeatGameManagerFactory>(Reuse.Singleton);
         registrator.Register<ILongDefeatAutorunHost, LongDefeatAutorunHost>(Reuse.Singleton);
         registrator.Register<MapTourControl>(Reuse.Singleton);
+        registrator.Register<TAOM.Features.BoardIsSet.IBoardGameManagerFactory, TAOM.Client.Features.BoardIsSet.BoardGameManagerFactory>(Reuse.Singleton);
+        registrator.Register<TAOM.Features.BoardIsSet.Autorun.IBoardAutorunHost, TAOM.Client.Features.BoardIsSet.BoardAutorunHost>(Reuse.Singleton);
         registrator.Register<ICampaignAutorunHost, CampaignAutorunHost>(Reuse.Singleton);
         registrator.Register<ICampVisualService, CampVisualService>(Reuse.Singleton);
         registrator.Register<IRefugeVisualService, RefugeVisualService>(Reuse.Singleton);

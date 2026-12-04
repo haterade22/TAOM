@@ -1379,6 +1379,7 @@ toggled AI control, opened gates and spawned mission objects straight from the c
 - **Prevent:** a console command only reads, or enqueues; the feature's mission behavior drains the queue on the main
   thread at the start of `OnMissionTick` (`StagedSiegeCommandQueue` is the model, and it works with no feature armed).
 - **Source:** [rca-staged-siege-2026-10-29.md](../rca-staged-siege-2026-10-29.md) finding 5.
+- **Recurrence 2026-12-04 (#1721):** a Gauntlet command in place of the console. The board's muster exchange and deploy-time redeploy went from a VM command and a view tick through `BoardSession` and `BoardDirector` to the stage adapter that fades, spawns and places agents. The same queue fixed it: `BoardDirector._staging`, drained at the start of `Tick` from `OnMissionTick`. A session method that a VM or view calls only records; [rca-board-is-set-2026-12-04.md](../rca-board-is-set-2026-12-04.md) F3.
 ### A bool prefix that returns false does not stop the postfixes (Shadowfax Screens 2026-10-19)
 The clan fast path skipped `ClanPartiesVM.RefreshPartiesList` with a false prefix, and its comment,
 registry entry and feature doc said Refuge's postfix on that method therefore "runs only for a build

@@ -57,15 +57,23 @@ public sealed class RoleTooltipDecorator : IRoleTooltipDecorator
         var prefix = $"[{label}] ";
         var current = vm.Name ?? string.Empty;
         if (!current.StartsWith(prefix, StringComparison.Ordinal))
+            vm.Name = prefix + WithoutRoleCode(current);
+    }
+
+    /// <summary>
+    /// The name without a leading role code ("[BOW] Aragorn" gives "Aragorn"). A code is a bracket whose "] " sits at
+    /// index 5 or less, so a short culture tag ("[Dale] ") has the same shape; the party search applies this to hero
+    /// rows only.
+    /// </summary>
+    public static string WithoutRoleCode(string name)
+    {
+        if (name.Length > 2 && name[0] == '[')
         {
-            // Strip any prior bracketed prefix (e.g., "[BOW] Aragorn" -> "Aragorn") before re-applying.
-            if (current.Length > 2 && current[0] == '[')
-            {
-                var endIdx = current.IndexOf("] ", StringComparison.Ordinal);
-                if (endIdx > 0 && endIdx <= 5) current = current.Substring(endIdx + 2);
-            }
-            vm.Name = prefix + current;
+            var endIdx = name.IndexOf("] ", StringComparison.Ordinal);
+            if (endIdx > 0 && endIdx <= 5) return name.Substring(endIdx + 2);
         }
+
+        return name;
     }
 
     public void DecorateOOBHeroItem(OrderOfBattleHeroItemVM vm)

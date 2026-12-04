@@ -1,15 +1,12 @@
-# In-game checks for #1719 (puncture on spear, pike, crossbowman, Marksman and the three Ironpass arbalests, the dents of crossbow bolts, and the
-# Shield Wall shutting out suppressing fire), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
-# The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Bleed, Morale, Career) at a mission's end when
+# In-game checks for #1719 (puncture on spear, pike, crossbowman, Marksman and the three Ironpass arbalests, the dents of crossbow bolts, the chariot's
+# wheels and the charge that unsteadies men on foot), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
+# The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Bleed, Sunder, Wheels, Charged, Career) at a mission's end when
 # the troop roles gate was open; the key is the mission's serial, so each battle writes its own.
 # bleed: ends with punctures={n} bolts={m}. In a Custom Battle (career skip reason=no-career), spearmen or pikemen
 #   against infantry with no Berserker and no crossbowman prove melee puncture (punctures above 0, bolts=0);
 #   crossbowmen against infantry prove missile puncture (bolts above 0).
 # sunder: ends with bolts={n}, the wounding missiles of men who dent. Crossbowmen with no Shock Infantry on either side prove the dent of a bolt.
-# morale: ends with walled={n} on pass, or skips with reason=walled walled={n} when every suppressing missile was
-#   shut out by a Shield Wall, or with reason=none-paid victims={n} walled={n}. Each line with walled above 0 proves the Shield Wall suppression gate fired.
-# reckless: ends with landed={n}, the landed melee strikes (CombatCollisionResult.StrikeAgent) that the rage raised. Lines from builds
-#   before 2026-12-04 name the field blows= and also counted damage-model calls that landed no blow, so they cannot pass.
+# morale-walled moved to 1738.toml (#1738) and reckless to 1739.toml (#1739) when #1719 closed on 2026-12-04.
 issue = 1719
 title = "Role effects: puncture and the shield wall against suppressing fire"
 fixed_in = "62dfee4ab"
@@ -40,14 +37,6 @@ pass = ['\[Check\] id=taom\.troop-roles\.sunder result=pass victims=[1-9][0-9]* 
 absence = "not-reached"
 
 [[check]]
-id = "taom.troop-roles.morale-walled"
-scope = '\[Check\] id=taom\.troop-roles\.armed '
-needs = "a Custom Battle, where no career acts, of crossbowmen against shield infantry ordered into Shield Wall"
-reached = ['\[Check\] id=taom\.troop-roles\.morale result=(pass|skip reason=walled|skip reason=none-paid) .*walled=[1-9][0-9]*$']
-pass = ['\[Check\] id=taom\.troop-roles\.morale result=(pass victims=[1-9][0-9]* ticks=[1-9][0-9]* morale=[0-9.]+ strongest=[0-9.]+ missiles=[0-9]+ shields=[0-9]+|skip reason=walled|skip reason=none-paid victims=[1-9][0-9]*) walled=[1-9][0-9]*$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
-absence = "not-reached"
-
-[[check]]
 id = "taom.troop-roles.wheels"
 scope = '\[Check\] id=taom\.troop-roles\.armed '
 needs = "a battle with chariots (wainrider_war_chariot) that charge infantry on foot"
@@ -61,14 +50,6 @@ needs = "a battle in which mounted troops with the unsteady trait charge or stri
 reached = ['\[Check\] id=taom\.troop-roles\.charged result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.charged result=pass rolls=[1-9][0-9]* won=[1-9][0-9]* shaken=[1-9][0-9]* morale=(?!0\.0 )[0-9]+\.[0-9] weaker=[1-9][0-9]*$']
 fail = ['\[Check\] id=taom\.troop-roles\.charged result=fail']
-absence = "not-reached"
-
-[[check]]
-id = "taom.troop-roles.reckless"
-needs = "a battle in which a raging troll or Bear-warden (anduinvale_bear_warden) lands a plain melee strike on an enemy (outside a Fords of War match, Brute Force, slams and follow-throughs write their own damage and do not count; a troll battle often ends with landed=0)"
-reached = ['\[Check\] id=taom\.troop-roles\.reckless result=(pass|fail)']
-pass = ['\[Check\] id=taom\.troop-roles\.reckless result=pass kills=[1-9][0-9]* rolls=[1-9][0-9]* started=[1-9][0-9]* extended=[0-9]+ ended=[0-9]+ kept_orders=[0-9]+ landed=[1-9][0-9]*$']
-fail = ['\[Check\] id=taom\.troop-roles\.reckless result=fail']
 absence = "not-reached"
 
 [[human]]

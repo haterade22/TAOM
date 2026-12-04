@@ -1,0 +1,35 @@
+# In-game checks for #1721 (The Board Is Set), read by tools/ingame_verdict.py.
+# The [Check] line comes from Main/Features/BoardIsSet/BoardRunReport.cs when a match ends by the rules (a side broken, the stones held or the last
+# round played). It passes when the director refused no order and every quiet moment after a playback found each squad's soldiers where the rules
+# have them (refused=0 and wrong=0 in its detail), and fails otherwise. A match left before its end writes no [Check] line, only its [Match] line.
+# The outcome log writes the [Check] line once a process for each result, so a person who plays several matches gets the first pass and the first fail.
+# fixed_in is the trunk commit before the feature: the manifest ships with the code that writes the line, and a build without it reads NOT REACHED.
+# The fail patterns, in order: a failed [Check]; any error the mode logs ([ERROR] [BoardIsSet], the field view, the panel, a tick, a missing mesh or
+# tile material, a click); and any [Match] line with a refused order or a wrong look, a match left early or a look included, which writes no [Check].
+issue = 1721
+title = "The Board Is Set: a turn-based match on a battle field"
+fixed_in = "6c8f6a248995457b88bc37804740f1b7ab5c1230"
+logs = ["taom"]
+
+[[check]]
+id = "taom.board-is-set.match"
+needs = "a match of The Board Is Set played to its end: main menu, The Board Is Set, or python tools/run_board_autorun.py"
+reached = ['\[Check\] id=taom\.board-is-set\.match result=(pass|fail) ']
+pass = ['\[Check\] id=taom\.board-is-set\.match result=pass .*\brefused=0 .*\bwrong=0\b']
+fail = [
+  '\[Check\] id=taom\.board-is-set\.match result=fail ',
+  '\[ERROR\] \[BoardIsSet\]',
+  '\[BoardIsSet\]\[Match\] .*\b(refused|wrong)=[1-9]',
+]
+
+[[human]]
+claim = "#1721: from the main menu, The Board Is Set, choose two kingdoms and a field: the pointer chooses, walks and strikes; in the muster a squad can be exchanged after the ground is seen; the panel shows the band, the plates, the strip and the end-of-turn button; and the five kinds of ground (woods, stony ground, grass, marsh, barren) read apart on the field."
+
+[[human]]
+claim = "#1721: resting the pointer on a hex with ground opens its popup, and a field's line in it stays on one line."
+
+[[human]]
+claim = "#1721: a charge into woods or marsh shows the forecast reason \"The ground stops the charge\", and the woods stand thicker than before c2 (10 hexes of each of the first four kinds)."
+
+[[human]]
+claim = "#1721: holding Tab in a match only chooses the next squad; the match goes on, and Escape is the only way out."

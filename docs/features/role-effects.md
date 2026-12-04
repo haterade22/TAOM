@@ -1,9 +1,10 @@
 # Role Effects
 
-**Status (2026-12-03):** all five slices of #1690 and #1719 are built and unit tested: the bleed, the dented armour and the stun (1), the two
+**Status (2026-12-04):** all five slices of #1690 and #1719 are built and unit tested: the bleed, the dented armour and the stun (1), the two
 drains on morale (2), puncture on spears, pikes, crossbowmen, Marksmen and the three Ironpass arbalests (#1719, replacing the slight bleed on spear and pike) and the slow on a rider's mount (3), the shield wall (4, extended by #1719 to shut out suppressing fire) and the career innate (5).
-Slices 1 to 3 were measured in ten battles of 1,851 soldiers, five with the effects and five without, and their cost is in the green band ("Performance"). Owed: a campaign battle with a
-career (slice 5 has not been played), an in-game run of #1719 (`tools/ingame_checks/1719.toml`), co-op, and what only a person can see ("How to verify in game").
+Slices 1 to 3 were measured in ten battles of 1,851 soldiers, five with the effects and five without, and their cost is in the green band ("Performance"). Owed: the four machine checks that no battle
+reached by 2026-12-04, each with its own issue and manifest (the career innate #1737, the Shield Wall against suppressing fire #1738, a raging beast's landed strike
+#1739, the steady block #1740), co-op, and what only a person can see ("How to verify in game").
 
 ## Overview
 
@@ -352,7 +353,8 @@ and ends at most one a frame, because each of them asks the engine for one stat 
 replaced at each start and end. A throw stands the rule down for the mission, with one `[ERROR]` line, and gives every beast his flag back. The end of a mission does too.
 
 **Cost (estimated, not measured):** a melee blow of a man who is no beast asks one profile read more. A beast's blow walks the list of raging beasts, seldom more than
-five. Without a kill by a beast the frame costs one flag test.
+five. Without a kill by a beast the frame costs one flag test. For the line `taom.troop-roles.rage`, a melee call that lands no strike also reads that list
+(a missile and a fall do not), which is empty while no beast rages.
 
 **The check line** `taom.troop-roles.reckless` says `kills= rolls= started= extended= ended= kept_orders= landed=`. `reason=none` is a battle without a kill by a beast, `reason=no-roll-won` one
 in which no roll won. It fails on a stand-down and on more starts than rolls. `landed=` counts the landed melee strikes that the rage raised (`CombatCollisionResult.StrikeAgent`).
@@ -740,6 +742,13 @@ The acceptance rule is [perf-method.md](../ai-includes/perf-method.md) section 8
 | Frame, nobody hit and nobody who pays | each frame | one clock write, a few reads | n/a |
 | Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | the agents alive, at most 32,768 indices |
 
+**The reason lines (#1737 to #1740).** Four counts feed the lines `walls`, `holds`, `rage` and `career-lead`: one
+interlocked add for each suppressing missile on an enemy man, each crushing verdict with the held-block gate open, each melee
+call of a raging beast that lands no strike, and each spawn that no career leads. None takes a lock or allocates (the tests
+`WallStateOf_AndItsCount_AllocateNothing`, `HoldsAgainst_AMissAndAHold_AllocateNothing` and
+`RecklessDamage_ACallWithNoLandedStrike_AllocatesNothing`). The four lines are written once, at a mission's end; their time
+is UNMEASURED. They stay until the four checks pass.
+
 Nothing allocates after the process has made its tables (about 5.5 MB, once):
 `HitFrameAndRead_AllocateNothing` measures it. No path recalculates a man's stats; the slow recalculates a mount's.
 
@@ -860,7 +869,7 @@ the default). No new campaign is needed.
 
 1. Custom Battle: berserkers, mace-armed shock infantry and archers against an armoured infantry line with
    shields. At the battle's end the TAOM log holds ten lines, judged by
-   `python tools/ingame_verdict.py --issue 1690` (`charged`, `reckless` and `wheels`: `--issue 1719`):
+   `python tools/ingame_verdict.py --issue 1690` (`charged` and `wheels`: `--issue 1719`; `reckless`: `--issue 1739`; `career`: `--issue 1737`; morale `walled=`: `--issue 1738`):
 
    | Line | Pass | Skip |
    |---|---|---|
@@ -875,6 +884,16 @@ the default). No new campaign is needed.
    | `taom.troop-roles.slow` | `victims= refreshes= strongest=` | `reason=none`, `reason=none-built victims=` |
    | `taom.troop-roles.career` | `heroes= troops= hits=` | `reason=effects-off`, `reason=no-career`, `reason=no-hits heroes= troops=` |
 
+   Four more lines say why one of the four owed checks (#1737 to #1740) was not reached. None is a check of its own, and no manifest reads them:
+
+   | Line | Fields | Skip | Read beside |
+   |---|---|---|---|
+   | `taom.troop-roles.walls` | `walled= open= detached= no_shield= mounted=`: each suppressing missile on an enemy man whose morale the effect store may change, shut out or the first reason the wall let it through | `reason=none`, `reason=none-walled ...` | `morale` with `walled=0` (#1738) |
+   | `taom.troop-roles.holds` | `crushes= held= no_wall= detached= mounted= beast=`: every crushing verdict, and why `holdBlock` did not hold one on a man who can hold his block (in a campaign a career's crush hold runs after it) | `reason=no-crushes`, `reason=none-held ...` | `shield` with `blocks_held=0` (#1740) |
+   | `taom.troop-roles.rage` | `landed= unlanded= blocked= other=`: a raging beast's melee calls, and why one landed no strike | `reason=none`, `reason=none-landed ...` | `reckless` with `landed=0` (#1739) |
+   | `taom.troop-roles.career-lead` | `heroes= troops= no_leader= no_career= no_theme= no_rows= fault=`: the men a career led at their spawn, and why another was not led | `reason=effects-off`, `reason=none`, `reason=none-led ...` | `career` that does not pass (#1737) |
+
+   With rows in the careers block, a Custom Battle names every man `no_leader`.
    `effects` fails with `reason=stood-down` after a throw in the tick. `stun` fails when a count cannot be true.
    `hits` counts every hit the inbox took, before the main thread refuses a horse, a friend
    or another peer's soldier. A `dropped` above 0 is a fail of the issue's check although its line says
@@ -903,10 +922,10 @@ the default). No new campaign is needed.
 5. Careers, with a save from before this build (it also proves that no save data changed), both options on.
    a. The career screen: "Active Effects" ends with "Your career adds to your own hits:" and "Your career adds to the
    hits of your party's soldiers:", each with its sentence and numbers. Scroll to the end: nothing is cut off. A person must look.
-   b. Gondor, an infantry career, a party of line infantry with no shock troops, against a lord: `career` passes with
+   b. Gondor, an infantry career, a party of line infantry with no shock troops, against a lord: `career` (#1737, `--issue 1737`) passes with
    `heroes=1`, `troops=` about the men he fielded (reinforcements count) and `hits` above 0, and the log's `sunder` line
    has victims. `hits=` counts the hits that the share itself adds to: here blows and, since #1719, missiles that wound the man himself.
-   The manifest's `sunder` check itself passes in a Custom Battle only.
+   The manifest's `sunder` check itself passes in a Custom Battle only. When `career` does not pass, `career-lead` says why nobody was led.
    c. Harad or Umbar with no orc, no archer and nobody who throws on either side: `morale` passes with `missiles=0`. That is the dread
    of men.
    d. One of these with 900 to 1,000 men: `slowest_ms` and `total_ms` of `effects`, and the same battle with the option
@@ -922,18 +941,19 @@ the default). No new campaign is needed.
    because only their defenders can be worn down. Winged Terror stops at 35 morale in The Long Defeat so that routs
    do not cascade ([phase2-plan.md](long-defeat/phase2-plan.md), D7). This drain stops at 10, so a higher floor in
    these modes is the lever if the walls break too soon.
-9. OWED (#1719, judged by `python tools/ingame_verdict.py --issue 1719` against `tools/ingame_checks/1719.toml`):
+9. OWED (#1719, judged by `python tools/ingame_verdict.py --issue 1719` against `tools/ingame_checks/1719.toml`; since 2026-12-04 the Shield Wall check is
+   #1738 and the reckless check #1739, each with its own manifest):
    a. Custom Battle of spearmen or pikemen against infantry on foot, with no Berserker, crossbowman or Marksman on either side:
       `taom.troop-roles.bleed` passes with `punctures=` above 0 and `bolts=0`.
    b. Custom Battle of crossbowmen against shield infantry ordered into Shield Wall: `taom.troop-roles.bleed` passes with
       `bolts=` above 0, and `taom.troop-roles.morale` writes `walled=` above 0 (either on `result=pass` or on
-      `result=skip reason=walled walled=`).
+      `result=skip reason=walled walled=`; #1738, `--issue 1738`). With `walled=0`, `taom.troop-roles.walls` says where the missiles met the wall.
    c. A person must check what logs cannot prove: encyclopedia lines for spearmen, pikemen, crossbowmen, the three Ironpass
       arbalests and shieldbearers; spear swings and blocked bolts leaving no puncture; detached or unshielded men in a Shield
       Wall still taking suppressing fire; melee demoralize unaffected by Shield Wall; and a co-op session.
 
-   d. Trolls or Bear-wardens (`anduinvale_bear_warden`) against infantry in a Custom Battle: `taom.troop-roles.reckless` passes with `started=` and `landed=` above 0
-      (a troll battle often ends with `landed=0`). A person must see that a troll which the message line names
+   d. Trolls or Bear-wardens (`anduinvale_bear_warden`) against infantry in a Custom Battle: `taom.troop-roles.reckless` (#1739, `--issue 1739`) passes with `started=` and `landed=` above 0
+      (a troll battle often ends with `landed=0`; then `taom.troop-roles.rage` says why). A person must see that a troll which the message line names
       leaves its formation, obeys no order, and comes back; and that no troll flees. A siege with gate breakers: `kept_orders=` counts and the breakers go on with the gate.
 
 ## How to give a role an effect
@@ -958,6 +978,9 @@ the default). No new campaign is needed.
 
 ## Changelog
 
+- 2026-12-04 (#1737 to #1740): #1690, #1719 and #1727 closed. Their four checks that no battle had reached moved to one issue each, with its own manifest:
+  `1737.toml` (`career`), `1738.toml` (`morale-walled`), `1739.toml` (`reckless`) and `1740.toml` (`shield.held`, [troop-roles.md](troop-roles.md)). Four lines at a
+  battle's end say why each was not reached: `walls`, `holds`, `rage` and `career-lead` ("How to verify in game", step 1). 32 check lines at a mission's end now.
 - 2026-12-03 (#1719), on the maintainer's words: beasts are fearless (`fearless`) and may become reckless by a kill (`reckless`, both on the function `beast`), with the check
   line `taom.troop-roles.reckless`. Not played yet.
 - 2026-12-03 (#1719), on the maintainer's words: riders unsteady men on foot (`unsteady` on the seven mounted functions), with the mark Unsteadied, a row in the player's effect
@@ -1001,4 +1024,4 @@ the default). No new campaign is needed.
 ## GitHub Issue
 
 - **Issue:** #1690: [Role effects: stacking battle effects per troop role](https://github.com/haterade22/TAOM/issues/1690); #1719 (puncture and shield wall against suppressing fire)
-- **Status:** Open
+- **Status:** Closed 2026-12-04. The checks a person owes are #1737 to #1740, and the `[[human]]` claims of the manifests.

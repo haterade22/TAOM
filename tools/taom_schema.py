@@ -1514,11 +1514,12 @@ class Validator:
     # Two questions, deliberately at different severities:
     #
     #   MISSING_BODY_ARMOUR (error) -- no battle set fills Body. Every troop that
-    #   does so on purpose is in the allowlist below (dg_goblin_slave, hill_troll), so
+    #   does so on purpose is in the allowlist below (dg_goblin_slave and the trolls), so
     #   it is the whole of the known debt and a new one is a real regression. The
-    #   Uruk-hai champion and berserker stay listed although their Body item is now the
-    #   berserker skirt: it leaves the torso bare (covers_body=false), and the armour
-    #   comparisons below leave out their Body and Cape.
+    #   Uruk-hai berserker stays listed although its Body item is the berserker skirt, which
+    #   leaves the torso bare (covers_body=false); as a fixed-look troop (_FIXED_LOOK_TROOPS)
+    #   it is skipped by the armour comparisons below before this list is read. The champion
+    #   left the list on 2026-12-03 with its plate chest.
     #
     #   INCONSISTENT_ARMOUR_SLOT (warning) -- a slot filled in some battle sets
     #   and empty in others. `.claude/rules/troops.md`: the engine draws each
@@ -1615,9 +1616,19 @@ class Validator:
                                 "HorseHarness slot to SpawnMonster); keep this even when a spider harness exists",
     }
 
+    # Troops whose kit is a look the maintainer chose, piece by piece. No tool re-kits or re-tiers
+    # their armour or weapons: _ARMOUR_LADDER_EXEMPT takes them in (every armour ladder tool and
+    # gate reads it), the upgrade regression gate and its fixer compare no slot on their edges, and
+    # tools/melee_ladders.json exempts them. Checks that do not change a kit (references, colour
+    # clashes) still read them. tools/tests/test_fixed_look_troops.py holds the kits.
+    _FIXED_LOOK_TROOPS = {
+        "urukhai_champion": "Mike, 2026-12-03: the Medium Plate Armor III chest on the officer kit",
+        "urukhai_berserker": "Mike, 2026-12-03: skirt, light leather gloves and light shoes, no helmet; "
+                             "the bare torso and feet are the look",
+    }
+
     _BODYLESS_BY_DESIGN = {
         "dg_goblin_slave": "a slave in rags; bare torso is the intended look",
-        "urukhai_champion": "Uruk-hai champions fight bare-chested by design",
         "urukhai_berserker": "Uruk-hai berserkers fight bare-chested by design",
         "hill_troll": "KEYForce's hill troll model wears its own cloth; the lotr_troll_* armour is skinned to "
                       "human_skeleton and would float on troll_skeleton_a (2026-09-25)",
@@ -2322,9 +2333,9 @@ class Validator:
     #
     # Item values come from the install (Armory + vanilla), so the check is skipped, never
     # faked, when the registry could not be built. Bare-chested-by-design troops are compared
-    # without Body and Cape (the Uruk-hai champion and berserker wear a skirt in Body and no Cape,
-    # so neither a parent's pauldron nor a child's plate below the skirt's 89 armour reads as a
-    # regression), and
+    # without Body and Cape (a bare torso is the look, so a parent's chest or pauldron does not
+    # read as a regression), an edge with a fixed-look troop (_FIXED_LOOK_TROOPS) at either end is
+    # not compared at all (the Uruk-hai champion and berserker), and
     # militia-to-militia edges are exempt exactly as they are for skills.
     _EQUIPMENT_ELEM_RE = re.compile(r"<equipment\b[^>]*?/>")
 
@@ -2363,6 +2374,8 @@ class Validator:
                 if target is None or not target["sets"]:
                     continue
                 if source_id in militia and target_id in militia:
+                    continue
+                if source_id in self._FIXED_LOOK_TROOPS or target_id in self._FIXED_LOOK_TROOPS:
                     continue
                 slots = self._ARMOUR_SLOTS
                 if source_id in self._BODYLESS_BY_DESIGN or target_id in self._BODYLESS_BY_DESIGN:
@@ -2421,6 +2434,7 @@ class Validator:
         "feral_orcs_raider": "bandit in stolen kingdom armour; must not anchor its tier (#1063)",
         "feral_orcs_brute": "bandit in stolen kingdom armour; must not anchor its tier (#1063)",
         "feral_orcs_boss": "bandit in stolen kingdom armour; must not anchor its tier (#1063)",
+        **{tid: f"fixed look ({why})" for tid, why in _FIXED_LOOK_TROOPS.items()},
     }
     # Gondor noble lines at engine tier 2 to 7 (level 11 to 36), from the "<Region> Noble" troop
     # trees of KEYforce's spec (lotraom-assets tools/gondor_armors_and_troops.md). Mike, 2026-09-25:

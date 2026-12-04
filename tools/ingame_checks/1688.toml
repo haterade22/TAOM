@@ -137,13 +137,13 @@ claim = "after a sally from a besieged AI fort, its kingdom still sends an army 
 claim = "war ledger: in the log of a campaign, each siege of a town or castle has one 't=siege ev=start' line, one 'ev=battle' line per assault, sally or relief battle with a winner, and one 'ev=end' line, in this order; 'out=taken' stands on the sieges after which the fort has a new owner, and on no other"
 
 [[human]]
-claim = "siege length, from taom.print_siege_clock on the last day of each siege: towns about 42 days and castles 26 to 32 among sieges that end by assault after the food ran out, and an AI besieger that does not starve before that"
+claim = "siege length: castles taken after their food ran out fall after a median of 14 days or more ('taken after the food ran out, castles' in tools/analyze_war_ledger.py), and taom.print_siege_clock on the last day of such a siege shows an AI besieger that did not starve before that. Castles (decision d-20261204161700-c992, 2026-12-04): they start a siege with part of their store (B4: median 348 food, all castle sieges 518), so the simulator's 26 to 32 days for a full store are not reached (B4: 15.5 days). Towns (decision d-20261204160552-59b6, 2026-12-04): most town sieges end in a relief battle or with no battle before the food runs out, and an AI camp that storms a fed town has about 4 times the strength inside or more ('storms, towns' in tools/analyze_war_ledger.py); the simulator's 42 days are for a town siege that no relief breaks"
 
 [[human]]
 claim = "storm caution and walls: in the war ledger of a 100-day campaign the t=siege ev=storm lines of AI camps with days= under 10 are at towns, at castles with food= 0 or at castles with dstr= 0 ('fed castle 0' and 'unknown 0' in 'early storms by cause' in tools/analyze_war_ledger.py, in a run in which no player besieges; an unknown cause leaves the check open), and no AI camp breaks standing walls of level 2 or 3 (walls=0.00) before about day 30; a siege the player leads breaks them in about a week"
 
 [[human]]
-claim = "Last Stronghold: in the same campaign the homeland forts of the realms with at most six forts (Rivendell, Lothlorien, Isengard and nine more) are stormed later and taken less often for each siege than the forts of the other realms ('sieges per holder' in tools/analyze_war_ledger.py), and their conquests show no Last Stronghold effect"
+claim = "Last Stronghold: in the same campaign the homeland forts of the realms with at most six forts (Rivendell, Lothlorien, Isengard and nine more) are stormed later and, counted per fort, lost to their first owner less often than the forts of the other realms (decision d-20261204160552-59b6: the share of their sieges that end with out=taken is no measure, because weak camps avoid them and most sieges they get are strong ones), and their conquests show no Last Stronghold effect"
 
 [[human]]
 claim = "no frozen map: the same campaign still has captures at every front (the 100 days before the garrison, storm and wall changes had 97 captures of 61 forts)"
@@ -235,4 +235,4 @@ claim = "#1689: the villages of a castle under siege make the base amount until 
 claim = "#1689: the culture page shows Granaries of the South, Horse Herds of the Mark, Forges of Isengard, and Forges and Farmlands under their cultures"
 
 [[human]]
-claim = "#1689: after 200 to 250 campaign days the median daily income of AI clans with castles only is 50 to 90 percent of that of clans with a town"
+claim = "#1689: after 200 to 250 campaign days the median daily income of AI clans with castles only is 50 to 90 percent of that of clans with a town ('ratio' of the [ClanIncome] line that taom.print_clan_income prints on a day-200 save; read 'fief_ratio' beside it, docs/features/fort-production.md step 4)"

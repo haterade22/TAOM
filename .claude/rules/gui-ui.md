@@ -107,6 +107,8 @@ A `ScreenBase` overlay does the same in an `OnInitialize` postfix and an `OnFina
 
 A sibling that works by hotkey is no proof its mouse path works (`rca-companiontactics-overlay-input-2026-05-25.md`).
 
+A text box stops its screen's hotkeys while it has the focus (`IsFocusedOnInput`; on a vanilla screen, a prefix that turns the layer's keys off for the frame, as Patch192 does). A subclass of `EditableTextWidget` is a text box too. Gate: `TextBoxHotkeyGuardGateTests`.
+
 ## ViewModel Binding Rules
 
 - `@PropertyName` in XML must EXACTLY match `[DataSourceProperty]` name (case-sensitive)

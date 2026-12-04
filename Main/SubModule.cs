@@ -2283,12 +2283,16 @@ public class SubModule : MBSubModuleBase
 
         // Read once per mission. IsSessionActive does no type scan unless a co-op module is enabled.
         var coopSessionActive = IoC.Resolve<Features.CoopInterop.ICoopSessionProvider>()?.IsSessionActive == true;
+        var isBoardMission = Features.BoardIsSet.Hooks.BoardMissionPolicy.IsBoard(mission);
 
         // Stamps the name BEFORE handing the behavior to the engine: the ctors here are trivial,
         // but AddMissionBehavior does real engine registration, so a fault there leaves the
         // culprit's name as the last line rather than forcing source archaeology on the order.
         void AddBuiltTaomBehavior(MissionBehavior behavior)
         {
+            if (!Features.BoardIsSet.Hooks.BoardMissionPolicy.ShouldAdd(behavior.GetType(), isBoardMission))
+                return;
+
             // Co-op (#967, C7): an Unsafe behavior is not added in a session. Agent ownership is unknown here (co-op
             // registers agents after they are built), so an AgentOwner behavior checks it live or relies on the
             // invariant its row in docs/features/coop-interop.md names.

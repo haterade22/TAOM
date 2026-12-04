@@ -21,6 +21,7 @@ public class PopupPauseGateTests
     private static readonly Dictionary<string, (int Calls, string Reason)> Allowed = new()
     {
         ["Main/Adapters/BattleCheatHostAdapter.cs"] = (1, "battle cheat picker opens inside a mission"),
+        ["Main/Adapters/BoardMenuAdapter.cs"] = (2, "The Board Is Set is its own game mode: main menu setup prompt and its mission exit notice"),
         ["Main/Adapters/FordsMenuAdapter.cs"] = (2, "Fords of War is its own game mode: main menu setup prompt and its mission exit notice"),
         ["Main/Adapters/LongDefeatMenuAdapter.cs"] = (4, "Long Defeat is its own game mode: main menu setup prompts and its mission notices"),
         ["Main/Composition/FeatureModuleHooks.cs"] = (1, "module fault notice shows at the main menu phase only"),

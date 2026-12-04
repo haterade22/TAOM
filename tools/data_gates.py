@@ -228,6 +228,12 @@ GATES = (
          ("docs/features/troop-roles.md",),
          note="rules the check above has no code for: the sun rule, the formation slots, the bane reach, the calculator's literals; "
               "a trait row's members and ranges are judged by the C# suite only"),
+    Gate("fixed-look-troops", "the fixed-look Uruk-hai kits, the exemption lists that skip them, the tools that read them",
+         ("*/troops/troops_isengard.xml", "*tools/taom_schema.py", "*tools/fix_upgrade_armour_regressions.py",
+          "*tools/melee_ladders.json", "*tools/apply_isengard_troop_revamp.py", "*tools/tests/test_fixed_look_troops.py"),
+         ("python", "-m", "unittest", "tools.tests.test_fixed_look_troops"), (".claude/rules/traps/data.md",),
+         note="a fixed-look troop's kit is a look Mike chose (#1730): a failure means a tool or hand edit changed it; "
+              "put the kit back, never change the test's literals without his word"),
     Gate("name-loc", "troops, characters, language files, name generator sources", TROOP_GLOBS + LANG_GLOBS + NAME_LOC_GLOBS,
          ("python", "tools/generate_name_localization_strings.py", "--check"), ("docs/localization/TRANSLATOR_GUIDE.md",)),
     Gate("wanderers", "wanderers, wanderer strings", ("*/taom_wanderers.xml", "*/taom_wanderer_strings.xml"),
@@ -273,9 +279,10 @@ GATES = (
     Gate("starter-kit", "Armory starter kits", ARMORY_GLOBS,
          ("python", "tools/generate_starter_kit.py", "--verify"), ("docs/features/starting-equipment-tuning.md",),
          note="checks the live Armory only"),
-    Gate("leg-cover-flags", "Armory leg armour", ARMORY_GLOBS + ("*tools/generate_*armor*.py",),
+    Gate("leg-cover-flags", "Armory leg armour, its audit",
+         ARMORY_GLOBS + ("*tools/generate_*armor*.py", "*tools/audit_leg_cover_flags.py"),
          ("python", "tools/audit_leg_cover_flags.py"), ("docs/modding/items-armor.md",),
-         note="covers_legs is true on every greave and boot, false only on a bare-shin mesh (the Uruk-hai shoes); "
+         note="covers_legs is true on every greave and boot, false only on a bare-shin mesh (the Uruk-hai shoes and the six Isengard medium greaves); "
               "scans the Armory, TAOM_Map and the repo, never vanilla"),
     Gate("armour-cover-flags", "Armory armour (cover and visibility attributes), their spec and its tool",
          ARMORY_GLOBS + ("*tools/armour_cover_flags.json", "*tools/apply_armour_cover_flags.py",

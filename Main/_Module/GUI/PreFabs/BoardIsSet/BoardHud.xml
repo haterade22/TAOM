@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Prefab>
+  <Window>
+    <!-- The panel of The Board Is Set, bound to BoardHudVM. The middle of the screen stays free. Every widget but a button ignores events, so clicks, the wheel and the right
+         button reach the field and the camera. No text is written here: every Text is a binding, so each line is a registered TAOM_BIS_ key. The plates follow their squads in
+         real pixels through ScaledPositionXOffset/YOffset (the TaomRealmNames pattern). In a details card's Stats grid a cell's name sits in the mark's Sprite field (BoardCardVM). -->
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+      <Children>
+
+        <!-- A plate over each squad. A plain Widget, not a ListPanel: a ListPanel stacks its children. -->
+        <Widget DataSource="{Plates}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+  <ItemTemplate>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="78" SuggestedHeight="66" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="@IsVisible" ScaledPositionXOffset="@X" ScaledPositionYOffset="@Y" DoNotAcceptEvents="true">
+      <Children>
+        <ListPanel DataSource="{Effects}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+          <ItemTemplate>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" MarginLeft="1" MarginRight="1" Sprite="BlankWhiteSquare_9" Color="#15110DC8" DoNotAcceptEvents="true">
+              <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="18" SuggestedHeight="18" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="@Sprite" Color="@Color" DoNotAcceptEvents="true" /></Children>
+            </Widget>
+          </ItemTemplate>
+        </ListPanel>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="78" SuggestedHeight="44" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="@FrameColor" DoNotAcceptEvents="true">
+          <Children>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="74" SuggestedHeight="33" MarginLeft="2" MarginTop="2" Sprite="BlankWhiteSquare_9" Color="@PlateColor" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="29" SuggestedHeight="29" MarginLeft="3" VerticalAlignment="Center" Sprite="@RoleSprite" Color="@RoleColor" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="38" SuggestedHeight="33" Brush="TAOM.Board.Count" MarginLeft="34" Text="@CountText" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="74" SuggestedHeight="6" MarginLeft="2" MarginTop="36" Sprite="BlankWhiteSquare_9" Color="#000000A0" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@HealthWidth" SuggestedHeight="6" Sprite="BlankWhiteSquare_9" Color="#8FB35AFF" DoNotAcceptEvents="true" /></Children>
+</Widget>
+          </Children>
+        </Widget>
+      </Children>
+    </Widget>
+  </ItemTemplate>
+</Widget>
+
+        <!-- Top: who, the stones of each side filling to the middle, whose turn it is and the round. -->
+        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Sprite="BlankWhiteSquare_9" Color="#15110DE6" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+      <Children>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="260" SuggestedHeight="62" Brush="TAOM.Board.BandName" Brush.TextHorizontalAlignment="Right" Brush.FontColor="#7FB4E8FF" Text="@WestName" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="74" SuggestedHeight="62" Brush="TAOM.Board.Points" Brush.FontColor="#7FB4E8FF" Text="@WestPoints" DoNotAcceptEvents="true" />
+        <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="290" VerticalAlignment="Center" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+          <Children>
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="290" SuggestedHeight="32" Brush="TAOM.Board.Turn" Brush.FontColor="@TurnColor" Text="@TurnText" DoNotAcceptEvents="true" />
+            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+              <Children>
+                <ListPanel DataSource="{Stones}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" MarginRight="8" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+                  <ItemTemplate><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="17" SuggestedHeight="21" MarginRight="5" Sprite="bd_stone" Color="@Color" DoNotAcceptEvents="true" /></ItemTemplate>
+                </ListPanel>
+                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="TAOM.Board.Round" VerticalAlignment="Center" Text="@RoundText" DoNotAcceptEvents="true" />
+              </Children>
+            </ListPanel>
+          </Children>
+        </ListPanel>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="74" SuggestedHeight="62" Brush="TAOM.Board.Points" Brush.FontColor="#E0705CFF" Text="@EastPoints" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="260" SuggestedHeight="62" Brush="TAOM.Board.BandName" Brush.FontColor="#E0705CFF" Text="@EastName" DoNotAcceptEvents="true" />
+      </Children>
+    </ListPanel>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="958" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#AD88498C" DoNotAcceptEvents="true" />
+  </Children>
+</ListPanel>
+
+        <!-- Top right: the speed, and the log that its button hides. -->
+        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="10" MarginTop="10" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+      <Children>
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="110" SuggestedHeight="32" MarginRight="6" Brush="TAOM.Board.Button" UpdateChildrenStates="true" Command.Click="ExecuteDetails">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="0" MarginRight="0" Brush="TAOM.Board.ButtonText" Text="@DetailsText" DoNotAcceptEvents="true" />
+
+  </Children>
+</ButtonWidget>
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="90" SuggestedHeight="32" MarginRight="6" Brush="TAOM.Board.Button" UpdateChildrenStates="true" Command.Click="ExecuteLog">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="0" MarginRight="0" Brush="TAOM.Board.ButtonText" Text="@LogText" DoNotAcceptEvents="true" />
+
+  </Children>
+</ButtonWidget>
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="32" Brush="TAOM.Board.Button" UpdateChildrenStates="true" Command.Click="ExecuteSpeed">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="0" MarginRight="0" Brush="TAOM.Board.ButtonText" Text="@SpeedText" DoNotAcceptEvents="true" />
+
+  </Children>
+</ButtonWidget>
+      </Children>
+    </ListPanel>
+    <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginTop="6" IsVisible="@IsLogVisible" DoNotAcceptEvents="true"><Children><ListPanel DataSource="{Log}" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="470" Sprite="BlankWhiteSquare_9" Color="#15110DA0" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+      <ItemTemplate><TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="450" Brush="TAOM.Board.Log" MarginLeft="10" MarginRight="10" MarginTop="2" MarginBottom="2" Text="@Text" DoNotAcceptEvents="true" /></ItemTemplate>
+    </ListPanel></Children></Widget>
+  </Children>
+</ListPanel>
+
+        <!-- The muster, left, while a squad of the deployment is chosen. -->
+        <Widget DataSource="{Muster}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="660" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="10" MarginTop="72" IsVisible="@IsVisible" DoNotAcceptEvents="true">
+  <Children>
+    <EncyclopediaStonePanelWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="ec_panel_9" DoNotAcceptEvents="true" />
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="432" SuggestedHeight="34" Brush="TAOM.Board.CardTitle" MarginLeft="24" MarginTop="18" Text="@Title" DoNotAcceptEvents="true" />
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="432" SuggestedHeight="26" Brush="TAOM.Board.Gold" MarginLeft="24" MarginTop="52" Text="@Points" DoNotAcceptEvents="true" />
+    <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="18" MarginTop="84" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+      <Children>
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="34" Brush="TAOM.Board.Tab" UpdateChildrenStates="true" Command.Click="ExecuteFoot">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TAOM.Board.TabText" Text="@FootText" DoNotAcceptEvents="true" />
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#D9B25EFF" IsVisible="@IsFoot" DoNotAcceptEvents="true" />
+  </Children>
+</ButtonWidget>
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="130" SuggestedHeight="34" Brush="TAOM.Board.Tab" UpdateChildrenStates="true" Command.Click="ExecuteShooters">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TAOM.Board.TabText" Text="@ShootersText" DoNotAcceptEvents="true" />
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="106" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#D9B25EFF" IsVisible="@IsShooters" DoNotAcceptEvents="true" />
+  </Children>
+</ButtonWidget>
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="190" SuggestedHeight="34" Brush="TAOM.Board.Tab" UpdateChildrenStates="true" Command.Click="ExecuteRiders">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TAOM.Board.TabText" Text="@RidersText" DoNotAcceptEvents="true" />
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="166" SuggestedHeight="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#D9B25EFF" IsVisible="@IsRiders" DoNotAcceptEvents="true" />
+  </Children>
+</ButtonWidget>
+      </Children>
+    </ListPanel>
+    <ScrollablePanel Id="OfferScroll" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="432" SuggestedHeight="508" MarginLeft="20" MarginTop="126" AutoHideScrollBars="true" ClipRect="OfferClip" InnerPanel="OfferClip\OfferList" VerticalScrollbar="..\OfferScrollbar">
+      <Children>
+        <Widget Id="OfferClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+          <Children>
+            <ListPanel Id="OfferList" DataSource="{Offers}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+              <ItemTemplate>
+                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="432" SuggestedHeight="78" IsEnabled="@CanTake" Brush="TAOM.Board.Row" UpdateChildrenStates="true" Command.Click="ExecuteTake">
+                  <Children>
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="38" SuggestedHeight="38" MarginLeft="6" VerticalAlignment="Center" Sprite="@RoleSprite" Color="#E6CC8CFF" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="28" Brush="TAOM.Board.RowName" MarginLeft="54" MarginTop="3" Text="@NameText" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="22" Brush="TAOM.Board.RowDetail" MarginLeft="54" MarginTop="29" Text="@RoleText" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="22" Brush="TAOM.Board.RowDetail" MarginLeft="54" MarginTop="50" Text="@GroundText" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="60" SuggestedHeight="78" Brush="TAOM.Board.RowPrice" HorizontalAlignment="Right" MarginRight="12" Text="@CostText" DoNotAcceptEvents="true" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="420" SuggestedHeight="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#AD884938" DoNotAcceptEvents="true" />
+                  </Children>
+                </ButtonWidget>
+              </ItemTemplate>
+            </ListPanel>
+          </Children>
+        </Widget>
+      </Children>
+    </ScrollablePanel>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="3" SuggestedHeight="508" MarginLeft="457" MarginTop="126" Sprite="BlankWhiteSquare_9" Color="#00000080" DoNotAcceptEvents="true" />
+    <ScrollbarWidget Id="OfferScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="9" SuggestedHeight="508" MarginLeft="454" MarginTop="126" AlignmentAxis="Vertical" Handle="OfferHandle" MinValue="0" MaxValue="100">
+      <Children><Widget Id="OfferHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="9" SuggestedHeight="90" HorizontalAlignment="Center" Sprite="ec_list_scroll" /></Children>
+    </ScrollbarWidget>
+  </Children>
+</Widget>
+
+        <!-- Bottom middle: one fight. The player's squad, the enemy's, and between them the orders, the odds or the dice. -->
+        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="14" IsVisible="@IsStripVisible" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1116" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#AD88498C" DoNotAcceptEvents="true" />
+    <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1116" SuggestedHeight="158" Sprite="BlankWhiteSquare_9" Color="#15110DE6" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+      <Children>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="328" SuggestedHeight="158" DoNotAcceptEvents="true">
+  <Children>
+    <Widget DataSource="{Squad}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="142" MarginLeft="14" MarginTop="10" IsVisible="@IsVisible" DoNotAcceptEvents="true">
+      <Children>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="56" SuggestedHeight="56" Sprite="BlankWhiteSquare_9" Color="@PlateColor" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="@RoleSprite" Color="@RoleColor" DoNotAcceptEvents="true" /></Children>
+</Widget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="234" SuggestedHeight="30" Brush="TAOM.Board.CardTitle" MarginLeft="66" Brush.FontColor="@TitleColor" Text="@Title" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="234" SuggestedHeight="24" Brush="TAOM.Board.Muted" MarginLeft="66" MarginTop="30" Text="@Subtitle" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="22" Brush="TAOM.Board.Small" MarginTop="60" Text="@HealthText" DoNotAcceptEvents="true" />
+        <ListPanel DataSource="{Actions}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" MarginTop="64" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+          <ItemTemplate><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="15" SuggestedHeight="15" MarginLeft="4" Sprite="bd_action" Color="@Color" DoNotAcceptEvents="true" /></ItemTemplate>
+        </ListPanel>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="8" MarginTop="83" Sprite="BlankWhiteSquare_9" Color="#000000A0" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@HealthWidth" SuggestedHeight="8" Sprite="BlankWhiteSquare_9" Color="#8FB35AFF" DoNotAcceptEvents="true" /></Children>
+</Widget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="22" Brush="TAOM.Board.Small" MarginTop="94" Text="@NerveText" DoNotAcceptEvents="true" />
+        <ListPanel DataSource="{Marks}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" MarginTop="93" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+          <ItemTemplate>
+            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="6" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="22" Sprite="@Sprite" Color="@Color" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="TAOM.Board.Small" VerticalAlignment="Center" Text="@Text" DoNotAcceptEvents="true" />
+              </Children>
+            </ListPanel>
+          </ItemTemplate>
+        </ListPanel>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="5" MarginTop="118" Sprite="BlankWhiteSquare_9" Color="#000000A0" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@NerveWidth" SuggestedHeight="5" Sprite="BlankWhiteSquare_9" Color="#B79AD8FF" DoNotAcceptEvents="true" /></Children>
+</Widget>
+      </Children>
+    </Widget>
+  </Children>
+</Widget>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="460" SuggestedHeight="158" DoNotAcceptEvents="true">
+          <Children>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1" SuggestedHeight="158" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#AD884950" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1" SuggestedHeight="158" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#AD884950" DoNotAcceptEvents="true" />
+            <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="460" VerticalAlignment="Center" IsVisible="@IsSquadIdle" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="420" SuggestedHeight="64" Brush="TAOM.Board.IdleHint" HorizontalAlignment="Center" MarginBottom="8" Text="@HintText" DoNotAcceptEvents="true" />
+    <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+      <Children>
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="170" SuggestedHeight="38" MarginRight="10" IsEnabled="@CanGuard" Brush="TAOM.Board.Button" UpdateChildrenStates="true" Command.Click="ExecuteGuard">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="44" MarginRight="14" Brush="TAOM.Board.ButtonText" Text="@GuardText" DoNotAcceptEvents="true" />
+    <InputKeyVisualWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="4" KeyID="@GuardKey" DoNotAcceptEvents="true" />
+  </Children>
+</ButtonWidget>
+        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="190" SuggestedHeight="38" IsEnabled="@CanOrder" Brush="TAOM.Board.Button" UpdateChildrenStates="true" Command.Click="ExecuteNext">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="44" MarginRight="14" Brush="TAOM.Board.ButtonText" Text="@NextText" DoNotAcceptEvents="true" />
+    <InputKeyVisualWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="4" KeyID="@NextKey" DoNotAcceptEvents="true" />
+  </Children>
+</ButtonWidget>
+      </Children>
+    </ListPanel>
+  </Children>
+</ListPanel>
+            <ListPanel DataSource="{Odds}" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="460" VerticalAlignment="Center" IsVisible="@IsVisible" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+      <Children>
+        <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="230" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="230" SuggestedHeight="52" Brush="TAOM.Board.Loss" Brush.FontColor="#7FB4E8FF" Text="@OwnFall" DoNotAcceptEvents="true" />
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="230" SuggestedHeight="22" Brush="TAOM.Board.LossWord" Text="@OwnWord" DoNotAcceptEvents="true" />
+  </Children>
+</ListPanel>
+        <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="230" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="230" SuggestedHeight="52" Brush="TAOM.Board.Loss" Brush.FontColor="#F0907CFF" Text="@TheirFall" DoNotAcceptEvents="true" />
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="230" SuggestedHeight="22" Brush="TAOM.Board.LossWord" Text="@TheirWord" DoNotAcceptEvents="true" />
+  </Children>
+</ListPanel>
+      </Children>
+    </ListPanel>
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="460" SuggestedHeight="22" Brush="TAOM.Board.LossWord" Text="@Chance" DoNotAcceptEvents="true" />
+    <ListPanel DataSource="{Reasons}" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="460" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+      <ItemTemplate><TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="460" SuggestedHeight="21" Brush="TAOM.Board.Reason" Brush.FontColor="@TextColor" Text="@Text" DoNotAcceptEvents="true" /></ItemTemplate>
+    </ListPanel>
+  </Children>
+</ListPanel>
+            <ListPanel DataSource="{Tray}" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="460" VerticalAlignment="Center" IsVisible="@IsVisible" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="460" SuggestedHeight="26" Brush="TAOM.Board.TrayTitle" Brush.FontColor="@TitleColor" Text="@Title" DoNotAcceptEvents="true" />
+    <ListPanel DataSource="{Dice}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginTop="7" MarginBottom="7" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+      <ItemTemplate>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="50" MarginLeft="4" MarginRight="4" Sprite="BlankWhiteSquare_9" Color="#AD8849FF" DoNotAcceptEvents="true">
+          <Children>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="46" SuggestedHeight="46" MarginLeft="2" MarginTop="2" Sprite="BlankWhiteSquare_9" Color="@Color" DoNotAcceptEvents="true">
+              <Children><TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="46" SuggestedHeight="46" Brush="TAOM.Board.Die" Brush.FontColor="@TextColor" Text="@Text" DoNotAcceptEvents="true" /></Children>
+            </Widget>
+          </Children>
+        </Widget>
+      </ItemTemplate>
+    </ListPanel>
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="460" SuggestedHeight="26" Brush="TAOM.Board.TrayTitle" Text="@Result" DoNotAcceptEvents="true" />
+  </Children>
+</ListPanel>
+          </Children>
+        </Widget>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="328" SuggestedHeight="158" DoNotAcceptEvents="true">
+  <Children>
+    <Widget DataSource="{Other}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="142" MarginLeft="14" MarginTop="10" IsVisible="@IsVisible" DoNotAcceptEvents="true">
+      <Children>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="56" SuggestedHeight="56" Sprite="BlankWhiteSquare_9" Color="@PlateColor" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="@RoleSprite" Color="@RoleColor" DoNotAcceptEvents="true" /></Children>
+</Widget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="234" SuggestedHeight="30" Brush="TAOM.Board.CardTitle" MarginLeft="66" Brush.FontColor="@TitleColor" Text="@Title" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="234" SuggestedHeight="24" Brush="TAOM.Board.Muted" MarginLeft="66" MarginTop="30" Text="@Subtitle" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="22" Brush="TAOM.Board.Small" MarginTop="60" Text="@HealthText" DoNotAcceptEvents="true" />
+        <ListPanel DataSource="{Actions}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" MarginTop="64" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+          <ItemTemplate><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="15" SuggestedHeight="15" MarginLeft="4" Sprite="bd_action" Color="@Color" DoNotAcceptEvents="true" /></ItemTemplate>
+        </ListPanel>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="8" MarginTop="83" Sprite="BlankWhiteSquare_9" Color="#000000A0" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@HealthWidth" SuggestedHeight="8" Sprite="BlankWhiteSquare_9" Color="#8FB35AFF" DoNotAcceptEvents="true" /></Children>
+</Widget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="22" Brush="TAOM.Board.Small" MarginTop="94" Text="@NerveText" DoNotAcceptEvents="true" />
+        <ListPanel DataSource="{Marks}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" MarginTop="93" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+          <ItemTemplate>
+            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginLeft="6" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="22" Sprite="@Sprite" Color="@Color" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="TAOM.Board.Small" VerticalAlignment="Center" Text="@Text" DoNotAcceptEvents="true" />
+              </Children>
+            </ListPanel>
+          </ItemTemplate>
+        </ListPanel>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="5" MarginTop="118" Sprite="BlankWhiteSquare_9" Color="#000000A0" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@NerveWidth" SuggestedHeight="5" Sprite="BlankWhiteSquare_9" Color="#B79AD8FF" DoNotAcceptEvents="true" /></Children>
+</Widget>
+      </Children>
+    </Widget>
+  </Children>
+</Widget>
+      </Children>
+    </ListPanel>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1116" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#AD88498C" DoNotAcceptEvents="true" />
+  </Children>
+</ListPanel>
+        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="18" IsVisible="@IsBeginVisible" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="900" Brush="TAOM.Board.Hint" HorizontalAlignment="Center" MarginBottom="10" Text="@HintText" DoNotAcceptEvents="true" />
+    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="436" SuggestedHeight="60" HorizontalAlignment="Center" Brush="TAOM.Board.Primary" UpdateChildrenStates="true" Command.Click="ExecuteBegin">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="0" MarginRight="0" Brush="TAOM.Board.PrimaryText" Text="@BeginText" DoNotAcceptEvents="true" />
+
+  </Children>
+</ButtonWidget>
+  </Children>
+</ListPanel>
+        <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="14" MarginBottom="22" IsVisible="@AreOrdersVisible" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="290" SuggestedHeight="52" MarginBottom="10" Sprite="BlankWhiteSquare_9" Color="@CallColor" IsVisible="@HasCall" DoNotAcceptEvents="true">
+      <Children><ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="286" SuggestedHeight="48" MarginLeft="2" MarginTop="2" IsEnabled="@CanCall" Brush="TAOM.Board.Button" UpdateChildrenStates="true" Command.Click="ExecuteCall">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="44" MarginRight="14" Brush="TAOM.Board.ButtonText" Text="@CallText" DoNotAcceptEvents="true" />
+    <InputKeyVisualWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="4" KeyID="@CallKey" DoNotAcceptEvents="true" />
+  </Children>
+</ButtonWidget></Children>
+    </Widget>
+    <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+      <Children>
+        <ListPanel DataSource="{Calls}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+          <ItemTemplate><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="46" SuggestedHeight="46" MarginRight="8" Sprite="bd_call" Color="@Color" DoNotAcceptEvents="true" /></ItemTemplate>
+        </ListPanel>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="180" SuggestedHeight="46" Brush="TAOM.Board.Hint" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" Text="@CallsText" DoNotAcceptEvents="true" />
+      </Children>
+    </ListPanel>
+  </Children>
+</ListPanel>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="330" SuggestedHeight="62" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="14" MarginBottom="20" IsVisible="@AreOrdersVisible" DoNotAcceptEvents="true">
+  <Children>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="330" SuggestedHeight="62" Sprite="BlankWhiteSquare_9" Color="#D9B25EFF" IsVisible="@IsTurnDue" DoNotAcceptEvents="true" />
+    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="326" SuggestedHeight="58" MarginLeft="2" MarginTop="2" IsEnabled="@CanOrder" Brush="TAOM.Board.Button" UpdateChildrenStates="true" Command.Click="ExecuteEndTurn">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="44" MarginRight="14" Brush="TAOM.Board.ButtonText" Text="@EndTurnText" DoNotAcceptEvents="true" />
+    <InputKeyVisualWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="4" KeyID="@EndTurnKey" DoNotAcceptEvents="true" />
+  </Children>
+</ButtonWidget>
+  </Children>
+</Widget>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="330" SuggestedHeight="48" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="14" MarginBottom="20" IsVisible="@IsEnemyTurn" Sprite="BlankWhiteSquare_9" Color="#15110DE6" DoNotAcceptEvents="true">
+  <Children>
+    <InputKeyVisualWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Left" VerticalAlignment="Center" MarginLeft="16" KeyID="@FasterKey" DoNotAcceptEvents="true" />
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="260" SuggestedHeight="48" Brush="TAOM.Board.ButtonWord" MarginLeft="64" Text="@FasterText" DoNotAcceptEvents="true" />
+  </Children>
+</Widget>
+
+        <!-- The full cards of both, over the strip, for the one who asks for them. -->
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@AreDetailsVisible" DoNotAcceptEvents="true">
+          <Children>
+            <ListPanel DataSource="{Squad}" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="328" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="10" MarginBottom="190" IsVisible="@IsVisible" Sprite="BlankWhiteSquare_9" Color="#15110DE6" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="328" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#AD88498C" DoNotAcceptEvents="true" />
+    <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" MarginLeft="14" MarginRight="14" MarginTop="8" MarginBottom="10" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+      <Children>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="56" DoNotAcceptEvents="true">
+          <Children>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="52" SuggestedHeight="52" Sprite="BlankWhiteSquare_9" Color="@PlateColor" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="44" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="@RoleSprite" Color="@RoleColor" DoNotAcceptEvents="true" /></Children>
+</Widget>
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="238" SuggestedHeight="30" Brush="TAOM.Board.CardTitle" MarginLeft="62" Brush.FontColor="@TitleColor" Text="@Title" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="238" SuggestedHeight="24" Brush="TAOM.Board.Muted" MarginLeft="62" MarginTop="30" Text="@Subtitle" DoNotAcceptEvents="true" />
+          </Children>
+        </Widget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="24" Brush="TAOM.Board.Small" MarginTop="6" Text="@HealthText" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="8" Sprite="BlankWhiteSquare_9" Color="#000000A0" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@HealthWidth" SuggestedHeight="8" Sprite="BlankWhiteSquare_9" Color="#8FB35AFF" DoNotAcceptEvents="true" /></Children>
+</Widget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="24" Brush="TAOM.Board.Small" MarginTop="2" Text="@NerveText" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="5" Sprite="BlankWhiteSquare_9" Color="#000000A0" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@NerveWidth" SuggestedHeight="5" Sprite="BlankWhiteSquare_9" Color="#B79AD8FF" DoNotAcceptEvents="true" /></Children>
+</Widget>
+        <GridWidget DataSource="{Stats}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="56" MarginTop="8" DefaultCellWidth="100" DefaultCellHeight="28" ColumnCount="3" DoNotAcceptEvents="true">
+          <ItemTemplate>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="100" SuggestedHeight="28" DoNotAcceptEvents="true">
+              <Children>
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="28" SuggestedHeight="28" Brush="TAOM.Board.Number" Text="@Text" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="66" SuggestedHeight="28" Brush="TAOM.Board.Muted" MarginLeft="34" Text="@Sprite" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+          </ItemTemplate>
+        </GridWidget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" Brush="TAOM.Board.Small" MarginTop="4" IsVisible="@HasNote" Text="@Note" DoNotAcceptEvents="true" />
+        <ListPanel DataSource="{Effects}" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" MarginTop="4" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+          <ItemTemplate>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" MarginTop="2" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="22" Sprite="@Sprite" Color="@Color" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="270" Brush="TAOM.Board.Small" MarginLeft="30" MarginTop="1" Text="@Text" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+          </ItemTemplate>
+        </ListPanel>
+      </Children>
+    </ListPanel>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="328" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#AD88498C" DoNotAcceptEvents="true" />
+  </Children>
+</ListPanel>
+            <ListPanel DataSource="{Other}" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="328" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="10" MarginBottom="190" IsVisible="@IsVisible" Sprite="BlankWhiteSquare_9" Color="#15110DE6" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+  <Children>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="328" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#AD88498C" DoNotAcceptEvents="true" />
+    <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" MarginLeft="14" MarginRight="14" MarginTop="8" MarginBottom="10" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+      <Children>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="56" DoNotAcceptEvents="true">
+          <Children>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="52" SuggestedHeight="52" Sprite="BlankWhiteSquare_9" Color="@PlateColor" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="44" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="@RoleSprite" Color="@RoleColor" DoNotAcceptEvents="true" /></Children>
+</Widget>
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="238" SuggestedHeight="30" Brush="TAOM.Board.CardTitle" MarginLeft="62" Brush.FontColor="@TitleColor" Text="@Title" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="238" SuggestedHeight="24" Brush="TAOM.Board.Muted" MarginLeft="62" MarginTop="30" Text="@Subtitle" DoNotAcceptEvents="true" />
+          </Children>
+        </Widget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="24" Brush="TAOM.Board.Small" MarginTop="6" Text="@HealthText" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="8" Sprite="BlankWhiteSquare_9" Color="#000000A0" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@HealthWidth" SuggestedHeight="8" Sprite="BlankWhiteSquare_9" Color="#8FB35AFF" DoNotAcceptEvents="true" /></Children>
+</Widget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="24" Brush="TAOM.Board.Small" MarginTop="2" Text="@NerveText" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="5" Sprite="BlankWhiteSquare_9" Color="#000000A0" DoNotAcceptEvents="true">
+  <Children><Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@NerveWidth" SuggestedHeight="5" Sprite="BlankWhiteSquare_9" Color="#B79AD8FF" DoNotAcceptEvents="true" /></Children>
+</Widget>
+        <GridWidget DataSource="{Stats}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="300" SuggestedHeight="56" MarginTop="8" DefaultCellWidth="100" DefaultCellHeight="28" ColumnCount="3" DoNotAcceptEvents="true">
+          <ItemTemplate>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="100" SuggestedHeight="28" DoNotAcceptEvents="true">
+              <Children>
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="28" SuggestedHeight="28" Brush="TAOM.Board.Number" Text="@Text" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="66" SuggestedHeight="28" Brush="TAOM.Board.Muted" MarginLeft="34" Text="@Sprite" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+          </ItemTemplate>
+        </GridWidget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" Brush="TAOM.Board.Small" MarginTop="4" IsVisible="@HasNote" Text="@Note" DoNotAcceptEvents="true" />
+        <ListPanel DataSource="{Effects}" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" MarginTop="4" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
+          <ItemTemplate>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" MarginTop="2" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="22" Sprite="@Sprite" Color="@Color" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="270" Brush="TAOM.Board.Small" MarginLeft="30" MarginTop="1" Text="@Text" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+          </ItemTemplate>
+        </ListPanel>
+      </Children>
+    </ListPanel>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="328" SuggestedHeight="2" Sprite="BlankWhiteSquare_9" Color="#AD88498C" DoNotAcceptEvents="true" />
+  </Children>
+</ListPanel>
+          </Children>
+        </Widget>
+
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="620" SuggestedHeight="318" HorizontalAlignment="Center" VerticalAlignment="Center" MarginBottom="160" IsVisible="@IsResultVisible" DoNotAcceptEvents="true">
+  <Children>
+    <EncyclopediaStonePanelWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="ec_panel_9" DoNotAcceptEvents="true" />
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="580" SuggestedHeight="56" Brush="TAOM.Board.ResultTitle" HorizontalAlignment="Center" MarginTop="26" Text="@ResultTitle" DoNotAcceptEvents="true" />
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="560" SuggestedHeight="56" Brush="TAOM.Board.ResultText" HorizontalAlignment="Center" MarginTop="92" Text="@ResultText" DoNotAcceptEvents="true" />
+    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="560" SuggestedHeight="28" Brush="TAOM.Board.ResultMuted" HorizontalAlignment="Center" MarginTop="158" Text="@ResultLosses" DoNotAcceptEvents="true" />
+    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="320" SuggestedHeight="44" HorizontalAlignment="Center" MarginTop="200" Brush="TAOM.Board.Primary" UpdateChildrenStates="true" Command.Click="ExecuteAgain">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="0" MarginRight="0" Brush="TAOM.Board.PrimaryText" Text="@AgainText" DoNotAcceptEvents="true" />
+
+  </Children>
+</ButtonWidget>
+    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="200" SuggestedHeight="36" HorizontalAlignment="Center" MarginTop="256" Brush="TAOM.Board.Button" UpdateChildrenStates="true" Command.Click="ExecuteLeave">
+  <Children>
+    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="0" MarginRight="0" Brush="TAOM.Board.ButtonText" Text="@LeaveText" DoNotAcceptEvents="true" />
+
+  </Children>
+</ButtonWidget>
+  </Children>
+</Widget>
+
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

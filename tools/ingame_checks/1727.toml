@@ -2,18 +2,11 @@
 # Design: docs/features/troop-roles.md "Steady block and frenzy (#1727)".
 # Both counters are written on the taom.troop-roles.shield line at a mission's end by
 # Main/Features/TroopRoles/TroopRoleChecks.cs (Shield): blocks_held={n} frenzy_swings={n}.
+# shield.held moved to 1740.toml (#1740) on 2026-12-04; shield.frenzy stays here.
 issue = 1727
 title = "Troop roles: steady block in Shield Wall and berserker frenzy"
 fixed_in = "e28bc815a"
 logs = ["taom"]
-
-[[check]]
-id = "taom.troop-roles.shield.held"
-scope = '\[Check\] id=taom\.troop-roles\.armed '
-needs = "a battle with Enable Troop Roles on in which foot troops of Gondor, Arthedain, Cardolan, Erebor, Ered Luin or Rhun stand in Shield Wall against heavy two-handed swings of men or orcs"
-reached = ['\[Check\] id=taom\.troop-roles\.shield result=(pass|skip) .*blocks_held=']
-pass = ['\[Check\] id=taom\.troop-roles\.shield result=(pass|skip) .*blocks_held=[1-9][0-9]* ']
-absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.shield.frenzy"

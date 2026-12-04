@@ -114,6 +114,18 @@ public static class FrontEndSpriteCatalog
         "ec_stone_landscape", "fs_confirm",
     };
 
+    private static readonly string[] BoardIsSetSprites =
+    {
+        "bd_action", "bd_call", "bd_stone", "bd_effect_bleed", "bd_effect_demoralize", "bd_effect_poison", "bd_effect_slow",
+        "bd_effect_stun", "bd_effect_sunder", "bd_effect_suppress", "bd_role_beast",
+        "bd_role_beast_rider", "bd_role_berserker", "bd_role_bowman", "bd_role_crossbowman",
+        "bd_role_dual_wielder", "bd_role_horse_archer", "bd_role_hybrid_archer", "bd_role_line",
+        "bd_role_longbowman", "bd_role_melee_cavalry", "bd_role_mounted_skirmisher",
+        "bd_role_outrider", "bd_role_pike", "bd_role_shieldbearer", "bd_role_shock",
+        "bd_role_shock_cavalry", "bd_role_skirmisher", "bd_role_spear", "bd_role_support", "ec_list_scroll",
+        "ec_panel", "ec_panel_mask", "ec_stone", "ec_stone_landscape", "fs_confirm",
+    };
+
     private static readonly string[] CustomBattleSprites =
     {
         "cc_arrow_l", "cc_arrow_r", "cc_card", "cc_card_sel", "cc_colorbox", "ec_close",
@@ -156,6 +168,7 @@ public static class FrontEndSpriteCatalog
         FrontEndImageGroups.CustomBattle => CustomBattleSprites,
         FrontEndImageGroups.EventWindow => EventWindowSprites,
         FrontEndImageGroups.RealmsPopups => RealmsPopupsSprites,
+        FrontEndImageGroups.BoardIsSet => BoardIsSetSprites,
         _ => Array.Empty<string>(),
     };
 
