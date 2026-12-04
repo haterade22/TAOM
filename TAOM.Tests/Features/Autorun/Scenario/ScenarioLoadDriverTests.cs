@@ -133,6 +133,30 @@ public class ScenarioLoadDriverTests
     }
 
     [TestMethod]
+    public void Tick_InquiryOpenOnFirstMapFrame_HidesItInWaitMapAndRuns()
+    {
+        // TAOM's tour offer (FirstUseHintsService.Tick) opens on the first free map frame of a loaded save,
+        // before the driver has left Loading; a new campaign's WaitMap hides the same question.
+        var driver = Driver();
+        _host.OnLoad = () => _host.ScreenValue = AutorunScreen.Other;
+        Run(driver, 4);
+        driver.Tick(1f);
+        _host.ScreenValue = AutorunScreen.Map;
+        _host.Days = 150.4;
+        _host.InquiryTitle = "A Tour of the Interface";
+
+        driver.Tick(1f);
+
+        Assert.AreEqual("WaitMap", driver.PhaseName);
+        Assert.AreEqual("A Tour of the Interface", _host.InquiryTitle);
+        Assert.IsFalse(_host.Files.ContainsKey(ScenarioAutorunDone.DoneFile));
+        Run(driver, 5);
+        Assert.AreEqual("Running", driver.PhaseName);
+        Assert.AreEqual(1, _host.InquiriesHidden);
+        Assert.AreEqual(1, InfoLogs("inquiry hidden n=1 phase=WaitMap title=A Tour of the Interface"));
+    }
+
+    [TestMethod]
     public void Tick_UntitledInquiryWhileLoading_FinishesLoadInquiry()
     {
         var driver = Driver();

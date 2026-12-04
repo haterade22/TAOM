@@ -32,19 +32,19 @@ internal sealed partial class ScenarioAutorunDriver
 
     private void Loading()
     {
+        var screen = _host.Screen;
+        if (ScenarioRules.OnMap(screen))
+        {
+            Enter(Phase.WaitMap);
+            return;
+        }
+
         var inquiry = CloseLoadInquiry();
         if (inquiry != null)
         {
             var title = OneLine(inquiry).Trim();
             _logger.LogWarning(Prefix + "load_inquiry: " + (title.Length == 0 ? "(no title)" : title));
             Finish(title.Length == 0 ? "load_inquiry" : "load_inquiry: " + title);
-            return;
-        }
-
-        var screen = _host.Screen;
-        if (ScenarioRules.OnMap(screen))
-        {
-            Enter(Phase.WaitMap);
             return;
         }
 

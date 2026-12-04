@@ -99,8 +99,8 @@ UTF-8 `key=value` lines. An unknown key or a bad value is a warning and keeps th
 `ok`, `start_refused`, `creation_failed`, `creation_timeout`, `map_timeout`, `stalled` (or `stalled: <GameState>` when `screen` is `Other`), `wall_limit`, `driver_error`.
 
 The load kind adds `load_failed: <detail>` (missing save, null or unsuccessful `LoadResult`, or return to the main menu), `load_inquiry`
-or `load_inquiry: <title>` (the engine opened a question or error box during the load; the driver closes it without pressing a button and
-ends), `load_timeout` (no map in 600 s), and `menu_stuck` or `menu_stuck: <menu id>` (a non-wait game menu kept the clock stopped).
+or `load_inquiry: <title>` (a question or error box opened during the load, before the map shows; the driver closes it without pressing
+a button and ends), `load_timeout` (no map in 600 s), and `menu_stuck` or `menu_stuck: <menu id>` (a non-wait game menu kept the clock stopped).
 
 A run with a map tour adds `map_tour_refused` (a plan the game does not take, or no free map in 60 s; one warning says which) and
 `map_tour_<reason>` for a tour that ended in another way than `done` ([the reasons](map-tour.md#log-lines)). Its done file has the line
@@ -231,6 +231,9 @@ click beyond the closing of its event window, and any event with no story block.
   - A save in a mission is not possible (the engine does not allow saving during a mission).
   - A save made inside a non-wait game menu (such as a town or encounter menu) opens paused while parties skip AI decisions; the driver
     leaves `TimeControlMode` alone there, so the run ends as `menu_stuck`. A wait menu (`IsWaitActive == true`) runs normally.
+  - A question that opens on the first map frame (TAOM's interface tour offer) belongs to the map: `WaitMap` hides it, as in a new
+    campaign, and the run goes on. A crash notice raised on that frame is hidden the same way; the judge's `[CrashReport]` scan still
+    fails that run, but `ingame_verdict.py` reads only the `[Check]` line.
   - A save whose player rules a kingdom can open the kingdom screen for a decision; the map stops ticking and the run ends as `stalled`
     (`stalled: KingdomState`).
 
@@ -421,7 +424,7 @@ so it needs Mike's word.
    in the Full War"), so `hornburg` needs `--by-date`: the run then arms no open command, holds fast forward (speed 15 by default) and
    waits for the popup as long as the wall limit (4200 s by default).
 
-6. Campaign-load kind (owed, not yet run in the game): `python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 3`.
+6. Campaign-load kind (owed: both load runs of 2026-12-04 reached the map and stopped at the tour offer, before that day's fix): `python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 3`.
    The TAOM log shows `[Check] id=taom.autorun.campaign-load.done result=pass reason=ok`, no `[SaveLoad]` load failure, the staged copy
    is deleted after exit, and `BannerlordConfig.txt` keeps its prior `StopGameOnFocusLost`, playthrough unlock flags and `LatestSaveGameName`.
 
@@ -441,6 +444,9 @@ run took 432 s of game time, hid three inquiries, closed no event window, and un
   first Hornburg run without `--by-date` ended `offer_refused` in 22 s with the chronicle's own reason, as designed (`20261121-221235`).
 - 2026-12-03: a `campaign-new` run can end with a map tour (`--map-tour`, #1709). Not run in the game yet.
 - 2026-12-03: the `campaign-load` kind (#1075) to load an existing `.sav` and run days unattended. Not run in the game yet.
+- 2026-12-04: a question open on the first map frame of a loaded save no longer ends a `campaign-load` run as `load_inquiry`: `WaitMap`
+  hides it. TAOM's interface tour offer had ended both load runs of the night series (`20261204-015722`, `20261204-015904`) there.
+  Not run in the game yet.
 
 ## GitHub Issue
 
