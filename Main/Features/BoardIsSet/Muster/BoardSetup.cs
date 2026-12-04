@@ -22,6 +22,16 @@ internal static class BoardSetup
         && (side == BoardSide.West ? hex.Column >= 0 && hex.Column < rules.DeployColumns
             : hex.Column < rules.BoardWidth && hex.Column >= rules.BoardWidth - rules.DeployColumns);
 
+    /// <summary>The number of deploy hexes of a side that are not blocked.</summary>
+    internal static int FreeDeployHexes(BoardRules rules, BoardSide side, BoardGrid grid) => OpenDeployHexes(rules, side, grid).Count();
+
+    private static IEnumerable<Hex> OpenDeployHexes(BoardRules rules, BoardSide side, BoardGrid grid) =>
+        from row in Enumerable.Range(0, rules.BoardHeight)
+        from column in Enumerable.Range(0, rules.BoardWidth)
+        let hex = new Hex(column, row)
+        where IsDeployHex(rules, side, hex) && !grid.IsBlocked(hex)
+        select hex;
+
     /// <summary>The first places of an army: those who fight hand to hand in front, shooters behind, spread evenly over the rows.</summary>
     public static IReadOnlyList<Hex> Places(BoardRules rules, BoardSide side, IReadOnlyList<PieceStats> army, BoardGrid grid)
     {
@@ -66,10 +76,8 @@ internal static class BoardSetup
 
     private static Hex FreeNear(BoardRules rules, BoardSide side, Hex wanted, BoardGrid grid, HashSet<Hex> taken)
     {
-        var free = from row in Enumerable.Range(0, rules.BoardHeight)
-                   from column in Enumerable.Range(0, rules.BoardWidth)
-                   let hex = new Hex(column, row)
-                   where IsDeployHex(rules, side, hex) && !grid.IsBlocked(hex) && !taken.Contains(hex)
+        var free = from hex in OpenDeployHexes(rules, side, grid)
+                   where !taken.Contains(hex)
                    orderby hex.DistanceTo(wanted), Math.Abs(hex.Column - wanted.Column), hex.Row
                    select hex;
         var place = free.First();

@@ -8,12 +8,15 @@ import io
 import os
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import run_board_autorun as board  # noqa: E402
+import run_fords_autorun as runner  # noqa: E402
 
 AUTORUN = Path(__file__).resolve().parents[2] / "Main" / "Features" / "BoardIsSet" / "Autorun"
 MATCH = "result=West reason=ArmyBroken round=6 points=4:2 orders=90 refused=0 seconds=300 felled=41 shots=60 late=0 looks=90 wrong=0"
@@ -162,6 +165,78 @@ class JudgeTests(unittest.TestCase):
 
     def test_main_counts_the_looks_it_armed(self):
         self.assertEqual((2, 0), tuple(board.look_count(board.parse(args)[0]) for args in (["--looks", "harondor,mordor2"], [])))
+
+
+class ResultsAndCollectTests(unittest.TestCase):
+    def _set_runner_attr(self, name, value):
+        self.enterContext(mock.patch.object(runner, name, value))
+
+    def test_show_results_prints_board_lines_and_no_final_header(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        log = Path(tmp.name) / "taom_debug.log"
+        check_line = "[2026-12-04 01:00:05] [INFO] [Check] id=taom.board-is-set.match result=pass result=West"
+        stamp_line = "[2026-12-04 00:57:55] [INFO] [BuildStamp] TAOM=v2.0.0.0 (pair OK)"
+        army_line = "[2026-12-04 00:58:00] [INFO] [BoardIsSet][Army] West #1 x role=line"
+        other_check = "[2026-12-04 00:58:36] [INFO] [Check] id=taom.troop-roles.armed result=pass"
+        late_stamp = "[2026-12-04 01:00:20] [INFO] [BuildStamp] TAOM=v9 (later)"
+        log.write_text("\n".join([
+            "[2026-12-04 00:57:50] [INFO] unrelated noise",
+            stamp_line,
+            army_line,
+            other_check,
+            MATCH_LINE,
+            check_line,
+            "[2026-12-04 01:00:10] [INFO] [Shutdown] clean module unload",
+            late_stamp,
+        ]) + "\n", encoding="utf-8")
+        said = []
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            board.show_results("reason=final\nmatch=ok\n", log, None, said.append)
+        printed = out.getvalue()
+        self.assertIn(f"---- {board.DONE_FILE} ----", printed)
+        self.assertIn("reason=final", printed)
+        self.assertIn(MATCH_LINE, printed)
+        self.assertIn(check_line, printed)
+        self.assertIn(stamp_line, printed)
+        for line in ("unrelated noise", army_line, other_check, late_stamp):
+            self.assertNotIn(line, printed)
+        self.assertNotIn("final=1", printed)
+        self.assertEqual(["clean module unload line: present"], said)
+
+    def test_show_results_prints_the_check_id_the_mode_writes(self):
+        source = Path(__file__).resolve().parents[2] / "Main" / "Features" / "BoardIsSet" / "BoardRunReport.cs"
+        written = re.search(r'const string CheckId = "([^"]+)"', source.read_text(encoding="utf-8")).group(1)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        log = Path(tmp.name) / "taom_debug.log"
+        line = f"[2026-12-04 01:00:05] [INFO] [Check] id={written} result=pass"
+        log.write_text(line + "\n", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            board.show_results("reason=final\n", log, None, [].append)
+        self.assertIn(line, out.getvalue(), "BoardRunReport.CheckId and the printout name another check")
+
+    def test_show_results_reports_absent_stamp_and_unload(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        log = Path(tmp.name) / "taom_debug.log"
+        log.write_bytes(b"[INFO] noise \xff\r\n" + MATCH_LINE.encode() + b"\r\n")
+        said = []
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            board.show_results("reason=final\n", log, None, said.append)
+        self.assertIn(MATCH_LINE, out.getvalue(), "a byte that is not UTF-8 stops the printout")
+        self.assertIn("no [BuildStamp] line", out.getvalue())
+        self.assertEqual(["clean module unload line: ABSENT"], said)
+
+    def test_main_replaces_show_results_and_disables_report_copy(self):
+        for name in ("ENV_VAR", "DONE_FILE", "STATUS_FILE", "RUNS_ROOT", "COPIES_REPORT", "arm_text_for", "judge", "show_results"):
+            self._set_runner_attr(name, getattr(runner, name, None))
+        with mock.patch.object(board.autorun_build, "read_checkout_for_launch", return_value=(("0" * 40, {}), None)), \
+                mock.patch.object(runner, "main", return_value=0):
+            code = board.main(["--dry-run"])
+        self.assertEqual(0, code)
+        self.assertIs(board.show_results, runner.show_results)
+        self.assertFalse(runner.COPIES_REPORT)
 
 
 ERROR = "[2026-12-03 10:00:00] [ERROR] [BoardIsSet] an act failed"

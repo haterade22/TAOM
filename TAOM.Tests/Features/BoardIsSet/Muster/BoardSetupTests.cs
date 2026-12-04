@@ -123,4 +123,33 @@ public class BoardSetupTests
             }
         }
     }
+
+    [TestMethod]
+    public void FreeDeployHexes_OpenGrid_CountsAllDeployHexesForEachSide()
+    {
+        var rules = BoardRules.Default;
+        var grid = new BoardGrid(rules.BoardWidth, rules.BoardHeight);
+
+        Assert.AreEqual(rules.DeployColumns * rules.BoardHeight, BoardSetup.FreeDeployHexes(rules, BoardSide.West, grid));
+        Assert.AreEqual(rules.DeployColumns * rules.BoardHeight, BoardSetup.FreeDeployHexes(rules, BoardSide.East, grid));
+    }
+
+    [TestMethod]
+    public void FreeDeployHexes_BlockedDeployAndOtherHexes_CountsOnlyUnblockedDeployHexes()
+    {
+        var rules = BoardRules.Default;
+        var special = new Dictionary<Hex, HexKind>
+        {
+            [new Hex(0, 0)] = HexKind.Blocked,
+            [new Hex(1, 4)] = HexKind.Blocked,
+            [new Hex(1, 5)] = HexKind.Wood,
+            [new Hex(5, 4)] = HexKind.Blocked,
+            [new Hex(15, 2)] = HexKind.Blocked,
+        };
+        var grid = new BoardGrid(rules.BoardWidth, rules.BoardHeight, special);
+        var full = rules.DeployColumns * rules.BoardHeight;
+
+        Assert.AreEqual(full - 2, BoardSetup.FreeDeployHexes(rules, BoardSide.West, grid));
+        Assert.AreEqual(full - 1, BoardSetup.FreeDeployHexes(rules, BoardSide.East, grid));
+    }
 }

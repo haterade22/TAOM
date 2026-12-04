@@ -3105,3 +3105,9 @@ The weak town camp held by `WeakCampFactor` 0.65 stayed at 0.33 to 0.50 of the s
 **Prevent:** write the source beside each number and each name while the picture is made, and take a figure that no source gives off the picture. A number that shows how the game works is computed with the game's own code. State on the page what is built and what is planned, and check that list against the code on the day of the recording.
 
 **Source:** the frames of 14:10 and 15:20 in the folder of the video; the corrections are in the feature's work log of 2026-12-03.
+
+### A paired comparison needs a paired noise term: the spread of the raw baseline counts drift as noise (#1745, 2026-12-04)
+The far_cost step compared each arm window with the mean of the baseline windows on both sides, which cancels a slow rise over the battle. Its verdict then judged that delta against the standard deviation of all baseline windows, which keeps the rise. In the first real run the baseline rose from 12 to 31 ms while the soldiers settled, the whole-run spread came out at 7.85 ms against a window-to-window noise of 1.45 ms, and every frame-time verdict read "no difference". The first fix took residuals over the baseline windows in list order, so a missing window put the rise back; the blind review found it.
+- **Why missed:** the design assumed a still field (AI paused, camera fixed), and every test used a flat or alternating baseline, so both noise terms gave the same answer. No test had a baseline that moved.
+- **Prevent:** when a delta is paired to cancel drift, compute its noise with the same pairing and the same lookup by position, so a gap drops the pair instead of widening it, and test it with a baseline that rises.
+- **Source:** #1745; far_cost run 20261204-134350 (#1718); the Codex blind review of the Gemini diff, finding 1.
