@@ -3,15 +3,17 @@
 ## Overview
 
 The engine's skeleton draw path reserves per-frame room in two pools and never checks that the next reservation
-fits. About 2,340 skeletons in view fill the first pool (65,536 entries); the second (262,144 entries of 64 bytes)
-takes a reservation from every skeleton drawn, horses and wargs included (the call comes before the branch that lets
-some skeletons skip the first pool). One reservation past the end of either freezes the battle for good. This feature does
-two things, both on by default (Mike, 2026-10-08). The **guard** rewrites 13 bytes at each pool's reservation in
-`TaleWorlds.Native.dll`, in memory, at the first main menu, so a skeleton that would not fit is given its pool's first
-slots instead of running past the end. The **watch** reads both pools' fill during every mission and writes their peaks
-and the guard's refusals to the log when the mission ends; when nothing guards the first pool it also shows one
-on-screen warning at 90 percent. MCM: CrashReport page, group "Master", "Skeleton Buffer Guard" (restart needed) and
-"Skeleton Buffer Watch".
+fits. About 2,340 fitted helmet meshes in view fill the first pool (65,536 entries, 28 per mesh); the second (262,144
+entries of 64 bytes) takes a reservation from every skeleton drawn, horses and wargs included (the call comes before the
+branch that lets some skeletons skip the first pool). Five more tables in the same frame allocator share this unchecked
+double-buffered design. One reservation past the end of any of them freezes the battle for good. This feature does three
+things, all on by default (Mike, 2026-10-08; #1728):
+
+- The **guard** rewrites 13 bytes at each skeleton pool's reservation in `TaleWorlds.Native.dll`, in memory, at the first main menu, so a reservation that would not fit is given its pool's first slots instead of running past the end.
+- The **helmet fit budget** (Patch191, #1728) gates `MetaMesh.UseHeadBoneFaceGenScaling` in `MissionScreen.IMissionListener.OnEquipItemsFromSpawnEquipment`, keeping fitted helmet meshes across living soldiers and corpses at or under 2,100 (58,800 places, 90 % of pool 1). Heroes and the player always get fitted and count toward the cap. It follows the "Skeleton Buffer Guard" setting captured once at the first main menu, and still runs if the native guard could not be installed while the setting is on.
+- The **watch** reads both skeleton pools every mission frame and, on verified builds, the five added tables every fourth frame. It logs mid-mission threshold crossings (75, 90 and 100 %) and each guarded pool's first refusal in time, writes the existing mission-end peak line followed by a second line for the added tables and helmet budget summary (`fitted` and `not fitted` count decisions, so a refreshed soldier counts again, and `peak` gives the largest simultaneous sum of fitted helmet meshes and `peak * 28` entries to compare with pool 1), emits the `taom.skeleton-buffer.helmet-budget` `[Check]` outcome (skipping with `reason=guard-refusals-unknown` when pool 1's refusal count is not known), and supplies on-demand present-fill snapshots to `MissionTickStallWatchdog` via `IFrameTableSnapshotProvider`. When nothing guards pool 1 it also shows one on-screen warning at 90 percent.
+
+MCM: CrashReport page, group "Master", "Skeleton Buffer Guard" (restart needed; read once at the first main menu for both the native guard and the helmet budget) and "Skeleton Buffer Watch".
 
 Adapted from yotthani's VanillaTuning `frame-buffer-guard` and `frame-buffer-watch` (MIT, (c) 2026 yotthani), which
 guard and watch the first pool. The second pool's guard is TAOM's own, after the 2026-10-08 review found the pool.
@@ -43,12 +45,17 @@ Provenance: [provenance-register.md](../reference/provenance-register.md), adopt
 When the guard refuses a reservation, that skeleton is given its pool's first slots, which another skeleton of the same
 frame already owns. Every frame in which the battle stays above a limit refuses the skeletons that do not fit, so
 several figures can show wrong bones for as long as the battle stays that crowded (read from the decompile; the look in
-game is unverified). yotthani saw armour flicker and pieces of it hang in the air above the limit while VanillaTuning's guard, which covers the first pool only,
+game is unverified; in a 2,999-soldier battle, refused helmets stood beside the bare head and smeared while the body stayed sharp). yotthani saw armour flicker and pieces of it hang in the air above the limit while VanillaTuning's guard, which covers the first pool only,
 was active (whether TAOM's second-pool guard also ran is not stated; seen in game 2026-10-12 with 2,000 soldiers; `yotthani/bannerlord`
 `HoN/PerfProbe/Integration/CrowdProxy.cs`@784fef93 lines 418-421, commit `44d89f49`; game 1.5.5 per the date, mod
 list not stated). TAOM's own in-game check of the look is still owed. This happens only where the battle would
 otherwise have frozen for good. Each refusal is counted
 per pool, and the mission-end line reports the counts.
+
+**Refused by the helmet fit budget (#1728).** A regular soldier whose helmet is refused by the 2,100-mesh budget skips
+`MetaMesh.UseHeadBoneFaceGenScaling` and draws his helmet at its own size on his own head instead of fitting it to his
+facegen head shape. That the visual difference stays within a few percent with no detached or smeared helmets is
+UNVERIFIED in game (especially for dwarf, orc and troll head shapes) until somebody has seen it or checked the pictures.
 
 Two more effects come with a refusal, both inside the pool and both only in a frame that overflows. A reservation that
 would fit can be refused too, while a bigger refused one has not yet taken its entries back. And slots near the end can
@@ -77,8 +84,8 @@ expected ones, and leave the process exactly as it was on any failure.
 
 ### Solution Approach
 
-`SkeletonBufferModule` (a `TaomFeatureModule`, no Harmony patch) installs the guard in `OnPhase(MainMenu)` and declares
-the watch as a mission behavior.
+`SkeletonBufferModule` (a `TaomFeatureModule`) installs the native guard in `OnPhase(MainMenu)`, declares
+`Patch191_SkeletonBuffer` at `ApplyPhase.GameInit`, and declares the watch as a mission behavior.
 
 **Why MainMenu.** It is the first point where MCM settings are readable (they are null during `OnSubModuleLoad`, see the
 comment in `SubModule.cs`), and nothing that draws skeletons is running yet, so no thread can be inside the 13 bytes
@@ -93,7 +100,7 @@ line; each pool then installs or reports on its own, as `guard ON pool N: ...` o
 | Read the module's headers and its in-memory `.text` | the module is not loaded, or a read fails |
 | Find the watch pattern | it matches zero or two times; the watch is then off too |
 | The global it names | the target is not an aligned 8-byte slot inside `.data` |
-| Per pool: the site already holds `E9 rel32` plus eight NOPs | another module guards it; this was the VanillaTuning v0.1.0 case, yotthani's module guarding pool 1 at `OnSubModuleLoad`, before TAOM's main-menu phase (reported as such, even with the setting off; TAOM still guards the other pool). VanillaTuning v0.1.1 stands aside on `TAOM.Features.SkeletonBuffer.SkeletonBufferModule` for both its guard and its watch (`frame-buffer-guard`, `frame-buffer-watch`), so with v0.1.1 and TAOM loaded this row does not fire (yotthani, `yotthani/bannerlord` `HoN/VanillaTuning/Core/TaomOverlap.cs`@784fef93 lines 22-23 and 27-33; code read, VanillaTuning v0.1.1, game 1.5.5). VanillaTuning's comment there (lines 9-10) predicts that "the skeleton buffer's second patcher would find the bytes changed and report a wrong game build"; TAOM's second patcher does not say that: it logs `already guarded by another module` at INFO (`SkeletonBufferGuardService.cs:39` for the text, `:164-167` for the log call) |
+| Per pool: the site already holds `E9 rel32` plus eight NOPs | another module guards it; this was the VanillaTuning v0.1.0 case, yotthani's module guarding pool 1 at `OnSubModuleLoad`, before TAOM's main-menu phase (reported as such, even with the setting off; TAOM still guards the other pool). VanillaTuning v0.1.1 stands aside on `TAOM.Features.SkeletonBuffer.SkeletonBufferModule` for both its guard and its watch (`frame-buffer-guard`, `frame-buffer-watch`), so with v0.1.1 and TAOM loaded this row does not fire (yotthani, `yotthani/bannerlord` `HoN/VanillaTuning/Core/TaomOverlap.cs`@784fef93 lines 22-23 and 27-33; code read, VanillaTuning v0.1.1, game 1.5.5). VanillaTuning's comment there (lines 9-10) predicts that "the skeleton buffer's second patcher would find the bytes changed and report a wrong game build"; TAOM's second patcher does not say that: it logs `already guarded by another module` at INFO (`SkeletonBufferGuardService.cs:39` for the text, `:181-184` for the log call) |
 | MCM "Skeleton Buffer Guard" | the setting is off |
 | Pool 1: find its site pattern | zero or two matches, or it is not 1 to 128 bytes after the watch site (the same function) |
 | Pool 2: find its site pattern | zero or two matches, the pool-2 load is not resolved, or no `E8 rel32` within `0x80` bytes after the pool-2 load enters the function at most `0x80` bytes before the site |
@@ -156,7 +163,7 @@ MCM, CrashReport page, group "Master", after "Survive Mission Start Failures":
 
 | Setting | Default | Restart | Read |
 |---|---|---|---|
-| Skeleton Buffer Guard | on | yes | once, at the first main menu; covers both pools |
+| Skeleton Buffer Guard | on | yes | once, at the first main menu; covers both pools and the helmet fit budget |
 | Skeleton Buffer Watch | on | no | at the start of each mission |
 
 Both fall back to on when MCM has no instance. Both are excluded from the co-op settings fingerprint in
@@ -167,16 +174,21 @@ instrumentation: neither changes what is simulated.
 
 | File | Purpose |
 |------|---------|
-| `Main/Features/SkeletonBuffer/SkeletonBufferModule.cs` | Registrations, install at MainMenu, the watch behavior declaration |
+| `Main/Features/SkeletonBuffer/SkeletonBufferModule.cs` | Registrations, Patch191 declaration at GameInit, install at MainMenu, watch behavior declaration |
+| `Main/Features/SkeletonBuffer/HelmetFitBudget.cs` | Pure 2,100-mesh helmet facegen scaling budget and per-item LOD0 mesh cache |
+| `Main/Features/SkeletonBuffer/SkeletonBufferPatchContext.cs` | Static bridge handing logger and budget to `TAOM.Client`'s Patch191 |
+| `Client/Features/SkeletonBuffer/Hooks/Patch191_HelmetFitBudget.cs` | Transpiler on `MissionScreen.IMissionListener.OnEquipItemsFromSpawnEquipment` |
+| `Client/Features/SkeletonBuffer/Hooks/HelmetFitGate.cs` | IL rewrite and static gate for `MetaMesh.UseHeadBoneFaceGenScaling` |
 | `Main/Features/SkeletonBuffer/SkeletonBufferSignature.cs` | The byte patterns (the watch load, the pool-2 load, both sites, both foreign shapes) and their resolution (parse and search reuse `ClipBudgetSignature`) |
 | `Main/Features/SkeletonBuffer/SkeletonBufferCave.cs` | Both code blocks and both site jumps, as bytes for given addresses |
-| `Main/Features/SkeletonBuffer/SkeletonBufferGuardService.cs` | The install decisions and their order, per pool |
-| `Main/Features/SkeletonBuffer/SkeletonBufferWatchService.cs` | Per-mission reading, peak line, warning |
-| `Main/Features/SkeletonBuffer/SkeletonBufferWatchState.cs` | Peak tracking and the 90 percent level |
-| `Main/Features/SkeletonBuffer/SkeletonBufferLines.cs` | Every log line's wording |
+| `Main/Features/SkeletonBuffer/SkeletonBufferGuardService.cs` | The install decisions and their order, per pool, and PE fingerprint verification for the five added tables |
+| `Main/Features/SkeletonBuffer/SkeletonBufferWatchService.cs` | Per-mission reading of all seven tables, early threshold/refusal lines, peak lines, `[Check]` outcome and `IFrameTableSnapshotProvider` |
+| `Main/Features/SkeletonBuffer/SkeletonBufferWatchState.cs` | Peak tracking, 75/90/100 % thresholds and first-refusal latches |
+| `Main/Features/SkeletonBuffer/SkeletonBufferLines.cs` | Every log line's wording, including thresholds, first refusal, extra tables/budget and present fill |
+| `Main/Core/Diagnostics/IFrameTableSnapshotProvider.cs` | Decoupled snapshot interface read by `MissionTickStallWatchdog` |
 | `Main/Features/MissionPerf/AnimMemory/EngineSignatureCache.cs`, `SignatureScanSession.cs` | The shared address cache: remembers where each signature was found, so a launch with an unchanged `TaleWorlds.Native.dll` skips the scan of `.text` (see "Address cache" below) |
 | `Main/Adapters/EngineSignatureCacheAdapter.cs` | The cache file `Documents\Mount and Blade II Bannerlord\TAOM\engine_signature_cache.txt` and the module's file size and write time |
-| `Main/Features/SkeletonBuffer/Hooks/SkeletonBufferWatchMissionBehavior.cs` | Start, tick, end |
+| `Main/Features/SkeletonBuffer/Hooks/SkeletonBufferWatchMissionBehavior.cs` | Budget start, watch start, tick, agent deletion reclaim, end |
 | `Main/Adapters/SkeletonBufferMemoryAdapter.cs` | kernel32 reads, allocation, the code writes (the only file that may call `VirtualProtect`) |
 | `Main/Adapters/SkeletonBufferEngineAdapter.cs` | The localized warning |
 | `Main/Features/CrashReport/CrashReportSettings.cs` | The two toggles |
@@ -191,28 +203,35 @@ instrumentation: neither changes what is simulated.
 
 ## Tests
 
-`TAOM.Tests/Features/SkeletonBuffer/` (240 tests, counted 2026-11-13 with `grep -rFc '[TestMethod]' TAOM.Tests/Features/SkeletonBuffer/`, summing the per-file counts; the cache has its own classes under `Features/MissionPerf/AnimMemory/` and `Adapters/`):
+`TAOM.Tests/Features/SkeletonBuffer/` (329 test methods: 328 `[TestMethod]` and 1 `[DataTestMethod]`, counted 2026-12-04 across the 14 `*Tests.cs` files; the cache has its own classes under `Features/MissionPerf/AnimMemory/` and `Adapters/`):
 
 - `SkeletonBufferSignatureTests` (30): zero, one and two matches for every pattern, both foreign shapes, wildcards, the
   pool-2 load's same-global check, the pool-2 site's call link, and a call whose 32-bit target would wrap.
 - `SkeletonBufferCaveTests` (19): golden bytes of both blocks at fixed addresses, jump and counter range edges.
-- `SkeletonBufferGuardServiceTests` (61): every reason line, every combination of the two sites' outcomes (a write
+- `SkeletonBufferGuardServiceTests` (67): every reason line, every combination of the two sites' outcomes (a write
   that throws included, reported per pool), the order (blocks, protect, site 1, site 2), page release only when neither
-  site was written.
-- `SkeletonBufferWatchStateTests` (17), `SkeletonBufferWatchServiceTests` (58) and `SkeletonBufferLinesTests` (16): both
-  pools' peaks and 90 percent markers, both overflow deltas, the WARNING level (a pool at 90 percent warns only while
-  nothing guards it), the on-screen warning, the read-failure lines.
-- `SkeletonBufferWatchMissionBehaviorTests` (5): `AfterStart` begins the watch, `OnMissionTick` reads, the end paths.
+  site was written, verified PE headers for the five added tables, launch guard setting capture, and throwing settings provider.
+- `SkeletonBufferWatchStateTests` (22), `SkeletonBufferWatchServiceTests` (80) and `SkeletonBufferLinesTests` (23): both
+  pools' peaks, 90 percent markers and 75/90/100 percent thresholds, both overflow deltas and first-refusal lines, the
+  five added tables, the helmet budget summary and outcome, present-fill snapshots, the WARNING level (a pool at 90
+  percent warns only while nothing guards it), the on-screen warning, and read-failure and throwing-count resilience.
+- `SkeletonBufferWatchMissionBehaviorTests` (7): `AfterStart` begins the watch, `OnMissionTick` reads, the end paths, and the constructor starts the helmet budget for each mission.
 - `SkeletonBufferMemoryAdapterTests` (17): the real adapter against this process, including both code blocks EXECUTED
   through a thunk: a reservation that fits returns the old fill, one ending exactly at the capacity is granted, one past
   it is taken back, counted and given slot 0, and a smaller one still fits after a refusal; for pool 2 also that `r15`
   is saved to `[rsp+20h]` and `rcx` and `edx` are unchanged.
-- `SkeletonBufferInstalledBinaryTests` (4, `LiveInstall` and `BindingVerification`): the patterns against the
+- `SkeletonBufferInstalledBinaryTests` (5, `LiveInstall` and `BindingVerification`): the patterns against the
   installed `TaleWorlds.Native.dll` file, exactly one match each (v1.5.4: pool 1's site at RVA `0x69D14`, pool 2's at
   `0x6AF50`, the pool-2 load at `0x69AD5`; the v1.5.5 row has `0x6A1D4`, `0x6B410` and `0x69F95`), no foreign shape,
   and the global at RVA `0xD9D160` (`0xD9E160` on v1.5.5); each foreign tail occurs only at its guard site plus 13; the cache key holds the v1.5.7 header fields.
-- `SkeletonBufferWiringTests` (13): module list, behavior shape, settings, and that native write calls exist in one file
+- `SkeletonBufferWiringTests` (14): module list, behavior shape, settings, and that native write calls exist in one file
   only (with a floor: the scan must match the adapter itself).
+- `HelmetFitBudgetTests` (21): 2,100-mesh cap, hero and player exemption, equipment refresh, deletion reclaim, disabled
+  no-op, concurrency, `HelmetFitGate.ShouldFit` and zero-allocation steady state for a seen item.
+- `HelmetFitPatchTests` (6: 5 `[TestMethod]` and 1 `[DataTestMethod]`): Patch191 target and client placement, IL swap
+  against installed `MissionScreen`, JIT build, non-single-call fail-safe, and label and exception-block relocation.
+- `HelmetsTrialRulesTests` (6) and `CommandTrialHelmetsStepsTests` (12): `HelmetFitTrial` override, step rows, camera
+  geometry, 2,900-soldier floor, `ended=time` token, 65 s pause rules and flow, abort/timeout unpause, and scripted trial run.
 
 The first pool's RED step was recovered by mutation on 2026-10-08 (those tests were written first but first run green):
 a changed `jbe` byte and a page release on the unknown write state each failed the expected tests (the same pass's two
@@ -308,10 +327,49 @@ Not yet done in game. Start the game with the default settings and read `taom_de
 `[SkeletonBuffer] guard ON pool 1: site=0x6A1B4 resume=0x6A1C1 cave=0x... counter=0x... scanMs=... scan=scanned` (`scan=cached` from the second launch on) and
 `[SkeletonBuffer] guard ON pool 2: site=0x6B3F0 resume=0x6B3FD ...` (the v1.5.7 addresses). Run a large custom battle and leave it: one
 `[SkeletonBuffer] mission peak:` line per mission, with both pools. To see a refusal, raise the battle size with a mod
-until the peak line reports overflows above zero in either pool.
+until the peak line reports overflows above zero in either pool. For #1728, run a battle whose living soldiers and corpses
+carry more than 2,100 helmet meshes (a battle of 1,761 soldiers in unattended run `20261203-170436`, `warg_full`, 2026-12-03, already needed 62,776 places, because a soldier can carry
+more than one helmet mesh) and confirm `tools/ingame_checks/1728.toml` (`taom.skeleton-buffer.helmet-budget` pass with `not_fitted > 0` and `guard_refusals=0`, second end line listing all five added tables and helmet budget peak/counts, and no detached or smeared helmets, dwarf, orc and troll heads included).
+
+## The helmets_full steps
+
+Two command trial steps (`python tools/run_command_trial.py --steps helmets_full_off,helmets_full`, #1728) exercise the
+fitted-helmet table above 2,340 helmet meshes in one unattended launch, one battle after the other:
+
+- **Armies and limits:** 1,500 Erebor dwarf foot soldiers (`erebor_noble_infantry`, `erebor_noble_longbeard`,
+  `erebor_reg_warrior`, 500 each from `troops_erebor.xml`, every battle roster carrying a helmet) on each side.
+  `CommandTrialRun.Arm` raises Host Size Limit in memory to 4,080 slots (`AgentCapacitySettingsProvider.TrialSelectedIndex = 1`)
+  during `ClientSubModule.OnSubModuleLoad` before `AgentCapacityModule` runs at the first main menu, and raises Large
+  Battles in memory to 3,400 slots (`LargeBattlesSettingsProvider.TrialSlots = 3400`) so all 3,000 soldiers stand on the
+  field from the start.
+- **Switch between battles:** `helmets_full_off` sets `HelmetFitTrial.Override = false` (forces budget off) for Battle 1;
+  when Battle 1 ends, `CommandTrialRun.NextBattle()` sets `HelmetFitTrial.Override = true` (forces budget on, even when the
+  saved setting is off) before Battle 2 opens. Either step can also run alone; outside the trial the override stays `null`.
+  Each step line reports the budget's actual enabled state.
+- **Camera, fight and pictures:** each step enters the Seat camera without `enter`'s 30 fps floor, places the camera
+  ~12 m in front of the player's first row at head height (`hud_<step>_front.png`) and 40 m up overlooking both armies
+  (`hud_<step>_high.png`), charges both armies, and watches for 90 real seconds while taking two fight pictures
+  (`hud_<step>_fight_1.png` at 30 s and `hud_<step>_fight_2.png` at 60 s). FPS timing pauses across fight screenshots. Both
+  steps also report `pause_seconds=<n>` (`0` for `helmets_full_off`) and `stall_sampler=on|off` (the Battle Freeze Sampler
+  setting, `EnableMissionTickStallSampler`).
+- **Pause check (`helmets_full` only):** after the two pre-fight pictures and before the armies charge, `helmets_full`
+  logs `[SeatTrial] helmets_pause begin`, pauses the battle with the same two engine calls the Escape menu uses
+  (`MBCommon.PauseGameEngine` and `GameStateManager.RegisterActiveStateDisableRequest` with a field-held token), holds for
+  65 real seconds (`HelmetsTrialRules.PauseSeconds`, past the watchdog's 10/20/40 s thresholds) on screen ticks only,
+  undoes both calls, logs `[SeatTrial] helmets_pause end seconds=<n>`, and waits for one resumed mission tick
+  (`Verdict.InMissionTick`) before charging. Every step-end, abort, run-end, and mission-end path undoes any held pause
+  idempotently.
+- **Verdict:** the runner fails if fewer than 2,900 soldiers stood at start, and for `helmets_full` also fails when
+  Patch191 fails to apply or is skipped, Patch191 reports that the helmet fit budget is off,
+  `taom.skeleton-buffer.helmet-budget` reports `result=fail`, the log has no `result=pass` line (a skip is no proof),
+  the log lacks `helmets_pause begin` or `helmets_pause end`, the end line reports under 65 s or disagrees with the step's
+  `pause_seconds`, Patch91 (the stall watch) fails to apply or is skipped, any `[MissionStall]` line appears after `helmets_pause begin`,
+  or `helmets_full` does not report `stall_sampler=on` (a `helmets_full_off`-only run needs none of these). It prints starting soldiers, pause seconds, the `[MissionStall]` line count, all `[SkeletonBuffer]` log lines, battle FPS, and the full picture paths without judging the pictures.
+- **Known limit:** the pause proves that a disabled game state silences `[MissionStall]`; it cannot prove that a real freeze still speaks, since there is no safe way to freeze the game on purpose.
 
 ## Changelog
 
+- 2026-12-03 (#1728): added the 2,100-mesh helmet fit budget (Patch191 on `MissionScreen.IMissionListener.OnEquipItemsFromSpawnEquipment`), five more frame-allocator tables watched every fourth frame on verified v1.5.7 builds, mid-mission 75/90/100 % threshold and first-refusal lines, the second mission-end line, `taom.skeleton-buffer.helmet-budget` `[Check]` outcomes (`tools/ingame_checks/1728.toml`), and `IFrameTableSnapshotProvider` for between-frames stall reports.
 - 2026-10-08: added, adapted from yotthani's VanillaTuning, with TAOM's two-page layout and the executed-code-block
   test; the second pool's guard added the same day (TAOM's own block, Mike's decision after the review found the pool).
 - 2026-10-15: v1.5.5 row added to `SkeletonBufferInstalledBinaryTests.KnownBuilds`, and both native pin classes
@@ -324,6 +382,7 @@ until the peak line reports overflows above zero in either pool.
 - **Issue:** #776 (draft item 2 in [adopt-yotthani-2026-10-08.md](../reviews/adopt-yotthani-2026-10-08.md)).
 - **Status:** built and unit-tested 2026-10-08; in-game check owed.
 - **Issue:** #806 (2026-10-15): the v1.5.5 `KnownBuilds` row and the binding gate for both native pin classes.
+- **Issue:** #1728 (2026-12-03): helmet fit budget (Patch191), five additional watched frame-allocator tables, mid-mission warnings, `tools/ingame_checks/1728.toml`, and stall snapshot integration.
 
 ---
 

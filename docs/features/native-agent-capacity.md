@@ -122,6 +122,8 @@ MCM, TAOM page, group Battle Size: **Host Size Limit** (`TaomSettings.NativeAgen
 
 `AgentCapacityModule` (in `FeatureModules.All` before `SkeletonBufferModule`) runs the service in `OnPhase(MainMenu)`. The log has one `[Check] id=taom.agentcap.apply` line per launch (pass: `n regions pages threads passes attempts ms managed`; skip or fail: `reason=`) and the `[AgentCapacity]` lines. Expected on a normal launch: `result=pass ... attempts=1`. There is no `tools/ingame_checks` manifest yet: the reader and its gates only take `<issue>.toml` with a `fixed_in` commit, and Luiz waived an issue. Add `<N>.toml` for `taom.agentcap.apply` when one exists (pass `attempts=1`, fail on `result=fail`).
 
+For the `helmets_full_off` and `helmets_full` command trial steps (#1728), `ClientSubModule.OnSubModuleLoad` arms the trial before `OnBeforeInitialModuleScreenSetAsRoot`, and `CommandTrialRun.Arm` sets `AgentCapacitySettingsProvider.TrialSelectedIndex = 1` (4,080 slots) in memory for that process only. In any normal launch without `TAOM_COMMAND_TRIAL`, `TrialSelectedIndex` stays null and nothing changes.
+
 Still to check in game: a Custom Battle above 2,048 soldiers, a battle at 20,400 (frame time, memory), a siege, save and load, five battle reopenings, ten launches with `attempts=1`, one launch with the Steam overlay on, and the Skeleton Buffer Watch line in a 3,000-soldier battle.
 
 ## How to regenerate after an engine update

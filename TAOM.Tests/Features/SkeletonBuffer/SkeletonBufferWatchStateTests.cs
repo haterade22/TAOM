@@ -9,11 +9,12 @@ namespace TAOM.Tests.Features.SkeletonBuffer;
 public class SkeletonBufferWatchStateTests
 {
     [TestMethod]
-    public void Observe_FirstReading_BecomesThePeakWithItsContext()
+    public void RecordPeak_FirstReading_BecomesThePeakWithItsContext()
     {
         var state = new SkeletonBufferWatchState();
 
-        state.Observe(1200, 3.5, () => 640);
+        Assert.IsTrue(state.IsNewPeak(1200));
+        state.RecordPeak(1200, 3.5, 640);
 
         Assert.IsTrue(state.HasSamples);
         Assert.AreEqual(1200, state.PeakFill);
@@ -22,29 +23,33 @@ public class SkeletonBufferWatchStateTests
     }
 
     [TestMethod]
-    public void Observe_FirstReadingOfZero_StillCountsAsASample()
+    public void RecordPeak_FirstReadingOfZero_StillCountsAsASample()
     {
         var state = new SkeletonBufferWatchState();
 
-        state.Observe(0, 0.1, () => 0);
+        Assert.IsTrue(state.IsNewPeak(0));
+        state.RecordPeak(0, 0.1, 0);
 
         Assert.IsTrue(state.HasSamples);
         Assert.AreEqual(0, state.PeakFill);
     }
 
     [TestMethod]
-    public void Observe_NoReadingYet_HasNoSamples()
+    public void IsNewPeak_NoReadingYet_HasNoSamplesAndAcceptsAnyFill()
     {
-        Assert.IsFalse(new SkeletonBufferWatchState().HasSamples);
+        var state = new SkeletonBufferWatchState();
+        Assert.IsFalse(state.HasSamples);
+        Assert.IsTrue(state.IsNewPeak(0));
     }
 
     [TestMethod]
-    public void Observe_HigherReading_ReplacesThePeakAndItsContext()
+    public void RecordPeak_HigherReading_ReplacesThePeakAndItsContext()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(1200, 3.5, () => 640);
+        state.RecordPeak(1200, 3.5, 640);
 
-        state.Observe(30000, 40.0, () => 1650);
+        Assert.IsTrue(state.IsNewPeak(30000));
+        state.RecordPeak(30000, 40.0, 1650);
 
         Assert.AreEqual(30000, state.PeakFill);
         Assert.AreEqual(1650, state.PeakAgents);
@@ -52,26 +57,24 @@ public class SkeletonBufferWatchStateTests
     }
 
     [TestMethod]
-    public void Observe_LowerOrEqualReading_KeepsThePeakAndNeverAsksForTheAgentCount()
+    public void IsNewPeak_LowerOrEqualReading_IsFalse_AndHigherIsTrue()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(30000, 40.0, () => 1650);
-        var asked = 0;
+        state.RecordPeak(30000, 40.0, 1650);
 
-        state.Observe(29999, 41.0, () => { asked++; return 1; });
-        state.Observe(30000, 42.0, () => { asked++; return 1; });
-
+        Assert.IsFalse(state.IsNewPeak(29999));
+        Assert.IsFalse(state.IsNewPeak(30000));
+        Assert.IsTrue(state.IsNewPeak(30001));
         Assert.AreEqual(30000, state.PeakFill);
         Assert.AreEqual(1650, state.PeakAgents);
         Assert.AreEqual(40.0, state.PeakSeconds, 1e-9);
-        Assert.AreEqual(0, asked, "the agent count is read only at a new peak");
     }
 
     [TestMethod]
     public void Percent_AndSkeletons_AreDerivedFromThePeak()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(41230, 38.2, () => 1650);
+        state.RecordPeak(41230, 38.2, 1650);
 
         Assert.AreEqual(62.9, state.PeakPercent, 0.05);
         Assert.AreEqual(1472, state.PeakSkeletons);   // 41230 / 28
@@ -83,7 +86,7 @@ public class SkeletonBufferWatchStateTests
     public void TakeWarning_BelowNinetyPercent_IsFalse()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(58982, 10, () => 1);   // 89.9985 %
+        state.RecordPeak(58982, 10, 1);   // 89.9985 %
 
         Assert.IsFalse(state.TakeWarning(guarded: false));
     }
@@ -92,11 +95,11 @@ public class SkeletonBufferWatchStateTests
     public void TakeWarning_AtNinetyPercentWithoutAGuard_IsTrueOnceOnly()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(58983, 10, () => 1);
+        state.RecordPeak(58983, 10, 1);
 
         Assert.IsTrue(state.TakeWarning(guarded: false));
         Assert.IsFalse(state.TakeWarning(guarded: false));
-        state.Observe(65000, 11, () => 1);
+        state.RecordPeak(65000, 11, 1);
         Assert.IsFalse(state.TakeWarning(guarded: false), "once per mission");
     }
 
@@ -104,7 +107,7 @@ public class SkeletonBufferWatchStateTests
     public void TakeWarning_AtNinetyPercentWithAGuard_IsFalse()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(65000, 10, () => 1);
+        state.RecordPeak(65000, 10, 1);
 
         Assert.IsFalse(state.TakeWarning(guarded: true));
     }
@@ -113,7 +116,7 @@ public class SkeletonBufferWatchStateTests
     public void TakeWarning_AGuardedCallDoesNotSpendTheOneWarning()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(65000, 10, () => 1);
+        state.RecordPeak(65000, 10, 1);
 
         Assert.IsFalse(state.TakeWarning(guarded: true));
         Assert.IsTrue(state.TakeWarning(guarded: false));
@@ -123,7 +126,7 @@ public class SkeletonBufferWatchStateTests
     public void ObservePool2_KeepsItsOwnPeakApartFromPool1()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(30000, 1.0, () => 5);
+        state.RecordPeak(30000, 1.0, 5);
 
         state.ObservePool2(70000);
         state.ObservePool2(60000);
@@ -163,10 +166,10 @@ public class SkeletonBufferWatchStateTests
     public void Pool1OverNinety_IsTrueFrom58983EntriesAndNotBefore()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(58982, 1.0, () => 1);
+        state.RecordPeak(58982, 1.0, 1);
         Assert.IsFalse(state.Pool1OverNinety);
 
-        state.Observe(58983, 2.0, () => 1);
+        state.RecordPeak(58983, 2.0, 1);
 
         Assert.IsTrue(state.Pool1OverNinety);
     }
@@ -187,9 +190,75 @@ public class SkeletonBufferWatchStateTests
     public void TakeWarning_ReadsPool1OnlyAndIgnoresAFullPool2()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(100, 1.0, () => 1);
+        state.RecordPeak(100, 1.0, 1);
         state.ObservePool2(262000);
 
         Assert.IsFalse(state.TakeWarning(guarded: false));
+    }
+
+    [TestMethod]
+    public void ObservePool1Threshold_Reports75_90_100OnceEach()
+    {
+        var state = new SkeletonBufferWatchState();
+
+        Assert.AreEqual(0, state.ObservePool1Threshold(49151));
+        Assert.AreEqual(75, state.ObservePool1Threshold(49152));
+        Assert.AreEqual(0, state.ObservePool1Threshold(55000));
+        Assert.AreEqual(90, state.ObservePool1Threshold(58983));
+        Assert.AreEqual(0, state.ObservePool1Threshold(60000));
+        Assert.AreEqual(100, state.ObservePool1Threshold(65536));
+        Assert.AreEqual(0, state.ObservePool1Threshold(65536));
+    }
+
+    [TestMethod]
+    public void ObservePool1Threshold_JumpPast75To90_Reports90OnceAndNever75Later()
+    {
+        var state = new SkeletonBufferWatchState();
+
+        Assert.AreEqual(90, state.ObservePool1Threshold(60000));
+        Assert.AreEqual(0, state.ObservePool1Threshold(50000));
+        Assert.AreEqual(100, state.ObservePool1Threshold(65536));
+    }
+
+    [TestMethod]
+    public void ObservePool2Threshold_UsesPool2Capacity()
+    {
+        var state = new SkeletonBufferWatchState();
+
+        Assert.AreEqual(0, state.ObservePool2Threshold(196607));
+        Assert.AreEqual(75, state.ObservePool2Threshold(196608));
+        Assert.AreEqual(90, state.ObservePool2Threshold(235930));
+        Assert.AreEqual(100, state.ObservePool2Threshold(262144));
+    }
+
+    [TestMethod]
+    public void ObserveExtra_TracksAllFiveAddedTablesPeaksAndThresholds()
+    {
+        var state = new SkeletonBufferWatchState();
+        Assert.AreEqual(5, SkeletonBufferWatchState.ExtraTables.Length);
+        Assert.IsFalse(state.AnyExtraHasSamples);
+
+        Assert.AreEqual(0, state.ObserveExtra(0, 1000));
+        Assert.AreEqual(75, state.ObserveExtra(2, 98304));
+        Assert.AreEqual(0, state.ObserveExtra(2, 50000));
+        Assert.AreEqual(90, state.ObserveExtra(3, 943719));
+
+        Assert.IsTrue(state.AnyExtraHasSamples);
+        Assert.IsTrue(state.AnyExtraOverNinety);
+        Assert.AreEqual(1000, state.ExtraPeakFill(0));
+        Assert.AreEqual(98304, state.ExtraPeakFill(2));
+        Assert.AreEqual(75.0, state.ExtraPeakPercent(2), 1e-6);
+        Assert.IsFalse(state.ExtraHasSamples(1));
+    }
+
+    [TestMethod]
+    public void TakeFirstRefusal_IsTrueOncePerPool()
+    {
+        var state = new SkeletonBufferWatchState();
+
+        Assert.IsTrue(state.TakeFirstRefusal(1));
+        Assert.IsFalse(state.TakeFirstRefusal(1));
+        Assert.IsTrue(state.TakeFirstRefusal(2));
+        Assert.IsFalse(state.TakeFirstRefusal(2));
     }
 }

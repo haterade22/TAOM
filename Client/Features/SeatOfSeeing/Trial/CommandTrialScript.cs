@@ -49,6 +49,7 @@ internal sealed partial class CommandTrialScript
         ChariotSteps(Handlers);
         MeshProbeSteps(Handlers);
         FarCostSteps(Handlers);
+        HelmetsSteps(Handlers);
     }
 
     internal CommandTrialScript(ICommandTrialHost host, IReadOnlyList<SeatTrialStep> steps, IModLogger logger, Action<string> finished,
@@ -158,6 +159,7 @@ internal sealed partial class CommandTrialScript
         _cleanupError = null;
         GuardCleanup(() => { _host.MarshalReleaseKeys(); });
         GuardCleanup(() => { _host.ReleaseMouseTrial(); });
+        GuardCleanup(() => { _host.HelmetsUnpauseBattle(); });
         if (!verdict.Pass)
             ReleaseAfterFailure();
         LogCleanupError("step " + step.Name);
@@ -203,6 +205,7 @@ internal sealed partial class CommandTrialScript
     {
         IsDone = true;
         _cleanupError = null;
+        GuardCleanup(() => { _host.HelmetsUnpauseBattle(); });
         GuardCleanup(() => { _host.SetInput(null); });
         LogCleanupError("complete");
         _logger.LogInfo("[SeatTrial] done steps=" + _steps.Count.ToString(CultureInfo.InvariantCulture) + " pass=" + _passed.ToString(CultureInfo.InvariantCulture)
@@ -222,6 +225,7 @@ internal sealed partial class CommandTrialScript
         _cleanupError = null;
         GuardCleanup(() => { _host.MarshalReleaseKeys(); });
         GuardCleanup(() => { _host.ReleaseMouseTrial(); });
+        GuardCleanup(() => { _host.HelmetsUnpauseBattle(); });
         GuardCleanup(() => { _host.SetInput(null); });
         GuardCleanup(() => { _host.ReleaseCameraTrial(); });
         GuardCleanup(() => { _host.ReleaseTime(); });

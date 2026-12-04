@@ -980,8 +980,8 @@ class CrewStepTests(unittest.TestCase):
         source = (DOMAIN_SOURCE / "SeatTrialSteps.cs").read_text(encoding="utf-8")
         self.assertIn("All = SeatTrialRows.Rows.Concat(MarshalTrialRows.Rows)", source)
         self.assertIn("Known = All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows)"
-                      ".Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).Concat(FarCostTrialRows.Rows).ToList();", source)
-        self.assertEqual(trial.KNOWN_STEPS, trial.SEAT_STEPS + trial.MARSHAL_STEPS + trial.CREW_STEPS + trial.STAMINA_STEPS + trial.SPIDER_STEPS + trial.WARG_STEPS + trial.ROLES_STEPS + trial.CHARIOT_STEPS + trial.MESH_PROBE_STEPS + trial.FAR_COST_STEPS)
+                      ".Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).Concat(FarCostTrialRows.Rows).Concat(HelmetsTrialRows.Rows).ToList();", source)
+        self.assertEqual(trial.KNOWN_STEPS, trial.SEAT_STEPS + trial.MARSHAL_STEPS + trial.CREW_STEPS + trial.STAMINA_STEPS + trial.SPIDER_STEPS + trial.WARG_STEPS + trial.ROLES_STEPS + trial.CHARIOT_STEPS + trial.MESH_PROBE_STEPS + trial.FAR_COST_STEPS + trial.HELMETS_STEPS)
         self.assertEqual(len(set(trial.KNOWN_STEPS)), len(trial.KNOWN_STEPS), "no step name is shared by two features")
 
     def test_a_crew_step_beside_a_step_other_than_enter_is_refused_as_the_game_refuses_it(self):
@@ -2329,8 +2329,8 @@ class MeshProbeStepTests(unittest.TestCase):
     def test_the_row_needs_enter_and_the_known_steps_are_joined_the_way_the_game_joins_them(self):
         self.assertRegex(self.ROWS_SOURCE.read_text(encoding="utf-8"), r'new SeatTrialStep\(Probe, new\[\] \{ "enter" \}, ')
         source = (DOMAIN_SOURCE / "SeatTrialSteps.cs").read_text(encoding="utf-8")
-        self.assertIn(".Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).Concat(FarCostTrialRows.Rows).ToList();", source)
-        self.assertEqual(trial.KNOWN_STEPS[-len(trial.FAR_COST_STEPS) - len(trial.MESH_PROBE_STEPS):-len(trial.FAR_COST_STEPS)], trial.MESH_PROBE_STEPS)
+        self.assertIn(".Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).Concat(FarCostTrialRows.Rows).Concat(HelmetsTrialRows.Rows).ToList();", source)
+        self.assertEqual(trial.KNOWN_STEPS[-len(trial.HELMETS_STEPS) - len(trial.FAR_COST_STEPS) - len(trial.MESH_PROBE_STEPS):-len(trial.HELMETS_STEPS) - len(trial.FAR_COST_STEPS)], trial.MESH_PROBE_STEPS)
         self.assertEqual(len(set(trial.KNOWN_STEPS)), len(trial.KNOWN_STEPS), "no step name is shared by two features")
 
     def test_the_row_has_a_handler_in_the_clients_script(self):
@@ -2625,7 +2625,7 @@ class FarCostStepTests(unittest.TestCase):
         names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows, trial.FAR_COST_STEPS)
-        self.assertEqual(trial.KNOWN_STEPS[-len(trial.FAR_COST_STEPS):], trial.FAR_COST_STEPS)
+        self.assertEqual(trial.KNOWN_STEPS[-len(trial.HELMETS_STEPS) - len(trial.FAR_COST_STEPS):-len(trial.HELMETS_STEPS)], trial.FAR_COST_STEPS)
         script = (REPO / "Client" / "Features" / "MissionPerf" / "Trial" / "CommandTrialScript.FarCost.cs").read_text(encoding="utf-8")
         self.assertIn("into[FarCostTrialRows.FarCost] = s => s.FarCost();", script)
         self.assertIn("FarCostSteps(Handlers);", (TRIAL_SOURCE / "CommandTrialScript.cs").read_text(encoding="utf-8"))
@@ -2942,6 +2942,299 @@ class FarCostStepTests(unittest.TestCase):
         heading = "The far_cost step"
         self.assertIn('"' + heading + '"', " ".join(trial.__doc__.split()))
         self.assertIn("## " + heading, (REPO / "docs" / "features" / "mission-perf-heartbeat.md").read_text(encoding="utf-8"))
+
+
+class HelmetsFullStepTests(unittest.TestCase):
+    """The helmets_full_off and helmets_full steps (#1728): registration, two battles in one launch, 2,900-soldier floor, [SkeletonBuffer] lines, FPS, and picture paths."""
+
+    ROWS_SOURCE = REPO / "Main" / "Features" / "SkeletonBuffer" / "HelmetsTrialRows.cs"
+
+    def helmets_log(self, lines):
+        return "\n".join([CLEAN_STAMP_LINE] + list(lines) + [UNLOAD_LINE])
+
+    def test_the_helmets_tuple_matches_the_row_list_and_handlers(self):
+        source = self.ROWS_SOURCE.read_text(encoding="utf-8")
+        names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
+        rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
+        self.assertEqual(rows, trial.HELMETS_STEPS)
+        self.assertEqual(trial.KNOWN_STEPS[-len(trial.HELMETS_STEPS):], trial.HELMETS_STEPS)
+        script = (REPO / "Client" / "Features" / "SkeletonBuffer" / "Trial" / "CommandTrialScript.Helmets.cs").read_text(encoding="utf-8")
+        self.assertIn("into[HelmetsTrialRows.FullOff] = s => s.Helmets(off: true);", script)
+        self.assertIn("into[HelmetsTrialRows.Full] = s => s.Helmets(off: false);", script)
+        self.assertIn("HelmetsSteps(Handlers);", (TRIAL_SOURCE / "CommandTrialScript.cs").read_text(encoding="utf-8"))
+
+    def test_steps_are_known_left_out_of_default_and_run_alone_together_or_with_enter(self):
+        for step in trial.HELMETS_STEPS:
+            self.assertIn(step, trial.KNOWN_STEPS)
+            self.assertNotIn(step, trial.STEPS)
+            self.assertNotIn(step, trial.normalised_steps(None))
+        self.assertEqual(trial.normalised_steps("helmets_full_off"), ("helmets_full_off",))
+        self.assertEqual(trial.normalised_steps("helmets_full"), ("helmets_full",))
+        self.assertEqual(trial.normalised_steps(" HELMETS_FULL , helmets_full_off "), ("helmets_full_off", "helmets_full"))
+        self.assertEqual(trial.normalised_steps("enter,helmets_full_off,helmets_full"), ("enter", "helmets_full_off", "helmets_full"))
+        for bad, pattern in (
+            ("enter,fly,helmets_full", "helmets step runs alone, beside the other helmets step, or with enter only.*fly"),
+            ("helmets_full_off,roles_full", "roles step runs with enter only.*helmets_full_off"),
+            ("far_cost,helmets_full", "far_cost step runs alone or with enter only.*helmets_full"),
+        ):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, pattern):
+                trial.normalised_steps(bad)
+
+    def test_judge_fails_when_soldiers_start_is_below_2900_or_missing(self):
+        low_log = self.helmets_log([
+            "[2026-12-03 10:00:00] [INFO] [SeatTrial] step=helmets_full result=PASS helmet_fit=on soldiers_start=2899 fps=25.0",
+        ])
+        code, why = judge({"reason": "final"}, None, low_log, steps=("helmets_full",))
+        self.assertEqual(code, 1)
+        self.assertIn("2899", why)
+        self.assertIn("2900", why)
+
+        missing_log = self.helmets_log([
+            "[2026-12-03 10:00:00] [INFO] [SeatTrial] step=helmets_full result=PASS helmet_fit=on fps=25.0",
+        ])
+        code_missing, why_missing = judge({"reason": "final"}, None, missing_log, steps=("helmets_full",))
+        self.assertEqual(code_missing, 1)
+        self.assertIn("soldiers_start", why_missing)
+
+    def test_judge_and_report_show_soldiers_skeleton_buffer_lines_fps_and_pictures_without_judging_pictures(self):
+        sb1 = "[2026-12-03 10:01:00] [INFO] [SkeletonBuffer] guard ON pool 1: site=0x6A1B4"
+        sb2 = "[2026-12-03 10:04:00] [WARNING] [SkeletonBuffer] mission peak: 65536 of 65536 entries (100.0 %); guard overflows this mission: 42"
+        log = self.helmets_log([
+            sb1,
+            "[2026-12-03 10:03:00] [INFO] [SeatTrial] step=helmets_full_off result=PASS helmet_fit=off soldiers_start=3001 fps=22.4 pictures=4 pause_seconds=0 stall_sampler=on",
+            sb2,
+            "[2026-12-03 10:04:10] [INFO] [SeatTrial] helmets_pause begin",
+            "[2026-12-03 10:05:15] [INFO] [SeatTrial] helmets_pause end seconds=65",
+            "[2026-12-03 10:06:00] [INFO] [SeatTrial] step=helmets_full result=PASS helmet_fit=on soldiers_start=3001 fps=27.8 pictures=4 pause_seconds=65 stall_sampler=on",
+            "[2026-12-03 10:06:01] [INFO] [Check] id=taom.skeleton-buffer.helmet-budget result=pass fitted=2100 not_fitted=900 guard_refusals=0",
+        ])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            # No pictures on disk yet: judge must still PASS because it never judges pictures.
+            code_empty, why_empty = judge({"reason": "final"}, None, log, steps=trial.HELMETS_STEPS, folder=folder)
+            self.assertEqual(code_empty, 0, why_empty)
+            self.assertIn("soldiers_start=3001", why_empty)
+            self.assertIn("fps=22.4", why_empty)
+            self.assertIn("fps=27.8", why_empty)
+            self.assertIn("pause_seconds=65", why_empty)
+            self.assertIn("[MissionStall] lines=0", why_empty)
+            self.assertIn("[SkeletonBuffer] lines=2", why_empty)
+
+            pic_a = folder / "hud_helmets_full_off_front.png"
+            pic_b = folder / "hud_helmets_full_high.png"
+            pic_a.write_bytes(b"")
+            pic_b.write_bytes(b"not-even-a-png")
+            code, why = judge({"reason": "final"}, None, log, steps=trial.HELMETS_STEPS, folder=folder)
+            self.assertEqual(code, 0, why)
+            self.assertIn(str(pic_a), why)
+            self.assertIn(str(pic_b), why)
+
+            report = trial.format_helmets_report(log, trial.HELMETS_STEPS, folder)
+            self.assertIn("step=helmets_full_off soldiers_start=3001 fps=22.4", report)
+            self.assertIn("step=helmets_full soldiers_start=3001 fps=27.8 pause_seconds=65", report)
+            self.assertIn("[MissionStall] lines: 0", report)
+            self.assertIn(sb1, report)
+            self.assertIn(sb2, report)
+            self.assertIn(str(pic_a), report)
+            self.assertIn(str(pic_b), report)
+
+    def test_main_expands_wall_limit_for_two_helmets_battles_prints_report_and_restores_runner_hooks(self):
+        seen = {}
+        orig_show = runner.show_results
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            pic = folder / "hud_helmets_full_front.png"
+            pic.write_bytes(b"png")
+            log_copy = folder / "taom_debug.log"
+            log_copy.write_text(
+                self.helmets_log([
+                    "[2026-12-03 10:01:00] [INFO] [SkeletonBuffer] mission peak: 50000 of 65536 entries",
+                    "[2026-12-03 10:02:00] [INFO] [SeatTrial] step=helmets_full_off result=PASS helmet_fit=off soldiers_start=3000 fps=21.0 pictures=4 pause_seconds=0 stall_sampler=on",
+                    "[2026-12-03 10:02:30] [INFO] [SeatTrial] helmets_pause begin",
+                    "[2026-12-03 10:03:35] [INFO] [SeatTrial] helmets_pause end seconds=65",
+                    "[2026-12-03 10:04:00] [INFO] [SeatTrial] step=helmets_full result=PASS helmet_fit=on soldiers_start=3000 fps=26.5 pictures=4 pause_seconds=65 stall_sampler=on",
+                    "[2026-12-03 10:04:01] [INFO] [Check] id=taom.skeleton-buffer.helmet-budget result=pass fitted=2100 not_fitted=900 guard_refusals=0",
+                ]),
+                encoding="utf-8",
+            )
+
+            def fake_main(rest):
+                arm, wall = runner.arm_text_for(str(folder), SimpleNamespace(wall_limit=None))
+                seen["arm"] = arm
+                seen["wall"] = wall
+                runner.show_results("reason=final\n", log_copy, None, lambda *_: None)
+                seen["judged"] = runner.judge({"reason": "final"}, None, log_copy.read_text(encoding="utf-8"))
+                return seen["judged"][0]
+
+            out = io.StringIO()
+            with restoring_runner(main=fake_main), mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})), \
+                    contextlib.redirect_stdout(out):
+                code = trial.main(["--steps", "helmets_full_off,helmets_full"])
+
+            self.assertEqual(code, 0)
+            self.assertEqual(seen["wall"], trial.wall_limit(2, trial.DEFAULT_LIVE_LIMIT))
+            self.assertIn("steps=helmets_full_off,helmets_full\n", seen["arm"])
+            self.assertIn("[SkeletonBuffer] mission peak: 50000 of 65536 entries", out.getvalue())
+            self.assertIn("pause_seconds=65", out.getvalue())
+            self.assertIn("[MissionStall] lines: 0", out.getvalue())
+            self.assertIn(str(pic), out.getvalue())
+            self.assertIn(str(pic), seen["judged"][1])
+            self.assertIs(runner.show_results, orig_show)
+
+    def test_the_docstring_points_at_the_heading_of_the_doc_for_helmets(self):
+        heading = "The helmets_full steps"
+        self.assertIn('"' + heading + '"', " ".join(trial.__doc__.split()))
+        self.assertIn("## " + heading, (REPO / "docs" / "features" / "skeleton-buffer-guard.md").read_text(encoding="utf-8"))
+
+    def test_helmets_full_fails_on_budget_outcome_fail_or_patch_missing_call_and_helmets_full_off_allows_outcome_fail(self):
+        check_fail = "[2026-12-03 10:05:00] [INFO] [Check] id=taom.skeleton-buffer.helmet-budget result=fail fitted=2100 not_fitted=900 guard_refusals=12"
+        check_pass = "[2026-12-03 10:05:00] [INFO] [Check] id=taom.skeleton-buffer.helmet-budget result=pass fitted=2100 not_fitted=900 guard_refusals=0"
+        patch_off = "[2026-12-03 10:00:05] [WARNING] [SkeletonBuffer] expected exactly one MetaMesh.UseHeadBoneFaceGenScaling call in MissionScreen.OnEquipItemsFromSpawnEquipment, found 0; helmet fit budget is off"
+        pause_begin = "[2026-12-03 10:02:30] [INFO] [SeatTrial] helmets_pause begin"
+        pause_end = "[2026-12-03 10:03:35] [INFO] [SeatTrial] helmets_pause end seconds=65"
+        step_on = "[2026-12-03 10:04:00] [INFO] [SeatTrial] step=helmets_full result=PASS helmet_fit=on soldiers_start=3001 fps=27.0 pictures=4 pause_seconds=65 stall_sampler=on"
+        step_off = "[2026-12-03 10:02:00] [INFO] [SeatTrial] step=helmets_full_off result=PASS helmet_fit=off soldiers_start=3001 fps=22.0 pictures=4 pause_seconds=0 stall_sampler=on"
+
+        # Source tie: the sample lines match the exact writers in OutcomeLog.cs, SkeletonBufferWatchService.cs and HelmetFitGate.cs.
+        outcome_source = (REPO / "Main" / "Core" / "Logging" / "OutcomeLog.cs").read_text(encoding="utf-8")
+        watch_source = (REPO / "Main" / "Features" / "SkeletonBuffer" / "SkeletonBufferWatchService.cs").read_text(encoding="utf-8")
+        gate_source = (REPO / "Client" / "Features" / "SkeletonBuffer" / "Hooks" / "HelmetFitGate.cs").read_text(encoding="utf-8")
+        self.assertIn('"[Check] id=" + id + " result=" + result', outcome_source)
+        self.assertIn('HelmetBudgetCheckId = "taom.skeleton-buffer.helmet-budget"', watch_source)
+        self.assertIn("expected exactly one MetaMesh.UseHeadBoneFaceGenScaling call in MissionScreen.OnEquipItemsFromSpawnEquipment, found {sites.Count}; helmet fit budget is off", gate_source)
+
+        code_pass, why_pass = judge({"reason": "final"}, None, self.helmets_log([pause_begin, pause_end, step_on, check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_pass, 0, why_pass)
+
+        code_fail, why_fail = judge({"reason": "final"}, None, self.helmets_log([pause_begin, pause_end, step_on, check_fail]), steps=("helmets_full",))
+        self.assertEqual(code_fail, 1)
+        self.assertIn("taom.skeleton-buffer.helmet-budget", why_fail)
+        self.assertIn("result=fail", why_fail)
+
+        code_both_fail, why_both_fail = judge({"reason": "final"}, None, self.helmets_log([step_off, pause_begin, pause_end, step_on, check_fail]), steps=trial.HELMETS_STEPS)
+        self.assertEqual(code_both_fail, 1)
+        self.assertIn("taom.skeleton-buffer.helmet-budget", why_both_fail)
+
+        code_patch_off, why_patch_off = judge({"reason": "final"}, None, self.helmets_log([patch_off, pause_begin, pause_end, step_on]), steps=("helmets_full",))
+        self.assertEqual(code_patch_off, 1)
+        self.assertIn("helmet fit budget is off", why_patch_off)
+
+        code_off_ok, why_off_ok = judge({"reason": "final"}, None, self.helmets_log([step_off, check_fail]), steps=("helmets_full_off",))
+        self.assertEqual(code_off_ok, 0, why_off_ok)
+
+    def test_helmets_full_fails_on_patch191_apply_failure_or_missing_budget_pass_and_helmets_full_off_needs_neither(self):
+        patch_failed = "[2026-12-03 10:00:05] [ERROR] [PatchApply] Patch191_SkeletonBuffer FAILED (Harmony stops a category at its first failing class): System.InvalidOperationException: boom"
+        patch_skipped = "[2026-12-03 10:00:05] [ERROR] [PatchApply] TAOM.Features.SkeletonBuffer.Hooks.Patch191_HelmetFitBudget SKIPPED (its attributes cannot be read, so its patches are off; every other class still applies): System.IO.FileNotFoundException: missing"
+        check_pass = "[2026-12-03 10:05:00] [INFO] [Check] id=taom.skeleton-buffer.helmet-budget result=pass fitted=2100 not_fitted=900 guard_refusals=0"
+        check_skip_unknown = "[2026-12-03 10:05:00] [INFO] [Check] id=taom.skeleton-buffer.helmet-budget result=skip reason=guard-refusals-unknown fitted=2100 not_fitted=900 guard_refusals=na"
+        check_skip_below = "[2026-12-03 10:05:00] [INFO] [Check] id=taom.skeleton-buffer.helmet-budget result=skip reason=below-budget fitted=1800 not_fitted=0 guard_refusals=0"
+        check_skip_off = "[2026-12-03 10:02:01] [INFO] [Check] id=taom.skeleton-buffer.helmet-budget result=skip reason=guard-off"
+        pause_begin = "[2026-12-03 10:02:30] [INFO] [SeatTrial] helmets_pause begin"
+        pause_end = "[2026-12-03 10:03:35] [INFO] [SeatTrial] helmets_pause end seconds=65"
+        step_on = "[2026-12-03 10:04:00] [INFO] [SeatTrial] step=helmets_full result=PASS helmet_fit=on soldiers_start=3001 fps=27.0 pictures=4 pause_seconds=65 stall_sampler=on"
+        step_off = "[2026-12-03 10:02:00] [INFO] [SeatTrial] step=helmets_full_off result=PASS helmet_fit=off soldiers_start=3001 fps=22.0 pictures=4 pause_seconds=0 stall_sampler=on"
+
+        applier_source = (REPO / "Main" / "PatchCategoryApplier.cs").read_text(encoding="utf-8")
+        self.assertIn("[PatchApply] {category} FAILED (Harmony stops a category at its first failing class):", applier_source)
+        self.assertIn("[PatchApply] {name} SKIPPED (its attributes cannot be read, so its patches are off; every other class still applies):", applier_source)
+
+        code_failed, why_failed = judge({"reason": "final"}, None, self.helmets_log([patch_failed, pause_begin, pause_end, step_on, check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_failed, 1)
+        self.assertIn("Patch191_SkeletonBuffer FAILED", why_failed)
+
+        code_skipped, why_skipped = judge({"reason": "final"}, None, self.helmets_log([patch_skipped, pause_begin, pause_end, step_on, check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_skipped, 1)
+        self.assertIn("Patch191_HelmetFitBudget SKIPPED", why_skipped)
+
+        code_missing, why_missing = judge({"reason": "final"}, None, self.helmets_log([pause_begin, pause_end, step_on]), steps=("helmets_full",))
+        self.assertEqual(code_missing, 1)
+        self.assertIn("taom.skeleton-buffer.helmet-budget", why_missing)
+        self.assertIn("result=pass", why_missing)
+
+        code_skip_unknown, why_skip_unknown = judge({"reason": "final"}, None, self.helmets_log([pause_begin, pause_end, step_on, check_skip_unknown]), steps=("helmets_full",))
+        self.assertEqual(code_skip_unknown, 1)
+        self.assertIn("reason=guard-refusals-unknown", why_skip_unknown)
+
+        code_skip_below, why_skip_below = judge({"reason": "final"}, None, self.helmets_log([pause_begin, pause_end, step_on, check_skip_below]), steps=("helmets_full",))
+        self.assertEqual(code_skip_below, 1)
+        self.assertIn("reason=below-budget", why_skip_below)
+
+        code_two_skip, why_two_skip = judge({"reason": "final"}, None, self.helmets_log([step_off, check_skip_off, pause_begin, pause_end, step_on, check_skip_unknown]), steps=trial.HELMETS_STEPS)
+        self.assertEqual(code_two_skip, 1)
+        self.assertIn("reason=guard-refusals-unknown", why_two_skip)
+
+        code_two_pass, why_two_pass = judge({"reason": "final"}, None, self.helmets_log([step_off, check_skip_off, pause_begin, pause_end, step_on, check_pass]), steps=trial.HELMETS_STEPS)
+        self.assertEqual(code_two_pass, 0, why_two_pass)
+
+        code_off_failed, why_off_failed = judge({"reason": "final"}, None, self.helmets_log([patch_failed, step_off]), steps=("helmets_full_off",))
+        self.assertEqual(code_off_failed, 0, why_off_failed)
+
+        code_off_skipped, why_off_skipped = judge({"reason": "final"}, None, self.helmets_log([patch_skipped, step_off, check_skip_off]), steps=("helmets_full_off",))
+        self.assertEqual(code_off_skipped, 0, why_off_skipped)
+
+        code_off_none, why_off_none = judge({"reason": "final"}, None, self.helmets_log([step_off]), steps=("helmets_full_off",))
+        self.assertEqual(code_off_none, 0, why_off_none)
+
+    def test_helmets_full_pause_judge_requires_begin_end_sampler_on_and_zero_mission_stall_after_begin(self):
+        script_source = (REPO / "Client" / "Features" / "SkeletonBuffer" / "Trial" / "CommandTrialScript.Helmets.cs").read_text(encoding="utf-8")
+        rules_source = (REPO / "Main" / "Features" / "SkeletonBuffer" / "HelmetsTrialRules.cs").read_text(encoding="utf-8")
+        watchdog_source = (REPO / "Main" / "Features" / "BattleLoadDiagnostics" / "MissionTickStallWatchdog.cs").read_text(encoding="utf-8")
+        self.assertIn('"[SeatTrial] helmets_pause begin"', script_source)
+        self.assertIn('"[SeatTrial] helmets_pause end seconds="', script_source)
+        self.assertIn('" pause_seconds="', rules_source)
+        self.assertIn('" stall_sampler="', rules_source)
+        self.assertIn('Tag = "[MissionStall]"', watchdog_source)
+
+        pause_begin = "[2026-12-03 10:02:30] [INFO] [SeatTrial] helmets_pause begin"
+        pause_end = "[2026-12-03 10:03:35] [INFO] [SeatTrial] helmets_pause end seconds=65"
+        stall_line = "[2026-12-03 10:02:41] [ERROR] [MissionStall] no mission frame since 10 s; the last one ended normally"
+        step_on = "[2026-12-03 10:04:00] [INFO] [SeatTrial] step=helmets_full result=PASS helmet_fit=on soldiers_start=3001 fps=27.0 pictures=4 pause_seconds=65 stall_sampler=on"
+        step_sampler_off = step_on.replace("stall_sampler=on", "stall_sampler=off")
+        step_off_sampler_off = "[2026-12-03 10:02:00] [INFO] [SeatTrial] step=helmets_full_off result=PASS helmet_fit=off soldiers_start=3001 fps=22.0 pictures=4 pause_seconds=0 stall_sampler=off"
+        check_pass = "[2026-12-03 10:05:00] [INFO] [Check] id=taom.skeleton-buffer.helmet-budget result=pass fitted=2100 not_fitted=900 guard_refusals=0"
+
+        code_ok, why_ok = judge({"reason": "final"}, None, self.helmets_log([pause_begin, pause_end, step_on, check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_ok, 0, why_ok)
+        self.assertIn("pause_seconds=65", why_ok)
+        self.assertIn("[MissionStall] lines=0", why_ok)
+
+        code_no_begin, why_no_begin = judge({"reason": "final"}, None, self.helmets_log([pause_end, step_on, check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_no_begin, 1)
+        self.assertIn("helmets_pause begin", why_no_begin)
+
+        code_no_end, why_no_end = judge({"reason": "final"}, None, self.helmets_log([pause_begin, step_on, check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_no_end, 1)
+        self.assertIn("helmets_pause end", why_no_end)
+
+        stall_log = self.helmets_log([pause_begin, stall_line, pause_end, step_on, check_pass])
+        code_stall, why_stall = judge({"reason": "final"}, None, stall_log, steps=("helmets_full",))
+        self.assertEqual(code_stall, 1)
+        self.assertIn("[MissionStall]", why_stall)
+        report = trial.format_helmets_report(stall_log, ("helmets_full",))
+        self.assertIn("pause_seconds=65", report)
+        self.assertIn("[MissionStall] lines: 1", report)
+
+        code_sampler_off, why_sampler_off = judge({"reason": "final"}, None, self.helmets_log([pause_begin, pause_end, step_sampler_off, check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_sampler_off, 1)
+        self.assertIn("stall_sampler=off", why_sampler_off)
+
+        patch91_fail = "[2026-12-03 10:00:05] [ERROR] [PatchApply] Patch91_MissionTickStall FAILED (Harmony stops a category at its first failing class): boom"
+        code_p91, why_p91 = judge({"reason": "final"}, None, self.helmets_log([patch91_fail, pause_begin, pause_end, step_on, check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_p91, 1)
+        self.assertIn("Patch91", why_p91)
+
+        short_end = pause_end.replace("seconds=65", "seconds=0")
+        code_short, why_short = judge({"reason": "final"}, None, self.helmets_log([pause_begin, short_end, step_on.replace("pause_seconds=65", "pause_seconds=0"), check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_short, 1)
+        self.assertIn("seconds=0, under 65", why_short)
+
+        code_differ, why_differ = judge({"reason": "final"}, None, self.helmets_log([pause_begin, pause_end, step_on.replace("pause_seconds=65", "pause_seconds=70"), check_pass]), steps=("helmets_full",))
+        self.assertEqual(code_differ, 1)
+        self.assertIn("pause_seconds=70", why_differ)
+
+        code_off_only, why_off_only = judge({"reason": "final"}, None, self.helmets_log([step_off_sampler_off]), steps=("helmets_full_off",))
+        self.assertEqual(code_off_only, 0, why_off_only)
 
 
 if __name__ == "__main__":

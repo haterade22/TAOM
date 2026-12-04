@@ -86,6 +86,24 @@ public class AgentCapacityModuleTests
         Assert.IsNull(new AgentCapacitySettingsProvider().SelectedIndex);
     }
 
+    [TestMethod]
+    public void SettingsProvider_TrialSelectedIndex_OverridesTheSettingInMemory_AndRestoresWhenCleared()
+    {
+        var sut = new AgentCapacitySettingsProvider();
+        Assert.IsNull(sut.SelectedIndex);
+        try
+        {
+            AgentCapacitySettingsProvider.TrialSelectedIndex = 1;
+            Assert.AreEqual(1, sut.SelectedIndex);
+        }
+        finally
+        {
+            AgentCapacitySettingsProvider.TrialSelectedIndex = null;
+        }
+
+        Assert.IsNull(sut.SelectedIndex);
+    }
+
     private static PropertyInfo Property() => typeof(TaomSettings).GetProperty(nameof(TaomSettings.NativeAgentCapacity))!;
 
     [TestMethod]

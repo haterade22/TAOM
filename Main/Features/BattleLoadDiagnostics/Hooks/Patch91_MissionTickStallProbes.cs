@@ -1,5 +1,7 @@
+using System;
 using HarmonyLib;
 using TAOM.Features.MissionPerf.Hooks;
+using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.BattleLoadDiagnostics.Hooks;
@@ -29,16 +31,28 @@ public static class Mission_TickAgentsAndTeamsImp_StallProbe_Patch
 [HarmonyPatchCategory("Patch91_MissionTickStall")]
 public static class MissionState_TickMissionAux_StallProbe_Patch
 {
+    private static readonly Func<bool> IsCurrentMissionContinuing = () =>
+    {
+        var manager = GameStateManager.Current;
+        return Mission.Current?.CurrentState == Mission.State.Continuing
+               && manager?.ActiveState is MissionState
+               && !manager.ActiveStateDisabledByUser;
+    };
+
     // Only a Continuing mission arms the probe. Once EndMission has run, the next frame's Mission.OnTick
     // tears the mission down inside this call (CheckMissionEnd -> EndMissionInternal), and a long exit is
     // not a frozen battle: ExitStallSampler owns that window.
     [HarmonyPrefix]
-    public static void Prefix(MissionState __instance)
+    public static void Prefix(MissionState __instance, out bool __state)
     {
-        if (__instance.CurrentMission?.CurrentState == Mission.State.Continuing)
-            MissionTickStallProbe.MissionFrame.Enter();
+        __state = __instance.CurrentMission?.CurrentState == Mission.State.Continuing;
+        MissionTickStallProbe.MissionFrame.BeginFrame(__state, IsCurrentMissionContinuing);
     }
 
     [HarmonyFinalizer]
-    public static void Finalizer() => MissionTickStallProbe.MissionFrame.Exit();
+    public static void Finalizer(MissionState __instance, bool __state, Exception? __exception) =>
+        MissionTickStallProbe.MissionFrame.EndFrame(
+            __state,
+            __exception != null,
+            __instance.CurrentMission?.CurrentState == Mission.State.Continuing);
 }

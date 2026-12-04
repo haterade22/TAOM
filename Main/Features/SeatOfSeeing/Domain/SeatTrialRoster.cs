@@ -4,6 +4,7 @@ using System.Linq;
 using TAOM.Features.Chariot;
 using TAOM.Features.Elephant;
 using TAOM.Features.MissionPerf;
+using TAOM.Features.SkeletonBuffer;
 using TAOM.Features.Spider;
 using TAOM.Features.Stamina.Domain;
 using TAOM.Features.TroopRoles;
@@ -254,6 +255,16 @@ internal static class SeatTrialRoster
         new SeatTrialGroup("rohan_eastemnet_elite_lancer", 40),
     };
 
+    /// <summary>Culture and 1,500-soldier Erebor dwarf infantry army fielded on both sides in <c>helmets_full_off</c> and <c>helmets_full</c> (#1728): every troop in <c>troops/troops_erebor.xml</c> is a dwarf on foot whose battle rosters all include a helmet.</summary>
+    internal const string HelmetsCulture = "erebor";
+
+    internal static readonly IReadOnlyList<SeatTrialGroup> HelmetsArmy = new[]
+    {
+        new SeatTrialGroup("erebor_noble_infantry", 500),
+        new SeatTrialGroup("erebor_noble_longbeard", 500),
+        new SeatTrialGroup("erebor_reg_warrior", 500),
+    };
+
     internal const string SpearmenTroop = "fow_gondor_militia_spearman";
 
     internal const string ThrowerTroop = "gondor_har_javelineer";
@@ -269,6 +280,8 @@ internal static class SeatTrialRoster
     {
         if (RolesTrialRows.DuelNamedIn(steps))
             return duel == null ? Array.Empty<SeatTrialGroup>() : new[] { duel.PlayerGroup };
+        if (HelmetsTrialRows.NamedIn(steps))
+            return HelmetsArmy;
         if (RolesTrialRows.ThousandNamedIn(steps))
             return ThousandPlayer;
         if (RolesTrialRows.FullNamedIn(steps) || FarCostTrialRows.NamedIn(steps))
@@ -306,13 +319,13 @@ internal static class SeatTrialRoster
     internal static string HeroFor(string? steps) => RolesTrialRows.ShowNamedIn(steps) ? ShowHero : Hero;
 
     /// <summary>The enemy's army for a step list: the troop of <paramref name="duel"/> that stands on the enemy's side when the list names the duel step (nobody when no duel is armed), <see cref="ThousandEnemy"/> when the list names a thousand-soldier step, <see cref="FullEnemy"/> when it names the large battle, <see cref="WargFullEnemy"/> when it names the warg battle, <see cref="ShowEnemy"/> when it names the show step, <see cref="SpearsEnemy"/> when the list names the spears step, <see cref="BraceEnemy"/> when the list names the brace probe or its spear sibling, <see cref="OutnumberedEnemy"/> when the list names the outnumbered step, <see cref="RolesEnemy"/> when it names the roles battle, else <see cref="Enemy"/>, or the melee army of <see cref="CrewTrialRows.Enemy"/> when the list names a crew, a stamina, the spider, the warg or the chariot step.</summary>
-    internal static IReadOnlyList<SeatTrialGroup> EnemyFor(string? steps, DuelArmies? duel = null) => RolesTrialRows.DuelNamedIn(steps) ? (duel == null ? Array.Empty<SeatTrialGroup>() : new[] { duel.EnemyGroup }) : RolesTrialRows.ThousandNamedIn(steps) ? ThousandEnemy : RolesTrialRows.FullNamedIn(steps) || FarCostTrialRows.NamedIn(steps) ? FullEnemy : RolesTrialRows.WargFullNamedIn(steps) ? WargFullEnemy : RolesTrialRows.ShowNamedIn(steps) ? ShowEnemy : RolesTrialRows.ScreenArmiesNamedIn(steps) ? ScreenEnemy : RolesTrialRows.SpearsNamedIn(steps) ? SpearsEnemy : RolesTrialRows.BraceProbeNamedIn(steps) || RolesTrialRows.BraceProbeSpearNamedIn(steps) ? BraceEnemy : RolesTrialRows.OutnumberedNamedIn(steps) ? OutnumberedEnemy : RolesTrialRows.BattleNamedIn(steps) ? RolesEnemy : CrewTrialRows.NamedIn(steps) || StaminaTrialRows.NamedIn(steps) || SpiderTrialRows.NamedIn(steps) || WargTrialRows.NamedIn(steps) || ChariotTrialRows.NamedIn(steps) ? CrewTrialRows.Enemy : Enemy;
+    internal static IReadOnlyList<SeatTrialGroup> EnemyFor(string? steps, DuelArmies? duel = null) => RolesTrialRows.DuelNamedIn(steps) ? (duel == null ? Array.Empty<SeatTrialGroup>() : new[] { duel.EnemyGroup }) : HelmetsTrialRows.NamedIn(steps) ? HelmetsArmy : RolesTrialRows.ThousandNamedIn(steps) ? ThousandEnemy : RolesTrialRows.FullNamedIn(steps) || FarCostTrialRows.NamedIn(steps) ? FullEnemy : RolesTrialRows.WargFullNamedIn(steps) ? WargFullEnemy : RolesTrialRows.ShowNamedIn(steps) ? ShowEnemy : RolesTrialRows.ScreenArmiesNamedIn(steps) ? ScreenEnemy : RolesTrialRows.SpearsNamedIn(steps) ? SpearsEnemy : RolesTrialRows.BraceProbeNamedIn(steps) || RolesTrialRows.BraceProbeSpearNamedIn(steps) ? BraceEnemy : RolesTrialRows.OutnumberedNamedIn(steps) ? OutnumberedEnemy : RolesTrialRows.BattleNamedIn(steps) ? RolesEnemy : CrewTrialRows.NamedIn(steps) || StaminaTrialRows.NamedIn(steps) || SpiderTrialRows.NamedIn(steps) || WargTrialRows.NamedIn(steps) || ChariotTrialRows.NamedIn(steps) ? CrewTrialRows.Enemy : Enemy;
 
     /// <summary>The culture of the player's side for a step list: the show step's (Gondor), the warg battle's (Mordor), the screen step's (the Rohan riders' own), the roles battle's own, else <see cref="PlayerCulture"/>.</summary>
-    internal static string PlayerCultureFor(string? steps) => RolesTrialRows.ShowNamedIn(steps) ? ShowPlayerCulture : RolesTrialRows.WargFullNamedIn(steps) ? WargFullPlayerCulture : RolesTrialRows.ScreenArmiesNamedIn(steps) ? RolesEnemyCulture : RolesTrialRows.NamedIn(steps) || FarCostTrialRows.NamedIn(steps) ? RolesPlayerCulture : PlayerCulture;
+    internal static string PlayerCultureFor(string? steps) => HelmetsTrialRows.NamedIn(steps) ? HelmetsCulture : RolesTrialRows.ShowNamedIn(steps) ? ShowPlayerCulture : RolesTrialRows.WargFullNamedIn(steps) ? WargFullPlayerCulture : RolesTrialRows.ScreenArmiesNamedIn(steps) ? RolesEnemyCulture : RolesTrialRows.NamedIn(steps) || FarCostTrialRows.NamedIn(steps) ? RolesPlayerCulture : PlayerCulture;
 
     /// <summary>The culture of the enemy's side for a step list: the show step's (Gundabad), the warg battle's (the Rohirrim's), the screen step's (the Gundabad troops' own), the roles battle's own, else <see cref="EnemyCulture"/>.</summary>
-    internal static string EnemyCultureFor(string? steps) => RolesTrialRows.ShowNamedIn(steps) ? ShowEnemyCulture : RolesTrialRows.WargFullNamedIn(steps) ? WargFullEnemyCulture : RolesTrialRows.ScreenArmiesNamedIn(steps) ? RolesPlayerCulture : RolesTrialRows.NamedIn(steps) || FarCostTrialRows.NamedIn(steps) ? RolesEnemyCulture : EnemyCulture;
+    internal static string EnemyCultureFor(string? steps) => HelmetsTrialRows.NamedIn(steps) ? HelmetsCulture : RolesTrialRows.ShowNamedIn(steps) ? ShowEnemyCulture : RolesTrialRows.WargFullNamedIn(steps) ? WargFullEnemyCulture : RolesTrialRows.ScreenArmiesNamedIn(steps) ? RolesPlayerCulture : RolesTrialRows.NamedIn(steps) || FarCostTrialRows.NamedIn(steps) ? RolesEnemyCulture : EnemyCulture;
 
     /// <summary>The ids the game does not have, each once and tagged <c>culture:</c> or <c>character:</c>, and <c>duel:armies</c> when the list names the duel step and no duel is armed; empty when the mission can open.</summary>
     internal static IReadOnlyList<string> Missing(Func<string, bool> cultureExists, Func<string, bool> characterExists, string? steps = null, DuelArmies? duel = null)

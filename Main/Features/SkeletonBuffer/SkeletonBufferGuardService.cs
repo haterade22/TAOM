@@ -38,6 +38,15 @@ public sealed class SkeletonBufferGuardService : ISkeletonBufferGuardService
 
     private const string ForeignReason = "already guarded by another module (the site holds a jump), so TAOM writes nothing at this site";
 
+    /// <summary>
+    /// PE header fingerprints (from <see cref="EngineSignatureCache.BuildKey"/> without file timestamp) of
+    /// <c>TaleWorlds.Native.dll</c> builds whose five added frame-allocator table offsets have been verified.
+    /// </summary>
+    internal static readonly string[] VerifiedExtraTableBuilds =
+    {
+        "pe|6AF2FF4C|D9D10B|ED3000|A26A00|9D9ED4|1000|A2616C",
+    };
+
     private readonly ISkeletonBufferSettingsProvider _settings;
     private readonly ISkeletonBufferMemoryAdapter _memory;
     private readonly IDedicatedServerProvider _server;
@@ -50,6 +59,7 @@ public sealed class SkeletonBufferGuardService : ISkeletonBufferGuardService
     private bool _siteTouched;
     private long _globalAddress;
     private bool _watchPool2;
+    private bool _watchExtraTables;
     private bool _guarded1, _guarded2;
     private long _counter1, _counter2;
 
@@ -64,6 +74,8 @@ public sealed class SkeletonBufferGuardService : ISkeletonBufferGuardService
     }
 
     public SkeletonBufferTarget? Target { get; private set; }
+
+    public bool GuardEnabledAtLaunch { get; private set; } = true;
 
     public void Install()
     {
@@ -89,8 +101,20 @@ public sealed class SkeletonBufferGuardService : ISkeletonBufferGuardService
     {
         if (_server.IsDedicatedServer)
         {
+            GuardEnabledAtLaunch = false;
             Say(_logger.LogInfo, SkeletonBufferLines.GuardOff("dedicated server, nothing is drawn"));
             return;
+        }
+
+        Exception? settingsError = null;
+        try
+        {
+            GuardEnabledAtLaunch = _settings.GuardEnabled;
+        }
+        catch (Exception ex)
+        {
+            GuardEnabledAtLaunch = false;
+            settingsError = ex;
         }
 
         var scan = Stopwatch.StartNew();
@@ -154,8 +178,10 @@ public sealed class SkeletonBufferGuardService : ISkeletonBufferGuardService
         }
 
         var pool2Problem = Pool2Problem(found);
+        var buildKey = EngineSignatureCache.BuildKey("pe", headers, text.VirtualAddress, text.VirtualSize);
         _globalAddress = moduleBase + found.GlobalRva;
         _watchPool2 = pool2Problem == null;
+        _watchExtraTables = buildKey != null && Array.IndexOf(VerifiedExtraTableBuilds, buildKey) >= 0;
         _guarded1 = found.ForeignGuardPresent;
         _guarded2 = found.Pool2ForeignGuardPresent;
         PublishTarget();
@@ -166,7 +192,12 @@ public sealed class SkeletonBufferGuardService : ISkeletonBufferGuardService
         if (_guarded2)
             Say(_logger.LogInfo, SkeletonBufferLines.GuardOffPool(2, ForeignReason));
         if (_guarded1 && _guarded2) return;
-        if (!_settings.GuardEnabled)
+        if (settingsError != null)
+        {
+            Say(_logger.LogWarning, SkeletonBufferLines.GuardOff("reading the guard setting threw " + settingsError.GetType().Name + ": " + settingsError.Message));
+            return;
+        }
+        if (!GuardEnabledAtLaunch)
         {
             Say(_logger.LogInfo, SkeletonBufferLines.GuardOff("setting off (MCM Skeleton Buffer Guard)"));
             return;
@@ -185,7 +216,7 @@ public sealed class SkeletonBufferGuardService : ISkeletonBufferGuardService
     }
 
     private void PublishTarget() =>
-        Target = new SkeletonBufferTarget(_globalAddress, _guarded1, _counter1, _watchPool2, _guarded2, _counter2);
+        Target = new SkeletonBufferTarget(_globalAddress, _guarded1, _counter1, _watchPool2, _guarded2, _counter2, _watchExtraTables);
 
     /// <summary>Pool 1's site, or null (after one reason line) when it cannot be trusted.</summary>
     private PoolPlan? PlanPool1(SkeletonBufferSignatureResult found, byte[] code, int textRva)

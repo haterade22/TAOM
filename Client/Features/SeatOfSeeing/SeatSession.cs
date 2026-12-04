@@ -162,6 +162,32 @@ internal sealed class SeatSession
     /// <summary>Puts mission time back to normal without a word: the field trial's release after a failed step.</summary>
     internal void ResetTime() => _time.Cancel();
 
+    /// <summary>Moves and holds the seated camera at <paramref name="pose"/> on the next frame; false while off, rising, faulted, or when the pose or terrain is not finite.</summary>
+    internal bool PlaceCamera(SeatPose pose)
+    {
+        if (State != SeatState.Seated || Faulted || !SeatCameraMath.IsFinite(pose))
+            return false;
+
+        var (x, y) = _screen.ClampToBoundary(pose.X, pose.Y);
+        if (!FiniteFloatValidator.IsFinite(x) || !FiniteFloatValidator.IsFinite(y))
+            return false;
+
+        var ground = _screen.GroundHeight(x, y, pose.Z);
+        if (!FiniteFloatValidator.IsFinite(ground))
+            return false;
+
+        var capped = SeatCameraMath.CapHeight(new SeatPose(x, y, pose.Z, pose.Yaw, pose.Pitch), _heightLimit);
+        var placed = SeatCameraMath.AboveGround(capped, ground, SeatCameraMath.MinHeight);
+        LetGo("place");
+        _flying = false;
+        _rotating = false;
+        _zoomTarget = float.NaN;
+        _ground = ground;
+        _flight = SeatCameraMath.FlightOf(placed, ground);
+        _applied = placed;
+        return true;
+    }
+
     /// <summary>Once per real frame, from <c>OnMissionScreenTick</c>. A frame with no key and no stored deployment edge reads no setting and no fact.</summary>
     internal void OnScreenTick(bool keyPressed)
     {

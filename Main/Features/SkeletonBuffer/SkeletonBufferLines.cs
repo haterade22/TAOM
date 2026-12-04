@@ -1,5 +1,7 @@
 // Adapted from yotthani's VanillaTuning (MIT, (c) 2026 yotthani), frame-buffer-guard and frame-buffer-watch.
+using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 
 namespace TAOM.Features.SkeletonBuffer;
 
@@ -60,4 +62,75 @@ internal static class SkeletonBufferLines
             "; pool 2 peak: {0} of {1} entries ({2:0.0} %){3}{4}",
             state.Pool2PeakFill, SkeletonBufferWatchState.Pool2Capacity, state.Pool2PeakPercent,
             state.Pool2OverNinety ? OverNinety : "", pool2GuardNote == null ? "" : "; " + pool2GuardNote);
+
+    internal static string TableThreshold(string tableName, int thresholdPercent, int fill, int capacity, int agents, double seconds) =>
+        string.Format(CultureInfo.InvariantCulture,
+            "{0} {1} passed {2} %: {3} of {4} entries ({5:0.0} %), {6} agents, {7:0.0} s into the mission",
+            Tag, tableName, thresholdPercent, fill, capacity, fill * 100.0 / capacity, agents, seconds);
+
+    internal static string GuardFirstRefusal(int pool, int refusals, int agents, double seconds) =>
+        string.Format(CultureInfo.InvariantCulture,
+            "{0} guard first refusal on pool {1}: {2} refusal(s), {3} agents, {4:0.0} s into the mission",
+            Tag, pool, refusals, agents, seconds);
+
+    /// <summary>
+    /// The second mission-end line (peaks of the five added tables and the helmet fit budget counts), or null
+    /// when neither added tables had readings nor the helmet budget was enabled.
+    /// </summary>
+    internal static string? ExtraTablesAndBudgetPeak(SkeletonBufferWatchState state, bool budgetEnabled, int fitted, int notFitted, int peakMeshes)
+    {
+        var hasExtras = state.AnyExtraHasSamples;
+        if (!hasExtras && !budgetEnabled)
+            return null;
+
+        var sb = new StringBuilder(Tag);
+        if (hasExtras)
+        {
+            sb.Append(" other tables peak: ");
+            var first = true;
+            for (var i = 0; i < SkeletonBufferWatchState.ExtraTables.Length; i++)
+            {
+                if (!state.ExtraHasSamples(i))
+                    continue;
+                if (!first)
+                    sb.Append(", ");
+                first = false;
+                var spec = SkeletonBufferWatchState.ExtraTables[i];
+                sb.AppendFormat(CultureInfo.InvariantCulture, "{0} {1}/{2} ({3:0.0} %)",
+                    spec.Name, state.ExtraPeakFill(i), spec.Capacity, state.ExtraPeakPercent(i));
+            }
+            sb.Append("; ");
+        }
+        else
+        {
+            sb.Append(' ');
+        }
+
+        if (budgetEnabled)
+            sb.AppendFormat(CultureInfo.InvariantCulture, "helmets: fitted={0}, not fitted={1}, peak={2} meshes ({3} entries) (budget)",
+                fitted, notFitted, peakMeshes, (long)peakMeshes * SkeletonBufferWatchState.EntriesPerSkeleton);
+        else
+            sb.Append("helmets: budget off");
+        return sb.ToString();
+    }
+
+    /// <summary>One present-fill summary line for stall reports.</summary>
+    internal static string PresentFill(IReadOnlyList<(string Name, int? Fill, int Capacity)> tables, string pool1Guard, string? pool2Guard)
+    {
+        var sb = new StringBuilder(Tag).Append(" present fill: ");
+        for (var i = 0; i < tables.Count; i++)
+        {
+            if (i > 0)
+                sb.Append(", ");
+            var (name, fill, capacity) = tables[i];
+            if (fill.HasValue)
+                sb.AppendFormat(CultureInfo.InvariantCulture, "{0} {1}/{2} ({3:0.0} %)", name, fill.Value, capacity, fill.Value * 100.0 / capacity);
+            else
+                sb.AppendFormat(CultureInfo.InvariantCulture, "{0} na/{1}", name, capacity);
+        }
+        sb.Append("; guard: pool 1 ").Append(pool1Guard);
+        if (pool2Guard != null)
+            sb.Append(", pool 2 ").Append(pool2Guard);
+        return sb.ToString();
+    }
 }

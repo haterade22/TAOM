@@ -31,7 +31,17 @@ public sealed class LargeBattlesSettingsProvider : ILargeBattlesSettingsProvider
     /// </summary>
     internal static bool TrialOn { get; set; }
 
-    public LargeBattlesSettings Get() => TrialOn ? new LargeBattlesSettings(true, DefaultSlots) : From(Settings);
+    /// <summary>
+    /// Optional slot count used while <see cref="TrialOn"/> is true (for example 3,400 slots in <c>helmets_full</c>, #1728).
+    /// Clamped and rounded to <see cref="SlotStep"/>; null keeps <see cref="DefaultSlots"/>. Set at <c>CommandTrialRun.Arm</c>, cleared at <c>Close</c>.
+    /// </summary>
+    internal static int? TrialSlots { get; set; }
+
+    public LargeBattlesSettings Get() => TrialOn
+        ? new LargeBattlesSettings(true, TrialSlots.HasValue
+            ? RoundToStep(SettingClamp.Clamp(TrialSlots, DefaultSlots, MinSlots, MaxSlots))
+            : DefaultSlots)
+        : From(Settings);
 
     internal static LargeBattlesSettings From(TaomSettings? s) => new(
         s?.EnableLargeBattles ?? DefaultEnabled,

@@ -10,6 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Adapters;
 using TAOM.Composition;
+using TAOM.Core.Diagnostics;
 using TAOM.Core.Logging;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CrashReport;
@@ -38,6 +39,7 @@ public class SkeletonBufferWiringTests
         _container = new Container();
         _container.RegisterInstance(Substitute.For<IModLogger>());
         _container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
+        _container.RegisterInstance(Substitute.For<IOutcomeLog>());
         _sut.RegisterServices(_container);
     }
 
@@ -51,12 +53,14 @@ public class SkeletonBufferWiringTests
     }
 
     [TestMethod]
-    public void Module_IsEnabledAndHasNoHarmonyPatch()
+    public void Module_IsEnabledAndDeclaresPatch191AtGameInit()
     {
         Assert.AreEqual("SkeletonBuffer", _sut.Id);
         Assert.IsNull(_sut.ParkedReason);
         Assert.IsFalse(_sut.OwnsSaveData);
-        Assert.AreEqual(0, _sut.PatchCategories.Count);
+        Assert.AreEqual(1, _sut.PatchCategories.Count);
+        Assert.AreEqual(SkeletonBufferModule.PatchCategory, _sut.PatchCategories[0].Category);
+        Assert.AreEqual(ApplyPhase.GameInit, _sut.PatchCategories[0].Phase);
         Assert.AreEqual(0, _sut.CampaignBehaviors.Count);
         Assert.AreEqual(0, _sut.GameModels.Count);
     }
@@ -73,12 +77,27 @@ public class SkeletonBufferWiringTests
     {
         var guard = _container.Resolve<ISkeletonBufferGuardService>();
         var watch = _container.Resolve<SkeletonBufferWatchService>();
+        var budget = _container.Resolve<HelmetFitBudget>();
+        var snapshots = _container.Resolve<IFrameTableSnapshotProvider>();
 
         Assert.IsInstanceOfType(guard, typeof(SkeletonBufferGuardService));
         Assert.AreSame(guard, _container.Resolve<ISkeletonBufferGuardService>());
         Assert.AreSame(watch, _container.Resolve<SkeletonBufferWatchService>());
+        Assert.AreSame(budget, _container.Resolve<HelmetFitBudget>());
+        Assert.AreSame(watch, snapshots);
         Assert.IsInstanceOfType(_container.Resolve<ISkeletonBufferMemoryAdapter>(), typeof(SkeletonBufferMemoryAdapter));
         Assert.IsInstanceOfType(_container.Resolve<ISkeletonBufferEngineAdapter>(), typeof(SkeletonBufferEngineAdapter));
+    }
+
+    [TestMethod]
+    public void InitializeStatics_WiresLoggerAndBudgetIntoPatchContext()
+    {
+        SkeletonBufferPatchContext.Logger = null;
+        SkeletonBufferPatchContext.Budget = null;
+        _sut.InitializeStatics(_container);
+
+        Assert.AreSame(_container.Resolve<IModLogger>(), SkeletonBufferPatchContext.Logger);
+        Assert.AreSame(_container.Resolve<HelmetFitBudget>(), SkeletonBufferPatchContext.Budget);
     }
 
     [TestMethod]
@@ -104,6 +123,7 @@ public class SkeletonBufferWiringTests
         Assert.IsNull(type.GetMethod("OnBehaviorInitialize", flags), "never fires for a behavior TAOM adds (#606)");
         Assert.IsNotNull(type.GetMethod("OnRemoveBehavior", flags));
         Assert.IsNotNull(type.GetMethod("OnEndMission", flags));
+        Assert.IsNotNull(type.GetMethod("OnAgentDeleted", flags));
 
         var source = RepoPaths.ReadSource("Main/Features/SkeletonBuffer/Hooks/SkeletonBufferWatchMissionBehavior.cs", stripComments: true);
         Assert.IsTrue(Regex.IsMatch(source,
@@ -199,6 +219,8 @@ public class SkeletonBufferWiringTests
                      "Main/Features/SkeletonBuffer/SkeletonBufferCave.cs",
                      "Main/Features/SkeletonBuffer/SkeletonBufferWatchState.cs",
                      "Main/Features/SkeletonBuffer/SkeletonBufferLines.cs",
+                     "Main/Features/SkeletonBuffer/HelmetFitBudget.cs",
+                     "Main/Features/SkeletonBuffer/SkeletonBufferPatchContext.cs",
                  })
         {
             var source = RepoPaths.ReadSource(path, stripComments: true);
