@@ -127,7 +127,8 @@ class FakeMachine(rr.Machine):
         if args[0] == "git":
             if "push" in args and self.failing("push"):
                 return 1, "network down"
-            if "worktree" in args and "remove" in args and "-review-refresh-" in args[-1] and self.failing("worktree"):
+            if ("worktree" in args and "remove" in args and "-review-refresh-" in args[-1]
+                    and Path(args[-1]).exists() and self.failing("worktree")):
                 return 128, "locked"
             return super().command(args, cwd, timeout)
         self.commands.append(args)
@@ -320,6 +321,15 @@ class DueTests(RefreshCase):
         plain = self.machine.command
         self.machine.command = lambda args, cwd, timeout: (1, "no auth") if args[:3] == ["gh", "pr", "list"] else plain(args, cwd, timeout)
         self.assertEqual(self.call("due")[0], 2)
+
+    def test_f3_a_dry_run_that_cannot_tell_if_it_is_due_tells_nobody(self):
+        self.git("push", "-q", "origin", "main:refs/heads/review-refresh/2026-02-20")
+        plain = self.machine.command
+        self.machine.command = lambda args, cwd, timeout: (1, "no auth") if args[:3] == ["gh", "pr", "list"] else plain(args, cwd, timeout)
+        self.assertEqual(self.call("run", "--dry-run")[0], 2)
+        self.assertEqual(self.machine.notices, [])
+        self.assertEqual(self.call("run")[0], 2)  # the scheduled task has no console: it still tells
+        self.assertEqual([title for title, _ in self.machine.notices], ["Toy: the review refresh cannot tell if it is due"])
 
     def test_a_crash_of_due_exits_2_and_prints_its_traceback(self):
         path = self.repo / "tools/review_refresh_kit/config.toml"
@@ -828,6 +838,21 @@ class RunTests(RefreshCase):
         self.assertTrue((self.state / "2026-03-01/critic_outside_2.md").exists())
         self.assertIn("critic second pass: 3 remaining non-severe findings", self.notes())
 
+    def test_f7_the_critic_diff_keeps_crlf_line_ends_as_they_are(self):
+        self.write(".claude/review/lenses/5-flow.md", "Find a lost wave.\r\nSECRET EXAMPLE\r\n")
+        self.commit("crlf lens")
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/5-flow.md").write_bytes(
+                b"Find a lost wave. New check.\r\n")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        raw = (self.state / "2026-03-01/change.diff").read_bytes()
+        self.assertIn(b"\r\n", raw)
+        self.assertNotIn(b"\r\r\n", raw)
+
     def test_a_repair_that_disputes_a_critic_finding_stops_the_run_for_a_person(self):
         plain = self.machine.claude
 
@@ -1172,6 +1197,7 @@ class FailurePathTests(RefreshCase):
 
     def test_h1_a_checkout_that_cannot_be_removed_is_no_stop(self):
         self.failed_once_then_ok("worktree")
+        self.assertEqual(self.machine.fail["worktree"], 0)
         self.assertTrue(any("ready" in title for title, _ in self.machine.notices))
 
     def test_h1_an_open_pull_request_is_not_made_again(self):
@@ -1274,6 +1300,31 @@ class FailurePathTests(RefreshCase):
         self.call("run")
         self.assertEqual(sum("gave up" in title for title, _ in self.machine.notices), 1)
 
+    def test_f3_a_dry_run_writes_no_state_and_tells_nobody(self):
+        folder = self.state / "2026-02-20"
+        folder.mkdir(parents=True)
+        state = folder / "state.json"
+        state.write_text(json.dumps({"since": "2026-01-01", "date": "2026-02-20", "done": ["worktree"],
+                                     "attempts": 3, "notes": []}), encoding="utf-8")
+        before = state.read_bytes()
+        rc, out = self.call("run", "--dry-run")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(state.read_bytes(), before)
+        self.assertEqual(self.machine.notices, [])
+
+    def test_f3_a_run_that_finds_the_lock_taken_writes_no_state(self):
+        folder = self.state / "2026-02-20"
+        folder.mkdir(parents=True)
+        state = folder / "state.json"
+        state.write_text(json.dumps({"since": "2026-01-01", "date": "2026-02-20", "done": ["worktree"],
+                                     "attempts": 3, "notes": []}), encoding="utf-8")
+        (self.state / ".lock").write_text(str(os.getpid() + 1), encoding="utf-8")
+        before = state.read_bytes()
+        rc, out = self.call("run")
+        self.assertEqual((rc, "another run holds the lock" in out), (0, True), out)
+        self.assertEqual(state.read_bytes(), before)
+        self.assertEqual(self.machine.notices, [])
+
     def test_m4_a_checkout_that_is_gone_starts_the_run_again_from_its_worktree(self):
         self.machine.gates = [GREEN, RED, RED]
         self.assertEqual(self.call("run")[0], 1)
@@ -1321,10 +1372,16 @@ class FailurePathTests(RefreshCase):
                 (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/half.md").write_text("half\n", encoding="utf-8")
         self.machine.edit = edit
         plain = self.machine.claude
-        self.machine.claude = lambda prompt_file, *a, **how: (0, "blocked") \
-            if half["on"] and how.get("edit") and Path(prompt_file).stem.startswith("prompt_repair") else plain(prompt_file, *a, **how)
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            if half["on"] and how.get("edit") and Path(prompt_file).stem.startswith("prompt_repair"):
+                return 0, "blocked"
+            return rc, text
+        self.machine.claude = claude
         self.machine.gates = [GREEN, RED]
         self.assertEqual(self.call("run")[0], 1)
+        self.assertTrue((self.state / "2026-03-01/draft/_claude/review/half.md").exists())
         half["on"] = False
         self.machine.gates = [RED]
         self.assertEqual(self.call("run")[0], 0)
@@ -2192,6 +2249,42 @@ class CommandLineTests(unittest.TestCase):
             rr.main(["run", "--help"])
         self.assertEqual(exited.exception.code, 0)
         self.assertIn("--overrule", out.getvalue())
+
+
+class ReadRightsTests(unittest.TestCase):
+    def write_kit(self, folder: Path) -> Path:
+        kit = folder / "kit"
+        kit.mkdir(parents=True)
+        (kit / "config.toml").write_text('[claude]\nread_commands = ["python {root}/tools/x.py", "git log"]\n', encoding="utf-8")
+        return kit
+
+    def test_f8_a_root_with_a_space_is_quoted_in_each_read_command(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "my repo"
+            cfg = rr.load_config(root, self.write_kit(root))
+            self.assertEqual(rr.read_rights(cfg)["commands"], [f'python "{root.as_posix()}/tools/x.py"', "git log"])
+
+    def test_f8_a_root_without_a_space_is_not_quoted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path("/plain/repo")
+            cfg = rr.load_config(root, self.write_kit(Path(folder)))
+            commands = rr.read_rights(cfg)["commands"]
+            self.assertEqual(commands, [f"python {root.as_posix()}/tools/x.py", "git log"])
+            self.assertFalse(any('"' in c for c in commands))
+
+    def test_f8_each_template_form_keeps_the_path_one_word(self):
+        for root, template, expected in (
+            ("/my repo", 'python "{root}/tools/x.py"', 'python "/my repo/tools/x.py"'),  # the template quotes it already
+            ("/my repo", "python {root}/tools/x.py; echo ok", 'python "/my repo/tools/x.py"; echo ok'),
+            ("/my repo", "tool --paths={root}/a:{root}/b", 'tool --paths="/my repo/a:/my repo/b"'),
+            ("/plain/repo", "tool --paths={root}/a:{root}/b", "tool --paths=/plain/repo/a:/plain/repo/b"),
+            ("/O'Neil/repo", "python {root}/tools/x.py", "python \"/O'Neil/repo/tools/x.py\""),
+        ):
+            with self.subTest(root=root, template=template), tempfile.TemporaryDirectory() as folder:
+                kit = Path(folder) / "kit"
+                kit.mkdir()
+                (kit / "config.toml").write_text(f"[claude]\nread_commands = [{json.dumps(template)}]\n", encoding="utf-8")
+                self.assertEqual(rr.read_rights(rr.load_config(Path(root), kit))["commands"], [expected])
 
 
 class GlobTests(unittest.TestCase):

@@ -203,7 +203,9 @@ the first follow-up below.
   before the lock and in a dry run (F3); the critic's diff file is written in text mode, so CRLF lines double on Windows (F7);
   `claude.read_commands` does not quote a root path with spaces (F8); two tests cannot fail as written
   (`test_m10_a_draft_left_by_a_stopped_round_is_not_adopted_later`, F10; `test_h1_a_checkout_that_cannot_be_removed_is_no_stop`,
-  F11). Not applied: a race of two overrules at once (F1: the second must stall for the first's whole run between its check
+  F11). All five are fixed in #1752.
+  Not applied (#1753 asks for that decision):
+  a race of two overrules at once (F1: the second must stall for the first's whole run between its check
   and the lock) and a run started under `run` that publishes after the policy changes (F6: no TAOM run exists).
 - The Grok blind review of the same change: the publish commit runs the git hooks, and the commit-msg hook runs the
   worktree's `tools/check_commit_msg.py`, which `tools/check_*.py` let the editor change, so under `draft` model code

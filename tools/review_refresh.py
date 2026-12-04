@@ -248,7 +248,15 @@ def deny_path(path) -> str:
 
 def read_rights(cfg) -> dict:
     """The commands, deny rules and extra folders of a step that must look things up, for example in a library's source."""
-    commands = [c.replace("{root}", cfg.root.as_posix()) for c in cfg.get("claude.read_commands", [])]
+    root = cfg.root.as_posix()
+
+    def expand(match):  # a path with a space stays one word, in the command and in its Bash(...) allow rule
+        path = root + match.group(1).replace("{root}", root)
+        quoted = match.start() > 0 and match.string[match.start() - 1] in "\"'"  # the template quotes it already
+        return f'"{path}"' if not quoted and re.search(r"[\s']", path) else path
+
+    # the path ends at a space, a quote or a shell operator
+    commands = [re.sub(r"\{root\}([^\s\"';&|<>()]*)", expand, c) for c in cfg.get("claude.read_commands", [])]
     return {"commands": commands, "deny": cfg.get("claude.read_deny", []),
             "dirs": [Path(d).expanduser() for d in cfg.get("claude.read_dirs", [])]}
 
@@ -883,7 +891,7 @@ class Run:
         diff = self.folder / f"change{suffix}.diff"
         git(self.machine, self.tree, "add", "--intent-to-add", "--all")
         changes = git(self.machine, self.tree, "diff", "HEAD")
-        diff.write_text(changes, encoding="utf-8")
+        diff.write_text(changes, encoding="utf-8", newline="")  # git's own line ends: text mode makes a CRLF line CR CR LF
         prompt = self.prompt("critic", suffix=suffix, diff=diff.as_posix())
         critics = json.dumps([self.cfg["claude.critic_model"], self.cfg.get("critic", [])], sort_keys=True, default=str)
         question = "\0".join((changes, prompt.read_text(encoding="utf-8"), critics))
@@ -1367,15 +1375,25 @@ def command_run(cfg, machine, now=False, dry_run=False, overrule=None) -> int:
     files = tree_files(cfg, machine)
     past = [Run(cfg, machine, f.parent, "") for f in sorted(home.glob("20*/state.json"))]
     past = [r for r in past if len(r.state["done"]) < len(STAGES)]
-    for old in past:
-        old.gave_up()  # a run that was killed leaves no stop behind, and nobody would hear of it
+    if past and not dry_run:  # a dry run writes nothing; under the lock, a state read before it never overwrites a run's progress
+        lock = take_lock(home)
+        if lock:
+            try:
+                for old in past:
+                    if old.state_file.exists():
+                        fresh = Run(cfg, machine, old.folder, "")
+                        if len(fresh.state["done"]) < len(STAGES):
+                            fresh.gave_up()  # a run that was killed leaves no stop behind, and nobody would hear of it
+            finally:
+                release_lock(lock)
     again = unfinished(home, retry=now)
     is_due, reason = True, ""
     if not again:  # a stopped run goes on whatever the trunk's evidence says
         try:
             is_due, reason = due(cfg, machine, files)
         except Stop as ex:  # the scheduled task has no console: without a notice this stops every night in silence
-            machine.notify(f"{cfg['name']}: the review refresh cannot tell if it is due", str(ex))
+            if not dry_run:  # a dry run has a person at its console
+                machine.notify(f"{cfg['name']}: the review refresh cannot tell if it is due", str(ex))
             raise
     wait = too_soon(cfg, machine, home)
     if not again and not now and (wait or not is_due):
