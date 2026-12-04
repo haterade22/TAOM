@@ -1,0 +1,17 @@
+# In-game check of #1738: the Shield Wall shutting out suppressing fire (#1719), moved from 1719.toml when #1719 closed on 2026-12-04.
+# morale: Main/Features/TroopRoles/TroopRoleChecks.cs (Morale); ends with walled={n} on pass, or skips with reason=walled walled={n} when every
+#   suppressing missile was shut out by a Shield Wall, or with reason=none-paid victims={n} walled={n}. walled above 0 proves the gate fired.
+# walls (TroopRoleChecks.Walls, from the same battle) says where the suppressing missiles on enemy men met the wall: walled= open= detached= no_shield=
+#   mounted=, the first reason each missile the wall let through. Read it beside a morale line with walled=0; it is not a check of its own.
+issue = 1738
+title = "Owed game check: a shield wall shuts out suppressing fire"
+fixed_in = "62dfee4ab"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.morale-walled"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a Custom Battle, where no career acts, of crossbowmen against shield infantry ordered into Shield Wall"
+reached = ['\[Check\] id=taom\.troop-roles\.morale result=(pass|skip reason=walled|skip reason=none-paid) .*walled=[1-9][0-9]*$']
+pass = ['\[Check\] id=taom\.troop-roles\.morale result=(pass victims=[1-9][0-9]* ticks=[1-9][0-9]* morale=[0-9.]+ strongest=[0-9.]+ missiles=[0-9]+ shields=[0-9]+|skip reason=walled|skip reason=none-paid victims=[1-9][0-9]*) walled=[1-9][0-9]*$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
+absence = "not-reached"

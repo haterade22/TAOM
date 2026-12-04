@@ -1599,5 +1599,66 @@ public class RoleEffectHooksTests
         Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(Attack(troll), in missile, 100f), Delta, "a missile");
         Assert.AreEqual(0f, TroopRoleHooks.RecklessDamage(Attack(troll), in melee, 0f), Delta);
         Assert.AreEqual(1L, runtime.Telemetry.Snapshot().RecklessBlows);
+
+        var blocked = CollisionDataFixture.With(isColliderAgent: true, attackBlockedWithShield: true, collisionResult: CombatCollisionResult.Blocked);
+        var world = CollisionDataFixture.With(collisionResult: CombatCollisionResult.HitWorld);
+        var fall = CollisionDataFixture.With(fallSpeed: 5f);
+        for (var i = 0; i < 2; i++)
+            TroopRoleHooks.RecklessDamage(Attack(troll), in blocked, 100f);
+        for (var i = 0; i < 3; i++)
+            TroopRoleHooks.RecklessDamage(Attack(troll), in world, 100f);
+        TroopRoleHooks.RecklessDamage(Attack(troll), in fall, 100f);
+        TroopRoleHooks.RecklessDamage(Attack(other), in noBlow, 100f);
+        var s = runtime.Telemetry.Snapshot();
+        Assert.AreEqual((1L, 2L, 3L), (s.RageUnlanded, s.RageBlocked, s.RageOther), "the raging troll's calls with no landed strike, each reason its own count; no missile, no fall, no calm troll");
     }
+
+    [TestMethod]
+    public void RecklessDamage_ACallWithNoLandedStrike_AllocatesNothing()
+    {
+        Assert.IsTrue(AllocationCounter.Available, "without the counter this test proves nothing");
+        var runtime = Arm();
+        var troll = Man("troll", 3);
+        var victim = Man("swordsman", 5);
+        var trait = runtime.ProfileOf(troll.Character).Traits.Reckless;
+        for (var i = 0; i < 400 && runtime.Reckless.DamagePercentOf(3, troll) == 0f; i++)
+        {
+            runtime.Reckless.PostKill(troll, 3, victim, trait);
+            runtime.Reckless.Frame(1f, new RageWorld());
+        }
+        Assert.IsTrue(runtime.Reckless.DamagePercentOf(3, troll) > 0f, "the troll rages");
+        var attack = default(AttackInformation);
+        attack.AttackerAgent = troll;
+        attack.AttackerAgentCharacter = troll.Character;
+        attack.VictimAgent = victim;
+        attack.VictimAgentCharacter = victim.Character;
+        var blocked = CollisionDataFixture.With(isColliderAgent: true, attackBlockedWithShield: true, collisionResult: CombatCollisionResult.Blocked);
+        TroopRoleHooks.RecklessDamage(in attack, in blocked, 100f);
+
+        const int batch = 200;
+        var allocated = long.MaxValue;
+        for (var run = 0; run < 5 && allocated != 0; run++)
+        {
+            var before = AllocationCounter.ReadOrZero();
+            for (var i = 0; i < batch; i++)
+            {
+                TroopRoleHooks.RecklessDamage(in attack, in blocked, 100f);
+            }
+            allocated = System.Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
+        }
+
+        Assert.AreEqual(0, allocated, "bytes for 200 blocked calls of a raging troll");
+        Assert.IsTrue(runtime.Telemetry.Snapshot().RageBlocked > batch, "each call was counted");
+    }
+
+    [DataTestMethod]
+    [DataRow(CombatCollisionResult.None, false, RageMiss.Unlanded)]
+    [DataRow(CombatCollisionResult.Blocked, false, RageMiss.Other)]
+    [DataRow(CombatCollisionResult.Parried, false, RageMiss.Other)]
+    [DataRow(CombatCollisionResult.StrikeAgent, true, RageMiss.Blocked)]
+    [DataRow(CombatCollisionResult.ChamberBlocked, false, RageMiss.Other)]
+    [DataRow(CombatCollisionResult.HitWorld, false, RageMiss.Other)]
+    [DataRow(CombatCollisionResult.StrikeAgent, false, RageMiss.Other)]
+    public void RageMissOf_TheCollision_NamesWhy(CombatCollisionResult result, bool blockedWithShield, RageMiss expected) =>
+        Assert.AreEqual(expected, TroopRoleHooks.RageMissOf(result, blockedWithShield));
 }

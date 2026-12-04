@@ -159,13 +159,13 @@ public class RoleEffectWiringTests
         StringAssert.Contains(runner, "InShieldWall = man => man.Formation is { } formation && formation.ArrangementOrder.OrderEnum == ArrangementOrder.ArrangementOrderEnum.ShieldWall;");
         StringAssert.Contains(runner, "IsDetached = man => man.IsDetachedFromFormation;");
         StringAssert.Contains(runner, "WieldsShield = CombatMechanicsHooks.WieldsShield;");
-        StringAssert.Contains(runner, "BehindShieldWall(man, shieldStoppedIt, HasMount, InShieldWall, IsDetached, WieldsShield);");
+        StringAssert.Contains(runner, "WallStateOf(man, shieldStoppedIt, HasMount, InShieldWall, IsDetached, WieldsShield);");
     }
 
     [TestMethod]
     public void TheCareerShare_ReachesTheSpawn_TheMissionEndAndTheCareerScreen()
     {
-        StringAssert.Contains(Source("Main/Features/TroopRoles/TroopRolesModule.cs"), "runtime.CareerShareOf = agent => shares.Value.ShareOf(agent);",
+        StringAssert.Contains(Source("Main/Features/TroopRoles/TroopRolesModule.cs"), "runtime.CareerShareOf = agent => shares.Value.ShareOf(agent, runtime.Telemetry);",
             "without it nobody is led, and the check line reads like a Custom Battle's");
         var end = Source(Hooks + "TroopRoleMissionEnd.cs");
         StringAssert.Contains(end, "snapshot.CareerHeroes = runtime.LedHeroes;");

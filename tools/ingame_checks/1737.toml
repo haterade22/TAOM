@@ -1,0 +1,19 @@
+# In-game check of #1737: the career innate of #1690 slice 5, moved from 1690.toml when #1690 closed on 2026-12-04.
+# career: Main/Features/TroopRoles/TroopRoleChecks.cs (Career) at a mission's end; heroes= and troops= the men a career led at their spawn,
+#   hits= the hits of those men to which the career's share added an effect. Skip reasons: effects-off, no-career, no-hits heroes= troops=.
+# career-lead (TroopRoleChecks.CareerLead, from the same battle) says why nobody was led: heroes= troops= no_leader= no_career= no_theme=
+#   no_rows= fault=, one count for each man no career led at his spawn. With rows in the careers block a Custom Battle names every man
+#   no_leader. Read it beside a career
+#   line that is not a pass; it is not a check of its own.
+issue = 1737
+title = "Owed game check: a career leads its men in a campaign battle"
+fixed_in = "32c8e754e"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.career"
+needs = "a campaign battle with Enable Troop Roles and Enable Role Effects on, fought by a hero who has a career, at the head of a party of soldiers, against a lord; a pass says how many men were led and how many of their hits the career's own share added an effect to"
+reached = ['\[Check\] id=taom\.troop-roles\.career result=pass']
+pass = ['\[Check\] id=taom\.troop-roles\.career result=pass heroes=[1-9][0-9]* troops=[1-9][0-9]* hits=[1-9][0-9]*$']
+fail = ['\[TroopRoles\] the career share of a man could not be read']
+absence = "not-reached"

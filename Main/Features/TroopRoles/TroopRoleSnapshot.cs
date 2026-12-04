@@ -84,6 +84,15 @@ public sealed class TroopRoleSnapshot
     /// <summary>Melee body strikes whose damage reckless raised.</summary>
     public long RecklessBlows { get; set; }
 
+    /// <summary>Melee damage-model calls of a raging beast with no collision with an agent: crush-through calls after which no blow follows (#1719).</summary>
+    public long RageUnlanded { get; set; }
+
+    /// <summary>The same calls that a shield stopped.</summary>
+    public long RageBlocked { get; set; }
+
+    /// <summary>The same calls of any other kind.</summary>
+    public long RageOther { get; set; }
+
     /// <summary>The reckless runner threw and stopped for the mission.</summary>
     public bool RecklessStoodDown { get; set; }
 
@@ -140,6 +149,21 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>Swings marked as crushing through by a wounded attacker's frenzy trait (#1727).</summary>
     public long FrenzySwings { get; set; }
+
+    /// <summary>Crushing verdicts the held-block hook saw (#1727), on any man; the held ones and the misses below are those on a man who can hold his block.</summary>
+    public long Crushes { get; set; }
+
+    /// <summary>Crushing verdicts that <c>holdBlock</c> did not hold on a man who can hold his block: his company stood in no Shield Wall (the conditional row did not act).</summary>
+    public long HoldNoWall { get; set; }
+
+    /// <summary>The same, because he was sent away from his company.</summary>
+    public long HoldDetached { get; set; }
+
+    /// <summary>The same, because he rode or was no man.</summary>
+    public long HoldMounted { get; set; }
+
+    /// <summary>The same, because the attacker was no man or a listed monster.</summary>
+    public long HoldBeast { get; set; }
 
     public long MarksmanPasses { get; set; }
 
@@ -340,6 +364,18 @@ public sealed class TroopRoleSnapshot
     /// <summary>Suppressing missiles shut out by a shield wall.</summary>
     public long MoraleWalled { get; set; }
 
+    /// <summary>Suppressing missiles on an enemy man whose morale the effect store may change, whose company stood in no Shield Wall (#1719).</summary>
+    public long WallOpen { get; set; }
+
+    /// <summary>Suppressing missiles on a man in a Shield Wall company who was sent away from it.</summary>
+    public long WallDetached { get; set; }
+
+    /// <summary>Suppressing missiles on a man in a Shield Wall who held no shield, when no shield stopped the missile.</summary>
+    public long WallNoShield { get; set; }
+
+    /// <summary>Suppressing missiles on a rider.</summary>
+    public long WallMounted { get; set; }
+
     /// <summary>Heroes a career led in this mission (#1690 slice 5): the player, another co-op player, or a former main hero.</summary>
     public long CareerHeroes { get; set; }
 
@@ -348,6 +384,21 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>Hits of the men a career led that the inbox took and the career's share adds to: a blow, a missile, or both, by the theme.</summary>
     public long CareerHits { get; set; }
+
+    /// <summary>Men no career led at their spawn because the careers block has no rows.</summary>
+    public long CareerNoRows { get; set; }
+
+    /// <summary>The same, because no hero leads them: a Custom Battle, a party with no hero leader, or a hero character with no campaign hero.</summary>
+    public long CareerNoLeader { get; set; }
+
+    /// <summary>The same, because their hero has no career, or one the game no longer has.</summary>
+    public long CareerNoCareer { get; set; }
+
+    /// <summary>The same, because the career has no theme for their share.</summary>
+    public long CareerNoTheme { get; set; }
+
+    /// <summary>The same, because reading the share threw.</summary>
+    public long CareerFault { get; set; }
 
     /// <summary>Distinct war machine carts seen alive on a war machine mount during the battle (#1719).</summary>
     public long WheelCarts { get; set; }

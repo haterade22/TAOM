@@ -1,8 +1,10 @@
+using System;
 using System.Runtime.Serialization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Core.Logging;
 using TAOM.Features;
+using TAOM.Features.MissionPerf;
 using TAOM.Features.TroopRoles;
 using TAOM.Features.TroopRoles.Domain;
 using TAOM.Features.TroopRoles.Hooks;
@@ -131,6 +133,63 @@ public class RoleEffectRunnerTests
         var store = handler.IndexOf("store.StandDown();");
         var line = handler.IndexOf("_runtime.Logger.LogError(");
         Assert.IsTrue(flag >= 0 && store > flag && line > store, "the flag first: the hit callback reads it on another thread");
+    }
+
+    [DataTestMethod]
+    [DataRow(true, true, false, true, WallState.Mounted, DisplayName = "a rider, whatever else holds")]
+    [DataRow(false, false, false, true, WallState.Open, DisplayName = "his company stands in another order")]
+    [DataRow(false, true, true, true, WallState.Detached, DisplayName = "in the wall's order but sent away")]
+    [DataRow(false, true, false, false, WallState.NoShield, DisplayName = "in the wall with no shield in hand")]
+    [DataRow(false, true, false, true, WallState.Walled, DisplayName = "on foot, in the wall, with a shield")]
+    public void WallStateOf_TheFirstConditionThatFails_NamesIt(bool mounted, bool inWall, bool detached, bool wields, WallState expected)
+    {
+        Assert.AreEqual(expected, RoleEffectRunner.WallStateOf(new object(), shieldStoppedIt: false, _ => mounted, _ => inWall, _ => detached, _ => wields));
+        Assert.AreEqual(expected == WallState.Walled, RoleEffectRunner.BehindShieldWall(new object(), shieldStoppedIt: false, _ => mounted, _ => inWall, _ => detached, _ => wields));
+    }
+
+    [TestMethod]
+    public void WallRead_ByTheEffectWorld_CountsEachManLetThroughByWhy_AndNoneShutOut()
+    {
+        var source = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/RoleEffectRunner.cs", stripComments: true);
+
+        StringAssert.Contains(source, "var state = WallStateOf(man, shieldStoppedIt, HasMount, InShieldWall, IsDetached, WieldsShield);");
+        StringAssert.Contains(source, "_runtime.Telemetry.CountWallMiss(state);");
+        StringAssert.Contains(source, "return state == WallState.Walled;");
+        var telemetry = new TroopRoleTelemetry();
+        foreach (WallState state in Enum.GetValues(typeof(WallState)))
+            for (var i = 0; i <= (int)state; i++)
+                telemetry.CountWallMiss(state);
+        var s = telemetry.Snapshot();
+        Assert.AreEqual((3L, 4L, 5L, 2L), (s.WallOpen, s.WallDetached, s.WallNoShield, s.WallMounted), "each miss its own count (its place plus one); the shut-out missile is the store's walled count");
+    }
+
+    private static readonly Func<object, bool> No = _ => false;
+    private static readonly Func<object, bool> Yes = _ => true;
+
+    [TestMethod]
+    public void WallStateOf_AndItsCount_AllocateNothing()
+    {
+        Assert.IsTrue(AllocationCounter.Available, "without the counter this test proves nothing");
+        var telemetry = new TroopRoleTelemetry();
+        var man = new object();
+        telemetry.CountWallMiss(RoleEffectRunner.WallStateOf(man, false, No, No, No, No));
+        telemetry.CountWallMiss(RoleEffectRunner.WallStateOf(man, true, No, Yes, No, No));
+
+        const int batch = 200;
+        var allocated = long.MaxValue;
+        for (var run = 0; run < 5 && allocated != 0; run++)
+        {
+            var before = AllocationCounter.ReadOrZero();
+            for (var i = 0; i < batch; i++)
+            {
+                telemetry.CountWallMiss(RoleEffectRunner.WallStateOf(man, false, No, No, No, No));
+                telemetry.CountWallMiss(RoleEffectRunner.WallStateOf(man, true, No, Yes, No, No));
+            }
+            allocated = System.Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
+        }
+
+        Assert.AreEqual(0, allocated, "bytes for 200 open and 200 walled reads");
+        Assert.IsTrue(telemetry.Snapshot().WallOpen > batch, "the open read was counted");
     }
 
     [TestMethod]

@@ -26,6 +26,7 @@
 #   led: a Custom Battle, or a party whose leader has no career), no-hits heroes= troops=. In a campaign the hits of a career's men also reach the
 #   bleed, sunder and morale lines above, so those five checks read one battle at a time (scope) and pass only beside
 #   a career line that says no-career: a Custom Battle, where a pass speaks for the roles alone.
+# The career check itself moved to 1737.toml (#1737) on 2026-12-04; the career line stays the co-pattern of the checks below.
 issue = 1690
 title = "Role effects: bleed, dented armour, stun, the drain on morale and the slow"
 fixed_in = "32c8e754e"   # trunk before the feature: the manifest ships with the emitter, and an older build writes no such line
@@ -92,14 +93,6 @@ id = "taom.troop-roles.slow"
 needs = "a battle in which spearmen, pikemen or skirmishers wound AI riders or their mounts (any animal but a chariot, an elephant and a mumak), and the battle goes on for some seconds"
 reached = ['\[Check\] id=taom\.troop-roles\.slow result=pass']
 pass = ['\[Check\] id=taom\.troop-roles\.slow result=pass victims=[1-9][0-9]* refreshes=[1-9][0-9]* strongest=[0-9.]+$']
-absence = "not-reached"
-
-[[check]]
-id = "taom.troop-roles.career"
-needs = "a campaign battle with Enable Troop Roles and Enable Role Effects on, fought by a hero who has a career, at the head of a party of soldiers, against a lord; a pass says how many men were led and how many of their hits the career's own share added an effect to"
-reached = ['\[Check\] id=taom\.troop-roles\.career result=pass']
-pass = ['\[Check\] id=taom\.troop-roles\.career result=pass heroes=[1-9][0-9]* troops=[1-9][0-9]* hits=[1-9][0-9]*$']
-fail = ['\[TroopRoles\] the career share of a man could not be read']
 absence = "not-reached"
 
 [[human]]

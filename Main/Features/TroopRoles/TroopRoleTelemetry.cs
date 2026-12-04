@@ -104,7 +104,24 @@ public sealed class TroopRoleTelemetry
         RecklessBlows,
         PoisonHits,
         PoisonBlades,
-        Last = PoisonBlades,
+        Crushes,
+        HoldNoWall,
+        HoldDetached,
+        HoldMounted,
+        HoldBeast,
+        WallOpen,
+        WallDetached,
+        WallNoShield,
+        WallMounted,
+        RageUnlanded,
+        RageBlocked,
+        RageOther,
+        CareerNoRows,
+        CareerNoLeader,
+        CareerNoCareer,
+        CareerNoTheme,
+        CareerFault,
+        Last = CareerFault,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -305,6 +322,38 @@ public sealed class TroopRoleTelemetry
     /// <summary>A wounded berserker's swing that <c>frenzy</c> marked as crushing through (#1727). Thread-safe.</summary>
     public void CountFrenzySwing() => Count(Counter.FrenzySwings);
 
+    /// <summary>A crushing verdict the held-block hook saw with its gate open (#1727), on any man. One swing may ask for more than one verdict. Thread-safe.</summary>
+    public void CountCrush() => Count(Counter.Crushes);
+
+    /// <summary>A crushing verdict that <c>holdBlock</c> did not hold on a man who can hold his block, by why (#1727). Thread-safe.</summary>
+    public void CountHoldMiss(HoldMiss miss) => Count(miss switch
+    {
+        HoldMiss.Detached => Counter.HoldDetached,
+        HoldMiss.Mounted => Counter.HoldMounted,
+        HoldMiss.Beast => Counter.HoldBeast,
+        _ => Counter.HoldNoWall,
+    });
+
+    /// <summary>A suppressing missile that no shield wall shut out, by why (#1719). A shut-out one is the effect store's own count, so <see cref="WallState.Walled"/> counts nothing here. Thread-safe.</summary>
+    public void CountWallMiss(WallState state)
+    {
+        if (state != WallState.Walled)
+            Count(state switch { WallState.Mounted => Counter.WallMounted, WallState.Detached => Counter.WallDetached, WallState.NoShield => Counter.WallNoShield, _ => Counter.WallOpen });
+    }
+
+    /// <summary>A melee damage-model call of a raging beast that was no landed strike, by why (#1719). Thread-safe.</summary>
+    public void CountRageMiss(RageMiss miss) => Count(miss switch { RageMiss.Unlanded => Counter.RageUnlanded, RageMiss.Blocked => Counter.RageBlocked, _ => Counter.RageOther });
+
+    /// <summary>A man no career led at his spawn, by why (#1690 slice 5). Main thread, once for each man.</summary>
+    public void CountCareerMiss(CareerMiss miss) => Count(miss switch
+    {
+        CareerMiss.NoRows => Counter.CareerNoRows,
+        CareerMiss.NoLeader => Counter.CareerNoLeader,
+        CareerMiss.NoCareer => Counter.CareerNoCareer,
+        CareerMiss.NoTheme => Counter.CareerNoTheme,
+        _ => Counter.CareerFault,
+    });
+
     public void CountMarksman() => Count(Counter.Marksman);
 
     /// <summary>True until a soldier's range was seen to grow (#1680): neither the walk at the gate nor the probe queue reads a further soldier after that. Main thread.</summary>
@@ -448,6 +497,23 @@ public sealed class TroopRoleTelemetry
             ChargesHeld = Read(Counter.ChargesHeld),
             BlocksHeld = Read(Counter.BlocksHeld),
             FrenzySwings = Read(Counter.FrenzySwings),
+            Crushes = Read(Counter.Crushes),
+            HoldNoWall = Read(Counter.HoldNoWall),
+            HoldDetached = Read(Counter.HoldDetached),
+            HoldMounted = Read(Counter.HoldMounted),
+            HoldBeast = Read(Counter.HoldBeast),
+            WallOpen = Read(Counter.WallOpen),
+            WallDetached = Read(Counter.WallDetached),
+            WallNoShield = Read(Counter.WallNoShield),
+            WallMounted = Read(Counter.WallMounted),
+            RageUnlanded = Read(Counter.RageUnlanded),
+            RageBlocked = Read(Counter.RageBlocked),
+            RageOther = Read(Counter.RageOther),
+            CareerNoRows = Read(Counter.CareerNoRows),
+            CareerNoLeader = Read(Counter.CareerNoLeader),
+            CareerNoCareer = Read(Counter.CareerNoCareer),
+            CareerNoTheme = Read(Counter.CareerNoTheme),
+            CareerFault = Read(Counter.CareerFault),
             Sundered = Read(Counter.Sundered),
             SunderBolts = Read(Counter.SunderBolts),
             StunRolls = Read(Counter.StunRolls),

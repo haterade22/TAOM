@@ -78,7 +78,7 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         var careers = resolver.Resolve<Lazy<ICareerAgentStatService>>();
         var dread = resolver.Resolve<Lazy<IDreadRegistry>>();
         var shares = resolver.Resolve<Lazy<CareerShareReader>>();
-        runtime.CareerShareOf = agent => shares.Value.ShareOf(agent);
+        runtime.CareerShareOf = agent => shares.Value.ShareOf(agent, runtime.Telemetry);
         runtime.MoraleLossOf = (victim, fear) => MoraleShock.LossOf(victim, fear, MissionGameModels.Current?.BattleMoraleModel, careers.Value, dread.Value);
         runtime.PersonalKnockDownFactorOf = victim =>
             RaceAbilityHooks.IsShruggingOff(victim) || (victim.IsHero && careers.Value.ShouldShrugOffBlow((victim.Character as CharacterObject)?.HeroObject?.StringId))

@@ -3080,3 +3080,9 @@ The weak town camp held by `WeakCampFactor` 0.65 stayed at 0.33 to 0.50 of the s
 - **Why missed:** the lesson "A hysteresis rule needs the switch, not only the stay" (2026-11-30) was not applied to the simulator: each of its 26 scenarios was one choice, and none moved the army and asked again.
 - **Prevent:** a rule that makes a party leave a target gets a case of the next choice: the same party at the same place, the old target free again, must not pick it back (simulator scenario `aa`). A score built from two places (a start and a stay) gets a test that the stay is never below the start for every input that scales either side, a player setting included (`WeakCampHoldTerm_DefaultConfig_StandingWeakCampHoldsTheScoreThatStartedIt`).
 - **Source:** [RCA](../rca-weak-camp-flip-2026-12-04.md); campaign B3 on the [review page](../garrison-siege-ai-2026-12-02.md).
+
+### A test of one early return passes on an earlier return with the same result: assert what the earlier return needs (#1740, 2026-12-04)
+`HoldBlock_NothingToHold_ReturnsTheVerdictBeforeItReadsTheAgents` gave a detached man of a shield-wall culture a crushing verdict and asserted that `HoldBlock` returned it. The test runtime had no mission conditions, so `TroopRoleResolver.AddConditionals` returned early, the man had no dynamic `holdBlock` rule, and the `!traits.CanHoldBlock` return fired before the detached branch. The new `HoldDetached` count showed it: 0 where the test expected 1.
+- **Why missed:** the assert read only the verdict, and both returns give the same verdict.
+- **Prevent:** when a test aims at one of several returns with the same result, assert the state that makes the earlier returns pass by (here `CanHoldBlock` true), or count which return fired. A runtime that must see dynamic rules needs `SetConditions`.
+- **Source:** the #1740 reason line of 2026-12-04, `HoldBlockAndFrenzyTests`.

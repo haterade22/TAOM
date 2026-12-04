@@ -3345,14 +3345,14 @@ class MapWarmupVerdictTests(unittest.TestCase):
         self.assertNotIn("reached, but", out)
 
 
-class Reckless1719Tests(unittest.TestCase):
-    """The real #1719 reckless check against the detail TroopRoleChecks.Reckless writes, so a field renamed in either file fails
-    here, not as a check that stays NOT REACHED. A line from before the rename (blows=) must not pass (#1719, 2026-12-04)."""
+class Reckless1739Tests(unittest.TestCase):
+    """The real reckless check (#1739, moved from #1719) against the detail TroopRoleChecks.Reckless writes, so a field renamed in
+    either file fails here, not as a check that stays NOT REACHED. A line from before the rename (blows=) must not pass (2026-12-04)."""
 
     CHECK_ID = "taom.troop-roles.reckless"
 
     def setUp(self):
-        manifest = iv.load_manifest(TOOLS / "ingame_checks" / "1719.toml", 1719)
+        manifest = iv.load_manifest(TOOLS / "ingame_checks" / "1739.toml", 1739)
         self.check = next(c for c in manifest.checks if c.id == self.CHECK_ID)
         source = (REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs").read_text(encoding="utf-8")
         found = re.search(r'void Reckless\(.*?Text\("([^"]*)"', source, re.S)
@@ -3478,6 +3478,107 @@ class PartySearch1731Tests(unittest.TestCase):
     def test_patch192_that_did_not_apply_fails(self):
         failed = f"[PatchApply] {self.category} FAILED (Harmony stops a category at its first failing class): System.Exception: x"
         self.assertEqual(self.verdict(self.check_line("right", 3), failed), iv.FAIL)
+
+
+def _check_text(source, pattern):
+    """The C# format of one Text(...) detail in TroopRoleChecks.cs, as a Python format ({2:0.0} becomes {2:.1f})."""
+    found = re.search(pattern, source, re.S)
+    if found is None:
+        raise AssertionError(f"TroopRoleChecks.cs writes no detail matching {pattern!r}")
+    return re.sub(r"\{(\d+):0\.0\}", r"{\1:.1f}", found.group(1))
+
+
+class OwedRoleChecks1737To1740Tests(unittest.TestCase):
+    """The owed checks of 1737.toml, 1738.toml and 1740.toml (moved from 1690, 1719 and 1727 on 2026-12-04) against the details
+    TroopRoleChecks.cs writes, so a field renamed in either file fails here, not as a check that stays NOT REACHED."""
+
+    SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.source = cls.SOURCE.read_text(encoding="utf-8")
+
+    def check(self, manifest, issue, check_id):
+        m = iv.load_manifest(TOOLS / "ingame_checks" / manifest, issue)
+        return next(c for c in m.checks if c.id == check_id)
+
+    @staticmethod
+    def lines(*tails):
+        return [(None, n, f"[2026-12-04 10:00:{n:02d}] [INFO] {tail}") for n, tail in enumerate(tails, 1)]
+
+    def verdict(self, check, *tails):
+        return iv.judge_segment(check, self.lines(*tails), []).verdict
+
+    # 1737.toml: the career innate leads its men in a campaign battle.
+
+    def test_1737_a_career_that_led_men_who_hit_passes(self):
+        check = self.check("1737.toml", 1737, "taom.troop-roles.career")
+        detail = _check_text(self.source, r'void Career\(.*?log\.Pass\(CareerId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.career result=pass " + detail.format(1, 42, 17)), iv.PASS)
+
+    def test_1737_a_custom_battle_with_no_career_is_not_reached(self):
+        check = self.check("1737.toml", 1737, "taom.troop-roles.career")
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.NOT_REACHED)
+
+    def test_1737_men_led_with_no_hit_are_not_reached(self):
+        check = self.check("1737.toml", 1737, "taom.troop-roles.career")
+        detail = _check_text(self.source, r'void Career\(.*?Text\("(reason=no-hits[^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.career result=skip " + detail.format(1, 42)), iv.NOT_REACHED)
+
+    def test_1737_a_share_that_could_not_be_read_fails_a_passing_battle(self):
+        check = self.check("1737.toml", 1737, "taom.troop-roles.career")
+        reader = (REPO / "Main" / "Features" / "TroopRoles" / "Hooks" / "CareerShareReader.cs").read_text(encoding="utf-8")
+        logged = re.search(r'LogError\("(\[TroopRoles\] the career share of a man could not be read[^"]*)"', reader)
+        self.assertIsNotNone(logged, "CareerShareReader logs no fault line the manifest's fail pattern names")
+        detail = _check_text(self.source, r'void Career\(.*?log\.Pass\(CareerId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, logged.group(1) + "System.NullReferenceException",
+                                      "[Check] id=taom.troop-roles.career result=pass " + detail.format(1, 42, 17)), iv.FAIL)
+
+    # 1738.toml: the Shield Wall shuts out suppressing fire.
+
+    def test_1738_a_pass_with_walled_missiles_in_a_custom_battle_passes(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?log\.Pass\(MoraleId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=pass " + detail.format(12, 40, 6.5, 1.5, 30, 9, 168),
+                                      "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.PASS)
+
+    def test_1738_every_missile_shut_out_passes(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?Text\("(reason=walled [^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=skip " + detail.format(23),
+                                      "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.PASS)
+
+    def test_1738_victims_none_paid_with_walled_missiles_passes(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?Text\("(reason=none-paid[^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=skip " + detail.format(4, 44),
+                                      "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.PASS)
+
+    def test_1738_no_missile_walled_is_not_reached(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?log\.Pass\(MoraleId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=pass " + detail.format(12, 40, 6.5, 1.5, 30, 9, 0),
+                                      "[Check] id=taom.troop-roles.career result=skip reason=no-career"), iv.NOT_REACHED)
+
+    def test_1738_a_battle_a_career_led_is_not_reached(self):
+        check = self.check("1738.toml", 1738, "taom.troop-roles.morale-walled")
+        detail = _check_text(self.source, r'void Morale\(.*?Text\("(reason=walled [^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.morale result=skip " + detail.format(23),
+                                      "[Check] id=taom.troop-roles.career result=pass heroes=1 troops=42 hits=17"), iv.NOT_REACHED)
+
+    # 1740.toml: the steady block holds in Shield Wall.
+
+    def test_1740_a_held_block_passes_on_a_pass_or_a_skip_line(self):
+        check = self.check("1740.toml", 1740, "taom.troop-roles.shield.held")
+        passed = _check_text(self.source, r'void Shield\(.*?log\.Pass\(ShieldId, key, Text\("([^"]*)"')
+        skipped = _check_text(self.source, r'void Shield\(.*?log\.Skip\(ShieldId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.shield result=pass " + passed.format(30, 2, 5, 6)), iv.PASS)
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.shield result=skip " + skipped.format(0, 5, 6)), iv.PASS)
+
+    def test_1740_no_held_block_is_not_reached(self):
+        check = self.check("1740.toml", 1740, "taom.troop-roles.shield.held")
+        passed = _check_text(self.source, r'void Shield\(.*?log\.Pass\(ShieldId, key, Text\("([^"]*)"')
+        self.assertEqual(self.verdict(check, "[Check] id=taom.troop-roles.shield result=pass " + passed.format(30, 2, 0, 6)), iv.NOT_REACHED)
 
 
 if __name__ == "__main__":

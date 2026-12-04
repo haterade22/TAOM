@@ -87,11 +87,24 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
     void IRoleEffectWorld<Agent>.LowerMorale(Agent agent, float by) => agent.ChangeMorale(-by);
 
     /// <summary>True when the man stands on foot in an attached Shield Wall formation and either a shield stopped this missile or he holds a shield now. Cheap facts first.</summary>
-    bool IRoleEffectWorld<Agent>.BehindShieldWall(Agent man, bool shieldStoppedIt) =>
-        BehindShieldWall(man, shieldStoppedIt, HasMount, InShieldWall, IsDetached, WieldsShield);
+    /// <remarks>A missile the wall let through is counted by why for the walls line (#1719); the store counts a shut-out one.</remarks>
+    bool IRoleEffectWorld<Agent>.BehindShieldWall(Agent man, bool shieldStoppedIt)
+    {
+        var state = WallStateOf(man, shieldStoppedIt, HasMount, InShieldWall, IsDetached, WieldsShield);
+        _runtime.Telemetry.CountWallMiss(state);
+        return state == WallState.Walled;
+    }
 
     internal static bool BehindShieldWall<T>(T man, bool shieldStoppedIt, Func<T, bool> mounted, Func<T, bool> inShieldWall, Func<T, bool> detached, Func<T, bool> wieldsShield) =>
-        !mounted(man) && inShieldWall(man) && !detached(man) && (shieldStoppedIt || wieldsShield(man));
+        WallStateOf(man, shieldStoppedIt, mounted, inShieldWall, detached, wieldsShield) == WallState.Walled;
+
+    /// <summary>The first of the four conditions of <see cref="BehindShieldWall{T}"/> that fails, or <see cref="WallState.Walled"/>. Cheap facts first, each asked only when the ones before it hold.</summary>
+    internal static WallState WallStateOf<T>(T man, bool shieldStoppedIt, Func<T, bool> mounted, Func<T, bool> inShieldWall, Func<T, bool> detached, Func<T, bool> wieldsShield) =>
+        mounted(man) ? WallState.Mounted
+        : !inShieldWall(man) ? WallState.Open
+        : detached(man) ? WallState.Detached
+        : shieldStoppedIt || wieldsShield(man) ? WallState.Walled
+        : WallState.NoShield;
 
     /// <summary>Asked after <see cref="IRoleEffectWorld{TAgent}.CanAffect"/> of the rider, so it is never a puppet's mount. A chariot, an elephant and a mumak are too heavy.</summary>
     bool IRoleEffectWorld<Agent>.CanSlow(Agent mount) => Present(mount) && mount.Monster.Weight <= EffectLimits.SlowedMountMaxWeight;

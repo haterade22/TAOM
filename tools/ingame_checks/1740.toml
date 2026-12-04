@@ -1,0 +1,16 @@
+# In-game check of #1740: the steady block in Shield Wall (#1727 step 2), moved from 1727.toml when #1727 was closed.
+# shield: Main/Features/TroopRoles/TroopRoleChecks.cs (Shield); blocks_held={n} counts the crushing swings a holdBlock trait held.
+# holds (TroopRoleChecks.Holds, from the same battle) says why holdBlock did not hold a crushing verdict: crushes= held= no_wall= detached= mounted=
+#   beast=. Read it beside a shield line with blocks_held=0; it is not a check of its own.
+issue = 1740
+title = "Owed game check: the steady block holds in Shield Wall"
+fixed_in = "e28bc815a"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.shield.held"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a battle with Enable Troop Roles on in which foot troops of Gondor, Arthedain, Cardolan, Erebor, Ered Luin or Rhun stand in Shield Wall against heavy two-handed swings of men or orcs"
+reached = ['\[Check\] id=taom\.troop-roles\.shield result=(pass|skip) .*blocks_held=']
+pass = ['\[Check\] id=taom\.troop-roles\.shield result=(pass|skip) .*blocks_held=[1-9][0-9]* ']
+absence = "not-reached"

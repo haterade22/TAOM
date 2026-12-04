@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-eight once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other thirty-two once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -44,6 +44,10 @@ public static class TroopRoleChecks
     public const string WheelsId = "taom.troop-roles.wheels";
     public const string TerrorId = "taom.troop-roles.terror";
     public const string RecklessId = "taom.troop-roles.reckless";
+    public const string WallsId = "taom.troop-roles.walls";
+    public const string HoldsId = "taom.troop-roles.holds";
+    public const string RageId = "taom.troop-roles.rage";
+    public const string CareerLeadId = "taom.troop-roles.career-lead";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -64,7 +68,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the twenty-eight lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the thirty-two lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -99,6 +103,10 @@ public static class TroopRoleChecks
         Charged(log, key, s);
         Terror(log, key, s.TerrorDeaths);
         Reckless(log, key, s);
+        Walls(log, key, s);
+        Holds(log, key, s);
+        Rage(log, key, s);
+        CareerLead(log, key, s);
     }
 
     public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -496,6 +504,72 @@ public static class TroopRoleChecks
             log.Skip(RecklessId, key, "reason=none");
         else
             log.Skip(RecklessId, key, "reason=no-roll-won " + detail);
+    }
+
+    /// <summary>
+    /// Where the suppressing missiles met the shield wall (#1719): those on an enemy man whose morale the effect store may change. The shut-out ones are the morale
+    /// line's walled, and for each other one the line gives the first reason the wall let it through. It shows whether a battle had a wall under fire at all, so a morale-walled check that is not reached says why.
+    /// </summary>
+    public static void Walls(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var detail = Text("walled={0} open={1} detached={2} no_shield={3} mounted={4}", s.MoraleWalled, s.WallOpen, s.WallDetached, s.WallNoShield, s.WallMounted);
+        if (s.MoraleWalled > 0)
+            log.Pass(WallsId, key, detail);
+        else if (s.WallOpen + s.WallDetached + s.WallNoShield + s.WallMounted == 0)
+            log.Skip(WallsId, key, "reason=none");
+        else
+            log.Skip(WallsId, key, "reason=none-walled " + detail);
+    }
+
+    /// <summary>
+    /// The crushing verdicts and the steady block (#1727): all crushing verdicts, the held ones (the shield line's blocks_held), and for each one that holdBlock did not
+    /// hold on a man who can hold his block the reason. In a campaign a career's crush hold runs after and can still hold it. It shows whether a battle had a crush on a wall at all, so a shield.held check that is not reached says why.
+    /// </summary>
+    public static void Holds(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var detail = Text("crushes={0} held={1} no_wall={2} detached={3} mounted={4} beast={5}", s.Crushes, s.BlocksHeld, s.HoldNoWall, s.HoldDetached, s.HoldMounted, s.HoldBeast);
+        if (s.BlocksHeld > 0)
+            log.Pass(HoldsId, key, detail);
+        else if (s.Crushes == 0)
+            log.Skip(HoldsId, key, "reason=no-crushes");
+        else
+            log.Skip(HoldsId, key, "reason=none-held " + detail);
+    }
+
+    /// <summary>
+    /// The melee calls of a raging beast (#1719): the landed strikes the rage raised (the reckless line's landed), and the calls that landed none, by why. Outside a
+    /// Fords of War match a troll's Brute Force, slams and follow-through write their own damage outside the model and are not here.
+    /// </summary>
+    public static void Rage(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var detail = Text("landed={0} unlanded={1} blocked={2} other={3}", s.RecklessBlows, s.RageUnlanded, s.RageBlocked, s.RageOther);
+        if (s.RecklessBlows > 0)
+            log.Pass(RageId, key, detail);
+        else if (s.RageUnlanded + s.RageBlocked + s.RageOther == 0)
+            log.Skip(RageId, key, "reason=none");
+        else
+            log.Skip(RageId, key, "reason=none-landed " + detail);
+    }
+
+    /// <summary>
+    /// The men a career led at their spawn (#1690 slice 5), and for each man it did not lead the reason. It shows why a career check that is not reached led
+    /// nobody: a Custom Battle names every man no_leader.
+    /// </summary>
+    public static void CareerLead(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (!s.EffectsOn)
+        {
+            log.Skip(CareerLeadId, key, "reason=effects-off");
+            return;
+        }
+        var detail = Text("heroes={0} troops={1} no_leader={2} no_career={3} no_theme={4} no_rows={5} fault={6}",
+            s.CareerHeroes, s.CareerTroops, s.CareerNoLeader, s.CareerNoCareer, s.CareerNoTheme, s.CareerNoRows, s.CareerFault);
+        if (s.CareerHeroes + s.CareerTroops > 0)
+            log.Pass(CareerLeadId, key, detail);
+        else if (s.CareerNoLeader + s.CareerNoCareer + s.CareerNoTheme + s.CareerNoRows + s.CareerFault == 0)
+            log.Skip(CareerLeadId, key, "reason=none");
+        else
+            log.Skip(CareerLeadId, key, "reason=none-led " + detail);
     }
 
     /// <summary>The value rounded to the digits it is written with, with a negative zero turned into zero: "0.0" would otherwise print "-0.0".</summary>

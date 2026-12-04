@@ -1,0 +1,18 @@
+# In-game check of #1739: a reckless beast's raised strike (#1719), moved from 1719.toml when #1719 closed on 2026-12-04.
+# reckless: Main/Features/TroopRoles/TroopRoleChecks.cs (Reckless); ends with landed={n}, the landed melee strikes
+#   (CombatCollisionResult.StrikeAgent) that the rage raised. Builds before 9598dc064 name the field blows= and also counted
+#   damage-model calls that landed no blow, so they cannot pass.
+# rage (TroopRoleChecks.Rage, from the same battle) splits a raging beast's melee calls: landed= unlanded= blocked= other=.
+#   Read it beside a reckless line with landed=0; it is not a check of its own.
+issue = 1739
+title = "Owed game check: a raging beast lands a raised strike"
+fixed_in = "9598dc064"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.reckless"
+needs = "a battle in which a raging troll or Bear-warden (anduinvale_bear_warden) lands a plain melee strike on an enemy (outside a Fords of War match, Brute Force, slams and follow-throughs write their own damage and do not count; a troll battle often ends with landed=0)"
+reached = ['\[Check\] id=taom\.troop-roles\.reckless result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.reckless result=pass kills=[1-9][0-9]* rolls=[1-9][0-9]* started=[1-9][0-9]* extended=[0-9]+ ended=[0-9]+ kept_orders=[0-9]+ landed=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.reckless result=fail']
+absence = "not-reached"

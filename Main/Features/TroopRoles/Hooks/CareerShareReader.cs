@@ -33,19 +33,30 @@ public sealed class CareerShareReader
         _logger = logger;
     }
 
-    /// <summary>The share of this man's hits: null when the block has no rows, when no career leads him, or on a fault.</summary>
-    internal TroopTraits? ShareOf(Agent agent)
+    /// <summary>
+    /// The share of this man's hits: null when the block has no rows, when no career leads him, or on a fault. A man with none is counted in
+    /// <paramref name="telemetry"/> by why, for the career-lead line.
+    /// </summary>
+    internal TroopTraits? ShareOf(Agent agent, TroopRoleTelemetry telemetry)
     {
         if (!_resolver.Careers.HasRows)
+        {
+            telemetry.CountCareerMiss(CareerMiss.NoRows);
             return null;
+        }
         try
         {
-            if (agent.IsHero)
-                return Themes((agent.Character as CharacterObject)?.HeroObject?.StringId).Hero?.Hero;
-            return CareerTroopHooks.TryResolveTroop(agent, out var leader, out _) ? Themes(leader).Troops?.Troops : null;
+            var heroId = agent.IsHero
+                ? (agent.Character as CharacterObject)?.HeroObject?.StringId
+                : CareerTroopHooks.TryResolveTroop(agent, out var leader, out _) ? leader : null;
+            var share = ShareFor(heroId, agent.IsHero, out var miss);
+            if (share == null)
+                telemetry.CountCareerMiss(miss);
+            return share;
         }
         catch (Exception ex)
         {
+            telemetry.CountCareerMiss(CareerMiss.Fault);
             if (!_faulted)
             {
                 _faulted = true;
@@ -55,19 +66,31 @@ public sealed class CareerShareReader
         }
     }
 
+    /// <summary>The hero's own share (<paramref name="ownShare"/>) or his soldiers' share of the career of the hero with this id; null with <paramref name="miss"/> saying why.</summary>
+    internal TroopTraits? ShareFor(string? heroId, bool ownShare, out CareerMiss miss)
+    {
+        var themes = Themes(heroId, out miss);
+        return ownShare ? themes.Hero?.Hero : themes.Troops?.Troops;
+    }
+
     /// <summary>The two shares of one hero's career, for the career screen: the hero's own and his soldiers'. Null for a hero with no career, or no theme, and for a career of an old save that the game no longer has.</summary>
     public (TroopTraits? Hero, TroopTraits? Troops) SharesOf(string heroId)
     {
-        var themes = Themes(heroId);
+        var themes = Themes(heroId, out _);
         return (themes.Hero?.Hero, themes.Troops?.Troops);
     }
 
-    private (CareerTheme? Hero, CareerTheme? Troops) Themes(string? heroId)
+    /// <summary>The career's two themes, or none with why; when themes come back, <paramref name="miss"/> is <see cref="CareerMiss.NoTheme"/>, the reason if the share asked for is null.</summary>
+    private (CareerTheme? Hero, CareerTheme? Troops) Themes(string? heroId, out CareerMiss miss)
     {
         var config = _resolver.Careers;
-        var careerId = string.IsNullOrEmpty(heroId) ? null : _data.GetCareerStringId(heroId!);
-        if (!config.HasRows || string.IsNullOrEmpty(careerId) || !(_registry.GetCareer(careerId!) is { } career))
+        miss = !config.HasRows ? CareerMiss.NoRows : string.IsNullOrEmpty(heroId) ? CareerMiss.NoLeader : CareerMiss.NoCareer;
+        if (miss != CareerMiss.NoCareer)
             return (null, null);
+        var careerId = _data.GetCareerStringId(heroId!);
+        if (string.IsNullOrEmpty(careerId) || !(_registry.GetCareer(careerId!) is { } career))
+            return (null, null);
+        miss = CareerMiss.NoTheme;
         var archetype = _archetypes.TryGetArchetype(careerId!, out var found) ? found.ToString() : null;
         return (config.HeroTheme(careerId!, archetype), config.TroopsTheme(archetype, career.EligibleCultureIds));
     }
