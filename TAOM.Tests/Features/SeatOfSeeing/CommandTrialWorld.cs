@@ -34,7 +34,9 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
 
     public float MissionTime => ClockFailsFrom.HasValue && Time >= ClockFailsFrom.Value ? throw new InvalidOperationException("the clock failed") : _timeOn ? MissionClock : DuelMissionTime;
 
-    public bool InDeployment => Deployment;
+    internal bool ThrowInDeploymentWhenPaused;
+
+    public bool InDeployment => ThrowInDeploymentWhenPaused && HelmetsBattlePaused ? throw new InvalidOperationException("deployment read failed while paused") : Deployment;
 
     public bool InBattle => !Deployment;
 
@@ -77,6 +79,8 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
     /// <summary>One mission tick: the camera frame (it runs first in Mission.OnTick), the hero, then the script's mission tick.</summary>
     internal void MissionTick(CommandTrialScript script, float dt)
     {
+        if (HelmetsBattlePaused)
+            HelmetsMissionTicksWhilePaused++;
         Frame(dt);
         _heroDrift += (HeroDriftPerSecond + FightDrift + AfterHandBackDrift) * dt;
         InMissionTick = true;
@@ -101,9 +105,11 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
         {
             var dt = frameCycle[frame % frameCycle.Length];
             Time += dt;
-            AdvanceMissionClock(dt);
+            if (!HelmetsBattlePaused)
+                AdvanceMissionClock(dt);
             ScreenTick(script, dt);
-            MissionTick(script, dt);
+            if (!HelmetsBattlePaused)
+                MissionTick(script, dt);
         }
     }
 }

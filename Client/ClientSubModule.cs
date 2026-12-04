@@ -46,6 +46,17 @@ public sealed class ClientSubModule : MBSubModuleBase
         ClientComposition.Current = new TaomClientComposition();
     }
 
+    /// <summary>
+    /// Arms the command trial here rather than on the first application tick so in-memory Host Size Limit overrides
+    /// are set before <c>SubModule.OnBeforeInitialModuleScreenSetAsRoot</c> runs <c>AgentCapacityModule</c> at the
+    /// first main menu (TAOM.SubModule loads first in SubModule.xml, so IoC and the logger are already live).
+    /// </summary>
+    protected override void OnSubModuleLoad()
+    {
+        base.OnSubModuleLoad();
+        MainMenuStep.Run("command trial arm", () => _commandTrial = CommandTrialAutostart.Armed(IoC.Resolve<IModLogger>()), () => IoC.Resolve<IModLogger>());
+    }
+
     // Not OnSubModuleLoad: Register compiles every mixin target, and the .NET Framework JIT may then run
     // CampaignUIHelper's static initializer, which reads GameTexts. Every game type calls OnGameStart from inside
     // Game.Initialize, after GameTexts.Initialize (Game.cs:300-301) but before the models and default objects
@@ -126,7 +137,6 @@ public sealed class ClientSubModule : MBSubModuleBase
                 _autorun = FordsAutorunStart.Driver(IoC.Resolve<FordsAutorunPlan>(), IoC.Resolve<FordsAutorunDriver>, IoC.Resolve<IModLogger>());
                 _longDefeatAutorun = LongDefeatAutorunStart.Driver(IoC.Resolve<LongDefeatAutorunPlan>(), IoC.Resolve<LongDefeatAutorunDriver>, IoC.Resolve<IModLogger>());
                 _scenarioAutorun = ScenarioAutorunStart.Driver(IoC.Resolve<ScenarioPlan>(), IoC.Resolve<ScenarioAutorunDriver>, IoC.Resolve<IModLogger>());
-                _commandTrial = CommandTrialAutostart.Armed(IoC.Resolve<IModLogger>());
             }
 
             _autorun?.Tick(dt);

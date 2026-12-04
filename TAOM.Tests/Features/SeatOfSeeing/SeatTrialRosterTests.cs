@@ -171,4 +171,42 @@ public class SeatTrialRosterTests
             Assert.AreEqual(SeatTrialRoster.RolesEnemyCulture, SeatTrialRoster.EnemyCultureFor(steps), steps);
         }
     }
+
+    [TestMethod]
+    public void Helmets_FieldsFifteenHundredEreborDwarfFootSoldiersWithHelmetsOnEachSide()
+    {
+        foreach (var steps in new[] { "helmets_full_off", "helmets_full", "helmets_full_off,helmets_full", " ENTER , HELMETS_FULL " })
+        {
+            CollectionAssert.AreEqual(SeatTrialRoster.HelmetsArmy.ToArray(), SeatTrialRoster.PlayerFor(steps).ToArray(), steps);
+            CollectionAssert.AreEqual(SeatTrialRoster.HelmetsArmy.ToArray(), SeatTrialRoster.EnemyFor(steps).ToArray(), steps);
+            Assert.AreEqual(SeatTrialRoster.HelmetsCulture, SeatTrialRoster.PlayerCultureFor(steps), steps);
+            Assert.AreEqual(SeatTrialRoster.HelmetsCulture, SeatTrialRoster.EnemyCultureFor(steps), steps);
+        }
+
+        Assert.AreEqual(1500, SeatTrialRoster.HelmetsArmy.Sum(g => g.Count));
+        var cultures = Data("taom_spcultures.xml").Descendants("Culture").Select(c => (string?)c.Attribute("id")).ToList();
+        CollectionAssert.Contains(cultures, SeatTrialRoster.HelmetsCulture);
+
+        var erebor = Data("troops", "troops_erebor.xml").Descendants("NPCCharacter")
+            .ToDictionary(n => (string)n.Attribute("id")!, n => n);
+        foreach (var group in SeatTrialRoster.HelmetsArmy)
+        {
+            Assert.IsTrue(erebor.TryGetValue(group.Id, out var troop), group.Id + " is not in troops_erebor.xml");
+            Assert.AreEqual("dwarf", (string?)troop!.Attribute("race"), group.Id);
+            Assert.AreEqual("Infantry", (string?)troop.Attribute("default_group"), group.Id);
+            Assert.AreEqual("Culture." + SeatTrialRoster.HelmetsCulture, (string?)troop.Attribute("culture"), group.Id);
+
+            var battleRosters = troop.Descendants("EquipmentRoster")
+                .Where(r => !string.Equals((string?)r.Attribute("civilian"), "true", System.StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            Assert.IsTrue(battleRosters.Count > 0, group.Id + " has no battle equipment roster");
+            foreach (var roster in battleRosters)
+            {
+                var slots = roster.Elements("equipment").Select(e => (string?)e.Attribute("slot")).ToList();
+                CollectionAssert.Contains(slots, "Head", group.Id + " battle roster has no helmet");
+                CollectionAssert.DoesNotContain(slots, "Horse", group.Id + " must be on foot");
+                CollectionAssert.DoesNotContain(slots, "HorseHarness", group.Id + " must be on foot");
+            }
+        }
+    }
 }

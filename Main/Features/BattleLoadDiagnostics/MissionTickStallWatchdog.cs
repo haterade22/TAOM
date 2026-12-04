@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.Threading;
+using TAOM.Core.Diagnostics;
 using TAOM.Core.Logging;
 
 namespace TAOM.Features.BattleLoadDiagnostics;
@@ -26,11 +28,14 @@ public sealed class MissionTickStallWatchdog : IDisposable
     private readonly IModLogger _logger;
     private readonly IBattleLoadDiagnosticsSettingsProvider _settings;
     private readonly IBattleLoadDiagnosticsService _service;
+    private readonly IFrameTableSnapshotProvider? _frameTables;
     private readonly Episode _frame;
     private readonly Episode _agentTick;
+    private readonly Episode _idle;
 
     private Timer? _timer;
     private int _pollActive; // a capture that outlives the period must not overlap the next poll
+    private long _lastIdleCheckFalseUtcTicks;
 
     // One probe's current stall: when it started and how many samples it has had.
     private sealed class Episode
@@ -45,8 +50,9 @@ public sealed class MissionTickStallWatchdog : IDisposable
     public MissionTickStallWatchdog(
         IModLogger logger,
         IBattleLoadDiagnosticsSettingsProvider settings,
-        IBattleLoadDiagnosticsService service)
-        : this(logger, settings, service, MissionTickStallProbe.MissionFrame, MissionTickStallProbe.AsyncAgentTick)
+        IBattleLoadDiagnosticsService service,
+        IFrameTableSnapshotProvider? frameTables = null)
+        : this(logger, settings, service, MissionTickStallProbe.MissionFrame, MissionTickStallProbe.AsyncAgentTick, frameTables)
     {
     }
 
@@ -55,13 +61,16 @@ public sealed class MissionTickStallWatchdog : IDisposable
         IBattleLoadDiagnosticsSettingsProvider settings,
         IBattleLoadDiagnosticsService service,
         MissionTickStallProbe frame,
-        MissionTickStallProbe agentTick)
+        MissionTickStallProbe agentTick,
+        IFrameTableSnapshotProvider? frameTables = null)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _service = service ?? throw new ArgumentNullException(nameof(service));
+        _frameTables = frameTables;
         _frame = new Episode(frame ?? throw new ArgumentNullException(nameof(frame)));
         _agentTick = new Episode(agentTick ?? throw new ArgumentNullException(nameof(agentTick)));
+        _idle = new Episode(_frame.Probe);
     }
 
     /// <summary>The stack source; tests swap it for a fake that suspends nothing.</summary>
@@ -112,15 +121,35 @@ public sealed class MissionTickStallWatchdog : IDisposable
         Judge(_frame, frameLive, frameSince, frameThread, nowUtcTicks, string.Empty);
         Judge(_agentTick, agentLive, agentSince, agentThread, nowUtcTicks,
             " (the next frame's Mission.WaitTickCompletion waits on its agent and team ticks)");
+
+        bool idleLive = _frame.Probe.TryReadIdle(out long idleEnded, out Thread? idleThread, out bool idleCheckFalse);
+        if (idleCheckFalse)
+            _lastIdleCheckFalseUtcTicks = nowUtcTicks;
+        long idleSince = idleEnded > _lastIdleCheckFalseUtcTicks ? idleEnded : _lastIdleCheckFalseUtcTicks;
+        JudgeIdle(idleLive && !frameLive, idleSince, idleThread, nowUtcTicks);
     }
 
     private void Judge(Episode episode, bool live, long since, Thread? thread, long nowUtcTicks, string note)
+    {
+        if (TryTakeSample(episode, live, since, nowUtcTicks, out int sampleIndex, out double elapsed))
+            Report(episode.Probe, thread, sampleIndex, elapsed, note);
+    }
+
+    private void JudgeIdle(bool live, long since, Thread? thread, long nowUtcTicks)
+    {
+        if (TryTakeSample(_idle, live, since, nowUtcTicks, out int sampleIndex, out double elapsed))
+            ReportNoFrame(thread, sampleIndex, elapsed);
+    }
+
+    private static bool TryTakeSample(Episode episode, bool live, long since, long nowUtcTicks, out int sampleIndex, out double elapsedSeconds)
     {
         if (!live)
         {
             episode.Since = 0L;
             episode.SamplesTaken = 0;
-            return;
+            sampleIndex = 0;
+            elapsedSeconds = 0.0;
+            return false;
         }
 
         if (since != episode.Since)
@@ -129,28 +158,57 @@ public sealed class MissionTickStallWatchdog : IDisposable
             episode.SamplesTaken = 0;
         }
 
-        double elapsed = TimeSpan.FromTicks(nowUtcTicks - since).TotalSeconds;
-        if (!ShouldSample(elapsed, episode.SamplesTaken)) return;
+        elapsedSeconds = TimeSpan.FromTicks(nowUtcTicks - since).TotalSeconds;
+        if (!ShouldSample(elapsedSeconds, episode.SamplesTaken))
+        {
+            sampleIndex = 0;
+            return false;
+        }
 
-        Report(episode.Probe, thread, ++episode.SamplesTaken, elapsed, note);
+        sampleIndex = ++episode.SamplesTaken;
+        return true;
     }
 
     private void Report(MissionTickStallProbe probe, Thread? thread, int sampleIndex, double elapsedSeconds, string note)
     {
-        string frames;
-        if (thread == null)
-        {
-            frames = "    <thread unknown>";
-        }
-        else
-        {
-            try { frames = DescribeStack(thread); }
-            catch (Exception ex) { frames = $"    <capture failed: {ex.GetType().Name}: {ex.Message}>"; }
-        }
-
-        string threadId = thread?.ManagedThreadId.ToString() ?? "?";
+        string frames = CaptureFrames(thread);
+        string threadId = thread?.ManagedThreadId.ToString(CultureInfo.InvariantCulture) ?? "?";
         _logger.LogError(
             $"{Tag} {probe.Name} in flight {elapsedSeconds:F0}s on thread {threadId}, sample#{sampleIndex}{note}:\n{frames}");
+    }
+
+    private void ReportNoFrame(Thread? thread, int sampleIndex, double elapsedSeconds)
+    {
+        string frames = CaptureFrames(thread);
+        string threadId = thread?.ManagedThreadId.ToString(CultureInfo.InvariantCulture) ?? "?";
+        string? tableLine = ReadFrameTables();
+        string tail = string.IsNullOrEmpty(tableLine) ? string.Empty : "\n" + tableLine;
+        _logger.LogError(string.Format(
+            CultureInfo.InvariantCulture,
+            "{0} no mission frame since {1:F0} s; the last one ended normally, so the engine itself waits, or the game window stands still (thread {2}, sample#{3}):\n{4}{5}",
+            Tag, elapsedSeconds, threadId, sampleIndex, frames, tail));
+    }
+
+    private string CaptureFrames(Thread? thread)
+    {
+        if (thread == null)
+            return "    <thread unknown>";
+        try { return DescribeStack(thread); }
+        catch (Exception ex) { return $"    <capture failed: {ex.GetType().Name}: {ex.Message}>"; }
+    }
+
+    private string? ReadFrameTables()
+    {
+        if (_frameTables == null)
+            return null;
+        try
+        {
+            return _frameTables.ReadPresentFillSummary();
+        }
+        catch (Exception ex)
+        {
+            return $"[SkeletonBuffer] present fill: <capture failed: {ex.GetType().Name}: {ex.Message}>";
+        }
     }
 
     public void Dispose()

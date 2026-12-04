@@ -39,10 +39,11 @@ The ladder. TAOM divides the engine value term out of the engine score and multi
               of settlement_values.py (kingdom median 1, crown and key at least 1)
   strategic = 1 + w_exposure * f(exposure), seen from the realm that holds or lost the fort
               exposure = path gaps to the nearest fort at war; f = max(0, 1 - exposure / 3)
-  rungs     = attack town, attack castle; retake town, retake castle (always, for a fort the realm lost); defend town,
-              defend castle
-  odds      = an attack is legal at 1.5 times the engine's defence estimate (the engine asks 2), a retake at 1.2; below
-              that only a realm with an aggression multiplier attacks, at rung 1. A defender's strength counts up to 1.1
+  rungs     = attack town, attack castle, starve town (a weak siege of a non-stronghold town); retake town, retake castle
+              (always, for a fort the realm lost); defend town, defend castle
+  odds      = an attack is legal at 1.5 times the engine's defence estimate (the engine asks 2), a retake at 1.2, and a
+              weak siege of a non-stronghold town at starve_town_odds (1.0) on rung starve_town (2.25); below that only a
+              realm with an aggression multiplier attacks, at rung 1. A defender's strength counts up to 1.1
               times the besiegers, so a bigger army is not drawn to a smaller siege; below relief_min_odds (the army
               plus the friends on their way) there is no relief, or the crown multiplier sends 500 men against 3,000.
               A normal castle (no crown, no key fort, not the last fort) needs castle_relief_min_odds
@@ -51,7 +52,9 @@ The ladder. TAOM divides the engine value term out of the engine score and multi
               low end (0.1). In C# it belongs in Patch22, which only the outer multiply reads: the score model also feeds
               CurrentObjectiveValue, and a committed army whose value drops under 0.01 stops buying cohesion (Army.cs:286-299)
   running siege = the rung and the engine's factor 4 do not stack: the product is max(4, 1.3 * rung), so an army does not
-              turn around at the moment its camp stands
+              turn around at the moment its camp stands. A standing weak camp (starve town or rung 1) keeps that running
+              rung in the score and moves its weak_camp_factor hold term into the distance factor (Patch22 in C#), so it
+              leaves for a besieged own fort in reach without lowering CurrentObjectiveValue
   one army per castle siege = a castle that the own realm besieges with castle_join_odds times the men inside scores nothing
               for an army outside that siege. Every own siege here is led by an AI; C# leaves out one that a player leads
   one relief per siege = once the other armies of the realm that defend the fort have cover_odds times the besiegers
@@ -69,9 +72,10 @@ f is a line to zero at 3 gaps because that is how the map behaves: the share of 
 (front score above 0) falls almost straight with exposure and is 0 beyond 3 gaps (--map-check prints it). 1/(1+x) never
 reaches zero, so it lifts interior forts too.
 
-Left out: the leader's random roll (0 to 0.1), nearby-defender scans on real parties, the kingdom reserve term (0 in the
+Left out: the leader's random roll (0 to 0.1) and aggressiveness term (0 to 0.2), nearby-defender scans on real parties, the kingdom reserve term (0 in the
 scenarios, tested in the fidelity case), food and influence costs, ships and ports (TAOM_Map has no port), the War
-Chronicle focus, battles and sieges themselves, army gathering, and every candidate outside the listed ones (patrols,
+Chronicle focus, the culture conversion store (stronghold tests the current holder realm's majority culture against the fort's culture
+only; C# reads the culture of the owner clan), battles and sieges themselves, army gathering, and every candidate outside the listed ones (patrols,
 raids, visits). Distances between real forts are the engine's path lengths; scenario distances are given in town gaps.
 The party-size score (AiMilitaryBehavior.cs GetPartySizeScore) is ported as outer_multiply's size factor, but no scenario
 uses it. Measured with every candidate of an army scaled by it (fill ^ (min(towns / 5, 2.5), at least 1, times 0.5 for a
@@ -356,9 +360,12 @@ class LadderParams:
     attack_castle: float
     retake_castle: float
     relief_damping: float
+    starve_town: float = 2.25
+    weak_camp_factor: float = 0.65
     allied_weight: float = 0.0
     attack_odds: float = 1.5
     retake_odds: float = 1.2
+    starve_town_odds: float = 1.0
     relief_min_odds: float = 0.5
     castle_relief_min_odds: float = 1.0
     cover_odds: float = 1.25
@@ -380,6 +387,8 @@ LADDER_JSON_KEYS = {
     "KeyMultiplier": "key",
     "AttackTown": "attack_town",
     "AttackCastle": "attack_castle",
+    "StarveTown": "starve_town",
+    "WeakCampFactor": "weak_camp_factor",
     "RetakeTown": "retake_town",
     "RetakeCastle": "retake_castle",
     "DefendTown": "defend_town",
@@ -387,6 +396,7 @@ LADDER_JSON_KEYS = {
     "CoveredReliefMultiplier": "relief_damping",
     "AttackOdds": "attack_odds",
     "RetakeOdds": "retake_odds",
+    "StarveTownOdds": "starve_town_odds",
     "ReliefMinOdds": "relief_min_odds",
     "CastleReliefMinOdds": "castle_relief_min_odds",
     "CoverOdds": "cover_odds",
@@ -414,6 +424,8 @@ class Fort:
     walls: int
     value: float
     production: float
+    stronghold: bool = False
+    culture: str = ""
 
 
 def exposure_weight(gaps, reach):
@@ -467,16 +479,17 @@ def read_distance_cache(path):
 class World:
     """Forts, owners, wars and path distances. A change of owner drops the cached strategic data."""
 
-    def __init__(self, forts, path, links, wars, gap, allies=(), villages=None, points=None):
+    def __init__(self, forts, path, links, wars, gap, allies=(), villages=None, points=None, kingdom_cultures=None):
         self.forts, self.path, self.links, self.gap = dict(forts), path, links, gap
         self.wars, self.allies = {frozenset(w) for w in wars}, {frozenset(a) for a in allies}
         self.villages, self.points = villages or {}, points or {}
+        self.kingdom_cultures = dict(kingdom_cultures or {})
         self.owner = {f.id: f.kingdom for f in self.forts.values()}
         self._memo = {}
 
     @classmethod
-    def synthetic(cls, forts, points, links, wars, gap, owners=None, allies=()):
-        w = cls(forts, lambda a, b: math.dist(points[a], points[b]), links, wars, gap, allies, None, points)
+    def synthetic(cls, forts, points, links, wars, gap, owners=None, allies=(), kingdom_cultures=None):
+        w = cls(forts, lambda a, b: math.dist(points[a], points[b]), links, wars, gap, allies, None, points, kingdom_cultures)
         w.owner.update(owners or {})
         return w
 
@@ -488,19 +501,38 @@ class World:
 
         def path(a, b):
             return 0.0 if a == b else distances.get((a, b), distances.get((b, a), NO_PATH))
+        stronghold_cultures = {c for c, feats in ctx["feats"].items() if "taom_garrison_last_stronghold" in feats}
+        culture_counts = {}
+        for r in rows:
+            if r["f"]["owner_culture"]:
+                counts = culture_counts.setdefault(r["kingdom"], {})
+                counts[r["f"]["owner_culture"]] = counts.get(r["f"]["owner_culture"], 0) + 1
+        kingdom_cultures = {k: max(counts, key=counts.get) for k, counts in culture_counts.items()}
         forts = {r["id"]: Fort(r["id"], r["name"], r["kingdom"], r["castle"], r["tier"], r["f"]["walls"],
                                sv.engine_value(r["castle"], r["f"]["prosperity"], [v["hearth"] for v in r["f"]["villages"]], r["f"]["port"]),
-                               r["econ_index"]) for r in rows}
+                               r["econ_index"],
+                               r["f"]["culture"] in stronghold_cultures,
+                               r["f"]["culture"] or "") for r in rows}
         towns = [f.id for f in forts.values() if not f.castle]
         gap = sum(min(path(a, b) for b in towns if b != a) for a in towns) / len(towns)
         with open(DIPLOMACY_JSON, encoding="utf-8-sig") as f:
             allies = [(r["kingdomA"], r["kingdomB"]) for r in json.load(f)["relationships"] if r["tier"] == "Permanent"]
-        return cls(forts, path, links, ctx["pairs"], gap, allies, {v["id"]: r["id"] for r in rows for v in r["f"]["villages"]})
+        return cls(forts, path, links, ctx["pairs"], gap, allies, {v["id"]: r["id"] for r in rows for v in r["f"]["villages"]},
+                   kingdom_cultures=kingdom_cultures)
 
     def with_owners(self, changes):
-        w = World(self.forts, self.path, self.links, self.wars, self.gap, self.allies, self.villages, self.points)
+        w = World(self.forts, self.path, self.links, self.wars, self.gap, self.allies, self.villages, self.points, self.kingdom_cultures)
         w.owner = dict(self.owner, **changes)
         return w
+
+    def is_stronghold(self, fort):
+        f = self.forts[fort]
+        if not f.stronghold:
+            return False
+        if not f.culture:
+            return self.owner[fort] == f.kingdom
+        holder_culture = self.kingdom_cultures.get(self.owner[fort])
+        return bool(holder_culture) and holder_culture == f.culture
 
     def set_owner(self, fort, kingdom):
         self.owner[fort] = kingdom
@@ -690,18 +722,47 @@ def _besiege(s, army, fort, mode, p):
         return Score(base * offence * relief * front, {"rung": offence, "relief": relief, "value": sv.engine_value_term(engine_value),
                                                        "distance": front})
     retake = s.lost.get(fort) == army.kingdom
-    if retake:
-        base, rung = engine(max(aggression, 2.0 / p.retake_odds)), p.retake_castle if f.castle else p.retake_town
+    normal_factor = max(aggression, 2.0 / p.retake_odds) if retake else 2.0 / p.attack_odds
+    can_starve = not f.castle and not w.is_stronghold(fort)
+    starve_factor = 2.0 / p.starve_town_odds if can_starve and 2.0 / p.starve_town_odds > normal_factor else 0.0
+    normal_rung = (p.retake_castle if f.castle else p.retake_town) if retake else (p.attack_castle if f.castle else p.attack_town)
+    own_siege = running or fort in s.sieges
+    weak = False
+    if own_siege:
+        camp = s.sieges[fort][1] if fort in s.sieges else army.strength
+        camp_total = camp if running else camp + army.strength
+        normal_odds = p.retake_odds if retake else p.attack_odds
+        base = engine(normal_factor)
+        starve_on = not f.castle and 2.0 / p.starve_town_odds > normal_factor
+        if not starve_on or not (math.isfinite(camp_total) and math.isfinite(estimate) and estimate >= 0.0)                 or camp_total >= normal_odds * estimate:
+            rung = normal_rung
+        else:
+            rung = p.starve_town if starve_factor > 0.0 else 1.0
+            weak = True
     else:
-        base, rung = engine(2.0 / p.attack_odds), p.attack_castle if f.castle else p.attack_town
-        if base <= 0.0:
-            base, rung = engine(aggression), 1.0
+        agg_factor = aggression if not retake and aggression > normal_factor else 0.0
+        base = engine(normal_factor)
+        if base > 0.0:
+            rung = normal_rung
+        else:
+            if starve_factor > 0.0:
+                base = engine(starve_factor)
+                rung = p.starve_town
+                weak = True
+            if base <= 0.0 and agg_factor > starve_factor:
+                base = engine(agg_factor)
+                rung = 1.0
+                weak = True
     if base <= 0.0:
         return NOTHING
+    hold = 1.0
     if running:
-        rung = max(1.0, rung * 1.3 / 4.0)
+        running_rung = max(1.0, rung * 1.3 / 4.0)
+        if weak:
+            hold = (rung * p.weak_camp_factor / 4.0) / running_rung
+        rung = running_rung
     value = value_term(s, p, fort, army.kingdom, army.kingdom if retake else holder, retake)
-    travel = max(0.1, defend_travel_score(s.gaps(army, fort) * w.gap)) ** p.attack_travel
+    travel = max(0.1, defend_travel_score(s.gaps(army, fort) * w.gap)) ** p.attack_travel * hold
     total = base / sv.engine_value_term(engine_value) * value * rung * offence * relief * front * travel * p.overall_scale
     return Score(total, {"rung": rung, "relief": relief, "value": value, "distance": front * travel})
 
@@ -888,6 +949,9 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
     def rung_world():
         forts = {n + m.id: replace(m, id=n + m.id) for n in ("own ", "lost ") for m in (median_fort(False), median_fort(True))}
         forts["foe castle"] = replace(median_fort(True), id="foe castle", kingdom=MORDOR)
+        forts["foe town"] = replace(median_fort(False), id="foe town", kingdom=MORDOR)
+        forts["foe town 2"] = replace(median_fort(False), id="foe town 2", kingdom=MORDOR)
+        forts["foe town strong"] = replace(median_fort(False), id="foe town strong", kingdom=MORDOR, stronghold=True)
         pts = {n: (0.0, 100.0 * i) for i, n in enumerate(forts)}
         return World.synthetic(forts, pts, {n: [] for n in forts}, [(GONDOR, MORDOR)], world.gap,
                                owners={n: MORDOR for n in forts if n.startswith("lost")})
@@ -1106,6 +1170,61 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
                         "the army may join", tuple(
         [(f"castle, camp {mult:g}x", can_join(twins, "castle A", mult), ZERO) for mult in (1.0, 1.5)] +
         [(f"town, camp {mult:g}x", can_join(town_siege, "town A", mult), ZERO) for mult in (2.0, 3.0)])))
+
+    def starve_alone(kingdom, target, go):
+        def fn(mode, p):
+            army = Army("x", kingdom, MEN, gaps={target: 1.0})
+            total = score(Situation(world, [army], {}, {target: MEN / 1.2}, config=cfg), army, target, BESIEGE, mode, p).total
+            return math.inf if (total > 0.0) == go else 0.0
+        return fn
+    stronghold_towns = [(k, f.id) for k in kingdoms if cfg.aggression.get(k, 1.0) <= 1.0
+                        for f in sorted(world.forts.values(), key=lambda x: x.id)
+                        if not f.castle and world.is_stronghold(f.id) and world.at_war(k, f.kingdom) and world.front(f.id, k) > 0.0]
+    if not stronghold_towns:
+        raise ValueError("scenario w: no Last Stronghold town in reach")
+    out.append(Scenario("w", "One army at 1.2x and one foreign town in reach",
+                        "starts the siege at a normal town, does not at a stronghold town", tuple(
+                            [(f"{k}: {name[t]}", starve_alone(k, t, True), ZERO) for k, t in ((GONDOR, MINAS_MORGUL), (MORDOR, EAST_OSGILIATH))] +
+                            [(f"{k}: stronghold {name[t]}", starve_alone(k, t, False), ZERO) for k, t in stronghold_towns])))
+
+    def starve_case(high, low, g, relief, odds):
+        lost_forts = {n: GONDOR for n in rw.forts if n.startswith("lost")}
+        mission = {"own": DEFEND, "lost": BESIEGE, "foe": BESIEGE}
+        defence = {n: MEN / (1.2 if n == "foe town" else odds) for n in rw.forts if not n.startswith("own")}
+        return versus(rw, GONDOR, (high, mission[high.split()[0]], g), (low, mission[low.split()[0]], g),
+                      {n: (MORDOR, MEN / relief) for n in rw.forts if n.startswith("own")}, defence, lost_forts,
+                      front={n: 0.6 for n in rw.forts}, strategic={n: 1.0 for n in rw.forts})
+    out.append(Scenario("x", "Equal strategic role: starve town at 1.2x against attack castle, defend castle, defend town and retake town",
+                        "above attack castle (1.5x or 2x), below defend castle, defend town and retake town (1.25x or 2x), at equal distance", tuple(
+                            [(f"starve town over foe castle at {g} gaps, attack {odds}x", starve_case("foe town", "foe castle", g, 1.0, odds))
+                             for g in EQUAL_GAPS for odds in WIN_ODDS] +
+                            [(f"{h} over starve town at {g} gaps, relief {r}x", starve_case(h, "foe town", g, r, 1.2))
+                             for h in ("own castle", "own town") for g in EQUAL_GAPS for r in RELIEF_ODDS] +
+                            [(f"lost town over starve town at {g} gaps, retake {odds}x", starve_case("lost town", "foe town", g, 1.0, odds))
+                             for g in EQUAL_GAPS for odds in (1.25, 2.0)])))
+
+    def weak_camp_leave(camp, own, g, relief):
+        me = {"target": camp, "mission": BESIEGE, "sieging": True}
+        return versus(rw, GONDOR, (own, DEFEND, g), (camp, BESIEGE, 0.0),
+                      {own: (MORDOR, MEN / relief), camp: (GONDOR, MEN)}, {camp: MEN / 1.2},
+                      front={n: 0.6 for n in rw.forts}, strategic={n: 1.0 for n in rw.forts}, army=me)
+    out.append(Scenario("y", "Equal strategic role: standing weak camp (starve town or rung 1 at 1.2x) while an own castle or town is besieged in reach",
+                        "leave for the besieged own castle or own town", tuple(
+                            [(f"leave {camp} for {own} at {g} gaps, relief {r}x", weak_camp_leave(camp, own, g, r))
+                             for camp in ("foe town", "foe town strong") for own in ("own castle", "own town")
+                             for g in (1.0, 2.0) for r in RELIEF_ODDS])))
+
+    def weak_camp_stay(camp, rival, g, odds):
+        me = {"target": camp, "mission": BESIEGE, "sieging": True}
+        return versus(rw, GONDOR, (camp, BESIEGE, 0.0), (rival, BESIEGE, g),
+                      {camp: (GONDOR, MEN)}, {camp: MEN / 1.2, rival: MEN / odds},
+                      front={n: 0.6 for n in rw.forts}, strategic={n: 1.0 for n in rw.forts}, army=me)
+    out.append(Scenario("z", "Equal strategic role: standing weak camp (starve town or rung 1 at 1.2x) against another weak town (1.2x) or a castle attack (1.5x or 2x)",
+                        "stay at the standing weak camp", tuple(
+                            [(f"stay at {camp} over weak town at {g} gaps", weak_camp_stay(camp, "foe town 2", g, 1.2))
+                             for camp in ("foe town", "foe town strong") for g in (1.0, 2.0)] +
+                            [(f"stay at {camp} over foe castle ({odds}x) at {g} gaps", weak_camp_stay(camp, "foe castle", g, odds))
+                             for camp in ("foe town", "foe town strong") for g in (1.0, 2.0) for odds in WIN_ODDS])))
     return out
 
 
@@ -1123,6 +1242,8 @@ SWEEP = {
     "attack_town": [round(0.1 * i, 2) for i in range(10, 121)],
     "retake_town": [round(0.05 * i, 2) for i in range(20, 161)],
     "attack_castle": [round(0.1 * i, 2) for i in range(10, 101)],
+    "starve_town": [round(0.05 * i, 2) for i in range(30, 71)],
+    "weak_camp_factor": [round(0.05 * i, 2) for i in range(4, 31)],
     "retake_castle": [round(0.1 * i, 2) for i in range(10, 101)],
     "defender_odds_cap": [1.0, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.75, 2.0],
     "relief_damping": [round(0.01 * i, 2) for i in range(1, 101)],
@@ -1132,6 +1253,7 @@ SWEEP = {
     "cover_odds": [round(0.05 * i, 2) for i in range(20, 61)],
     "castle_join_odds": [round(0.25 * i, 2) for i in range(4, 25)],
     "retake_odds": [1.0, 1.1, 1.2, 1.25, 1.3, 1.5, 2.0],
+    "starve_town_odds": [round(0.05 * i, 2) for i in range(15, 31)],
     "exposure_range": [round(0.25 * i, 2) for i in range(4, 33)],
     "attack_travel": [round(0.1 * i, 2) for i in range(0, 31)],
 }

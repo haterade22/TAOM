@@ -69,4 +69,34 @@ public class LargeBattlesSettingsProviderTests
         Assert.IsFalse(sut.Get().Enabled);
         Assert.AreEqual(1100, sut.Get().Slots);
     }
+
+    [TestMethod]
+    public void TrialSlots_OverridesTheSlotCountWhileTrialOn_ClampsAndRounds_AndRestoresWhenCleared()
+    {
+        var sut = new LargeBattlesSettingsProvider(new TaomSettings { EnableLargeBattles = false, LargeBattleSlots = 1100 });
+        try
+        {
+            LargeBattlesSettingsProvider.TrialOn = true;
+            LargeBattlesSettingsProvider.TrialSlots = 3400;
+            Assert.IsTrue(sut.Get().Enabled);
+            Assert.AreEqual(3400, sut.Get().Slots);
+
+            LargeBattlesSettingsProvider.TrialSlots = 3449;
+            Assert.AreEqual(3400, sut.Get().Slots);
+
+            LargeBattlesSettingsProvider.TrialSlots = 30000;
+            Assert.AreEqual(LargeBattlesSettingsProvider.MaxSlots, sut.Get().Slots);
+
+            LargeBattlesSettingsProvider.TrialSlots = null;
+            Assert.AreEqual(LargeBattlesSettingsProvider.DefaultSlots, sut.Get().Slots);
+        }
+        finally
+        {
+            LargeBattlesSettingsProvider.TrialSlots = null;
+            LargeBattlesSettingsProvider.TrialOn = false;
+        }
+
+        Assert.IsFalse(sut.Get().Enabled);
+        Assert.AreEqual(1100, sut.Get().Slots);
+    }
 }

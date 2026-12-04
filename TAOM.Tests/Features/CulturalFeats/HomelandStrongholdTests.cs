@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TaleWorlds.CampaignSystem;
@@ -100,5 +101,22 @@ public class HomelandStrongholdTests
 
         store.Remove("town_home");
         Assert.AreEqual(0.5f, sut.BonusOf(fort), "converted back");
+    }
+
+    [TestMethod]
+    public void BonusOf_ReusesOneCultureAdapterPerCulture()
+    {
+        var seen = new List<ICultureFeatAdapter?>();
+        _feats.StrongholdBonus(Arg.Do<ICultureFeatAdapter?>(a => seen.Add(a))).Returns(0.5f);
+        var sut = new HomelandStronghold(_feats, _conversions);
+
+        sut.BonusOf(FortOf(_elves, _elves, "town_a"));
+        sut.BonusOf(FortOf(_elves, _elves, "town_b"));
+        sut.BonusOf(FortOf(_orcs, _orcs, "town_c"));
+
+        Assert.AreEqual(3, seen.Count);
+        Assert.IsNotNull(seen[0]);
+        Assert.AreSame(seen[0], seen[1]);
+        Assert.AreNotSame(seen[0], seen[2]);
     }
 }

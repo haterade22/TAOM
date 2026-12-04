@@ -2,9 +2,11 @@ using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Client.Features.SeatOfSeeing.Trial;
+using TAOM.Features.AgentCapacity;
 using TAOM.Features.BattleLoadDiagnostics;
 using TAOM.Features.LightenTheHost;
 using TAOM.Features.SeatOfSeeing.Domain;
+using TAOM.Features.SkeletonBuffer;
 using TAOM.Features.Stamina;
 using TAOM.Features.TroopRoles;
 
@@ -489,5 +491,100 @@ public class CommandTrialRunTests
         CommandTrialRun.Reset();
         Assert.IsFalse(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn);
         Assert.IsFalse(LightenTheHostSettingsProvider.TrialOff);
+    }
+
+    [TestMethod]
+    public void Arm_WithHelmetsSteps_RaisesHostSizeLimitAndLargeBattlesSlots_AndFlipsHelmetFitOffBetweenBattles()
+    {
+        Arm("out=E:/trial-out", "steps=helmets_full_off,helmets_full");
+
+        Assert.AreEqual(2, CommandTrialRun.Battles);
+        Assert.AreEqual(HelmetsTrialRules.AgentCapacityIndex, AgentCapacitySettingsProvider.TrialSelectedIndex);
+        Assert.IsTrue(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn);
+        Assert.AreEqual(HelmetsTrialRules.LargeBattleSlots, TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialSlots);
+        Assert.AreEqual(false, HelmetFitTrial.Override, "battle 0 is helmets_full_off");
+
+        CommandTrialRun.NextBattle();
+        Assert.AreEqual(1, CommandTrialRun.Battle);
+        Assert.AreEqual(true, HelmetFitTrial.Override, "battle 1 is helmets_full");
+        Assert.AreEqual(HelmetsTrialRules.AgentCapacityIndex, AgentCapacitySettingsProvider.TrialSelectedIndex);
+        Assert.AreEqual(HelmetsTrialRules.LargeBattleSlots, TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialSlots);
+
+        CommandTrialRun.Reset();
+        Arm("out=E:/trial-out", "steps=helmets_full");
+        Assert.AreEqual(1, CommandTrialRun.Battles);
+        Assert.AreEqual(true, HelmetFitTrial.Override);
+        Assert.AreEqual(HelmetsTrialRules.AgentCapacityIndex, AgentCapacitySettingsProvider.TrialSelectedIndex);
+        Assert.AreEqual(HelmetsTrialRules.LargeBattleSlots, TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialSlots);
+
+        CommandTrialRun.Reset();
+        Arm("out=E:/trial-out", "steps=enter,fly");
+        Assert.IsNull(AgentCapacitySettingsProvider.TrialSelectedIndex);
+        Assert.IsNull(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialSlots);
+        Assert.IsNull(HelmetFitTrial.Override);
+    }
+
+    [TestMethod]
+    public void Script_ForBothHelmetsSteps_SlicesOneStepPerBattle_AndLogsSwitches()
+    {
+        Arm("out=E:/trial-out", "steps=helmets_full_off,helmets_full");
+
+        Assert.IsNotNull(Script());
+        StringAssert.Contains(_log.Lines.Single(), "steps=helmets_full_off large_battles=on large_battles_slots=3400 host_size_index=1 helmet_fit=off");
+
+        _log.Lines.Clear();
+        CommandTrialRun.NextBattle();
+        Assert.IsNotNull(Script());
+        var second = _log.Lines.Single();
+        StringAssert.Contains(second, "steps=helmets_full large_battles=on large_battles_slots=3400 host_size_index=1 helmet_fit=on");
+    }
+
+    [TestMethod]
+    public void Close_AndReset_ClearTheHelmetsTrialSwitches()
+    {
+        Arm("out=E:/trial-out", "steps=helmets_full_off");
+        CommandTrialRun.Finish("final");
+        Assert.AreEqual(false, HelmetFitTrial.Override);
+        Assert.AreEqual(1, AgentCapacitySettingsProvider.TrialSelectedIndex);
+        Assert.AreEqual(3400, TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialSlots);
+
+        CommandTrialRun.Close();
+        Assert.IsNull(HelmetFitTrial.Override);
+        Assert.IsNull(AgentCapacitySettingsProvider.TrialSelectedIndex);
+        Assert.IsNull(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialSlots);
+
+        Arm("out=E:/trial-out", "steps=helmets_full");
+        CommandTrialRun.Reset();
+        Assert.IsNull(HelmetFitTrial.Override);
+        Assert.IsNull(AgentCapacitySettingsProvider.TrialSelectedIndex);
+        Assert.IsNull(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialSlots);
+    }
+
+    [TestMethod]
+    public void Finish_AndClose_UnpauseActiveHostOnce()
+    {
+        Arm("out=E:/trial-out", "steps=helmets_full");
+        Assert.IsNotNull(Script());
+        _world.HelmetsPauseBattle();
+        Assert.IsTrue(_world.HelmetsBattlePaused);
+
+        CommandTrialRun.Finish("live_limit");
+
+        Assert.IsFalse(_world.HelmetsBattlePaused);
+        Assert.AreEqual(1, _world.HelmetsUnpauseCalls);
+
+        CommandTrialRun.Close();
+        Assert.AreEqual(1, _world.HelmetsUnpauseCalls, "undo is idempotent");
+
+        CommandTrialRun.Reset();
+        Arm("out=E:/trial-out", "steps=helmets_full");
+        Assert.IsNotNull(Script());
+        _world.HelmetsPauseBattle();
+        Assert.IsTrue(_world.HelmetsBattlePaused);
+
+        CommandTrialRun.Close();
+
+        Assert.IsFalse(_world.HelmetsBattlePaused);
+        Assert.AreEqual(2, _world.HelmetsUnpauseCalls);
     }
 }

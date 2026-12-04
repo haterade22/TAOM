@@ -12,5 +12,12 @@ public sealed class AgentCapacitySettingsProvider : IAgentCapacitySettingsProvid
 
     private TaomSettings? Settings => _settings ??= TaomSettings.Instance;
 
-    public int? SelectedIndex => Settings?.NativeAgentCapacity?.SelectedIndex;
+    /// <summary>
+    /// In-memory override for a command trial run that needs a raised Host Size Limit (#1728): set by
+    /// <c>CommandTrialRun.Arm</c> during <c>ClientSubModule.OnSubModuleLoad</c> before the first main menu reads it,
+    /// and cleared on <c>Close</c> or <c>Reset</c>. Always null in a player session.
+    /// </summary>
+    internal static int? TrialSelectedIndex { get; set; }
+
+    public int? SelectedIndex => TrialSelectedIndex ?? Settings?.NativeAgentCapacity?.SelectedIndex;
 }

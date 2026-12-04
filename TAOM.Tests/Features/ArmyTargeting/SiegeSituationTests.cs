@@ -32,6 +32,7 @@ public class SiegeSituationTests
         internal readonly Dictionary<Army, float> Strengths = new();
         internal readonly Dictionary<PartyBase, float> PartyStrengths = new();
         internal readonly Dictionary<MobileParty, float> Gaps = new();
+        internal readonly Dictionary<Settlement, int> Walls = new();
         internal readonly Dictionary<Settlement, float> Days = new();
         internal readonly List<(Settlement Fort, MobileParty Besieger)> Restored = new();
 
@@ -42,6 +43,7 @@ public class SiegeSituationTests
         protected override float StrengthOf(Army army) => Strengths[army];
         protected override float StrengthOf(PartyBase party) => PartyStrengths[party];
         protected override float GapsBetween(MobileParty leader, Settlement target) => Gaps[leader];
+        protected override int WallLevel(Settlement fort) => Walls.TryGetValue(fort, out int level) ? level : 0;
         public override float TravelDays(MobileParty party, Settlement fort) => Days[fort];
         protected override void SetLastAttacker(Settlement fort, MobileParty besieger) => Restored.Add((fort, besieger));
     }
@@ -316,6 +318,18 @@ public class SiegeSituationTests
         Assert.AreEqual(500f, _sut.GarrisonStrength(_fort));
     }
 
+    [DataTestMethod]
+    [DataRow(0, 1000f)]
+    [DataRow(1, 1330f)]
+    [DataRow(2, 1660f)]
+    [DataRow(3, 1990f)]
+    public void DefenceEstimate_ScalesGarrisonStrengthByWallLevel(int walls, float expected)
+    {
+        _sut.Walls[_fort] = walls;
+
+        Assert.AreEqual(expected, _sut.DefenceEstimate(_fort, 1000f), 0.01f);
+    }
+
     private MobileParty Inside(float strength)
     {
         var party = Lord(_owner);
@@ -403,6 +417,7 @@ public class SiegeSituationTests
         internal bool Gathers(Army army) => IsGathering(army);
         internal float Strength(Army army) => StrengthOf(army);
         internal void Write(Settlement fort, MobileParty besieger) => SetLastAttacker(fort, besieger);
+        internal int Walls(Settlement fort) => WallLevel(fort);
     }
 
     private static bool LandDistance(MobileParty.NavigationType navCapabilities, ref float __result)
@@ -420,6 +435,12 @@ public class SiegeSituationTests
     private static bool Estimate(ref float __result)
     {
         __result = 950f;
+        return false;
+    }
+
+    private static bool WallLevelThree(ref int __result)
+    {
+        __result = 3;
         return false;
     }
 
@@ -445,6 +466,21 @@ public class SiegeSituationTests
         {
             waiting.UnpatchAll(waiting.Id);
             estimate.UnpatchAll(estimate.Id);
+        }
+    }
+
+    [TestMethod]
+    public void WallLevel_ReadsTownGetWallLevel_AndIsZeroWithoutATown()
+    {
+        var walls = Stub(AccessTools.Method(typeof(Town), nameof(Town.GetWallLevel)), nameof(WallLevelThree));
+        try
+        {
+            Assert.AreEqual(3, new EngineReads().Walls(_fort));
+            Assert.AreEqual(0, new EngineReads().Walls(Bare<Settlement>()));
+        }
+        finally
+        {
+            walls.UnpatchAll(walls.Id);
         }
     }
 

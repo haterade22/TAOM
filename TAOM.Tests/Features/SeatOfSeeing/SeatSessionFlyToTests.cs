@@ -171,4 +171,24 @@ public class SeatSessionFlyToTests
         Assert.AreEqual(start.Y, LastPose.Y, Eps);
         Assert.IsFalse(_sut.Faulted);
     }
+
+    [TestMethod]
+    public void PlaceCamera_MovesAndHoldsTheViewAtThePose_AndRefusesWhileOffOrNonFinite()
+    {
+        var target = new SeatPose(250f, 320f, 140f, 0.5f, 0.45f);
+        Assert.IsFalse(_sut.PlaceCamera(target), "off state refuses placement");
+
+        Seated();
+        Assert.IsFalse(_sut.PlaceCamera(new SeatPose(float.NaN, 0f, 10f, 0f, 0f)), "non-finite pose refused");
+
+        Assert.IsTrue(_sut.PlaceCamera(target));
+        Frames(10);
+
+        Assert.AreEqual(250f, LastPose.X, Eps);
+        Assert.AreEqual(320f, LastPose.Y, Eps);
+        Assert.AreEqual(140f, LastPose.Z, Eps);
+        Assert.AreEqual(0.5f, LastPose.Yaw, Eps);
+        Assert.AreEqual(0.45f, LastPose.Pitch, Eps);
+        Assert.IsFalse(_sut.Faulted);
+    }
 }

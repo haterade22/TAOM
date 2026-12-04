@@ -26,6 +26,8 @@ public interface ISiegeSituation
 
     float GarrisonStrength(Settlement fort);
 
+    float DefenceEstimate(Settlement fort, float garrisonStrength);
+
     float ReliefOnTheWay(Settlement fort, MobileParty party);
 
     float TravelDays(MobileParty party, Settlement fort);
@@ -135,6 +137,9 @@ public class SiegeSituation : ISiegeSituation
         return strength;
     }
 
+    public float DefenceEstimate(Settlement fort, float garrisonStrength) =>
+        garrisonStrength * (1f + 0.33f * WallLevel(fort));
+
     public float ReliefOnTheWay(Settlement fort, MobileParty party)
     {
         float total = 0f;
@@ -171,6 +176,8 @@ public class SiegeSituation : ISiegeSituation
     protected virtual float StrengthOf(Army army) => army.EstimatedStrength;
 
     protected virtual float StrengthOf(PartyBase party) => party.EstimatedStrength;
+
+    protected virtual int WallLevel(Settlement fort) => fort.Town?.GetWallLevel() ?? 0;
 
     public virtual float TravelDays(MobileParty party, Settlement fort) =>
         LandDistance(party, fort) / (Campaign.Current.EstimatedAverageLordPartySpeed * CampaignTime.HoursInDay);

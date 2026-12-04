@@ -352,6 +352,7 @@ public class SkeletonBufferGuardServiceTests
     public void Install_DedicatedServer_StandsAsideBeforeTouchingAnyMemory()
     {
         _server.IsDedicatedServer.Returns(true);
+        Assert.IsTrue(_sut.GuardEnabledAtLaunch);
 
         _sut.Install();
 
@@ -360,6 +361,7 @@ public class SkeletonBufferGuardServiceTests
         _memory.DidNotReceiveWithAnyArgs().Read(default, default);
         AssertNoEngineWrite();
         Assert.IsNull(_sut.Target);
+        Assert.IsFalse(_sut.GuardEnabledAtLaunch);
     }
 
     [TestMethod]
@@ -1082,5 +1084,109 @@ public class SkeletonBufferGuardServiceTests
 
         StringAssert.Contains(TheOneLine("WARN"), "InvalidOperationException");
         AssertNoEngineWrite();
+    }
+
+    private static byte[] BuildVerifiedV157Headers()
+    {
+        var headers = SyntheticNativeImage.Headers(
+            (".text", TextRva, 0xA2616C),
+            (".rdata", 0x2000, 0x100),
+            (".data", 0x3000, 0x100));
+        SyntheticNativeImage.PutInt32(headers, 0x88, 0x6AF2FF4C);
+        SyntheticNativeImage.PutInt32(headers, 0xD8, 0x00D9D10B);
+        SyntheticNativeImage.PutInt32(headers, 0xD0, 0x00ED3000);
+        SyntheticNativeImage.PutInt32(headers, 0x9C, 0x00A26A00);
+        SyntheticNativeImage.PutInt32(headers, 0xA8, 0x009D9ED4);
+        return headers;
+    }
+
+    [TestMethod]
+    public void Install_UnverifiedPeHeaders_LeavesWatchExtraTablesFalse()
+    {
+        _sut.Install();
+
+        Assert.IsNotNull(_sut.Target);
+        Assert.IsFalse(_sut.Target!.WatchExtraTables);
+    }
+
+    [TestMethod]
+    public void Install_VerifiedV157PeHeaders_SetsWatchExtraTablesTrue()
+    {
+        var headers = BuildVerifiedV157Headers();
+        _memory.Read(Base, 4096).Returns(headers);
+        _memory.Read(Base + TextRva, 0xA2616C).Returns(_ => _text);
+
+        _sut.Install();
+
+        Assert.IsNotNull(_sut.Target);
+        Assert.IsTrue(_sut.Target!.WatchExtraTables);
+    }
+
+    [TestMethod]
+    public void Install_VerifiedV157PeHeadersWithChangedChecksum_LeavesWatchExtraTablesFalse()
+    {
+        var headers = BuildVerifiedV157Headers();
+        SyntheticNativeImage.PutInt32(headers, 0xD8, 0x00D9D10C);
+        _memory.Read(Base, 4096).Returns(headers);
+        _memory.Read(Base + TextRva, 0xA2616C).Returns(_ => _text);
+
+        _sut.Install();
+
+        Assert.IsNotNull(_sut.Target);
+        Assert.IsFalse(_sut.Target!.WatchExtraTables);
+    }
+
+    [TestMethod]
+    public void Install_CapturesGuardEnabledAtLaunchOnce_IgnoringLaterSettingChanges()
+    {
+        _settings.GuardEnabled.Returns(true);
+        _sut.Install();
+        _settings.GuardEnabled.Returns(false);
+
+        Assert.IsTrue(_sut.GuardEnabledAtLaunch);
+
+        _settings.GuardEnabled.Returns(false);
+        var offLogger = new RecordingLogger();
+        var off = new SkeletonBufferGuardService(_settings, _memory, _server, offLogger,
+            new EngineSignatureCache(Substitute.For<IEngineSignatureCacheAdapter>(), offLogger));
+        off.Install();
+        _settings.GuardEnabled.Returns(true);
+
+        Assert.IsFalse(off.GuardEnabledAtLaunch);
+    }
+
+    [TestMethod]
+    public void Install_GuardCouldNotInstallWithSettingOn_KeepsGuardEnabledAtLaunchTrue()
+    {
+        _memory.GetModuleBase("TaleWorlds.Native.dll").Returns(0L);
+        _sut.Install();
+        Assert.IsNull(_sut.Target);
+        Assert.IsTrue(_sut.GuardEnabledAtLaunch);
+
+        _memory.GetModuleBase("TaleWorlds.Native.dll").Returns(Base);
+        UseText(BuildText(guard: false, guard2: false));
+        var unpatchedLogger = new RecordingLogger();
+        var unpatched = new SkeletonBufferGuardService(_settings, _memory, _server, unpatchedLogger,
+            new EngineSignatureCache(Substitute.For<IEngineSignatureCacheAdapter>(), unpatchedLogger));
+        unpatched.Install();
+
+        Assert.IsFalse(unpatched.Target!.Pool1Guarded);
+        Assert.IsTrue(unpatched.GuardEnabledAtLaunch);
+    }
+
+    [TestMethod]
+    public void Install_GuardSettingThrows_PublishesWatchTargetWritesNothingAndLogsWarning()
+    {
+        _settings.GuardEnabled.Returns(_ => throw new InvalidOperationException("mcm broken"));
+
+        _sut.Install();
+
+        StringAssert.Contains(TheOneLine("WARN"), "InvalidOperationException: mcm broken");
+        AssertNoEngineWrite();
+        Assert.IsFalse(_sut.GuardEnabledAtLaunch);
+        Assert.IsNotNull(_sut.Target);
+        Assert.AreEqual(Base + GlobalRva, _sut.Target!.GlobalAddress);
+        Assert.IsFalse(_sut.Target.Pool1Guarded);
+        Assert.IsFalse(_sut.Target.Pool2Guarded);
     }
 }

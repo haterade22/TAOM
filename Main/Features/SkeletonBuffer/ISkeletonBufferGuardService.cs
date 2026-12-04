@@ -15,4 +15,11 @@ public interface ISkeletonBufferGuardService
 
     /// <summary>The watch's target, or null when the global was not found or the feature stood aside.</summary>
     SkeletonBufferTarget? Target { get; }
+
+    /// <summary>
+    /// Whether the "Skeleton Buffer Guard" setting was on when <see cref="Install"/> read it at the first main menu.
+    /// Defaults to <c>true</c> before <see cref="Install"/> runs, and becomes <c>false</c> on a dedicated server or if
+    /// reading the setting throws.
+    /// </summary>
+    bool GuardEnabledAtLaunch { get; }
 }

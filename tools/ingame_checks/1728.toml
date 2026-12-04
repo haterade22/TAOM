@@ -1,0 +1,26 @@
+# In-game checks for #1728 (helmet fit budget and frame-allocator watch), read by tools/ingame_verdict.py.
+# The [Check] line comes from Main/Features/SkeletonBuffer/SkeletonBufferWatchService.cs at mission end:
+# it fails whenever pool 1's guard refused entries in the mission (also when the budget refused no helmet),
+# passes when the budget refused at least one regular soldier's helmet (not_fitted > 0) and the guard refused
+# none (guard_refusals=0), and skips with reason=below-budget, reason=guard-off or reason=guard-refusals-unknown otherwise.
+issue = 1728
+title = "Helmet fit budget prevents pool 1 overflow and watch reports added frame tables"
+fixed_in = "33840ed87"
+logs = ["taom"]
+
+[[check]]
+id = "taom.skeleton-buffer.helmet-budget"
+needs = "a battle whose living soldiers and corpses carry more than 2,100 helmet meshes (Skeleton Buffer Guard and Watch on), played to mission end"
+reached = ['\[Check\] id=taom\.skeleton-buffer\.helmet-budget result=(pass|fail) ']
+pass = ['\[Check\] id=taom\.skeleton-buffer\.helmet-budget result=pass fitted=[1-9][0-9]* not_fitted=[1-9][0-9]* guard_refusals=0$']
+fail = [
+  '\[Check\] id=taom\.skeleton-buffer\.helmet-budget result=fail ',
+  '\[PatchApply\] \S*Patch191_\S* (?:FAILED|SKIPPED)',
+]
+absence = "not-reached"
+
+[[human]]
+claim = "#1728: in a battle whose living soldiers and corpses carry more than 2,100 helmet meshes, helmets stay seated on soldiers' heads (including dwarf, orc and troll heads) with no detached or smeared helmets, and the mission-end log carries both the mission peak line and the second line with the five added tables and helmet budget peak and counts."
+
+[[human]]
+claim = "#1728: in a battle, open the Escape menu, leave it open for 60 s, then close it so the battle goes on: no [MissionStall] line appears in the log. The unattended helmets_full step proves the same exclusion with a 65 s pause made by the same two engine calls (MBCommon.PauseGameEngine and GameStateManager.RegisterActiveStateDisableRequest), not by opening the Escape menu itself."

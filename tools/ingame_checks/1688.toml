@@ -108,6 +108,9 @@ absence = "not-reached"
 claim = "a second army at a castle: in the war ledger of a campaign the t=siege ev=storm lines of castles have a camp= that is rarely more than 1.5 times the camp= of the same siege's ev=start line ('camps that grew after the start' for castles in tools/analyze_war_ledger.py; the ledger does not name the camp's leader, so read it in a run in which no player besieges) (before the rule: 26 of 35 castle storms)"
 
 [[human]]
+claim = "weak town siege: in a campaign of 200 days the war ledger has at least 10 town sieges per 100 days and 3 or more towns taken in the first 100 days, no siege of a homeland town of a small realm that starts under 1.5 times its defence, and weak town camps that end by hunger or storm more often than by an army that broke up (t=army ev=end reason= with f= a town)"
+
+[[human]]
 claim = "target ladder: a realm relieves its crown fort (Edoras, Minas Tirith, Barad-dur) before a castle, a second army joins a relief only while the armies on their way have less than about 1.25 times the camp together, and an army does not cross the map for a weak garrison"
 
 [[human]]

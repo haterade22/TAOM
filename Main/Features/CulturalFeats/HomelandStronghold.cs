@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TAOM.Features.CultureConversion;
 
@@ -5,6 +7,10 @@ namespace TAOM.Features.CulturalFeats;
 
 public sealed class HomelandStronghold
 {
+    private static readonly ConditionalWeakTable<CultureObject, CultureFeatAdapter>.CreateValueCallback CreateAdapter =
+        static culture => new CultureFeatAdapter(culture);
+
+    private readonly ConditionalWeakTable<CultureObject, CultureFeatAdapter> _adapters = new();
     private readonly ICulturalFeatsService _feats;
     private readonly ICultureConversionStore _conversions;
 
@@ -22,6 +28,6 @@ public sealed class HomelandStronghold
         var owner = fort?.OwnerClan?.Culture;
         if (owner == null || fort!.Culture != owner || _conversions.IsConverted(fort.StringId))
             return 0f;
-        return _feats.StrongholdBonus(CultureFeatAdapter.FromOrNull(owner));
+        return _feats.StrongholdBonus(_adapters.GetValue(owner, CreateAdapter));
     }
 }

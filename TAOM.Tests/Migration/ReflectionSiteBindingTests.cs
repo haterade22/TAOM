@@ -42,7 +42,7 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_isCharacterNotificationActive", "Field", "CharacterAlertAdapter.cs:17")]
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_numOfPerks", "Field", "CharacterAlertAdapter.cs:18")]
     // --- Target ladder: the engine's geography factor (Ladder/FortStanding.cs, #1688) ---
-    [DataRow("TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementValueModel", "DefaultSettlementValueModel", "GeographicalAdvantageForFaction", "Method", "FortStanding.cs:56")]
+    [DataRow("TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementValueModel", "DefaultSettlementValueModel", "GeographicalAdvantageForFaction", "Method", "FortStanding.cs:63")]
     // --- EquipPresets / inventory (InventoryScreenAdapter.cs) ---
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_currentCharacter", "Field", "InventoryScreenAdapter.cs:29")]
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_inventoryLogic", "Field", "InventoryScreenAdapter.cs:32")]
@@ -213,6 +213,8 @@ public class ReflectionSiteBindingTests
     // #1712 (Patch189): the loading window's sprite category, injected as ____sploadingCategory. Missing: the category
     // does not apply, and the engine loads the two loading sheets (170 MB) by itself and keeps them.
     [DataRow("TaleWorlds.MountAndBlade.GauntletUI.GauntletDefaultLoadingWindowManager", "GauntletDefaultLoadingWindowManager", "_sploadingCategory", "Field", "Patch189_LoadingPictureLoad.cs:22")]
+    // #1728 (Patch191): the helmet fit budget transpiler finds the one MetaMesh.UseHeadBoneFaceGenScaling call in MissionScreen.OnEquipItemsFromSpawnEquipment.
+    [DataRow("TaleWorlds.Engine.MetaMesh", "MetaMesh", "UseHeadBoneFaceGenScaling", "Method", "HelmetFitGate.cs:118")]
     // --- LoadTimeStamps (plan 040): the [Lifecycle] listener swap walks MbEvent's private listener records and
     // sets their private Action. Missing: per-handler timing is off for the session, dispatch totals only.
     [DataRow("TaleWorlds.CampaignSystem.MbEvent`1", "MbEvent`1", "_nonSerializedListenerList", "Field", "CampaignListenerAdapter.cs")]

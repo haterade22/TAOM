@@ -29,6 +29,7 @@ public class SkeletonBufferWatchMissionBehaviorTests
     private ISkeletonBufferMemoryAdapter _memory = null!;
     private ISkeletonBufferSettingsProvider _settings = null!;
     private RecordingLogger _logger = null!;
+    private HelmetFitBudget _budget = null!;
     private SkeletonBufferWatchMissionBehavior _sut = null!;
 
     [ClassInitialize]
@@ -40,14 +41,17 @@ public class SkeletonBufferWatchMissionBehaviorTests
         if (!_gameLoaded) Assert.Inconclusive("Game assemblies not loaded: " + string.Join("; ", GameAssemblies.Diagnostics));
         _guard = Substitute.For<ISkeletonBufferGuardService>();
         _guard.Target.Returns(new SkeletonBufferTarget(Global, pool1Guarded: true, pool1CounterAddress: 0));
+        _guard.GuardEnabledAtLaunch.Returns(true);
         _memory = Substitute.For<ISkeletonBufferMemoryAdapter>();
         _memory.ReadInt64(Global).Returns(Pointer);
         _memory.ReadInt32(Arg.Any<long>()).Returns(1234);
         _settings = Substitute.For<ISkeletonBufferSettingsProvider>();
         _settings.WatchEnabled.Returns(true);
+        _settings.GuardEnabled.Returns(true);
         _logger = new RecordingLogger();
+        _budget = new HelmetFitBudget();
         var watch = new SkeletonBufferWatchService(_guard, _memory, Substitute.For<ISkeletonBufferEngineAdapter>(), _settings,
-            Substitute.For<IDedicatedServerProvider>(), _logger);
+            Substitute.For<IDedicatedServerProvider>(), _logger, _budget);
         _sut = new SkeletonBufferWatchMissionBehavior(watch);
     }
 
@@ -99,5 +103,28 @@ public class SkeletonBufferWatchMissionBehaviorTests
         _sut.OnRemoveBehavior();
 
         StringAssert.Contains(_logger.Lines.Single(l => l.Contains("mission peak")), ", 0 agents,");
+    }
+
+    [TestMethod]
+    public void Constructor_StartsTheHelmetBudgetWithGuardSetting()
+    {
+        Assert.IsTrue(_budget.Enabled);
+        _ = _guard.Received(1).GuardEnabledAtLaunch;
+        _ = _settings.DidNotReceive().GuardEnabled;
+    }
+
+    [TestMethod]
+    public void Constructor_ResetsBudgetForANewMission()
+    {
+        _budget.TryFit(1, alwaysFit: false, "helm_a", () => 2);
+        Assert.AreEqual(2, _budget.UsedMeshes);
+        _guard.GuardEnabledAtLaunch.Returns(false);
+
+        var watch = new SkeletonBufferWatchService(_guard, _memory, Substitute.For<ISkeletonBufferEngineAdapter>(), _settings,
+            Substitute.For<IDedicatedServerProvider>(), _logger, _budget);
+        _ = new SkeletonBufferWatchMissionBehavior(watch);
+
+        Assert.IsFalse(_budget.Enabled);
+        Assert.AreEqual(0, _budget.UsedMeshes);
     }
 }

@@ -19,6 +19,7 @@ public sealed class SkeletonBufferWatchMissionBehavior : MissionLogic
     {
         _watch = watch;
         _agentCount = CountAgents;
+        _watch.BeginBudget();
     }
 
     // v1.5.4 caller: Mission.AfterStart runs `missionBehavior.AfterStart()` over every behavior after the submodules that add
@@ -32,6 +33,12 @@ public sealed class SkeletonBufferWatchMissionBehavior : MissionLogic
 
     // Main thread: Mission.OnTick calls every behavior's OnMissionTick (the frame order in .claude/rules/harmony-patches.md).
     public override void OnMissionTick(float dt) => _watch.Tick(_agentCount, Seconds());
+
+    public override void OnAgentDeleted(Agent affectedAgent)
+    {
+        if (affectedAgent != null)
+            _watch.OnAgentDeleted(affectedAgent.Index);
+    }
 
     // Leaving the mission through Mission.EndMission reaches OnEndMission (MissionBehavior.OnEndMissionInternal).
     protected override void OnEndMission() => _watch.End();

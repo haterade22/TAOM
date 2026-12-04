@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
+using TAOM.Core.Diagnostics;
 using TAOM.Core.Logging;
 using TAOM.Features.BattleLoadDiagnostics;
+using TAOM.Tests.Infrastructure;
 
 namespace TAOM.Tests.Features.BattleLoadDiagnostics;
 
@@ -225,5 +228,277 @@ public class MissionTickStallWatchdogTests
         probe.Exit();
 
         Assert.IsFalse(probe.TryRead(out _, out _));
+    }
+
+    // ---- between frames (last frame ended normally, no new frame started) ----
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_IsPhotographedAtTenTwentyAndFortySecondsWithTablesAndStack()
+    {
+        var tables = Substitute.For<IFrameTableSnapshotProvider>();
+        tables.ReadPresentFillSummary().Returns("[SkeletonBuffer] present fill: pool 1 50000/65536 (76.3 %); guard: pool 1 guard overflows this mission: 0");
+        var sut = new MissionTickStallWatchdog(_logger, _settings, _service, _missionFrame, _asyncTick, tables)
+        {
+            DescribeStack = thread => $"    at Fake.Frame(thread {thread.ManagedThreadId})",
+        };
+        _missionFrame.EnterAt(T0);
+        _missionFrame.ExitNormallyAt(At(1));
+
+        foreach (var s in new[] { 10.9, 11, 12, 21, 22, 41, 42, 90, 300 })
+            sut.Poll(At(s));
+
+        Assert.AreEqual(3, _errors.Count);
+        StringAssert.Contains(_errors[0], "[MissionStall]");
+        StringAssert.Contains(_errors[0], "no mission frame since 10 s; the last one ended normally, so the engine itself waits, or the game window stands still");
+        StringAssert.Contains(_errors[0], "sample#1");
+        StringAssert.Contains(_errors[0], $"thread {Thread.CurrentThread.ManagedThreadId}");
+        StringAssert.Contains(_errors[0], "Fake.Frame");
+        StringAssert.Contains(_errors[0], "[SkeletonBuffer] present fill: pool 1 50000/65536");
+        StringAssert.Contains(_errors[1], "sample#2");
+        StringAssert.Contains(_errors[2], "sample#3");
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_BelowTenSeconds_LogsNothing()
+    {
+        _missionFrame.EnterAt(T0);
+        _missionFrame.ExitNormallyAt(At(1));
+
+        _sut.Poll(At(10.9));
+
+        Assert.AreEqual(0, _errors.Count);
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_BattleResumesThenStopsAgain_StartsAFreshEpisode()
+    {
+        _missionFrame.EnterAt(T0);
+        _missionFrame.ExitNormallyAt(At(1));
+        _sut.Poll(At(11));
+        _sut.Poll(At(21));
+
+        _missionFrame.EnterAt(At(25));
+        _missionFrame.ExitNormallyAt(At(26));
+        _sut.Poll(At(36));
+
+        Assert.AreEqual(3, _errors.Count);
+        StringAssert.Contains(_errors[0], "sample#1");
+        StringAssert.Contains(_errors[1], "sample#2");
+        StringAssert.Contains(_errors[2], "sample#1");
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_DisarmedWhenMissionEnded_NeverSpeaks()
+    {
+        _missionFrame.EnterAt(T0);
+        _missionFrame.ExitNormallyAt(At(1));
+        _missionFrame.Disarm();
+
+        _sut.Poll(At(60));
+
+        Assert.AreEqual(0, _errors.Count);
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_ContinuingCheckFalse_NeverSpeaks()
+    {
+        var continuing = true;
+        _missionFrame.SetContinuingCheck(() => continuing);
+        _missionFrame.EnterAt(T0);
+        _missionFrame.ExitNormallyAt(At(1));
+        continuing = false;
+
+        _sut.Poll(At(60));
+
+        Assert.AreEqual(0, _errors.Count);
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_CheckFalseForSixtySecondsThenTrueBeforeNextFrame_StaysSilentThenSamplesAfterTenSeconds()
+    {
+        var continuing = true;
+        _missionFrame.SetContinuingCheck(() => continuing);
+        _missionFrame.EnterAt(T0);
+        _missionFrame.ExitNormallyAt(At(1));
+        continuing = false;
+        _sut.Poll(At(2));
+        _sut.Poll(At(61));
+        Assert.AreEqual(0, _errors.Count);
+
+        continuing = true;
+        _sut.Poll(At(62));
+        Assert.AreEqual(0, _errors.Count, "returning from a long pause must not count the pause");
+        _sut.Poll(At(70.9));
+        Assert.AreEqual(0, _errors.Count);
+
+        _sut.Poll(At(71));
+        Assert.AreEqual(1, _errors.Count);
+        StringAssert.Contains(_errors[0], "sample#1");
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_BeforeFirstFrameDuringLoad_NeverSpeaks()
+    {
+        _missionFrame.SetContinuingCheck(() => true);
+
+        _sut.Poll(At(60));
+
+        Assert.AreEqual(0, _errors.Count);
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_DuringExitWindow_NeverSpeaks()
+    {
+        _missionFrame.EnterAt(T0);
+        _missionFrame.ExitNormallyAt(At(1));
+        _service.IsExitWindowActive.Returns(true);
+
+        _sut.Poll(At(60));
+
+        Assert.AreEqual(0, _errors.Count);
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_WhenSamplerDisabled_NeverSpeaks()
+    {
+        _missionFrame.EnterAt(T0);
+        _missionFrame.ExitNormallyAt(At(1));
+        _settings.MissionTickStallSamplerEnabled.Returns(false);
+
+        _sut.Poll(At(60));
+
+        Assert.AreEqual(0, _errors.Count);
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_WhenFrameExitedByException_NeverSpeaks()
+    {
+        _missionFrame.EnterAt(T0);
+        _missionFrame.Exit();
+
+        _sut.Poll(At(60));
+
+        Assert.AreEqual(0, _errors.Count);
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_WhenFrameTablesThrow_StillLogsTheStallError()
+    {
+        var tables = Substitute.For<IFrameTableSnapshotProvider>();
+        tables.ReadPresentFillSummary().Returns(_ => throw new InvalidOperationException("read failed"));
+        var sut = new MissionTickStallWatchdog(_logger, _settings, _service, _missionFrame, _asyncTick, tables)
+        {
+            DescribeStack = thread => $"    at Fake.Frame(thread {thread.ManagedThreadId})",
+        };
+        _missionFrame.EnterAt(T0);
+        _missionFrame.ExitNormallyAt(At(1));
+
+        sut.Poll(At(12));
+
+        Assert.AreEqual(1, _errors.Count);
+        StringAssert.Contains(_errors[0], "no mission frame since");
+        StringAssert.Contains(_errors[0], "read failed");
+    }
+
+    [TestMethod]
+    public void Probe_BeginFrame_ContinuingArmsInFlightAndCheck_NotContinuingDisarmsIdle()
+    {
+        var probe = new MissionTickStallProbe("mission frame");
+        var continuing = true;
+
+        probe.BeginFrameAt(continuing: true, T0, () => continuing);
+        Assert.IsTrue(probe.TryRead(out var since, out var thread));
+        Assert.AreEqual(T0, since);
+        Assert.AreSame(Thread.CurrentThread, thread);
+        Assert.IsFalse(probe.TryReadIdle(out _, out _, out var checkFalse));
+        Assert.IsFalse(checkFalse);
+
+        probe.EndFrameAt(startedContinuing: true, threw: false, stillContinuing: true, At(1));
+        continuing = false;
+        Assert.IsFalse(probe.TryReadIdle(out _, out _, out checkFalse));
+        Assert.IsTrue(checkFalse);
+        continuing = true;
+        Assert.IsTrue(probe.TryReadIdle(out _, out _, out _));
+
+        probe.BeginFrame(continuing: false, () => continuing);
+        Assert.IsFalse(probe.TryRead(out _, out _));
+        Assert.IsFalse(probe.TryReadIdle(out _, out _, out _));
+    }
+
+    [TestMethod]
+    public void Probe_EndFrame_ArmsIdleOnlyWhenStartedContinuingWithoutExceptionAndStillContinuing()
+    {
+        var probe = new MissionTickStallProbe("mission frame");
+
+        probe.BeginFrameAt(continuing: true, T0);
+        probe.EndFrameAt(startedContinuing: true, threw: false, stillContinuing: true, At(1));
+        Assert.IsFalse(probe.TryRead(out _, out _));
+        Assert.IsTrue(probe.TryReadIdle(out var ended, out var thread, out var checkFalse));
+        Assert.AreEqual(At(1), ended);
+        Assert.AreSame(Thread.CurrentThread, thread);
+        Assert.IsFalse(checkFalse);
+
+        probe.BeginFrameAt(continuing: true, At(2));
+        probe.EndFrameAt(startedContinuing: true, threw: true, stillContinuing: true, At(3));
+        Assert.IsFalse(probe.TryRead(out _, out _));
+        Assert.IsFalse(probe.TryReadIdle(out _, out _, out _));
+
+        probe.BeginFrameAt(continuing: true, At(4));
+        probe.EndFrameAt(startedContinuing: true, threw: false, stillContinuing: false, At(5));
+        Assert.IsFalse(probe.TryRead(out _, out _));
+        Assert.IsFalse(probe.TryReadIdle(out _, out _, out _));
+
+        probe.BeginFrameAt(continuing: true, At(6));
+        probe.EndFrameAt(startedContinuing: true, threw: false, stillContinuing: true, At(7));
+        probe.EndFrame(startedContinuing: false, threw: false, stillContinuing: true);
+        Assert.IsFalse(probe.TryRead(out _, out _));
+        Assert.IsFalse(probe.TryReadIdle(out _, out _, out _));
+    }
+
+    [TestMethod]
+    public void Probe_TryReadIdle_ContinuingCheckThrows_CountsAsFalse()
+    {
+        var probe = new MissionTickStallProbe("mission frame");
+        probe.BeginFrameAt(continuing: true, T0, () => throw new InvalidOperationException("state unavailable"));
+        probe.EndFrameAt(startedContinuing: true, threw: false, stillContinuing: true, At(1));
+
+        Assert.IsFalse(probe.TryReadIdle(out var ended, out var thread, out var checkFalse));
+        Assert.IsTrue(checkFalse);
+        Assert.AreEqual(0L, ended);
+        Assert.IsNull(thread);
+    }
+
+    [TestMethod]
+    public void NoNewFrameAfterNormalExit_ContinuingCheckThrowsThenRecovers_StaysSilentAndRestartsGap()
+    {
+        var shouldThrow = true;
+        _missionFrame.BeginFrameAt(continuing: true, T0, () => shouldThrow ? throw new InvalidOperationException("state unavailable") : true);
+        _missionFrame.EndFrameAt(startedContinuing: true, threw: false, stillContinuing: true, At(1));
+
+        _sut.Poll(At(2));
+        _sut.Poll(At(61));
+        Assert.AreEqual(0, _errors.Count);
+
+        shouldThrow = false;
+        _sut.Poll(At(62));
+        Assert.AreEqual(0, _errors.Count, "recovering from a throwing check must restart the gap");
+        _sut.Poll(At(70.9));
+        Assert.AreEqual(0, _errors.Count);
+
+        _sut.Poll(At(71));
+        Assert.AreEqual(1, _errors.Count);
+        StringAssert.Contains(_errors[0], "sample#1");
+    }
+
+    [TestMethod]
+    public void Patch91_DelegatesFrameBoundariesToProbe_AndLiveCheckReadsMissionAndActiveState()
+    {
+        var source = RepoPaths.ReadSource("Main/Features/BattleLoadDiagnostics/Hooks/Patch91_MissionTickStallProbes.cs", stripComments: true);
+
+        StringAssert.Matches(source, new Regex(@"MissionTickStallProbe\.MissionFrame\.BeginFrame\(\s*__state\s*,\s*IsCurrentMissionContinuing\s*\)"));
+        StringAssert.Matches(source, new Regex(@"MissionTickStallProbe\.MissionFrame\.EndFrame\(\s*__state\s*,\s*__exception\s*!=\s*null\s*,\s*__instance\.CurrentMission\?\.CurrentState\s*==\s*Mission\.State\.Continuing\s*\)"));
+        StringAssert.Contains(source, "Mission.Current?.CurrentState == Mission.State.Continuing");
+        StringAssert.Contains(source, "ActiveState is MissionState");
+        StringAssert.Matches(source, new Regex(@"&&\s*!\s*\w+\.ActiveStateDisabledByUser"), "a paused mission is not live");
     }
 }

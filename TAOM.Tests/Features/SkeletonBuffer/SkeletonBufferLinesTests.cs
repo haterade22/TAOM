@@ -37,7 +37,7 @@ public class SkeletonBufferLinesTests
     public void Lines_Peak_WithAGuard_ListsEveryFigure()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(41230, 38.24, () => 1650);
+        state.RecordPeak(41230, 38.24, 1650);
 
         Assert.AreEqual(
             "[SkeletonBuffer] mission peak: 41230 of 65536 entries (62.9 %), about 1472 skeletons, 1650 agents, 38.2 s into the mission; guard overflows this mission: 0",
@@ -48,7 +48,7 @@ public class SkeletonBufferLinesTests
     public void Lines_Peak_WithoutAGuard_SaysSo()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(100, 1.0, () => 5);
+        state.RecordPeak(100, 1.0, 5);
 
         StringAssert.EndsWith(SkeletonBufferLines.Peak(state, SkeletonBufferLines.NoGuard, null),
             "; no guard installed");
@@ -62,7 +62,7 @@ public class SkeletonBufferLinesTests
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
             var state = new SkeletonBufferWatchState();
-            state.Observe(41230, 38.24, () => 1650);
+            state.RecordPeak(41230, 38.24, 1650);
 
             StringAssert.Contains(SkeletonBufferLines.Peak(state, SkeletonBufferLines.NoGuard, null), "(62.9 %)");
             StringAssert.Contains(SkeletonBufferLines.Peak(state, SkeletonBufferLines.NoGuard, null), "38.2 s");
@@ -90,7 +90,7 @@ public class SkeletonBufferLinesTests
     public void Lines_Peak_WithPool2_NamesBothPeaksWithTheirCapacities()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(41230, 38.24, () => 1650);
+        state.RecordPeak(41230, 38.24, 1650);
         state.ObservePool2(70000);
 
         Assert.AreEqual(
@@ -103,7 +103,7 @@ public class SkeletonBufferLinesTests
     public void Lines_Peak_WithPool2_PutsEachPoolsGuardNoteNextToItsPeak()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(65000, 38.24, () => 1650);
+        state.RecordPeak(65000, 38.24, 1650);
         state.ObservePool2(70000);
 
         Assert.AreEqual(
@@ -116,7 +116,7 @@ public class SkeletonBufferLinesTests
     public void Lines_Peak_Pool1OverNinety_SaysSoAfterItsPercentage()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(58983, 1.0, () => 5);
+        state.RecordPeak(58983, 1.0, 5);
 
         StringAssert.Contains(SkeletonBufferLines.Peak(state, SkeletonBufferLines.NoGuard, null),
             "58983 of 65536 entries (90.0 %), over 90 %, about 2106 skeletons");
@@ -126,7 +126,7 @@ public class SkeletonBufferLinesTests
     public void Lines_Peak_Pool1JustBelowNinety_HasNoMarker()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(58982, 1.0, () => 5);
+        state.RecordPeak(58982, 1.0, 5);
 
         Assert.IsFalse(SkeletonBufferLines.Peak(state, SkeletonBufferLines.NoGuard, null).Contains("over 90 %"));
     }
@@ -135,7 +135,7 @@ public class SkeletonBufferLinesTests
     public void Lines_Peak_Pool2WithoutReadings_HasNoPool2Clause()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(100, 1.0, () => 5);
+        state.RecordPeak(100, 1.0, 5);
 
         var line = SkeletonBufferLines.Peak(state, SkeletonBufferLines.NoGuard, SkeletonBufferLines.NoGuard);
 
@@ -147,7 +147,7 @@ public class SkeletonBufferLinesTests
     public void Lines_Peak_Pool2OverNinety_SaysSo()
     {
         var state = new SkeletonBufferWatchState();
-        state.Observe(100, 1.0, () => 5);
+        state.RecordPeak(100, 1.0, 5);
         state.ObservePool2(250000);
 
         StringAssert.Contains(SkeletonBufferLines.Peak(state, SkeletonBufferLines.NoGuard, SkeletonBufferLines.NoGuard), "pool 2 peak: 250000 of 262144 entries (95.4 %), over 90 %; no guard installed");
@@ -169,5 +169,74 @@ public class SkeletonBufferLinesTests
             SkeletonBufferLines.WatchReadFault("IOException", "gone"));
         Assert.AreEqual("[SkeletonBuffer] the mission-end peak line could not be written: IOException: gone",
             SkeletonBufferLines.WatchEndFault("IOException", "gone"));
+    }
+
+    [TestMethod]
+    public void Lines_TableThreshold_ListsNamePlacesPercentAgentsAndSeconds()
+    {
+        Assert.AreEqual(
+            "[SkeletonBuffer] pool 1 passed 75 %: 50000 of 65536 entries (76.3 %), 1800 agents, 42.5 s into the mission",
+            SkeletonBufferLines.TableThreshold("pool 1", 75, 50000, 65536, 1800, 42.54));
+    }
+
+    [TestMethod]
+    public void Lines_GuardFirstRefusal_ListsPoolRefusalsAgentsAndSeconds()
+    {
+        Assert.AreEqual(
+            "[SkeletonBuffer] guard first refusal on pool 1: 3 refusal(s), 2400 agents, 19.2 s into the mission",
+            SkeletonBufferLines.GuardFirstRefusal(1, 3, 2400, 19.24));
+    }
+
+    [TestMethod]
+    public void Lines_ExtraTablesAndBudgetPeak_ListsEachSampledTableAndHelmetCounts()
+    {
+        var state = new SkeletonBufferWatchState();
+        state.ObserveExtra(0, 12000);
+        state.ObserveExtra(2, 65536);
+
+        Assert.AreEqual(
+            "[SkeletonBuffer] other tables peak: mesh records A 12000/262144 (4.6 %), skinning jobs 65536/131072 (50.0 %); helmets: fitted=2100, not fitted=450, peak=2050 meshes (57400 entries) (budget)",
+            SkeletonBufferLines.ExtraTablesAndBudgetPeak(state, budgetEnabled: true, fitted: 2100, notFitted: 450, peakMeshes: 2050));
+    }
+
+    [TestMethod]
+    public void Lines_ExtraTablesAndBudgetPeak_BudgetOnly_FormatsHelmetCountsAlone()
+    {
+        var state = new SkeletonBufferWatchState();
+
+        Assert.AreEqual(
+            "[SkeletonBuffer] helmets: fitted=120, not fitted=0, peak=120 meshes (3360 entries) (budget)",
+            SkeletonBufferLines.ExtraTablesAndBudgetPeak(state, budgetEnabled: true, fitted: 120, notFitted: 0, peakMeshes: 120));
+    }
+
+    [TestMethod]
+    public void Lines_ExtraTablesAndBudgetPeak_ExtraOnlyWithBudgetOff_SaysBudgetOff()
+    {
+        var state = new SkeletonBufferWatchState();
+        state.ObserveExtra(4, 1000);
+
+        Assert.AreEqual(
+            "[SkeletonBuffer] other tables peak: flagged lists 1000/262144 (0.4 %); helmets: budget off",
+            SkeletonBufferLines.ExtraTablesAndBudgetPeak(state, budgetEnabled: false, fitted: 0, notFitted: 0, peakMeshes: 0));
+    }
+
+    [TestMethod]
+    public void Lines_ExtraTablesAndBudgetPeak_NeitherExtraNorBudget_ReturnsNull()
+    {
+        Assert.IsNull(SkeletonBufferLines.ExtraTablesAndBudgetPeak(new SkeletonBufferWatchState(), budgetEnabled: false, fitted: 0, notFitted: 0, peakMeshes: 0));
+    }
+
+    [TestMethod]
+    public void Lines_PresentFill_ListsTablesUnreadableAsNaAndGuardNotes()
+    {
+        var readings = new (string Name, int? Fill, int Capacity)[]
+        {
+            ("pool 1", 32768, 65536),
+            ("mesh records A", null, 262144),
+        };
+
+        Assert.AreEqual(
+            "[SkeletonBuffer] present fill: pool 1 32768/65536 (50.0 %), mesh records A na/262144; guard: pool 1 guard overflows this mission: 2, pool 2 no guard installed",
+            SkeletonBufferLines.PresentFill(readings, SkeletonBufferLines.GuardOverflows(2), SkeletonBufferLines.NoGuard));
     }
 }

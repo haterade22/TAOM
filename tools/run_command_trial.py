@@ -118,6 +118,12 @@ once no game process of this run is alive, atomically writes those bytes back wh
 and names engine_config.before.txt in the run folder), and prints each arm's difference to the mean of its two neighbouring A windows (by window number) with the A spread, "no change on this PC" naming the options and their
 values when an arm lowers nothing, and "no difference" below twice that spread.
 
+The helmets steps (#1728, docs/features/skeleton-buffer-guard.md, "The helmets_full steps") field 1,500 Erebor dwarf foot soldiers with helmets on each side with Host Size Limit raised in memory to 4,080 slots
+and Large Battles at 3,400 slots. --steps helmets_full_off (forces budget off via HelmetFitTrial.Override) and --steps helmets_full (forces budget on via HelmetFitTrial.Override) can run alone or together in one launch (--steps helmets_full_off,helmets_full),
+taking two pre-fight pictures (12 m in front of the first row at head height, and 40 m up) and two fight pictures over a 90 s battle. In helmets_full only, after the pre-fight pictures and before the charge, the step logs [SeatTrial] helmets_pause begin, pauses the battle for 65 s via MBCommon.PauseGameEngine and GameStateManager.RegisterActiveStateDisableRequest (the Escape menu's two engine calls), undoes both, logs [SeatTrial] helmets_pause end seconds=<n>, and waits for one mission tick; both steps report pause_seconds=<n> and stall_sampler=on|off. The runner fails if fewer than 2,900 soldiers stood at start, and for helmets_full also fails when
+Patch191 fails to apply or is skipped, Patch191 logs that the helmet fit budget is off, taom.skeleton-buffer.helmet-budget reports result=fail, the log has no taom.skeleton-buffer.helmet-budget result=pass line (a skip is no proof), the log lacks helmets_pause begin or helmets_pause end, any [MissionStall] line appears after helmets_pause begin, the end line reports under 65 s or disagrees with the step's pause_seconds, Patch91 fails to apply or is skipped, or the step does not report stall_sampler=on (a helmets_full_off-only run needs none of these). It reports soldiers alive at start, pause seconds, [MissionStall] line count, all [SkeletonBuffer] log lines, battle FPS,
+and picture paths without judging the pictures. Known limit: the pause proves that a disabled game state silences [MissionStall]; it cannot prove that a real freeze still speaks.
+
 This reuses the Fords runner (tools/run_fords_autorun.py): its preflight, idle gate, launch recipe, dialog handling, crash scan and
 log collection. It only changes the arm variable, the done and status files, the arm text and the judge. The standing permission
 and its gate are in docs/reference/unattended-game-runs.md. A builder never launches this; the orchestrator does.
@@ -252,7 +258,10 @@ CHARIOT_STEPS = ("chariot_gaits",)
 MESH_PROBE_STEPS = ("mesh_probe",)
 # The far_cost step, the step name of Main/Features/MissionPerf/FarCostTrialRows.cs: times 41 windows (five rounds of A S A L A H30 A H0 plus a closing A) over the 950 vs 900 field with AI paused.
 FAR_COST_STEPS = ("far_cost",)
-KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS + CHARIOT_STEPS + MESH_PROBE_STEPS + FAR_COST_STEPS
+# The helmets steps (#1728), the step names of Main/Features/SkeletonBuffer/HelmetsTrialRows.cs: 1,500 Erebor dwarf foot soldiers per side with Host Size Limit 4,080 and Large Battles 3,400, off then on in one launch.
+HELMETS_STEPS = ("helmets_full_off", "helmets_full")
+MIN_HELMETS_START_SOLDIERS = 2900
+KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS + CHARIOT_STEPS + MESH_PROBE_STEPS + FAR_COST_STEPS + HELMETS_STEPS
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")
 
@@ -326,6 +335,24 @@ FAR_COST_WINDOW_LINE = re.compile(
 FAR_COST_ARMS = ("S", "L", "H30", "H0")
 FAR_COST_METRICS = ("frame_mean_ms", "frame_p95_ms", "main_ms", "render_ms", "cpu_ms")
 FAR_COST_OPTION_NAMES = ("shadow_type", "anim", "char_detail", "cloth", "ragdolls", "particle")
+HELMETS_STEP_FACTS = re.compile(r"\[SeatTrial\] step=(helmets_full(?:_off)?) result=(PASS|FAIL)\b(.*)")
+SOLDIERS_START_TOKEN = re.compile(r"\bsoldiers_start=(\d+)\b")
+FPS_TOKEN = re.compile(r"\bfps=([^\s]+)")
+PAUSE_SECONDS_TOKEN = re.compile(r"\bpause_seconds=(\d+)\b")
+STALL_SAMPLER_TOKEN = re.compile(r"\bstall_sampler=(on|off)\b")
+HELMETS_PAUSE_BEGIN = re.compile(r"\[SeatTrial\] helmets_pause begin\b")
+HELMETS_PAUSE_END = re.compile(r"\[SeatTrial\] helmets_pause end seconds=(\d+)\b")
+HELMET_BUDGET_CHECK_FAIL = re.compile(r"\[Check\] id=(taom\.skeleton-buffer\.helmet-budget) result=fail\b")
+HELMET_BUDGET_CHECK_PASS = re.compile(r"\[Check\] id=(taom\.skeleton-buffer\.helmet-budget) result=pass\b")
+HELMET_BUDGET_CHECK_SKIP = re.compile(r"\[Check\] id=(taom\.skeleton-buffer\.helmet-budget) result=skip\b")
+HELMET_BUDGET_PATCH_APPLY_FAIL = re.compile(r"\[PatchApply\] \S*Patch191_\S* (?:FAILED|SKIPPED)")
+# The stall watch between frames lives in Patch91: if it did not apply, a silent pause proves nothing.
+STALL_PATCH_APPLY_FAIL = re.compile(r"\[PatchApply\] \S*Patch91_\S* (?:FAILED|SKIPPED)")
+# HelmetsTrialRules.PauseSeconds: the pause outlasts the stall watch's last step (40 s).
+HELMETS_PAUSE_MIN_SECONDS = 65
+HELMET_BUDGET_PATCH_OFF = re.compile(
+    r"\[SkeletonBuffer\] expected exactly one MetaMesh\.UseHeadBoneFaceGenScaling call in MissionScreen\.OnEquipItemsFromSpawnEquipment, found \d+; helmet fit budget is off")
+MISSION_STALL_TAG = "[MissionStall]"
 
 
 def session_swallowed(log_text):
@@ -440,6 +467,130 @@ def format_far_cost_report(windows):
             note = f" omitted={row['omitted']} (missing neighbour)" if row["omitted"] else ""
             lines.append(f"  arm={arm:<3} n={row['count']} delta={delta} a_spread={a_spread} verdict={row['verdict']}{opts}{note}")
     return "\n".join(lines)
+
+
+def parse_helmets_steps(log_text):
+    """Parsed [SeatTrial] step=helmets_full[_off] rows keyed by step name."""
+    rows = {}
+    for line in (log_text or "").splitlines():
+        match = HELMETS_STEP_FACTS.search(line)
+        if match is None:
+            continue
+        step, result, tail = match.group(1), match.group(2), match.group(3)
+        soldiers_match = SOLDIERS_START_TOKEN.search(tail)
+        fps_match = FPS_TOKEN.search(tail)
+        pause_match = PAUSE_SECONDS_TOKEN.search(tail)
+        sampler_match = STALL_SAMPLER_TOKEN.search(tail)
+        rows[step] = {
+            "result": result,
+            "soldiers_start": int(soldiers_match.group(1)) if soldiers_match else None,
+            "fps": fps_match.group(1) if fps_match else None,
+            "pause_seconds": int(pause_match.group(1)) if pause_match else None,
+            "stall_sampler": sampler_match.group(1) if sampler_match else None,
+        }
+    return rows
+
+
+def parse_helmets_pause(log_text):
+    """Pause begin/end markers and [MissionStall] lines for helmets_full."""
+    lines = (log_text or "").splitlines()
+    begin_index = None
+    end_index = None
+    end_seconds = None
+    stall_lines = []
+    stall_after_begin = []
+    for index, line in enumerate(lines):
+        if MISSION_STALL_TAG in line:
+            stripped = line.strip()
+            stall_lines.append(stripped)
+            if begin_index is not None:
+                stall_after_begin.append(stripped)
+        if begin_index is None and HELMETS_PAUSE_BEGIN.search(line):
+            begin_index = index
+        elif begin_index is not None and end_index is None:
+            end_match = HELMETS_PAUSE_END.search(line)
+            if end_match is not None:
+                end_index = index
+                end_seconds = int(end_match.group(1))
+    return {
+        "has_begin": begin_index is not None,
+        "has_end": end_index is not None,
+        "end_seconds": end_seconds,
+        "stall_lines": stall_lines,
+        "stall_after_begin": stall_after_begin,
+    }
+
+
+def skeleton_buffer_lines(log_text):
+    """Every log line containing [SkeletonBuffer], stripped, in log order."""
+    return [line.strip() for line in (log_text or "").splitlines() if "[SkeletonBuffer]" in line]
+
+
+def helmets_pictures(folder, steps):
+    """Full paths of hud_<step>_*.png (or remaining .bmp) pictures in folder for the chosen helmets steps."""
+    if folder is None:
+        return []
+    root = Path(folder)
+    if not root.is_dir():
+        return []
+    paths = []
+    for step in steps:
+        if step not in HELMETS_STEPS:
+            continue
+        for ext in ("png", "bmp"):
+            paths.extend(sorted(root.glob(f"hud_{step}_*.{ext}")))
+    return [str(path) for path in sorted(set(paths), key=lambda p: str(p))]
+
+
+def format_helmets_report(log_text, steps, folder=None):
+    """Printable summary for helmets_full_off / helmets_full: starting soldiers, FPS, pause seconds, [MissionStall] count, [SkeletonBuffer] lines, and picture paths."""
+    chosen = [step for step in steps if step in HELMETS_STEPS]
+    if not chosen:
+        return ""
+    parsed = parse_helmets_steps(log_text)
+    pause = parse_helmets_pause(log_text)
+    sb_lines = skeleton_buffer_lines(log_text)
+    pics = helmets_pictures(folder, chosen)
+    lines = ["---- helmets summary ----"]
+    for step in chosen:
+        row = parsed.get(step) or {}
+        soldiers = row.get("soldiers_start")
+        fps = row.get("fps") or "na"
+        pause_s = row.get("pause_seconds")
+        if pause_s is None and step == "helmets_full":
+            pause_s = pause["end_seconds"]
+        pause_part = f" pause_seconds={pause_s if pause_s is not None else 'na'}" if step == "helmets_full" else ""
+        lines.append(f"step={step} soldiers_start={soldiers if soldiers is not None else 'missing'} fps={fps}{pause_part}")
+    lines.append(f"[MissionStall] lines: {len(pause['stall_lines'])}")
+    lines.append(f"[SkeletonBuffer] lines ({len(sb_lines)}):")
+    lines.extend(f"  {entry}" for entry in sb_lines) if sb_lines else lines.append("  (none)")
+    lines.append(f"pictures ({len(pics)}):")
+    lines.extend(f"  {path}" for path in pics) if pics else lines.append("  (none)")
+    return "\n".join(lines)
+
+
+def helmets_verdict_summary(log_text, steps, folder=None):
+    """Compact helmets facts appended to judge()'s PASS text: starting soldiers, FPS, pause seconds, [MissionStall] and [SkeletonBuffer] counts, and picture paths."""
+    chosen = [step for step in steps if step in HELMETS_STEPS]
+    if not chosen:
+        return ""
+    parsed = parse_helmets_steps(log_text)
+    pause = parse_helmets_pause(log_text)
+    parts = []
+    for step in chosen:
+        row = parsed.get(step) or {}
+        extra = ""
+        if step == "helmets_full":
+            pause_s = row.get("pause_seconds")
+            if pause_s is None:
+                pause_s = pause["end_seconds"]
+            extra = f", pause_seconds={pause_s if pause_s is not None else 'na'}"
+        parts.append(f"{step}(soldiers_start={row.get('soldiers_start', 'missing')}, fps={row.get('fps', 'na')}{extra})")
+    sb_count = len(skeleton_buffer_lines(log_text))
+    stall_count = len(pause["stall_lines"])
+    pics = helmets_pictures(folder, chosen)
+    pics_text = ", ".join(pics) if pics else "none"
+    return f", helmets: {', '.join(parts)}; [MissionStall] lines={stall_count}; [SkeletonBuffer] lines={sb_count}; pictures={pics_text}"
 
 
 def write_bytes_atomically(target, data):
@@ -567,10 +718,52 @@ def log_problem(log_text, steps, checkout, duels=1):
         warg_errors = [line.strip() for line in lines if WARG_ERROR.search(line)]
         if warg_errors:
             return f"{len(warg_errors)} [ERROR] line(s) of the wargs in the log, the first: " + warg_errors[0][:200]
+    helmets_chosen = [step for step in steps if step in HELMETS_STEPS]
+    if helmets_chosen:
+        parsed = parse_helmets_steps(log_text)
+        for step in helmets_chosen:
+            soldiers = (parsed.get(step) or {}).get("soldiers_start")
+            if soldiers is None:
+                return f"{step} reported no soldiers_start count (need at least {MIN_HELMETS_START_SOLDIERS})"
+            if soldiers < MIN_HELMETS_START_SOLDIERS:
+                return f"{step} started with {soldiers} soldiers (need at least {MIN_HELMETS_START_SOLDIERS})"
+        if "helmets_full" in helmets_chosen:
+            patch_apply_fails = [line.strip() for line in lines if HELMET_BUDGET_PATCH_APPLY_FAIL.search(line)]
+            if patch_apply_fails:
+                return "helmets_full had a Patch191 apply failure: " + patch_apply_fails[0][:200]
+            budget_fails = [line.strip() for line in lines if HELMET_BUDGET_CHECK_FAIL.search(line)]
+            if budget_fails:
+                return "helmets_full failed taom.skeleton-buffer.helmet-budget: " + budget_fails[0][:200]
+            patch_off = [line.strip() for line in lines if HELMET_BUDGET_PATCH_OFF.search(line)]
+            if patch_off:
+                return "helmets_full ran with the helmet fit budget off: " + patch_off[0][:200]
+            if not any(HELMET_BUDGET_CHECK_PASS.search(line) for line in lines):
+                budget_skips = [line.strip() for line in lines if HELMET_BUDGET_CHECK_SKIP.search(line)]
+                if budget_skips:
+                    return "helmets_full had no taom.skeleton-buffer.helmet-budget pass (skipped: " + budget_skips[-1][:200] + ")"
+                return "helmets_full had no [Check] id=taom.skeleton-buffer.helmet-budget result=pass line"
+            full_row = parsed.get("helmets_full") or {}
+            if full_row.get("stall_sampler") != "on":
+                return f"helmets_full reported stall_sampler={full_row.get('stall_sampler') or 'missing'}, so silence proves nothing"
+            stall_patch_fails = [line.strip() for line in lines if STALL_PATCH_APPLY_FAIL.search(line)]
+            if stall_patch_fails:
+                return "helmets_full had a Patch91 apply failure, so silence proves nothing: " + stall_patch_fails[0][:200]
+            pause = parse_helmets_pause(log_text)
+            if not pause["has_begin"]:
+                return "helmets_full had no [SeatTrial] helmets_pause begin line"
+            if not pause["has_end"]:
+                return "helmets_full had no [SeatTrial] helmets_pause end line"
+            if pause["end_seconds"] < HELMETS_PAUSE_MIN_SECONDS:
+                return f"helmets_full logged helmets_pause end seconds={pause['end_seconds']}, under {HELMETS_PAUSE_MIN_SECONDS}"
+            if full_row.get("pause_seconds") != pause["end_seconds"]:
+                return f"helmets_full reported pause_seconds={full_row.get('pause_seconds')} but helmets_pause end seconds={pause['end_seconds']}"
+            if pause["stall_after_begin"]:
+                return (f"helmets_full logged {len(pause['stall_after_begin'])} [MissionStall] line(s) after helmets_pause begin, "
+                        f"the first: {pause['stall_after_begin'][0][:200]}")
     return None
 
 
-def judge(done, report_json, log_text=None, steps=STEPS, checkout=None, duels=1):
+def judge(done, report_json, log_text=None, steps=STEPS, checkout=None, duels=1, folder=None):
     """(exit code, why). A trial run has no JSON report: its evidence is the tagged log lines. The whole log counts for the CrashReport
     check: it opens at this launch, so a boot-time swallow is this run's too. The log must come from this checkout's build.
     checkout is (HEAD sha, {path: mtime}) as main read it with autorun_build.checkout_state() before the game started; a commit or an edit made
@@ -588,7 +781,8 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None, duels=1)
     if UNLOAD_LINE not in log_text:
         return 1, "reason=final but the TAOM log has no clean module unload line"
     build = autorun_build.build_label(log_text)
-    return 0, f"reason=final, {len(steps)} steps with a PASS line, no FAIL line, no CrashReport block, no failed Seat, Marshal's Word, crew seat, stamina or troop roles check, no Seat, Marshal's Word, stamina or troop roles [ERROR] line, clean unload, {session_swallowed(log_text)}, build {build}"
+    helmets_tail = helmets_verdict_summary(log_text, steps, folder)
+    return 0, f"reason=final, {len(steps)} steps with a PASS line, no FAIL line, no CrashReport block, no failed Seat, Marshal's Word, crew seat, stamina or troop roles check, no Seat, Marshal's Word, stamina or troop roles [ERROR] line, clean unload, {session_swallowed(log_text)}, build {build}{helmets_tail}"
 
 
 def normalised_steps(text):
@@ -629,6 +823,9 @@ def normalised_steps(text):
     far_cost_beside = sorted(names - set(FAR_COST_STEPS) - {"enter"})
     if names & set(FAR_COST_STEPS) and far_cost_beside:
         raise ValueError("the far_cost step runs alone or with enter only, in a battle of its own; it cannot share it with: " + ", ".join(far_cost_beside))
+    helmets_beside = sorted(names - set(HELMETS_STEPS) - {"enter"})
+    if names & set(HELMETS_STEPS) and helmets_beside:
+        raise ValueError("a helmets step runs alone, beside the other helmets step, or with enter only, in battles of its own; it cannot share a run with: " + ", ".join(helmets_beside))
     return tuple(step for step in KNOWN_STEPS if step in names)
 
 
@@ -751,7 +948,8 @@ def build_parser():
                         + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run (" + ", ".join(SHOW_STEPS) + " runs alone): " + ", ".join(ROLES_STEPS)
                         + ". The chariot step runs only when named, with enter and no other step: " + ", ".join(CHARIOT_STEPS)
                         + ". The mesh probe step runs only when named, with enter and --mesh-probe: " + ", ".join(MESH_PROBE_STEPS)
-                        + ". The far_cost step runs only when named, alone or with enter and no other step: " + ", ".join(FAR_COST_STEPS))
+                        + ". The far_cost step runs only when named, alone or with enter and no other step: " + ", ".join(FAR_COST_STEPS)
+                        + ". The helmets steps run only when named, alone, beside each other, or with enter only: " + ", ".join(HELMETS_STEPS))
     parser.add_argument("--duel", type=duel_row, action="append", metavar="A,COUNT,B,COUNT[,SIDE]",
                         help=f"roles_duel: one battle, two troop ids with their counts (1 to {MAX_DUEL_COUNT}) and the side A stands on, player (the defenders, the default) or enemy (the attackers); "
                              "repeat it for more battles in the same game")
@@ -798,7 +996,8 @@ def main(argv=None):
     if problem:
         parser.error(problem)
     known.steps = ",".join(steps) if known.steps else None
-    battles = len(known.duel or ())
+    helmets_chosen = [step for step in steps if step in HELMETS_STEPS]
+    battles = len(known.duel or ()) if known.duel else len(helmets_chosen)
     if not getattr(known, "_live_limit_explicit", False):
         known.live_limit = default_live_limit(steps)
 
@@ -815,6 +1014,29 @@ def main(argv=None):
     runner.DONE_FILE = DONE_FILE
     runner.STATUS_FILE = STATUS_FILE
     runner.RUNS_ROOT = RUNS_ROOT
+    if helmets_chosen:
+        helmets_state = {"folder": None}
+        orig_show = runner.show_results
+
+        def helmets_arm_text(out, args):
+            helmets_state["folder"] = Path(out)
+            return arm_text_for(out, args)
+
+        def helmets_show(done_text, log_copy, report_json, say):
+            orig_show(done_text, log_copy, report_json, say)
+            if log_copy is not None:
+                text = log_copy.read_text(encoding="utf-8", errors="replace")
+                report = format_helmets_report(text, steps, helmets_state["folder"])
+                if report:
+                    print(report)
+
+        runner.arm_text_for = helmets_arm_text
+        runner.judge = lambda done, report_json, log_text=None: judge(done, report_json, log_text, steps=steps, checkout=checkout, duels=battles, folder=helmets_state["folder"])
+        runner.show_results = helmets_show
+        try:
+            return runner.main(rest)
+        finally:
+            runner.show_results = orig_show
     if "far_cost" not in steps:
         runner.arm_text_for = arm_text_for
         runner.judge = functools.partial(judge, steps=steps, checkout=checkout, duels=battles)

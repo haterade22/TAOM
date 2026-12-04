@@ -24,6 +24,7 @@ public class CommandTrialWiringTests
     {
         TrialFolder, "Client/Features/MarshalsWord/Trial/", "Client/Features/Elephant/Trial/", "Client/Features/Stamina/Trial/", "Client/Features/Chariot/Trial/",
         "Client/Features/Spider/Trial/", "Client/Features/Warg/Trial/", "Client/Features/MeshProbe/Trial/", "Client/Features/MissionPerf/Trial/",
+        "Client/Features/SkeletonBuffer/Trial/",
     };
 
     private static string View() => RepoPaths.ReadSource("Client/Features/SeatOfSeeing/SeatView.cs", stripComments: true);
@@ -118,15 +119,18 @@ public class CommandTrialWiringTests
     // ---- The submodule ----
 
     [TestMethod]
-    public void TheClientSubModule_HoldsOneField_ArmsItOnTheFirstTick_AndTicksItOnce()
+    public void TheClientSubModule_HoldsOneField_ArmsItAtSubModuleLoad_AndTicksItOnce()
     {
         var code = RepoPaths.ReadSource("Client/ClientSubModule.cs", stripComments: true);
+        var load = BodyOf(code, "protected override void OnSubModuleLoad");
         var tick = BodyOf(code, "protected override void OnApplicationTick");
 
         Assert.AreEqual(1, Regex.Matches(code, @"CommandTrialAutostart\? _commandTrial;").Count);
-        Assert.AreEqual(1, Regex.Matches(tick, @"_commandTrial = CommandTrialAutostart\.Armed\(").Count);
+        Assert.AreEqual(1, Regex.Matches(load, @"_commandTrial = CommandTrialAutostart\.Armed\(").Count,
+            "armed at OnSubModuleLoad so in-memory Host Size Limit overrides are in place before AgentCapacityModule runs at the first main menu");
+        StringAssert.Contains(load, "MainMenuStep.Run(\"command trial arm\"");
+        Assert.AreEqual(0, Regex.Matches(tick, @"CommandTrialAutostart\.Armed\(").Count, "not armed in OnApplicationTick, which runs after the first main menu hook");
         Assert.AreEqual(1, Regex.Matches(tick, @"_commandTrial\?\.Tick\(dt\);").Count);
-        StringAssert.Contains(BodyOf(tick, "if (!_autorunResolved)"), "_commandTrial = CommandTrialAutostart.Armed(", "armed in the same first-tick block as the other drivers");
     }
 
     // ---- The environment variable ----
@@ -310,6 +314,8 @@ public class CommandTrialWiringTests
         // The far_cost step (CommandTrialHost.FarCost.cs): reads of native options, agent distance bands, busy times, process CPU time, pictures and the deferred restore flag. The six writers are found by their verbs.
         "FarCostReadOptions", "FarCostReadBands", "FarCostHiddenCount", "FarCostMainBusyMs", "FarCostRendererBusyMs", "FarCostProcessorSeconds",
         "FarCostBusyMs", "FarCostPicture", "FarCostPictureExists", "FarCostRestoreLater",
+        // The helmets_full steps (CommandTrialHost.Helmets.cs): ReadHelmetsField reads live human positions, HelmetFitBudgetEnabled and StallSamplerEnabled read settings/state, PlaceCamera moves only the Seat session's camera pose, and HelmetsPauseBattle / HelmetsUnpauseBattle toggle the Escape-menu-equivalent engine pause from the screen tick.
+        "ReadHelmetsField", "HelmetFitBudgetEnabled", "StallSamplerEnabled", "PlaceCamera", "HelmetsPauseBattle", "HelmetsUnpauseBattle",
     };
 
     private static string[] Unclassified(string host, IEnumerable<string> writeNothing) =>
@@ -593,6 +599,35 @@ public class CommandTrialWiringTests
         StringAssert.Contains(BodyOf(script, "private void Abort"), "_host.FarCostRestoreLater();");
         StringAssert.Contains(BodyOf(script, "internal void OnMissionTick"), "RunPendingFarCostRestore();");
         StringAssert.Contains(script, "_host.FarCostRunPendingRestore();");
+    }
+
+    [TestMethod]
+    public void TheHelmetsHost_PausesLikeTheEscapeMenu_AndEveryExitPathUnpauses()
+    {
+        var host = TrialSource(@"^CommandTrialHost\.Helmets");
+        var script = TrialSource("^CommandTrialScript\\.cs$");
+        var run = TrialSource("^CommandTrialRun\\.cs$");
+
+        var pause = BodyOf(host, "public void HelmetsPauseBattle");
+        StringAssert.Contains(pause, "MBCommon.PauseGameEngine()");
+        StringAssert.Contains(pause, "_helmetsPauseToken = token;", "the request holds only a weak reference: the field keeps the token alive");
+        StringAssert.Contains(pause, "RegisterActiveStateDisableRequest(token)");
+
+        var unpause = BodyOf(host, "public void HelmetsUnpauseBattle");
+        StringAssert.Contains(unpause, "MBCommon.UnPauseGameEngine()");
+        StringAssert.Contains(unpause, "var token = _helmetsPauseToken;");
+        StringAssert.Contains(unpause, "UnregisterActiveStateDisableRequest(token)");
+
+        var endSession = Member("private void EndSession()");
+        StringAssert.Contains(endSession, "try { _trialHost?.HelmetsUnpauseBattle(); } catch (Exception ex) {");
+        Assert.IsTrue(endSession.IndexOf("_trialHost?.HelmetsUnpauseBattle();", StringComparison.Ordinal)
+            < endSession.IndexOf("_session?.Finish();", StringComparison.Ordinal));
+
+        StringAssert.Contains(BodyOf(script, "private void Settle"), "_host.HelmetsUnpauseBattle();");
+        StringAssert.Contains(BodyOf(script, "private void Complete"), "_host.HelmetsUnpauseBattle();");
+        StringAssert.Contains(BodyOf(script, "private void Abort"), "_host.HelmetsUnpauseBattle();");
+        StringAssert.Contains(BodyOf(run, "internal static void Finish"), "UnpauseActiveHost();");
+        StringAssert.Contains(BodyOf(run, "internal static void Close"), "UnpauseActiveHost();");
     }
 
     // The text from a method's opening brace to its closing one.

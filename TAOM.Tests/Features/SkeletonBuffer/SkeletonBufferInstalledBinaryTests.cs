@@ -127,6 +127,21 @@ public class SkeletonBufferInstalledBinaryTests
         Assert.AreEqual("stamp|6AF2FF4C|D9D10B|ED3000|A26A00|9D9ED4|1000|A2616C", key);
     }
 
+    [TestMethod]
+    public void InstalledNativeDll_KnownV157Build_MatchesVerifiedExtraTableFingerprint()
+    {
+        var image = LoadInstalled(out var length);
+        if (length != 14219104)
+            Assert.Inconclusive($"TaleWorlds.Native.dll is {length} bytes, not the v1.5.7 file verified for the five added tables.");
+        var headers = new byte[4096];
+        Array.Copy(image, headers, headers.Length);
+        Resolve(image, out var text, out _, out _);
+
+        var fingerprint = EngineSignatureCache.BuildKey("pe", headers, text.VirtualAddress, text.VirtualSize);
+
+        CollectionAssert.Contains(SkeletonBufferGuardService.VerifiedExtraTableBuilds, fingerprint);
+    }
+
     /// <summary>The fixed tail of a foreign pattern: the tokens after the 13-byte jump (E9, four wildcards, eight NOPs).</summary>
     private static string ForeignTail(string foreignPattern) => string.Join(" ", foreignPattern.Split(' ').Skip(13));
 

@@ -758,3 +758,11 @@ The maintainer's #563 decision A made the Patch26 prisoner recruit gate stand as
 **Prevent:** A Dependencies line that must survive a failed start, or that describes a failure that ends the start, uses `DiagLog` (written at once to `Modules/TAOM.Dependencies/diag.log`). `EarlyLog` is for lines from a start that goes on to load Main. Quote the exact `DiagLog` format (`[Tag] message`) in a doc's in-game step.
 
 **Source:** the deep review of #1677, 2026-12-01, outside review run 1 finding F1 (`docs/features/startup-alerts.md`, "Settings file the game cannot read").
+
+### A watch that times the gap between frames lists the engine's own pauses first (#1728, 2026-12-03)
+
+The new stall check of #1728 counted the seconds since the last mission frame while the mission was `Continuing`. A paused game (Escape menu, options, a question with a pause, Alt-Tab) keeps that state, but the engine calls `OnIdleTick` and not `OnTick`, so no frame runs. Each pause would have written ERROR lines that said "freeze".
+
+- **Why missed:** the packet listed the quiet states it knew (end, exit window, load, setting off), and the tests drove the check with a delegate that was true or false, so no test held a pause. An older RCA had named the pause flag already.
+- **Prevent:** before a watch on frame gaps is built, list every state in which the engine stops the frame on purpose (`GameStateManager.ActiveStateDisabledByUser`, a state above the mission, the load, the exit window) with the engine line for each. Give each one a test, and start the clock again when the state ends.
+- **Source:** [rca-helmet-budget-stall-pause-2026-12-03.md](../rca-helmet-budget-stall-pause-2026-12-03.md) F1.
