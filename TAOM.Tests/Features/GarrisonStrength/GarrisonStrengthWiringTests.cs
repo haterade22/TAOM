@@ -136,6 +136,7 @@ public class GarrisonStrengthWiringTests
         paths.ModuleDataPath.Returns(RepoPaths.RepoPath("Main", "_Module", "ModuleData"));
         container.RegisterInstance(paths);
         container.RegisterInstance(Substitute.For<IModLogger>());
+        container.RegisterInstance(new TAOM.Features.CulturalFeats.HomelandStronghold(Substitute.For<TAOM.Features.CulturalFeats.ICulturalFeatsService>(), Substitute.For<TAOM.Features.CultureConversion.ICultureConversionStore>()));
         ArmyTargetingIoC.RegisterArmyTargetingFeature(container);
         new GarrisonStrengthModule().RegisterServices(container);
         return container;

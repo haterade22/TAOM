@@ -29,6 +29,7 @@ public class LadderParityTests
     {
         public string Move = "";
         public bool Castle;
+        public bool Stronghold;
         public string Home = "";
         public string Holder = "";
         public string Tier = "";
@@ -42,6 +43,7 @@ public class LadderParityTests
         public float Friends;
         public float Camp;
         public float Inside;
+        public int Walls;
         public bool IsRunningSiege;
         public bool IsMarching;
         public float[][] Engine = Array.Empty<float[]>();
@@ -95,6 +97,7 @@ public class LadderParityTests
         var target = Fort(ClanOf(holder), c.Castle);
         target.StringId = "target";
         var lord = Lord(ClanOf(us));
+        bool isDefence = c.Move.StartsWith("Defend", StringComparison.Ordinal);
         if (c.IsRunningSiege || c.IsMarching)
             Set(lord, "_targetSettlement", target);
         if (c.IsRunningSiege)
@@ -103,8 +106,11 @@ public class LadderParityTests
             Set(siege.BesiegerCamp, "SiegeEvent", siege);
             Set(lord, "_besiegerCamp", siege.BesiegerCamp);
         }
+        else if (!isDefence && c.Camp > 0f)
+        {
+            Besiege(target, us);
+        }
 
-        bool isDefence = c.Move.StartsWith("Defend", StringComparison.Ordinal);
         bool isRetake = c.Move.StartsWith("Retake", StringComparison.Ordinal);
         var viewer = isDefence || isRetake ? us : holder;
         var service = Substitute.For<IArmyTargetingService>();
@@ -117,15 +123,17 @@ public class LadderParityTests
             .Returns(x => new TargetScoreContext { BaseScore = x.ArgAt<float>(4) });
         var sieges = Substitute.For<ISiegeSituation>();
         sieges.IsUnderHostileSiege(target, us).Returns(isDefence);
-        sieges.IsOwnAiSiegeOfOthers(target, lord).Returns(!isDefence && c.Camp > 0f);
+        sieges.IsOwnAiSiegeOfOthers(target, lord).Returns(!isDefence && !c.IsRunningSiege && c.Camp > 0f);
         sieges.BesiegerStrength(target).Returns(isDefence ? c.Besiegers : c.Camp);
         sieges.GarrisonStrength(target).Returns(c.Inside);
+        sieges.DefenceEstimate(target, Arg.Any<float>()).Returns(x => x.ArgAt<float>(1) * (1f + 0.33f * c.Walls));
         sieges.TravelDays(lord, target).Returns(c.TravelDays);
         sieges.ReliefOnTheWay(target, lord).Returns(c.Friends);
         var forts = Substitute.For<IFortStanding>();
         forts.Geography(target, us).Returns(c.Geography);
         forts.ExposureInTownGaps(target, viewer).Returns(c.Exposure ?? float.PositiveInfinity);
         forts.IsLastFort(target, viewer).Returns(c.IsLastFort);
+        forts.IsStronghold(target).Returns(c.Stronghold);
         var sut = new TargetScorer(ShippedLadder(c), service, settings, contexts, sieges, forts);
 
         float score = sut.Score(

@@ -1,6 +1,7 @@
 using System;
 using HarmonyLib;
 using TAOM.Adapters;
+using TAOM.Features.CulturalFeats;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -14,6 +15,8 @@ public interface IFortStanding
     float ExposureInTownGaps(Settlement fort, IFaction? viewer);
 
     bool IsLastFort(Settlement fort, IFaction? viewer);
+
+    bool IsStronghold(Settlement fort);
 }
 
 public sealed class FortStanding : IFortStanding
@@ -21,10 +24,12 @@ public sealed class FortStanding : IFortStanding
     internal static readonly Func<Settlement, IFaction, float>? EngineGeography = BindGeography();
 
     private readonly IMapReachAdapter _reach;
+    private readonly HomelandStronghold _stronghold;
 
-    public FortStanding(IMapReachAdapter reach)
+    public FortStanding(IMapReachAdapter reach, HomelandStronghold stronghold)
     {
         _reach = reach;
+        _stronghold = stronghold;
     }
 
     public float Geography(Settlement fort, IFaction faction) => EngineGeography?.Invoke(fort, faction) ?? 1f;
@@ -49,6 +54,8 @@ public sealed class FortStanding : IFortStanding
 
     public bool IsLastFort(Settlement fort, IFaction? viewer) =>
         viewer != null && viewer.Fiefs.Count == (fort.MapFaction == viewer ? 1 : 0);
+
+    public bool IsStronghold(Settlement fort) => _stronghold.BonusOf(fort) > 0f;
 
     private static Func<Settlement, IFaction, float>? BindGeography()
     {

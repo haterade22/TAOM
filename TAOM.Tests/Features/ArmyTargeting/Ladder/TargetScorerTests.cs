@@ -96,8 +96,10 @@ public class TargetScorerTests
 
         Assert.AreEqual(45f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 4.5");
         Assert.AreEqual(15f, Score(FortOf(_mordor, "castle_ES1", castle: true), Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 1.5");
-        Assert.AreEqual(Ours * 2f / 1.5f, _asked[0], Tol);
-        Assert.AreEqual(2, _asked.Count, "one question for each candidate");
+        Assert.AreEqual(2000f, _asked[0], Tol);
+        Assert.AreEqual(Ours * 2f / 1.5f, _asked[1], Tol);
+        Assert.AreEqual(Ours * 2f / 1.5f, _asked[2], Tol);
+        Assert.AreEqual(3, _asked.Count, "weak and normal for the town, normal only for the castle");
         _contexts.Received(1).Create(town, Army.ArmyTypes.Besieger, _lord, Ours, Arg.Is<float>(s => Math.Abs(s - 45f) < Tol));
     }
 
@@ -117,9 +119,145 @@ public class TargetScorerTests
     {
         _service.GetStrengthMultiplier("empire_w").Returns(2f);
 
-        float score = Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 10f : 0f);
+        float score = Score(FortOf(_mordor, "castle_ES1", castle: true), Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 10f : 0f);
 
         Assert.AreEqual(10f, score, Tol);
+    }
+
+    [TestMethod]
+    public void Attack_TownAllowedOnlyByWeakQuestion_TakesStarveRungAndAsksTwice()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+
+        float score = Score(town, Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 10f : 0f);
+
+        Assert.AreEqual(22.5f, score, Tol, "10 x 2.25");
+        Assert.AreEqual(2, _asked.Count);
+        Assert.AreEqual(2000f, _asked[0], Tol);
+        Assert.AreEqual(Ours * 2f / 1.5f, _asked[1], Tol);
+    }
+
+    [TestMethod]
+    public void Attack_StrongholdTownUnderNormalOdds_ScoresZeroAndAsksOnce()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        _forts.IsStronghold(town).Returns(true);
+
+        float score = Score(town, Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 10f : 0f);
+
+        Assert.AreEqual(0f, score);
+        Assert.AreEqual(1, _asked.Count);
+        Assert.AreEqual(Ours * 2f / 1.5f, _asked[0], Tol);
+    }
+
+    [TestMethod]
+    public void Attack_CastleUnderNormalOdds_ScoresZeroAndAsksOnce()
+    {
+        var castle = FortOf(_mordor, "castle_ES1", castle: true);
+
+        float score = Score(castle, Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 10f : 0f);
+
+        Assert.AreEqual(0f, score);
+        Assert.AreEqual(1, _asked.Count);
+        Assert.AreEqual(Ours * 2f / 1.5f, _asked[0], Tol);
+    }
+
+    [TestMethod]
+    public void Attack_TownAboveNormalOdds_ScoresSameAsBeforeOnNormalAnswer()
+    {
+        float score = Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 20f : 10f);
+
+        Assert.AreEqual(45f, score, Tol, "10 x 4.5, not 20 x 4.5");
+    }
+
+    [TestMethod]
+    public void Attack_TownWeakQuestionFails_EndsAfterOneEngineCall()
+    {
+        Assert.AreEqual(0f, Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, _ => 0f));
+        CollectionAssert.AreEqual(new[] { 2000f }, _asked);
+    }
+
+    [TestMethod]
+    public void Attack_StarveRuleOffWithAggressionTwo_KeepsRungOneAndSkipsStronghold()
+    {
+        _config.Ladder.StarveTownOdds = 1.5f;
+        _service.GetStrengthMultiplier("empire_w").Returns(2f);
+        var town = FortOf(_mordor, "town_ES2");
+
+        float score = Score(town, Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 10f : 0f);
+
+        Assert.AreEqual(10f, score, Tol, "10 x 1");
+        Assert.AreEqual(2, _asked.Count);
+        Assert.AreEqual(2000f, _asked[0], Tol);
+        Assert.AreEqual(Ours * 2f / 1.5f, _asked[1], Tol);
+        _forts.DidNotReceive().IsStronghold(Arg.Any<Settlement>());
+    }
+
+    [TestMethod]
+    public void Attack_AggressionAboveStarveFactor_BelowStarveOdds_TakesRungOne()
+    {
+        _service.GetStrengthMultiplier("empire_w").Returns(2.5f);
+        var town = FortOf(_mordor, "town_ES2");
+
+        float score = Score(town, Army.ArmyTypes.Besieger, strength => strength >= 2500f ? 10f : 0f);
+
+        Assert.AreEqual(10f, score, Tol, "10 x 1");
+        CollectionAssert.AreEqual(new[] { 2500f, 2000f }, _asked);
+    }
+
+    [TestMethod]
+    public void Attack_AggressionAboveStarveFactor_AboveStarveOdds_TakesStarveRung()
+    {
+        _service.GetStrengthMultiplier("empire_w").Returns(2.5f);
+        var town = FortOf(_mordor, "town_ES2");
+
+        float score = Score(town, Army.ArmyTypes.Besieger, strength => strength >= 2500f ? 20f : strength >= 2000f ? 10f : 0f);
+
+        Assert.AreEqual(22.5f, score, Tol, "10 x 2.25 from the starve probe");
+        Assert.AreEqual(3, _asked.Count);
+        Assert.AreEqual(2500f, _asked[0], Tol);
+        Assert.AreEqual(2000f, _asked[1], Tol);
+        Assert.AreEqual(Ours * 2f / 1.5f, _asked[2], Tol);
+    }
+
+    [TestMethod]
+    public void Attack_AggressionAboveStarveFactor_Hopeless_EndsAfterOneEngineCall()
+    {
+        _service.GetStrengthMultiplier("empire_w").Returns(2.5f);
+
+        Assert.AreEqual(0f, Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, _ => 0f));
+        CollectionAssert.AreEqual(new[] { 2500f }, _asked);
+    }
+
+    [TestMethod]
+    public void Retake_TownUnderRetakeOdds_TakesStarveRungUnlessStronghold()
+    {
+        var osgiliath = FortOf(_mordor, "town_EW2");
+        HomeIs("town_EW2", "empire_w", FortTier.Key);
+
+        float score = Score(osgiliath, Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 10f : 0f);
+        Assert.AreEqual(56.25f, score, Tol, "10 x 2.25 starve x 2.5 key");
+        Assert.AreEqual(2, _asked.Count);
+        Assert.AreEqual(2000f, _asked[0], Tol);
+        Assert.AreEqual(Ours * 2f / 1.2f, _asked[1], 0.01f);
+
+        _asked.Clear();
+        _forts.IsStronghold(osgiliath).Returns(true);
+        Assert.AreEqual(0f, Score(osgiliath, Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 10f : 0f));
+        Assert.AreEqual(1, _asked.Count);
+        Assert.AreEqual(Ours * 2f / 1.2f, _asked[0], 0.01f);
+    }
+
+    [TestMethod]
+    public void Siege_CastleAndAggressiveRetake_NeverAskIsStronghold()
+    {
+        Score(FortOf(_mordor, "castle_ES1", castle: true), Army.ArmyTypes.Besieger, _ => 10f);
+        var osgiliath = FortOf(_mordor, "town_EW2");
+        HomeIs("town_EW2", "empire_w");
+        _service.GetStrengthMultiplier("empire_w").Returns(2f);
+        Score(osgiliath, Army.ArmyTypes.Besieger, _ => 10f);
+
+        _forts.DidNotReceive().IsStronghold(Arg.Any<Settlement>());
     }
 
     [TestMethod]
@@ -151,7 +289,8 @@ public class TargetScorerTests
         _forts.ExposureInTownGaps(osgiliath, _gondor).Returns(1.5f);
 
         Assert.AreEqual(125f, Score(osgiliath, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 2.5 rung x 2.5 key x 2 exposure");
-        Assert.AreEqual(Ours * 2f / 1.2f, _asked[0], 0.01f);
+        Assert.AreEqual(2000f, _asked[0], Tol);
+        Assert.AreEqual(Ours * 2f / 1.2f, _asked[1], 0.01f);
     }
 
     [TestMethod]
@@ -188,6 +327,90 @@ public class TargetScorerTests
         Set(_lord, "_targetSettlement", town);
 
         Assert.AreEqual(14.625f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 4.5 x 1.3 / 4");
+    }
+
+    [TestMethod]
+    public void Siege_StandingOwnCamp_DecidesRungFromCampOddsWithOneEngineCall()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        var siege = Besiege(town, _gondor);
+        Set(siege.BesiegerCamp, "SiegeEvent", siege);
+        Set(_lord, "_besiegerCamp", siege.BesiegerCamp);
+        Set(_lord, "_targetSettlement", town);
+        _sieges.TravelDays(_lord, town).Returns(0f);
+        _sieges.GarrisonStrength(town).Returns(600f);
+        _sieges.DefenceEstimate(town, 600f).Returns(1000f);
+
+        _sieges.BesiegerStrength(town).Returns(1200f);
+        float starveScore = Score(town, Army.ArmyTypes.Besieger, _ => 10f);
+        float starveTravel = _sut.SiegeTravelTerm(town, _lord);
+        Assert.AreEqual(10f, starveScore, Tol, "10 x max(1, 2.25 x 1.3 / 4)");
+        Assert.AreEqual(1.25f * 0.365625f, starveTravel, Tol, "travel 1.25 x hold 0.365625");
+        Assert.AreEqual(1.25f * 3.65625f, starveScore * starveTravel, Tol);
+        Assert.AreEqual(1, _asked.Count);
+
+        _forts.IsStronghold(town).Returns(true);
+        float strongholdScore = Score(town, Army.ArmyTypes.Besieger, _ => 10f);
+        float strongholdTravel = _sut.SiegeTravelTerm(town, _lord);
+        Assert.AreEqual(10f, strongholdScore, Tol, "10 x max(1, 1 x 1.3 / 4)");
+        Assert.AreEqual(1.25f * 0.1625f, strongholdTravel, Tol, "travel 1.25 x hold 0.1625");
+        Assert.AreEqual(1.25f * 1.625f, strongholdScore * strongholdTravel, Tol);
+        Assert.AreEqual(2, _asked.Count);
+
+        _sieges.BesiegerStrength(town).Returns(1500f);
+        Assert.AreEqual(14.625f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 4.5 x 1.3 / 4");
+        Assert.AreEqual(1.25f, _sut.SiegeTravelTerm(town, _lord), Tol, "normal standing camp keeps plain travel");
+        Assert.AreEqual(3, _asked.Count);
+    }
+
+    [TestMethod]
+    public void Siege_StandingOwnRetakeCamp_UsesRetakeOdds()
+    {
+        var osgiliath = FortOf(_mordor, "town_EW2");
+        HomeIs("town_EW2", "empire_w");
+        var siege = Besiege(osgiliath, _gondor);
+        Set(siege.BesiegerCamp, "SiegeEvent", siege);
+        Set(_lord, "_besiegerCamp", siege.BesiegerCamp);
+        Set(_lord, "_targetSettlement", osgiliath);
+        _sieges.TravelDays(_lord, osgiliath).Returns(0f);
+        _sieges.GarrisonStrength(osgiliath).Returns(600f);
+        _sieges.DefenceEstimate(osgiliath, 600f).Returns(1000f);
+
+        _sieges.BesiegerStrength(osgiliath).Returns(1100f);
+        Assert.AreEqual(10f, Score(osgiliath, Army.ArmyTypes.Besieger, _ => 10f), Tol, "below RetakeOdds: 10 x max(1, 2.25 x 1.3 / 4)");
+        Assert.AreEqual(1.25f * 0.365625f, _sut.SiegeTravelTerm(osgiliath, _lord), Tol, "below RetakeOdds takes weak hold");
+
+        _sieges.BesiegerStrength(osgiliath).Returns(1200f);
+        Assert.AreEqual(10f, Score(osgiliath, Army.ArmyTypes.Besieger, _ => 10f), Tol, "at RetakeOdds: 10 x max(1, 2.5 x 1.3 / 4)");
+        Assert.AreEqual(1.25f, _sut.SiegeTravelTerm(osgiliath, _lord), Tol, "at RetakeOdds keeps plain travel");
+    }
+
+    [TestMethod]
+    public void Siege_JoiningOwnCamp_AddsPartyStrength_AndACastleKeepsItsNormalRung()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        Besiege(town, _gondor);
+        _sieges.GarrisonStrength(town).Returns(600f);
+        _sieges.DefenceEstimate(town, 600f).Returns(1000f);
+        _sieges.BesiegerStrength(town).Returns(400f);
+
+        Assert.AreEqual(22.5f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "400 + 1000 < 1500: starve rung");
+        Assert.AreEqual(1, _asked.Count);
+
+        _sieges.BesiegerStrength(town).Returns(500f);
+        Assert.AreEqual(45f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "500 + 1000 >= 1500: normal rung");
+
+        var castle = FortOf(_mordor, "castle_ES1", castle: true);
+        Besiege(castle, _gondor);
+        _sieges.IsOwnAiSiegeOfOthers(castle, _lord).Returns(true);
+        _sieges.BesiegerStrength(castle).Returns(1500f);
+        _sieges.GarrisonStrength(castle).Returns(1000f);
+        _sieges.DefenceEstimate(castle, 1000f).Returns(2000f);
+
+        Assert.AreEqual(15f, Score(castle, Army.ArmyTypes.Besieger, _ => 10f), Tol, "1500 + 1000 < 3000 still keeps AttackCastle: no weak class at a castle");
+        _sieges.Received(1).BesiegerStrength(castle);
+        _sieges.Received(1).GarrisonStrength(castle);
+        _sieges.DidNotReceive().DefenceEstimate(castle, Arg.Any<float>());
     }
 
     [TestMethod]
@@ -412,6 +635,41 @@ public class TargetScorerTests
 
         _config.Ladder.Enabled = false;
         Assert.AreEqual(1f, _sut.SiegeTravelTerm(town, _lord), Tol);
+    }
+
+    [TestMethod]
+    public void SiegeTravelTerm_AppliesWeakCampHoldOnlyToPartysOwnWeakTownSiege()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        var siege = Besiege(town, _gondor);
+        Set(siege.BesiegerCamp, "SiegeEvent", siege);
+        _sieges.TravelDays(_lord, town).Returns(0f);
+        _sieges.GarrisonStrength(town).Returns(600f);
+        _sieges.DefenceEstimate(town, 600f).Returns(1000f);
+        _sieges.BesiegerStrength(town).Returns(400f);
+
+        Assert.AreEqual(1.25f, _sut.SiegeTravelTerm(town, _lord), Tol, "an army outside the camp takes plain travel");
+
+        Set(_lord, "_besiegerCamp", siege.BesiegerCamp);
+        Assert.AreEqual(1.25f * 0.365625f, _sut.SiegeTravelTerm(town, _lord), Tol, "in the camp takes weak hold");
+
+        _forts.IsStronghold(town).Returns(true);
+        Assert.AreEqual(1.25f * 0.1625f, _sut.SiegeTravelTerm(town, _lord), Tol, "stronghold camp takes rung-1 weak hold");
+
+        _forts.IsStronghold(town).Returns(false);
+        HomeIs("town_ES2", "empire_w");
+        _service.GetStrengthMultiplier("empire_w").Returns(2f);
+        Assert.AreEqual(1.25f, _sut.SiegeTravelTerm(town, _lord), Tol, "aggressive retake has no starve factor");
+
+        var castle = FortOf(_mordor, "castle_ES1", castle: true);
+        var castleSiege = Besiege(castle, _gondor);
+        Set(castleSiege.BesiegerCamp, "SiegeEvent", castleSiege);
+        Set(_lord, "_besiegerCamp", castleSiege.BesiegerCamp);
+        _sieges.TravelDays(_lord, castle).Returns(0f);
+        _sieges.GarrisonStrength(castle).Returns(600f);
+        _sieges.DefenceEstimate(castle, 600f).Returns(1000f);
+        _sieges.BesiegerStrength(castle).Returns(400f);
+        Assert.AreEqual(1.25f, _sut.SiegeTravelTerm(castle, _lord), Tol, "a castle camp takes plain travel");
     }
 
     [TestMethod]

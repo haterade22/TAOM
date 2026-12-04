@@ -1322,3 +1322,9 @@ The settlement entrance audit gained a path check from each entrance's three nea
 **Prevent:** Code that writes the time mode leaves it alone while `MapState.AtMenu` is true and the menu is not waiting. A test fake moves its clock by the engine's rule, not by the rule that the test wants.
 
 **Source:** [rca-campaign-load-menu-clock-2026-12-03.md](../rca-campaign-load-menu-clock-2026-12-03.md), #1075.
+
+### A factor that only steers the choice of a running siege goes in the distance postfix, never in the target score (#1688, 2026-12-04)
+The weak town siege first held a standing weak camp by a smaller factor in its target score. The engine reads the same score as `CurrentObjectiveValue`, and `Army.ThinkAboutCohesionBoost` buys cohesion from it, so a camp that must wait five weeks for hunger would have bought 4 to 9 times less cohesion. `target-ladder.md` already said this for the travel term.
+- **Why missed:** the factor was designed as a rung, and the rungs of the ladder do sit in the score; the difference is that this one acts only on a running siege, where cohesion is bought.
+- **Prevent:** before a factor lands in `TargetLadderService.Rung`, ask whether it should change what an army is worth to keep (cohesion) or only what it picks this hour. Only the second goes through `ITargetScorer.SiegeTravelTerm` in the `Patch22` postfix, with the score keeping the normal hold.
+- **Source:** the review "the weak town siege", [review log](../REVIEW-LOG.md), 2026-12-04.

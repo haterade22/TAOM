@@ -14,6 +14,7 @@ public readonly struct LadderFacts
         ExposureInTownGaps = float.NaN;
         IsRunningSiege = false;
         IsAggressionAttempt = false;
+        IsStarveAttempt = false;
         IsCovered = false;
     }
 
@@ -37,6 +38,8 @@ public readonly struct LadderFacts
     public bool IsRunningSiege { get; init; }
 
     public bool IsAggressionAttempt { get; init; }
+
+    public bool IsStarveAttempt { get; init; }
 
     public bool IsCovered { get; init; }
 }

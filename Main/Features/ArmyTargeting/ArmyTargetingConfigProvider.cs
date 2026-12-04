@@ -344,6 +344,8 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
         ladder.KeyMultiplier = ValidateRange("Ladder KeyMultiplier", ladder.KeyMultiplier, 1f, 50f, defaults.KeyMultiplier, ref rejected);
         ladder.AttackTown = ValidateRange("Ladder AttackTown", ladder.AttackTown, 0.01f, 50f, defaults.AttackTown, ref rejected);
         ladder.AttackCastle = ValidateRange("Ladder AttackCastle", ladder.AttackCastle, 0.01f, 50f, defaults.AttackCastle, ref rejected);
+        ladder.StarveTown = ValidateRange("Ladder StarveTown", ladder.StarveTown, 0.01f, 50f, defaults.StarveTown, ref rejected);
+        ladder.WeakCampFactor = ValidateRange("Ladder WeakCampFactor", ladder.WeakCampFactor, 0.1f, 2f, defaults.WeakCampFactor, ref rejected);
         ladder.RetakeTown = ValidateRange("Ladder RetakeTown", ladder.RetakeTown, 0.01f, 50f, defaults.RetakeTown, ref rejected);
         ladder.RetakeCastle = ValidateRange("Ladder RetakeCastle", ladder.RetakeCastle, 0.01f, 50f, defaults.RetakeCastle, ref rejected);
         ladder.DefendTown = ValidateRange("Ladder DefendTown", ladder.DefendTown, 0.01f, 50f, defaults.DefendTown, ref rejected);
@@ -352,6 +354,7 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
         ladder.CoveredReliefMultiplier = ValidateRange("Ladder CoveredReliefMultiplier", ladder.CoveredReliefMultiplier, 0.001f, 1f, defaults.CoveredReliefMultiplier, ref rejected);
         ladder.AttackOdds = ValidateRange("Ladder AttackOdds", ladder.AttackOdds, 1f, 2f, defaults.AttackOdds, ref rejected);
         ladder.RetakeOdds = ValidateRange("Ladder RetakeOdds", ladder.RetakeOdds, 1f, 2f, defaults.RetakeOdds, ref rejected);
+        ladder.StarveTownOdds = ValidateRange("Ladder StarveTownOdds", ladder.StarveTownOdds, 0.75f, 2f, defaults.StarveTownOdds, ref rejected);
         ladder.ReliefMinOdds = ValidateRange("Ladder ReliefMinOdds", ladder.ReliefMinOdds, 0f, 1f, defaults.ReliefMinOdds, ref rejected);
         ladder.CastleReliefMinOdds = ValidateRange("Ladder CastleReliefMinOdds", ladder.CastleReliefMinOdds, 0f, 2f, defaults.CastleReliefMinOdds, ref rejected);
         ladder.CoverOdds = ValidateRange("Ladder CoverOdds", ladder.CoverOdds, 1f, 3f, defaults.CoverOdds, ref rejected);

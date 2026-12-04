@@ -224,11 +224,11 @@ class LadderRuleTests(unittest.TestCase):
         return ls.Situation(self.w, armies, **kw)
 
     def test_attack_needs_the_high_chance_odds_not_the_engine_two(self):
-        a = ls.Army("a", "home", 1500.0, gaps={"f1": 1.0})
+        a = ls.Army("a", "home", 1500.0, gaps={"f2": 1.0})
         for defence, legal in ((999.9, True), (1000.1, False)):
-            s = self.situation([a], defence={"f1": defence})
-            self.assertEqual(ls.score(s, a, "f1", ls.BESIEGE, "ladder").total > 0, legal)
-            self.assertEqual(ls.score(s, a, "f1", ls.BESIEGE, "phase1").total, 0.0)
+            s = self.situation([a], defence={"f2": defence})
+            self.assertEqual(ls.score(s, a, "f2", ls.BESIEGE, "ladder").total > 0, legal)
+            self.assertEqual(ls.score(s, a, "f2", ls.BESIEGE, "phase1").total, 0.0)
 
     def test_retake_is_legal_at_lower_odds_and_takes_the_retake_rung(self):
         self.w.set_owner("h3", "foe")
@@ -244,10 +244,112 @@ class LadderRuleTests(unittest.TestCase):
         self.assertEqual(ls.score(s, a, "h3", ls.BESIEGE, "ladder").parts["rung"], ls.CHOSEN.retake_castle)
 
     def test_below_the_high_odds_only_an_aggressive_realm_attacks_at_rung_one(self):
+        a = ls.Army("a", "home", 1200.0, gaps={"f2": 1.0})
+        for aggression, rung in ((1.0, 0.0), (2.0, 1.0)):
+            s = self.situation([a], defence={"f2": 1000.0}, config=ls.TaomConfig(aggression={"home": aggression}))
+            self.assertEqual(ls.score(s, a, "f2", ls.BESIEGE, "ladder").parts["rung"], rung)
+
+    def test_starve_town_opens_weak_siege_for_normal_towns_only(self):
+        for men, rung in ((950.0, 0.0), (1000.0, ls.CHOSEN.starve_town), (1200.0, ls.CHOSEN.starve_town), (1500.0, ls.CHOSEN.attack_town)):
+            a = ls.Army("a", "home", men, gaps={"f1": 1.0})
+            s = self.situation([a], defence={"f1": 999.9})
+            self.assertEqual(ls.score(s, a, "f1", ls.BESIEGE, "ladder").parts["rung"], rung, men)
+
+        self.w.forts["f1"] = replace(self.w.forts["f1"], stronghold=True)
         a = ls.Army("a", "home", 1200.0, gaps={"f1": 1.0})
         for aggression, rung in ((1.0, 0.0), (2.0, 1.0)):
             s = self.situation([a], defence={"f1": 1000.0}, config=ls.TaomConfig(aggression={"home": aggression}))
-            self.assertEqual(ls.score(s, a, "f1", ls.BESIEGE, "ladder").parts["rung"], rung)
+            self.assertEqual(ls.score(s, a, "f1", ls.BESIEGE, "ladder").parts["rung"], rung, aggression)
+
+        a_castle = ls.Army("a", "home", 1200.0, gaps={"f2": 1.0})
+        self.assertEqual(ls.score(self.situation([a_castle], defence={"f2": 1000.0}), a_castle, "f2", ls.BESIEGE, "ladder").total, 0.0)
+
+    def test_starve_town_applies_to_retake_below_retake_odds_and_turns_off_at_normal_odds(self):
+        self.w.set_owner("h2", "foe")
+        a_weak = ls.Army("a", "home", 1100.0, gaps={"h2": 1.0})
+        s_weak = self.situation([a_weak], defence={"h2": 1000.0}, lost={"h2": "home"})
+        self.assertEqual(ls.score(s_weak, a_weak, "h2", ls.BESIEGE, "ladder").parts["rung"], ls.CHOSEN.starve_town)
+
+        s_agg = self.situation([a_weak], defence={"h2": 1000.0}, lost={"h2": "home"}, config=ls.TaomConfig(aggression={"home": 2.0}))
+        self.assertEqual(ls.score(s_agg, a_weak, "h2", ls.BESIEGE, "ladder").parts["rung"], ls.CHOSEN.retake_town)
+
+        a_ok = ls.Army("a", "home", 1250.0, gaps={"h2": 1.0})
+        s_ok = self.situation([a_ok], defence={"h2": 1000.0}, lost={"h2": "home"})
+        self.assertEqual(ls.score(s_ok, a_ok, "h2", ls.BESIEGE, "ladder").parts["rung"], ls.CHOSEN.retake_town)
+
+        off = replace(ls.CHOSEN, starve_town_odds=1.5)
+        a_town = ls.Army("a", "home", 1200.0, gaps={"f1": 1.0})
+        s_town = self.situation([a_town], defence={"f1": 1000.0})
+        self.assertEqual(ls.score(s_town, a_town, "f1", ls.BESIEGE, "ladder", off).total, 0.0)
+        self.assertEqual(ls.score(s_weak, a_weak, "h2", ls.BESIEGE, "ladder", off).total, 0.0)
+
+    def test_starve_rule_off_and_high_aggression_separate_starve_from_aggression(self):
+        off = replace(ls.CHOSEN, starve_town_odds=1.5)
+        a = ls.Army("a", "home", 1200.0, gaps={"f1": 1.0})
+        s = self.situation([a], defence={"f1": 1000.0}, config=ls.TaomConfig(aggression={"home": 2.0}))
+        self.assertEqual(ls.score(s, a, "f1", ls.BESIEGE, "ladder", off).parts["rung"], 1.0)
+
+        for men, expected in ((900.0, 1.0), (1100.0, ls.CHOSEN.starve_town), (1600.0, ls.CHOSEN.attack_town)):
+            high = ls.Army("a", "home", men, gaps={"f1": 1.0})
+            s_high = self.situation([high], defence={"f1": 1000.0}, config=ls.TaomConfig(aggression={"home": 2.5}))
+            self.assertEqual(ls.score(s_high, high, "f1", ls.BESIEGE, "ladder").parts["rung"], expected, men)
+
+    def test_stronghold_checks_current_holder_culture_against_fort_culture(self):
+        forts = {
+            "h1": ls.Fort("h1", "h1", "home", False, "standard", 2, 1e6, 1.0, stronghold=True, culture="elves"),
+            "f1": ls.Fort("f1", "f1", "foe", False, "standard", 2, 1e6, 1.0),
+        }
+        w = ls.World.synthetic(forts, {"h1": (0.0, 0.0), "f1": (100.0, 0.0)}, {"h1": ["f1"], "f1": ["h1"]},
+                               [("home", "foe"), ("home", "orcs")], gap=100.0, owners={"h1": "foe"},
+                               kingdom_cultures={"home": "elves", "foe": "elves", "orcs": "orcs"})
+        a = ls.Army("a", "home", 1100.0, gaps={"h1": 1.0})
+        self.assertTrue(w.is_stronghold("h1"))
+        s_same = ls.Situation(w, [a], defence={"h1": 1000.0}, lost={"h1": "home"}, front={"h1": 1.0})
+        self.assertEqual(ls.score(s_same, a, "h1", ls.BESIEGE, "ladder").total, 0.0)
+        self.assertGreater(ls.score(ls.Situation(w, [a], defence={"h1": 700.0}, lost={"h1": "home"}, front={"h1": 1.0}),
+                                    a, "h1", ls.BESIEGE, "ladder").total, 0.0, "the stronghold still falls to the normal odds")
+
+        w.set_owner("h1", "orcs")
+        self.assertFalse(w.is_stronghold("h1"))
+        s_other = ls.Situation(w, [a], defence={"h1": 1000.0}, lost={"h1": "home"}, front={"h1": 1.0})
+        self.assertEqual(ls.score(s_other, a, "h1", ls.BESIEGE, "ladder").parts["rung"], ls.CHOSEN.starve_town)
+
+    def test_standing_camp_keeps_class_from_odds_and_moves_weak_hold_to_distance(self):
+        camper = ls.Army("a", "home", 1200.0, gaps={"f1": 0.0}, target="f1", mission=ls.BESIEGE, sieging=True)
+        front_travel = self.w.front("f1", "home") * ls.defend_travel_score(0.0)
+        s_starve = self.situation([camper], defence={"f1": 1000.0}, sieges={"f1": ("home", 1200.0)})
+        starve_res = ls.score(s_starve, camper, "f1", ls.BESIEGE, "ladder")
+        starve_running = max(1.0, ls.CHOSEN.starve_town * 1.3 / 4.0)
+        self.assertAlmostEqual(starve_res.parts["rung"], starve_running, delta=TOL)
+        self.assertAlmostEqual(starve_res.parts["distance"],
+                               front_travel * (ls.CHOSEN.starve_town * ls.CHOSEN.weak_camp_factor / 4.0) / starve_running, delta=TOL)
+
+        high_starve = replace(ls.CHOSEN, starve_town=4.0)
+        high_res = ls.score(s_starve, camper, "f1", ls.BESIEGE, "ladder", high_starve)
+        self.assertAlmostEqual(high_res.parts["rung"], 4.0 * 1.3 / 4.0, delta=TOL)
+        self.assertAlmostEqual(high_res.parts["distance"],
+                               front_travel * (4.0 * high_starve.weak_camp_factor / 4.0) / (4.0 * 1.3 / 4.0), delta=TOL)
+
+        self.w.forts["f1"] = replace(self.w.forts["f1"], stronghold=True)
+        stronghold_res = ls.score(s_starve, camper, "f1", ls.BESIEGE, "ladder")
+        self.assertAlmostEqual(stronghold_res.parts["rung"], 1.0, delta=TOL)
+        self.assertAlmostEqual(stronghold_res.parts["distance"],
+                               front_travel * (1.0 * ls.CHOSEN.weak_camp_factor / 4.0), delta=TOL)
+
+        self.w.forts["f1"] = replace(self.w.forts["f1"], stronghold=False)
+        strong = replace(camper, strength=1500.0)
+        s_normal = self.situation([strong], defence={"f1": 1000.0}, sieges={"f1": ("home", 1500.0)})
+        normal_res = ls.score(s_normal, strong, "f1", ls.BESIEGE, "ladder")
+        self.assertAlmostEqual(normal_res.parts["rung"], ls.CHOSEN.attack_town * 1.3 / 4.0, delta=TOL)
+        self.assertAlmostEqual(normal_res.parts["distance"], front_travel, delta=TOL)
+
+        joiner = ls.Army("b", "home", 1000.0, gaps={"f1": 1.0})
+        weak_join = ls.score(self.situation([joiner], defence={"f1": 1000.0}, sieges={"f1": ("home", 400.0)}),
+                             joiner, "f1", ls.BESIEGE, "ladder")
+        self.assertEqual(weak_join.parts["rung"], ls.CHOSEN.starve_town)
+        self.assertAlmostEqual(weak_join.parts["distance"], self.w.front("f1", "home") * ls.defend_travel_score(1.0 * self.w.gap), delta=TOL)
+        self.assertEqual(ls.score(self.situation([joiner], defence={"f1": 1000.0}, sieges={"f1": ("home", 500.0)}),
+                                  joiner, "f1", ls.BESIEGE, "ladder").parts["rung"], ls.CHOSEN.attack_town)
 
     def test_a_siege_takes_the_defend_travel_score(self):
         for gaps in (1.0, 4.0):
@@ -499,7 +601,7 @@ class LiveScenarioTests(unittest.TestCase):
         self.assertEqual(failed, [])
 
     def test_the_requested_scenarios_are_all_there(self):
-        self.assertTrue(set("abcdefghijklmnopqrstuv") <= {r.key for r in ls.run_scenarios(self.world, "ladder", ls.CHOSEN)})
+        self.assertTrue(set("abcdefghijklmnopqrstuvwxyz") <= {r.key for r in ls.run_scenarios(self.world, "ladder", ls.CHOSEN)})
 
     def test_no_scenario_of_the_ladder_column_has_a_vacuous_case(self):
         self.assertEqual([(r.key, r.no_rival) for r in ls.run_scenarios(self.world, "ladder", ls.CHOSEN) if r.no_rival], [])
@@ -537,7 +639,7 @@ class LiveScenarioTests(unittest.TestCase):
         for change, expected in ((dict(production_exponent=0.0), {"t"}), (dict(w_exposure=0.0), {"b", "c"}),
                                  (dict(crown=1.0), {"a", "d", "p"}), (dict(key=1.0), {"j"}),
                                  (dict(cover_odds=1.2), {"h", "i"}), (dict(castle_relief_min_odds=0.5), {"r"}),
-                                 (dict(castle_join_odds=6.0), {"u"})):
+                                 (dict(castle_join_odds=6.0), {"u"}), (dict(weak_camp_factor=1.0), {"y"})):
             failed = {r.key for r in ls.run_scenarios(self.world, "ladder", replace(ls.CHOSEN, **change)) if not r.ok}
             self.assertTrue(expected <= failed, (change, failed))
 
@@ -590,6 +692,11 @@ class LiveScenarioTests(unittest.TestCase):
         flat = replace(ls.CHOSEN, w_exposure=0.0, crown=1.0, key=1.0)
         failed = {r.key for r in ls.run_scenarios(self.world, "ladder", flat) if not r.ok}
         self.assertTrue({"b", "c", "d", "i"} <= failed, failed)
+
+    def test_scenario_w_raises_when_no_stronghold_town_is_in_reach(self):
+        with mock.patch.object(self.world, "is_stronghold", return_value=False):
+            with self.assertRaisesRegex(ValueError, "^scenario w: no Last Stronghold town in reach$"):
+                ls.build_scenarios(self.world)
 
 
 class LadderJsonSyncTests(unittest.TestCase):

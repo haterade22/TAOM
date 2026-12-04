@@ -20,6 +20,10 @@ public sealed class LadderConfig
 
     public float AttackCastle { get; set; } = 1.5f;
 
+    public float StarveTown { get; set; } = 2.25f;
+
+    public float WeakCampFactor { get; set; } = 0.65f;
+
     public float RetakeTown { get; set; } = 2.5f;
 
     public float RetakeCastle { get; set; } = 2.25f;
@@ -35,6 +39,8 @@ public sealed class LadderConfig
     public float AttackOdds { get; set; } = 1.5f;
 
     public float RetakeOdds { get; set; } = 1.2f;
+
+    public float StarveTownOdds { get; set; } = 1.0f;
 
     public float ReliefMinOdds { get; set; } = 0.5f;
 

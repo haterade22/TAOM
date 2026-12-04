@@ -195,6 +195,7 @@ public class TargetScoreContextFactoryTests
         DryIoc.Registrator.RegisterInstance(container, paths);
         DryIoc.Registrator.RegisterInstance(container, Substitute.For<IModLogger>());
         DryIoc.Registrator.RegisterInstance(container, Substitute.For<IPlayerControlQuery>());
+        DryIoc.Registrator.RegisterInstance(container, new TAOM.Features.CulturalFeats.HomelandStronghold(Substitute.For<TAOM.Features.CulturalFeats.ICulturalFeatsService>(), Substitute.For<TAOM.Features.CultureConversion.ICultureConversionStore>()));
 
         ArmyTargetingIoC.RegisterArmyTargetingFeature(container);
 
