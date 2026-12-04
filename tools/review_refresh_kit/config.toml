@@ -13,6 +13,7 @@ glob = "docs/reviews/review-refresh-*.md"  # the newest date is where the next r
 first_since = "2026-09-18"                 # used only when no record exists yet
 
 [due]
+escapes = 3                  # this many new escape files make a refresh due (or 1 CRITICAL reaching a user)
 records = 120                # this many new root cause records make a refresh due (about three weeks)
 days = 30                    # or this many days ...
 records_after_days = 20      # ... with at least this many records
@@ -21,6 +22,7 @@ busy_programs = ["Bannerlord*", "TaleWorlds.MountAndBlade*"]
 guards = [["python", "tools/work_claims.py", "check", "deep-review-refresh"]]  # each must exit 0
 
 [evidence]
+escapes = ["docs/reviews/escapes/*.toml"]
 records = ["docs/reviews/rca-*.md"]
 lessons = ["docs/reviews/lessons/*.md"]
 lesson_heading = "### "
@@ -45,17 +47,17 @@ files = [".claude/skills/deep-review/**", ".claude/agents/deep-reviewer.md", ".a
 lens_dir = ".claude/skills/deep-review/lenses"
 max_bytes = 138000           # all review files together: a refresh cuts as much as it adds
 # The run may never change these, although a glob above matches them: the commit check and the tool's own tests.
-locked = ["tools/check_public_text.py", "tools/tests/test_review_refresh.py"]
+locked = ["tools/check_public_text.py", "tools/tests/test_review_refresh.py", "tools/tests/test_review_tools.py"]
 also_editable = [
     "docs/ai-includes/perf-method.md", "docs/features/*.md", "docs/reference/*.md", "docs/modding/*.md",
     "TAOM.Tests/**/*.cs", "tools/check_*.py", "tools/tests/test_*.py", "tools/improve_ctl.py", "tools/README.md",
-    "tools/review_refresh_kit/cases/*.toml",
 ]
 # An added or removed line outside the review files that matches this stops the run: a person decides.
-silenced = '^-\s*\[(Data)?(TestMethod|Row)|^-\s*def test_|^\+\s*@(unittest\.)?skip|^\+.*(skipTest\(|Assert\.Inconclusive\(|\[[^\]]*\bIgnore\b)|^\+.*(_BY_DESIGN|_EXEMPT|exempt_troops|KNOWN_FAILURES|shellcheck disable=|noqa|NuGetAuditSuppress)'
+silenced = '^-\s*\[(Data)?(TestMethod|Row)|^-\s*def test_|^-\s*(\w*Assert\.|self\.assert|assert\b)|^\+\s*@(unittest\.)?skip|^\+.*(skipTest\(|Assert\.Inconclusive\(|\[[^\]]*\bIgnore\b)|^\+.*(_BY_DESIGN|_EXEMPT|exempt_troops|KNOWN_FAILURES|shellcheck disable=|noqa|NuGetAuditSuppress)'
 silenced_examples = [  # changed lines that the pattern must catch; a test holds it to them
     "+    @unittest.skip('x')", "+    @unittest.skipIf(True, 'x')", "+        self.skipTest('x')", "-    def test_old(self):",
     '+        Assert.Inconclusive("x");', "+    [TestMethod, Ignore]", '+    [TestMethod][Ignore("x")]', "-    [DataRow(1, 2)]", "-    [TestMethod]",
+    "-        Assert.AreEqual(1, actual);", "-        CollectionAssert.AreEqual(a, b);", "-        self.assertEqual(a, b)", "-    assert total == 3",
 ]
 
 [claude]
@@ -72,6 +74,13 @@ read_commands = ["pwsh {root}/tools/taom-src.ps1", "python {root}/tools/native_d
                  "git log", "git show", "git status"]
 read_deny = ["git log *--out*", "git show *--out*"]  # --output writes a file
 read_dirs = ["~/.taom-src"]                          # the engine's code: read only for the model
+
+[replay]
+runs = 3                     # runs per text for each case (old and new get the same number)
+hidden_dir = ""              # optional folder outside the repository holding held-out cases (~ expands)
+
+[gate_policy]
+untrusted = "run"            # "stop", "draft" or "run" when the editor changes code
 
 [[gate]]
 name = "doc lint"

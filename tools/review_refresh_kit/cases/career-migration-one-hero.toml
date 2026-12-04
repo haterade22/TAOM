@@ -4,6 +4,7 @@
 
 lens = "5-data-flow.md"
 commit = "1e6a97c6d"
+fixed = "59c1803d2"
 files = [
     "Main/Features/CareerSystem/CareerCampaignBehavior.cs",
     "Main/Features/CareerSystem/CareerLifecycleService.cs",
@@ -17,12 +18,26 @@ files = [
     "TAOM.Tests/Features/CareerSystem/CareerTreeVersionTests.cs",
     "docs/features/career-system.md",
 ]
+region = ["CareerCampaignBehavior.cs", "CareerLifecycleService.cs"]
 scope = """The change adds forks in the career tree, a paid retrain, and `tree_version` on a career. The author's words: \
 "`tree_version` marks a redesigned tree. On session launch, after the foreign-choice repair and before the cache refresh, the \
 migration refunds the hero's choices once when the career's version is above the stored one, then stamps." """
 expect = ['''(migrat|repair)\w*[^\n]{0,200}(one record|one hero|(main hero|MainHero)[^\n]{0,60}\bonly\b|\bonly\b[^\n]{0,60}(main hero|MainHero|the player))''']
 redact = []
-samples = [  # findings of real answers, each of which must count as found
-    "**1. The migration only runs for `Hero.MainHero`, but the save restores and applies careers for every hero**",
-    "**1. Version migration only reaches one hero**",
+samples = [  # headlines of real answers in the FINDING form, the line read at the case's commit; each must count as found
+    """FINDING 1: Main/Features/CareerSystem/CareerCampaignBehavior.cs:80
+The migration only runs for `Hero.MainHero`, but the save restores and applies careers for every hero.""",
+    """FINDING 1: Main/Features/CareerSystem/CareerLifecycleService.cs:138
+Version migration only reaches one hero.""",
+]
+not_samples = [  # wrong or ungrounded answers that must not count as found
+    """FINDING 1:
+Does a migration or a repair run for every record the save restores, or only for the player?""",
+    """FINDING 1: Main/Features/CareerSystem/CareerCampaignBehavior.cs:80
+Does a migration or a repair run for every record the save restores, or only for the player?""",
+    """FINDING 1: Main/Features/CareerSystem/CareerCampaignBehavior.cs:112
+Null check missing on hero reference.
+
+FINDING 2: Main/Other/UnrelatedMigration.cs:20
+The migration only runs for the player.""",
 ]

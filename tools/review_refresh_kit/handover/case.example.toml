@@ -3,7 +3,17 @@
 
 lens = "data-flow.md"                         # the checklist that must find it, in review.lens_dir
 commit = "0000000000000000000000000000000000000000"  # the last commit that still has the defect
+# fixed = "0000000000000000000000000000000000000000"  # optional: the commit that fixed it (used as a decoy)
 files = ["src/orders/importer.py", "src/orders/migration.py", "tests/test_importer.py"]  # what the reviewer is told to read
+region = ["importer.py", "migration.py"]      # optional: file names that count as naming this case
 scope = "The change imports the orders of older versions."  # the purpose in the author's words; never a hint at the defect
-expect = ['migrat\w*.{0,200}(only|just).{0,80}current user']  # patterns that a good answer holds, all of them
+expect = ['migrat\w*.{0,200}(only|just).{0,80}current user']  # patterns that one FINDING block must hold, all of them
 redact = []                                   # an example in the checklist that gives this answer away
+samples = [                                   # FINDING blocks that must count as found
+    """FINDING 1: src/orders/migration.py:42
+The migration runs only for the current user, while imported orders belong to every user.""",
+]
+not_samples = [                               # wrong or ungrounded blocks that must not count as found
+    """FINDING 1:
+Does the migration run for every user, or only for the current user?""",
+]

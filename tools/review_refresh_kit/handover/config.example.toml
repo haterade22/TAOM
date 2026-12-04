@@ -13,14 +13,14 @@ glob = "docs/reviews/review-refresh-*.md"  # one for each refresh; the newest da
 first_since = "2026-01-01"                 # used until the first record exists
 
 [due]
-records = 40                 # this many new records make a refresh due ...
-days = 45                    # ... or this many days ...
-records_after_days = 5       # ... with at least this many records
+escapes = 3                  # this many new escape files make a refresh due (or 1 CRITICAL reaching a user)
+days = 60                    # or this many days with at least 1 new escape
 days_between_runs = 7        # also after a pull request that was closed, or a run that gave up
 busy_programs = []           # program names that mean "not now", for example ["devenv.exe", "game*"]
 guards = []                  # commands that must exit 0 before a run starts, for example [["python", "tools/is_free.py"]]
 
 [evidence]
+escapes = ["docs/reviews/escapes/*.toml"]  # a date (2026-12-31) must be in the file name; example.toml is ignored
 records = ["docs/reviews/rca-*.md"]        # a date (2026-12-31) must be in the file name
 lessons = ["docs/reviews/lessons/*.md"]    # entries are taken by the dates they hold; [] when you have none
 lesson_heading = "### "                    # how an entry starts
@@ -34,19 +34,24 @@ part_limit = 480000                        # bytes one reader can hold
 # name = "bug-issues"
 # Keep only issues of your own people: this text goes to the editor.
 # run = ["gh", "api", "repos/{owner}/{repo}/issues?state=all&per_page=40", "--jq", '.[] | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) | {number, title, body}']
+#
+# [[evidence.command]]
+# name = "ledger-stats"
+# run = ["python", "{root}/tools/review_ledger.py", "stats"]
 
 [review]
 files = [".claude/skills/deep-review/**", ".claude/agents/deep-reviewer.md"]  # every file of the review, nothing else
 lens_dir = ".claude/skills/deep-review/lenses"
 max_bytes = 60000            # all review files together; set it a little above what you have after the first refresh
-also_editable = ["tests/**", "docs/**/*.md", "tools/review_refresh_kit/cases/*.toml"]
+also_editable = ["tests/**", "docs/**/*.md"]
 # A changed line outside the review files that matches this stops the run: a person decides. Write it for your test framework.
-silenced = '^-\s*def test_|^-\s*(it|test)\(|^\+.*(@pytest\.mark\.skip|@unittest\.skip|skipTest\(|\.skip\(|noqa|eslint-disable)'
+silenced = '^-\s*def test_|^-\s*(it|test)\(|^-\s*(assert\b|self\.assert|Assert\.|expect\()|^\+.*(@pytest\.mark\.skip|@unittest\.skip|skipTest\(|\.skip\(|noqa|eslint-disable)'
 silenced_examples = [  # changed lines that the pattern must catch; a test holds it to them. Write those of your test framework
     "-def test_old():", "-  it('keeps the order', () => {", "+@pytest.mark.skip", "+        self.skipTest('x')", "+  it.skip('keeps the order', () => {",
+    "-    assert total == 3", "-        self.assertEqual(a, b)", "-        Assert.AreEqual(1, actual);", "-  expect(result).toBe(true);",
 ]
 # The run may never change these although a glob above matches them: the commit check and this tool's tests.
-locked = ["tools/check_public_text.py", "tools/tests/test_review_refresh.py"]
+locked = ["tools/check_public_text.py", "tools/tests/test_review_refresh.py", "tools/tests/test_review_tools.py"]
 
 [claude]
 readers = 4                  # at the same time
@@ -61,6 +66,15 @@ repairs = 2                  # rounds after red gates
 read_commands = ["git log", "git show", "git status"]
 read_deny = ["git log *--out*", "git show *--out*"]  # --output writes a file
 read_dirs = []               # folders outside the repository that they may read, for example library sources; read only
+
+[replay]
+runs = 3                     # runs per text for each case (old and new get the same number)
+hidden_dir = ""              # optional folder outside the repository holding held-out cases (~ expands)
+
+[gate_policy]
+# Policy when the editor changes code (not review files or *.md):
+# "stop" refuses to run local gates; "draft" skips local gates and opens a draft PR for CI; "run" runs local gates as today.
+untrusted = "stop"
 
 # The commands that prove your repository is healthy. must_hold is a pattern that the output must contain.
 [[gate]]

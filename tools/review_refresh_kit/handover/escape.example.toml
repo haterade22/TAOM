@@ -1,0 +1,14 @@
+# An escape record: one file per defect found after a change passed review.
+# Name it docs/reviews/escapes/<yyyy-mm-dd>-<slug>.toml with the date found; a person commits it.
+
+introduced = "<sha>"            # commit that brought the defect, or "unknown"
+fixed = "<sha>"                 # commit that fixed it, or "unknown" while open
+files = ["src/a.py"]            # repository paths involved in the defect
+severity = "HIGH"               # CRITICAL, HIGH, MEDIUM or LOW
+mechanism = "a migration runs for the current user only, the save restores every user"  # why the defect happens
+reached_user = true             # true when a user hit the defect in production or release
+found_by = "user"               # user, test, audit, review, run, unknown
+review = "2026-11-20-9f8e7d6"   # ledger id of the review that passed the change, or "unknown"
+exposed = "no"                  # did the checklist that should have found it run on that change: yes, no, unknown
+should_have = "DF-4"            # check id, "new-mechanism", or "unknown"
+gate_possible = "yes"           # could a test or a script decide it: yes, no, unknown
