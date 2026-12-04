@@ -1213,6 +1213,9 @@ far-soldier rendering and graphics options in one launch of the game without mov
   are restored at the end, and all five pictures exist. The numbers never fail the step. `tools/run_command_trial.py`
   matches each arm window to its `n - 1` and `n + 1` `A` neighbours (omitting and reporting windows with a missing
   neighbour), prints the mean delta alongside `a_spread`, and judges any gap below `2 * a_spread` as `no difference`.
+  `a_spread` is the sample stdev of the `A` residuals (each `A` window `n` minus the mean of `A` windows `n - 2` and
+  `n + 2`; an `A` window without both gives none), which leaves out a slow drift over the battle. With fewer than two
+  residuals, `a_spread` is unset and the verdict is `inconclusive`, except for an arm that reads `no change on this PC`.
 
 ---
 
