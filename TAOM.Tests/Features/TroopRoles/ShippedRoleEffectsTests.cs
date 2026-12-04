@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
@@ -326,5 +328,120 @@ public class ShippedRoleEffectsTests
         }
 
         Assert.IsTrue(berserkers > 0 && shock > 0 && archers > 0 && spears > 0 && crossbowmen > 0 && marksmen > 0 && ironpass == 3 && harriers > 0 && charioteers == 9, "the data has troops of the roles");
+    }
+
+    private static readonly string[] ShippedVenomBlade =
+    {
+        "dg_goblin_slave", "dg_goblin_crawler", "dg_goblin_harrier", "dg_goblin_skirmisher", "dg_goblin_impaler",
+        "dg_orc_recruit", "dg_orc_gnasher", "dg_orc_warrior",
+        "dg_uruk_foul", "dg_uruk_warrior", "dg_uruk_black_slayer", "dg_uruk_veteran_warrior", "dg_uruk_swordsman",
+        "dg_khamul_veiled_reaper", "dg_khamul_shadow_reaper",
+        "dolguldur_militia_spearman", "dolguldur_militia_veteran_spearman",
+        "gundabad_snow_recruit", "gundabad_snow_savage", "gundabad_snow_warrior", "gundabad_snow_marauder",
+        "gundabad_snow_spearman", "gundabad_snow_reaver",
+        "goblin_spider_rider", "goblin_spider_lord", "taom_spider_creature", "taom_spider_rider_brown", "taom_spider_rider_pale",
+    };
+
+    /// <summary>Dol Guldur's foot whose battle sets hold a mace, all of them or four of five: a blunt blow never poisons.</summary>
+    private static readonly string[] DolGuldurMaces =
+    {
+        "dg_orc_reaver", "dg_uruk_fell_fang", "dg_uruk_fell_infantry", "dg_uruk_black_guard",
+        "dg_khamul_shadow_initiate", "dg_khamul_shadow_disciple", "dg_khamul_shadow_infantry", "dg_khamul_shadow_warden",
+        "dg_khamul_veiled_guard", "dg_khamul_shadow_guard",
+    };
+
+    private static readonly string[] ShippedVenomArrow =
+    {
+        "dg_uruk_skirmisher", "dg_uruk_bowman", "dg_uruk_fell_archer", "dg_uruk_black_sharpshooter",
+        "dolguldur_militia_archer", "dolguldur_militia_veteran_archer",
+        "dg_khamul_shadow_archer", "dg_khamul_shadow_marksman", "dg_khamul_veiled_marksman", "dg_khamul_shadow_bowman",
+        "harad_serp_bowman", "harad_serp_archer", "harad_serp_marksman",
+        "harad_redserp_bowman", "harad_redserp_archer", "harad_redserp_marksman",
+    };
+
+    private static readonly string[] BroodSpiders =
+        { "taom_spider_brood_forest", "taom_spider_brood_brown", "taom_spider_brood_pale" };
+
+    private static readonly string[] ElephantRiders =
+        { "harad_elephant_rider", "harad_mumakil_rider", "fow_harad_elephant_rider", "fow_harad_mumakil_rider" };
+
+    private static readonly TroopRoleFunction[] DolGuldurFootMelee =
+        { TroopRoleFunction.Line, TroopRoleFunction.Shock, TroopRoleFunction.Spear, TroopRoleFunction.Pike, TroopRoleFunction.Berserker, TroopRoleFunction.Shieldbearer };
+
+    private static Dictionary<string, string> CharacterCultures()
+    {
+        var cultures = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(RepoPaths.RepoPath("Main", "_Module", "ModuleData"), "*.xml", SearchOption.AllDirectories))
+        {
+            if (file.Replace('\\', '/').Contains("/Languages/"))
+                continue;
+            XDocument doc;
+            try { doc = XDocument.Load(file); }
+            catch (System.Xml.XmlException) { continue; }
+            foreach (var npc in doc.Descendants("NPCCharacter"))
+            {
+                if ((string?)npc.Attribute("id") is { } id && (string?)npc.Attribute("culture") is { } raw && !cultures.ContainsKey(id))
+                    cultures[id] = raw.StartsWith("Culture.", StringComparison.Ordinal) ? raw.Substring("Culture.".Length) : raw;
+            }
+        }
+        return cultures;
+    }
+
+    [TestMethod]
+    public void ShippedPoisonVariants_MatchTheExactLists_CoverEveryDolGuldurFootMeleeWithAnEdge_BroodSpiders_NoWoodElf_AndElephantRiders()
+    {
+        var config = Provider().GetConfig();
+        var shipped = Shipped();
+        var cultures = CharacterCultures();
+
+        var actualBlades = config.Troops.Where(p => p.Value.Variants.Contains("venom_blade")).Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal).ToArray();
+        var actualArrows = config.Troops.Where(p => p.Value.Variants.Contains("venom_arrow")).Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal).ToArray();
+
+        CollectionAssert.AreEqual(ShippedVenomBlade.OrderBy(k => k, StringComparer.Ordinal).ToArray(), actualBlades, "venom_blade exact 28 troops");
+        CollectionAssert.AreEqual(ShippedVenomArrow.OrderBy(k => k, StringComparer.Ordinal).ToArray(), actualArrows, "venom_arrow exact 16 troops");
+
+        foreach (var id in ShippedVenomBlade)
+        {
+            Assert.IsTrue(config.Troops.ContainsKey(id), id + " exists in generated troops");
+            var blade = shipped.Resolve(id, NoCulture, HumanRaceId).Traits.PoisonBlade!;
+            Assert.AreEqual((1.5f, 1.5f, 8f), (blade.Step, blade.Cap, blade.Seconds), id);
+        }
+
+        foreach (var id in ShippedVenomArrow)
+        {
+            Assert.IsTrue(config.Troops.ContainsKey(id), id + " exists in generated troops");
+            var arrow = shipped.Resolve(id, NoCulture, HumanRaceId).Traits.Poison!;
+            Assert.AreEqual((1.5f, 1.5f, 8f), (arrow.Step, arrow.Cap, arrow.Seconds), id);
+        }
+
+        foreach (var id in BroodSpiders)
+        {
+            var blade = shipped.Resolve(id, NoCulture, HumanRaceId).Traits.PoisonBlade!;
+            Assert.AreEqual((1.5f, 1.5f, 8f), (blade.Step, blade.Cap, blade.Seconds), id);
+        }
+
+        var dgFoot = config.Troops
+            .Where(p => cultures.TryGetValue(p.Key, out var c) && c == "dolguldur" && DolGuldurFootMelee.Contains(p.Value.Function))
+            .Select(p => p.Key)
+            .ToList();
+        Assert.IsTrue(dgFoot.Count > 0, "found Dol Guldur foot melee troops");
+        foreach (var id in dgFoot)
+            Assert.AreEqual(!DolGuldurMaces.Contains(id), config.Troops[id].Variants.Contains("venom_blade"), id + " is a Dol Guldur melee foot soldier: an edge is poisoned, a mace is not");
+        CollectionAssert.IsSubsetOf(DolGuldurMaces, dgFoot, "every mace troop of the list is still Dol Guldur's melee foot");
+
+        var elvenCultures = new HashSet<string>(StringComparer.Ordinal) { "mirkwood", "mirkwood_stalkers", "lothlorien", "rivendell", "lindon" };
+        foreach (var pair in config.Troops)
+        {
+            if (!cultures.TryGetValue(pair.Key, out var c) || !elvenCultures.Contains(c))
+                continue;
+            Assert.IsFalse(pair.Value.Variants.Contains("venom_blade"), pair.Key + " is an elf and must not have venom_blade");
+            Assert.IsFalse(pair.Value.Variants.Contains("venom_arrow"), pair.Key + " is an elf and must not have venom_arrow");
+        }
+
+        foreach (var id in ElephantRiders)
+        {
+            Assert.IsTrue(config.Troops.ContainsKey(id), id + " exists");
+            Assert.IsTrue(config.Troops[id].Variants.Contains("unshaken"), id + " gets the shared unshaken veteran variant");
+        }
     }
 }

@@ -109,8 +109,21 @@ public class TroopMarksTests
     }
 
     [TestMethod]
-    public void WithTheRoleEffectsOff_OnlyThePoisonStays() =>
-        CollectionAssert.AreEqual(new[] { EffectMark.Poison }, Marks(All(), Mace | Bow, new TaomSettings { EnableRoleEffects = false }));
+    public void WithTheRoleEffectsOff_NoMarkStays_IncludingPoison() =>
+        Assert.AreEqual(0, Marks(All(), Mace | Bow, new TaomSettings { EnableRoleEffects = false }).Length);
+
+    [TestMethod]
+    public void PoisonBlade_ShowsThePoisonMark_EvenWithoutAMissileWeapon_AndPrefersStrikesOverMissiles()
+    {
+        var bladeOnly = new TraitSet { PoisonBlade = new PoisonRow { DamagePerSecond = 1.5f, Seconds = 8f } };
+        var both = new TraitSet { Poison = new PoisonRow { DamagePerSecond = 2f, Seconds = 10f }, PoisonBlade = new PoisonRow { DamagePerSecond = 1.5f, Seconds = 8f } };
+
+        var bladeMark = Describer(bladeOnly).Marks(Troop(Mace)).Single();
+        Assert.AreEqual((EffectMark.Poison, "Poisoned strikes: 1.5 damage a second for 8 s"), (bladeMark.Key, bladeMark.Value.ToString()));
+
+        var bothMark = Describer(both).Marks(Troop(Mace | Bow)).Single();
+        Assert.AreEqual((EffectMark.Poison, "Poisoned strikes: 1.5 damage a second for 8 s"), (bothMark.Key, bothMark.Value.ToString()));
+    }
 
     [TestMethod]
     public void WithTheRolesOff_OrForATroopWithoutEffects_NothingIsShown()
@@ -146,7 +159,7 @@ public class TroopMarksTests
     }
 
     [TestMethod]
-    public void ABattleWithoutTheEffects_ShowsThePoisonAlone_AndTheCardsFollowAStop()
+    public void ABattleWithoutTheEffects_ShowsNoMark_AndTheCardsFollowAStop()
     {
         var runtime = Runtime();
         var book = Book(runtime);
@@ -160,7 +173,7 @@ public class TroopMarksTests
 
         Assert.AreNotSame(acting, book.Of(troop), "the effects stood down in the battle");
         Assert.AreEqual(0, book.Of(troop)!.Marks.Count);
-        CollectionAssert.AreEqual(new[] { EffectMark.Poison }, book.Build(Troop(Bow))!.Marks.ToArray(), "the poison belongs to Enable Troop Roles");
+        Assert.AreEqual(0, book.Build(Troop(Bow))!.Marks.Count, "poison acts only while Role Effects are live");
     }
 
     [TestMethod]

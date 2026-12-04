@@ -438,7 +438,7 @@ public class RolesTrialRulesTests
         var facts = RolesTrialRules.Facts(Working(), Fight());
 
         Assert.AreEqual(
-            "live=true calls=900 scaled=120 charge=80 bonus=30 weak=0 might=7 resist=5 dynamic=3 bane=0 knock=12 stagger=3 fear=8 sway_deaths=31 drift_visits=240 shaken=87 rage_blows=19 aura_sources=4 aura_melee=33 aura_charge=5 poison_hits=0 poison_health=0.0 set_blows=11 rears=3 reach_knockbacks=5 ward_rolls=40 warded=9 kd_rolls=25 knockdowns=6 pierced=4 rally_allies=12 placed=150 commanders=1 seconds=148.5"
+            "live=true calls=900 scaled=120 charge=80 bonus=30 weak=0 might=7 resist=5 dynamic=3 bane=0 knock=12 stagger=3 fear=8 sway_deaths=31 drift_visits=240 shaken=87 rage_blows=19 aura_sources=4 aura_melee=33 aura_charge=5 poison_hits=0 poison_blades=0 poison_health=0.0 set_blows=11 rears=3 reach_knockbacks=5 ward_rolls=40 warded=9 kd_rolls=25 knockdowns=6 pierced=4 rally_allies=12 placed=150 commanders=1 seconds=148.5"
             + " watched=142.0 ended=budget allies_start=151 allies_left=120 enemies_start=150 enemies_left=98 pictures=2 rally_slowest_ms=1.235 rally_slowest_at=61.0",
             facts);
     }
@@ -498,7 +498,7 @@ public class RolesTrialRulesTests
     {
         var line = SeatTrialRules.Line(Step, true, RolesTrialRules.Facts(Working(), Fight()));
 
-        StringAssert.Matches(line, new Regex(@"^\[SeatTrial\] step=roles_battle result=PASS live=(true|false) calls=\d+ scaled=\d+ charge=\d+ bonus=\d+ weak=\d+ might=\d+ resist=\d+ dynamic=\d+ bane=\d+ knock=\d+ stagger=\d+ fear=\d+ sway_deaths=\d+ drift_visits=\d+ shaken=\d+ rage_blows=\d+ aura_sources=\d+ aura_melee=\d+ aura_charge=\d+ poison_hits=\d+ poison_health=\d+\.\d set_blows=\d+ rears=\d+ reach_knockbacks=\d+ ward_rolls=\d+ warded=\d+ kd_rolls=\d+ knockdowns=\d+ pierced=\d+ rally_allies=\d+ placed=\d+ commanders=\d+ seconds=\S+ "));
+        StringAssert.Matches(line, new Regex(@"^\[SeatTrial\] step=roles_battle result=PASS live=(true|false) calls=\d+ scaled=\d+ charge=\d+ bonus=\d+ weak=\d+ might=\d+ resist=\d+ dynamic=\d+ bane=\d+ knock=\d+ stagger=\d+ fear=\d+ sway_deaths=\d+ drift_visits=\d+ shaken=\d+ rage_blows=\d+ aura_sources=\d+ aura_melee=\d+ aura_charge=\d+ poison_hits=\d+ poison_blades=\d+ poison_health=\d+\.\d set_blows=\d+ rears=\d+ reach_knockbacks=\d+ ward_rolls=\d+ warded=\d+ kd_rolls=\d+ knockdowns=\d+ pierced=\d+ rally_allies=\d+ placed=\d+ commanders=\d+ seconds=\S+ "));
     }
 
     // ---- the watch ----

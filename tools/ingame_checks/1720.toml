@@ -5,7 +5,7 @@
 # reason=none when no man with terror killed anybody.
 issue = 1720
 title = "Terror of the beasts, woodland cover and the seven captains"
-fixed_in = "d596822ff"
+fixed_in = "33840ed87"
 logs = ["taom"]
 
 [[check]]
@@ -27,3 +27,9 @@ claim = "#1720: Shieldbearers in the order Shield Wall, and in the order Square,
 
 [[human]]
 claim = "#1720: in the hover of the Role line, a Shieldbearer's page has the line 'Stands against horses'. The fear line reads 25% for `erebor_oathsworn` (line, tier 7), 50% for `erebor_oathsworn_royal_legionary` (line, tier 9) and for `goblin_bolgs_ironfang` (an elite Shieldbearer of tier 7), 75% for `dg_khamul_shadow_guard` (tier 9), and no page shows more than 75%."
+
+[[human]]
+claim = "#1720: in a battle of Dol Guldur or the Snow Orcs against men, the troops with swords, axes and spears show 'Poisoned strikes' on their page and those with maces do not; a man whom such a blade wounds loses about 12 health in the 8 seconds after it, and never the last point. The line [Check] id=taom.troop-roles.poison reads blades= above 0."
+
+[[human]]
+claim = "#1720: the bite of a great spider poisons the player: the effect bar shows 'Poisoned' for 8 seconds, and the health falls by one or two points a second."

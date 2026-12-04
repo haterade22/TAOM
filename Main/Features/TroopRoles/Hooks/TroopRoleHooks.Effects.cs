@@ -31,14 +31,17 @@ public static partial class TroopRoleHooks
             return;
         var puncture = rider == null && traits.Puncture != null && dealt == DamageTypes.Pierce;
         var bleed = puncture ? traits.Puncture : traits.Bleed;
+        var poison = rider == null && dealt != DamageTypes.Blunt ? traits.PoisonBlade : null;
         var unsteady = rider == null && attacker.MountAgent != null ? RollUnsteady(runtime, victim, traits.Unsteady) : null;
         var posted = rider == null
-            ? Post(runtime, attacker, victim, bleed, traits.Sunder, traits.Demoralize, traits.Slow, victim.MountAgent, EffectHitKind.Melee, unsteady)
+            ? Post(runtime, attacker, victim, bleed, traits.Sunder, traits.Demoralize, traits.Slow, victim.MountAgent, EffectHitKind.Melee, unsteady, puncture, poison)
             : Post(runtime, attacker, rider, null, null, null, traits.Slow, victim);
         if (posted && rider == null)
         {
             if (puncture)
                 runtime.Telemetry.CountPuncture(missile: false);
+            if (poison != null)
+                runtime.Telemetry.CountPoison(blade: true);
             if (share is { HasMeleeEffect: true })
                 runtime.Telemetry.CountCareerHit();
         }
@@ -86,23 +89,23 @@ public static partial class TroopRoleHooks
         return weaker;
     }
 
-    private static bool Post(TroopRoleRuntime runtime, Agent attacker, Agent man, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, Agent? mount, EffectHitKind kind = EffectHitKind.Melee, UnsteadyTrait? unsteady = null) =>
-        runtime.Effects.Post(attacker, man, man.Index, bleed, sunder, morale, slow, mount, mount?.Index ?? -1, kind, unsteady);
+    private static bool Post(TroopRoleRuntime runtime, Agent attacker, Agent man, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, Agent? mount, EffectHitKind kind = EffectHitKind.Melee, UnsteadyTrait? unsteady = null, bool isPuncture = false, StackTrait? poison = null) =>
+        runtime.Effects.Post(attacker, man, man.Index, bleed, sunder, morale, slow, mount, mount?.Index ?? -1, kind, unsteady, isPuncture, poison);
 
     /// <summary>
     /// The missile half: an arrow, a bolt or a thrown weapon of a role that suppresses is posted when it wounded a man who lives on, and when a shield stopped it. For the second,
     /// native calls <c>Mission.OnAgentHitBlocked</c> after the missile callback (collision type 3, a wielded shield with hit points: TaleWorlds.Native.dll v1.5.7, 0x651B40 and
     /// 0x5F62E0), and that raises this hit with no damage. A siege engine's missile and a blow TAOM wrote itself leave nothing. A missile that wounds a man himself also punctures
-    /// (a piercing one) and dents his armour (#1719), as a blade does. A missile that wounds a rider or his mount can slow the mount too (#1690 slice 3); a shield keeps it from all three. Managed fields alone, as above.
+    /// (a piercing one), dents his armour (#1719), and poisons him when the shooter carries poisoned missiles. A missile that wounds a rider or his mount can slow the mount too (#1690 slice 3); a shield keeps it from all four. Managed fields alone, as above.
     /// </summary>
-    private static void NoteMissileHit(TroopRoleRuntime runtime, Agent victim, Agent attacker, bool isSiegeEngineHit, in AttackCollisionData collision, float damagedHp, DamageTypes dealt)
+    private static void NoteMissileHit(TroopRoleRuntime runtime, Agent victim, Agent attacker, bool isBlocked, bool isSiegeEngineHit, in AttackCollisionData collision, float damagedHp, DamageTypes dealt)
     {
         var onShield = collision.AttackBlockedWithShield;
-        var wounded = !onShield && damagedHp > 0f && victim.Health >= 1f;
+        var wounded = !isBlocked && !onShield && damagedHp > 0f && victim.Health >= 1f;
         if (isSiegeEngineHit || CustomAttacksUtils.IsRegisteringSyntheticBlow || !(onShield || wounded))
             return;
         var traits = runtime.EffectTraitsOf(attacker, out var share);
-        if (traits.Suppress == null && traits.Slow == null && traits.Puncture == null && traits.Sunder == null)
+        if (traits.Suppress == null && traits.Slow == null && traits.Puncture == null && traits.Sunder == null && traits.Poison == null)
             return;
         var rider = victim.RiderAgent;
         if (rider == null && victim.Character == null)
@@ -110,8 +113,9 @@ public static partial class TroopRoleHooks
         var suppress = rider == null ? traits.Suppress : null;
         var puncture = rider == null && wounded && dealt == DamageTypes.Pierce ? traits.Puncture : null;
         var sunder = rider == null && wounded ? traits.Sunder : null;
+        var poison = rider == null && wounded ? traits.Poison : null;
         var kind = onShield ? EffectHitKind.MissileOnShield : EffectHitKind.Missile;
-        if (Post(runtime, attacker, rider ?? victim, puncture, sunder, suppress, onShield ? null : traits.Slow, rider == null ? victim.MountAgent : victim, kind))
+        if (Post(runtime, attacker, rider ?? victim, puncture, sunder, suppress, onShield ? null : traits.Slow, rider == null ? victim.MountAgent : victim, kind, isPuncture: puncture != null, poison: poison))
         {
             if (suppress != null)
                 runtime.Telemetry.CountSuppressed(onShield);
@@ -119,9 +123,27 @@ public static partial class TroopRoleHooks
                 runtime.Telemetry.CountPuncture(missile: true);
             if (sunder != null)
                 runtime.Telemetry.CountSunderBolt();
+            if (poison != null)
+                runtime.Telemetry.CountPoison(blade: false);
             if ((suppress != null && share?.Suppress != null) || (puncture != null && share?.Bleed != null) || (sunder != null && share?.Sunder != null))
                 runtime.Telemetry.CountCareerHit();
         }
+    }
+
+    /// <summary>
+    /// A spider's bite (<c>SpiderAttackService.HandleSpiderTargetHit</c>): posts the biter's <c>PoisonBlade</c> alone once the synthetic blow has landed,
+    /// when effects are live, the target is a man (<c>Character</c> not null, not a mount) with at least one health left, and the fallback did not make the target its own damager.
+    /// </summary>
+    public static void NoteBite(Agent? victim, Agent? attacker)
+    {
+        var runtime = Runtime;
+        if (runtime == null || !runtime.Live || !runtime.EffectsLive || victim == null || attacker == null || ReferenceEquals(victim, attacker))
+            return;
+        if (victim.RiderAgent != null || victim.Character == null || !(victim.Health >= 1f))
+            return;
+        var poison = runtime.ProfileOf(attacker.Character).Traits.PoisonBlade;
+        if (poison != null && Post(runtime, attacker, victim, null, null, null, null, null, poison: poison))
+            runtime.Telemetry.CountPoison(blade: true);
     }
 
     /// <summary>
@@ -161,14 +183,12 @@ public static partial class TroopRoleHooks
     public static int EffectsOnPlayer(HeldEffect[] into)
     {
         var runtime = Runtime;
-        if (runtime == null || !runtime.Live || Agent.Main is not { } player || !EffectVictims.CanAffect(player))
+        if (runtime == null || !runtime.Live || !runtime.EffectsLive || Agent.Main is not { } player || !EffectVictims.CanAffect(player))
             return 0;
         var share = EffectVictims.WoundShareOf(player);
+        var poisonShare = share * PoisonRules.ResistFactor(runtime.ProfileOf(player.Character).Traits.PoisonPercent);
         var mount = player.MountAgent;
-        var count = runtime.EffectsLive ? runtime.Effects.Held(player, player.Index, mount, mount?.Index ?? -1, share, into) : 0;
-        if (runtime.Poison.TryGetEntry(player.Index, player, out var rate, out var left) && left > 0f)
-            into[count++] = new HeldEffect(HeldEffectKind.Poison, rate * PoisonRules.ResistFactor(runtime.ProfileOf(player.Character).Traits.PoisonPercent) * share, left);
-        return count;
+        return runtime.Effects.Held(player, player.Index, mount, mount?.Index ?? -1, share, poisonShare, into);
     }
 
     /// <summary>DecideAgentKnockedDownByBlow, the one line of both damage models: the role's charge (<see cref="ChargeKnockdown"/>) first, then its stun.</summary>
@@ -187,13 +207,16 @@ public static partial class TroopRoleHooks
         if (runtime == null || !runtime.EffectsLive || attackerAgent == null || victimAgent == null || weapon == null || collision.IsMissile || collision.IsAlternativeAttack
             || Declined(in collision) || (blow.BlowFlag & BlowFlags.ShrugOff) != 0 || blow.InflictedDamage <= 0 || !(victimAgent.Health - blow.InflictedDamage >= 1f))
             return null;
-        var stun = runtime.ProfileOf(attackerAgent.Character).Traits.Stun;
+        var profile = runtime.ProfileOf(attackerAgent.Character);
+        var stun = profile.Traits.Stun;
         if (stun == null || (stun.WeaponClassMask & (1UL << (int)weapon.WeaponClass)) == 0)
             return null;
         var won = runtime.RollOf() < stun.Chance;
         var stunned = won && runtime.Service.StunLands(blow.InflictedDamage, victimAgent.HealthLimit,
             runtime.KnockDownResistanceOf(victimAgent, blow.StrikeType) * runtime.RaceKnockDownFactorOf(victimAgent.Character?.Race));
         runtime.Telemetry.CountStunRoll(won, stunned);
+        if (stunned && profile.HasRole && attackerAgent.Team is { } team)
+            runtime.Uses.Add((int)team.Side, profile.Function, EffectMark.Stun);
         return stunned ? true : (bool?)null;
     }
 

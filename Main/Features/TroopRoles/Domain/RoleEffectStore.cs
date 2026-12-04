@@ -24,8 +24,11 @@ public interface IRoleEffectWorld<in TAgent>
     /// <summary>Writes the health through the engine's own setter: no blow, no hit reaction, no kill credit.</summary>
     void SetHealth(TAgent agent, float health);
 
-    /// <summary>The share of a bleed this man takes: the game's damage setting for the player, one for everybody else.</summary>
+    /// <summary>The share of a bleed or a poison this man takes: the game's damage setting for the player, one for everybody else.</summary>
     float WoundShareOf(TAgent agent);
+
+    /// <summary>The victim's poison resistance percent from his profile; below zero is a weakness.</summary>
+    float PoisonPercentOf(TAgent agent);
 
     /// <summary>The man's morale, or below zero for one who already runs or has none.</summary>
     float MoraleOf(TAgent agent);
@@ -46,13 +49,16 @@ public interface IRoleEffectWorld<in TAgent>
 
     /// <summary>Has the engine build the mount's stats again; that pass reads the slow.</summary>
     void RebuildSpeed(TAgent mount);
+
+    /// <summary>Counts one hit whose effect the victim took (started or renewed). Main thread.</summary>
+    void CountUse(TAgent attacker, EffectMark mark);
 }
 
 /// <summary>
-/// The effects a hit leaves on its victim (#1690, docs/features/role-effects.md): a bleed, dents in his armour that every attacker then hits through, a drain on his morale, and a slow on his mount. The engine's
-/// hit callback runs on a thread native chooses, so it only <see cref="Post"/>s into a small inbox under a lock. <see cref="Frame"/>, on the main thread, takes each bleed and each drain
+/// The effects a hit leaves on its victim (#1690, docs/features/role-effects.md): a bleed, a poison, dents in his armour that every attacker then hits through, a drain on his morale, an unsteadiness, and a slow on his mount. The engine's
+/// hit callback runs on a thread native chooses, so it only <see cref="Post"/>s into a small inbox under a lock. <see cref="Frame"/>, on the main thread, takes each bleed, each poison and each drain
 /// once a second (<see cref="PaidStacks{TAgent}"/>), then moves the hits into the stacks, so a hit never takes the place of what its man still owes, and last has the speed of slowed mounts
-/// built again (<see cref="SlowStacks{TAgent}"/>). Everything is allocated once per process (about 4.4 MB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, a few reads and one pass each over the men who bleed, the men who are shaken and the mounts that are slowed.
+/// built again (<see cref="SlowStacks{TAgent}"/>). Everything is allocated once per process (about 5.5 MB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, a few reads and one pass each over the men who bleed, the men who are poisoned, the men who are shaken and the mounts that are slowed.
 /// </summary>
 public sealed class RoleEffectStore<TAgent>
     where TAgent : class
@@ -61,6 +67,7 @@ public sealed class RoleEffectStore<TAgent>
     public const int InboxSize = 256;
 
     private readonly BleedStacks<TAgent> _bleeds = new BleedStacks<TAgent>();
+    private readonly PoisonStacks<TAgent> _poisons = new PoisonStacks<TAgent>();
     private readonly MoraleStacks<TAgent> _fears = new MoraleStacks<TAgent>();
     private readonly EffectStackTable<TAgent> _sunders = new EffectStackTable<TAgent>();
     private readonly SlowStacks<TAgent> _slows = new SlowStacks<TAgent>();
@@ -82,8 +89,8 @@ public sealed class RoleEffectStore<TAgent>
     /// <summary>Hits lost to a full inbox.</summary>
     public long Dropped => Interlocked.Read(ref _dropped);
 
-    /// <summary>True when a frame has something to do: a hit to move in, a man who bleeds or is shaken, or a slowed mount. Main thread.</summary>
-    public bool HasWork => Volatile.Read(ref _pending) > 0 || Bleeding > 0 || Shaken > 0 || Slowed > 0;
+    /// <summary>True when a frame has something to do: a hit to move in, a man who bleeds, is poisoned or is shaken, or a slowed mount. Main thread.</summary>
+    public bool HasWork => Volatile.Read(ref _pending) > 0 || Bleeding > 0 || Poisoned > 0 || Shaken > 0 || Slowed > 0;
 
     /// <summary>The men who bleed now. Main thread, like every count below.</summary>
     public int Bleeding => _bleeds.Paying;
@@ -99,6 +106,21 @@ public sealed class RoleEffectStore<TAgent>
 
     /// <summary>The highest bleed any man had, in health a second.</summary>
     public float MaxBleed => _bleeds.Strongest;
+
+    /// <summary>The men who are poisoned now.</summary>
+    public int Poisoned => _poisons.Paying;
+
+    /// <summary>Poisons started: a further hit on a man who is poisoned is not counted.</summary>
+    public long PoisonVictims => _poisons.Victims;
+
+    /// <summary>Poison payments that lowered a health.</summary>
+    public long PoisonTicks => _poisons.Payments;
+
+    /// <summary>The total health the poison payments removed, as the engine's setter kept it.</summary>
+    public double PoisonHealth => _poisons.Taken;
+
+    /// <summary>The highest poison rate any man had, in health a second.</summary>
+    public float MaxPoison => _poisons.Strongest;
 
     /// <summary>The men whose morale is drained now.</summary>
     public int Shaken => _fears.Paying;
@@ -146,15 +168,15 @@ public sealed class RoleEffectStore<TAgent>
     public bool StoodDown => _stoodDown;
 
     /// <summary>
-    /// A hit that leaves a bleed, a dent, a drain on the morale, an <paramref name="unsteady"/> or several of them on <paramref name="agent"/>, or a <paramref name="slow"/> on his <paramref name="mount"/>. For a hit on the mount the agent is
+    /// A hit that leaves a bleed, a dent, a drain on the morale, an <paramref name="unsteady"/>, a <paramref name="poison"/> or several of them on <paramref name="agent"/>, or a <paramref name="slow"/> on his <paramref name="mount"/>. For a hit on the mount the agent is
     /// its rider and only the slow is given. Any thread; one lock around a few stores, no engine call. False, and nothing kept, for a hit that
     /// leaves nothing, no agent, an index the tables cannot hold, a store that stood down, and a full inbox (which counts as dropped).
     /// </summary>
-    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale = null, StackTrait? slow = null, TAgent? mount = null, int mountIndex = -1, EffectHitKind kind = EffectHitKind.Melee, UnsteadyTrait? unsteady = null)
+    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale = null, StackTrait? slow = null, TAgent? mount = null, int mountIndex = -1, EffectHitKind kind = EffectHitKind.Melee, UnsteadyTrait? unsteady = null, bool isPuncture = false, StackTrait? poison = null)
     {
         if (mount == null || (uint)mountIndex >= EffectStackTable<TAgent>.Slots)
             slow = null;
-        if ((bleed == null && sunder == null && morale == null && slow == null && unsteady == null) || attacker == null || agent == null || (uint)index >= EffectStackTable<TAgent>.Slots || _stoodDown)
+        if ((bleed == null && sunder == null && morale == null && slow == null && unsteady == null && poison == null) || attacker == null || agent == null || (uint)index >= EffectStackTable<TAgent>.Slots || _stoodDown)
             return false;
         lock (_gate)
         {
@@ -163,7 +185,7 @@ public sealed class RoleEffectStore<TAgent>
                 Interlocked.Increment(ref _dropped);
                 return false;
             }
-            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder, morale, slow, mount, mountIndex, kind, unsteady);
+            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder, morale, slow, mount, mountIndex, kind, unsteady, isPuncture, poison);
             Volatile.Write(ref _pending, _pending + 1);
         }
         Interlocked.Increment(ref _hits);
@@ -187,13 +209,15 @@ public sealed class RoleEffectStore<TAgent>
 
     /// <summary>
     /// The effects this man and the mount under him have now, for a screen. Returns how many places of <paramref name="into"/> (<see cref="HeldEffect.Kinds"/> long) it filled.
-    /// The bleed is told as he takes it, times <paramref name="woundShare"/>. Main thread.
+    /// The bleed is told as he takes it, times <paramref name="woundShare"/>, and the poison times <paramref name="poisonShare"/> (his wound share times his poison resistance). Main thread.
     /// </summary>
-    public int Held(TAgent man, int index, TAgent? mount, int mountIndex, float woundShare, HeldEffect[] into)
+    public int Held(TAgent man, int index, TAgent? mount, int mountIndex, float woundShare, float poisonShare, HeldEffect[] into)
     {
         var count = 0;
         if (_bleeds.TryHeld(index, man, _now, out var value, out var left))
             into[count++] = new HeldEffect(HeldEffectKind.Bleed, value * woundShare, left);
+        if (_poisons.TryHeld(index, man, _now, out value, out left))
+            into[count++] = new HeldEffect(HeldEffectKind.Poison, value * poisonShare, left);
         if (_sunders.TryHeld(index, man, _now, out value, out left))
             into[count++] = new HeldEffect(HeldEffectKind.Sunder, value, left);
         if (_slows.TryHeld(mountIndex, mount, _now, out value, out left))
@@ -208,6 +232,7 @@ public sealed class RoleEffectStore<TAgent>
     {
         Volatile.Write(ref _now, now);
         _bleeds.Pay(now, world);
+        _poisons.Pay(now, world);
         _fears.Pay(now, world);
         if (Volatile.Read(ref _pending) > 0)
             Drain(now, world);
@@ -228,6 +253,7 @@ public sealed class RoleEffectStore<TAgent>
         Interlocked.Exchange(ref _hits, 0);
         Interlocked.Exchange(ref _dropped, 0);
         _bleeds.ResetCounts();
+        _poisons.ResetCounts();
         _fears.ResetCounts();
         _slows.ResetCounts();
         Walled = 0;
@@ -248,6 +274,7 @@ public sealed class RoleEffectStore<TAgent>
         }
         Array.Clear(_drained, 0, InboxSize);
         _bleeds.Forget();
+        _poisons.Forget();
         _fears.Forget();
         _sunders.Clear();
         _slows.Forget();
@@ -270,19 +297,21 @@ public sealed class RoleEffectStore<TAgent>
             _drained[i] = default;
             if (!world.CanAffect(hit.Agent!) || !world.AreEnemies(hit.Attacker!, hit.Agent!))
                 continue;
-            if (hit.Bleed != null)
-                _bleeds.Add(hit.Agent!, hit.Index, hit.Bleed, now);
+            if (hit.Bleed != null && _bleeds.Add(hit.Agent!, hit.Index, hit.Bleed, now) != EffectStackAddResult.Refused)
+                world.CountUse(hit.Attacker!, hit.IsPuncture ? EffectMark.Puncture : EffectMark.Bleed);
+            if (hit.Poison != null && _poisons.Add(hit.Agent!, hit.Index, hit.Poison, now) != EffectStackAddResult.Refused)
+                world.CountUse(hit.Attacker!, EffectMark.Poison);
             if (hit.Sunder != null)
-                AddSunder(in hit, hit.Sunder, now);
+                AddSunder(in hit, hit.Sunder, now, world);
             if (hit.Morale != null && world.MoraleOf(hit.Agent!) >= 0f)
             {
                 if (hit.Kind != EffectHitKind.Melee && world.BehindShieldWall(hit.Agent!, hit.Kind == EffectHitKind.MissileOnShield))
                     Walled++;
-                else
-                    _fears.Add(hit.Agent!, hit.Index, hit.Morale, now);
+                else if (_fears.Add(hit.Agent!, hit.Index, hit.Morale, now) != EffectStackAddResult.Refused)
+                    world.CountUse(hit.Attacker!, hit.Kind == EffectHitKind.Melee ? EffectMark.Demoralize : EffectMark.Suppress);
             }
-            if (hit.Slow != null && world.CanSlow(hit.Mount!))
-                _slows.Add(hit.Mount!, hit.MountIndex, hit.Slow, now);
+            if (hit.Slow != null && world.CanSlow(hit.Mount!) && _slows.Add(hit.Mount!, hit.MountIndex, hit.Slow, now) != EffectStackAddResult.Refused)
+                world.CountUse(hit.Attacker!, EffectMark.Slow);
             if (hit.Unsteady != null)
                 ApplyUnsteady(in hit, hit.Unsteady, now, world);
         }
@@ -310,20 +339,27 @@ public sealed class RoleEffectStore<TAgent>
             }
         }
         if (_unsteady.Set(hit.Index, agent, trait.FearPercent, trait.MeleePercent, trait.Seconds, now))
+        {
             UnsteadyShaken++;
+            world.CountUse(hit.Attacker!, EffectMark.Unsteady);
+        }
     }
 
-    private void AddSunder(in Hit hit, StackTrait trait, float now)
+    private void AddSunder(in Hit hit, StackTrait trait, float now, IRoleEffectWorld<TAgent> world)
     {
-        if (_sunders.Add(hit.Index, hit.Agent!, trait.Step, trait.Cap, trait.Seconds, now))
+        var result = _sunders.Add(hit.Index, hit.Agent!, trait.Step, trait.Cap, trait.Seconds, now);
+        if (result == EffectStackAddResult.Refused)
+            return;
+        if (result == EffectStackAddResult.Started)
             SunderVictims++;
         MaxSunder = Math.Max(MaxSunder, _sunders.Read(hit.Index, hit.Agent, now));
         _anySunder = true;
+        world.CountUse(hit.Attacker!, EffectMark.Sunder);
     }
 
     private readonly struct Hit
     {
-        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, TAgent? mount, int mountIndex, EffectHitKind kind, UnsteadyTrait? unsteady)
+        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, TAgent? mount, int mountIndex, EffectHitKind kind, UnsteadyTrait? unsteady, bool isPuncture, StackTrait? poison)
         {
             Attacker = attacker;
             Agent = agent;
@@ -336,6 +372,8 @@ public sealed class RoleEffectStore<TAgent>
             MountIndex = mountIndex;
             Kind = kind;
             Unsteady = unsteady;
+            Poison = poison;
+            IsPuncture = isPuncture;
         }
 
         public TAgent? Attacker { get; }
@@ -359,5 +397,9 @@ public sealed class RoleEffectStore<TAgent>
         public EffectHitKind Kind { get; }
 
         public UnsteadyTrait? Unsteady { get; }
+
+        public StackTrait? Poison { get; }
+
+        public bool IsPuncture { get; }
     }
 }

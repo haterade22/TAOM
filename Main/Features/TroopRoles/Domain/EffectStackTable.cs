@@ -3,6 +3,14 @@ using System.Threading;
 
 namespace TAOM.Features.TroopRoles.Domain;
 
+/// <summary>Outcome of <see cref="EffectStackTable{TAgent}.Add"/>: refused by invalid input or a stronger running stack, renewed on a running stack, or started fresh.</summary>
+public enum EffectStackAddResult
+{
+    Refused,
+    Renewed,
+    Started,
+}
+
 /// <summary>
 /// The stacks of one role effect (#1690, docs/features/role-effects.md): one value for each victim. A hit adds its step up to its own cap and refreshes the time.
 /// A hit whose cap is under the value already there never raises or lowers it. It keeps the stack alive when its cap is at least <see cref="KeepsFrom"/> of the value, and changes nothing below that: a weak source does not
@@ -27,17 +35,17 @@ public sealed class EffectStackTable<TAgent>
     private readonly int[] _version = new int[Slots];
 
     /// <summary>
-    /// One hit on <paramref name="agent"/>. True when it started a stack: he had none, or it had run out, or the slot was another agent's. Nothing changes for an index or an
-    /// agent the table cannot hold, or a number that is not positive and finite. Main thread.
+    /// One hit on <paramref name="agent"/>. Returns <see cref="EffectStackAddResult.Started"/> for a new stack, <see cref="EffectStackAddResult.Renewed"/> when a running stack
+    /// was raised or refreshed, or <see cref="EffectStackAddResult.Refused"/> when the input was invalid or a stronger running stack shut it out. Main thread.
     /// </summary>
-    public bool Add(int index, TAgent agent, float step, float cap, float seconds, float now)
+    public EffectStackAddResult Add(int index, TAgent agent, float step, float cap, float seconds, float now)
     {
         if ((uint)index >= Slots || agent == null || !IsPositive(step) || !IsPositive(cap) || !IsPositive(seconds) || float.IsNaN(now) || float.IsInfinity(now))
-            return false;
+            return EffectStackAddResult.Refused;
         var running = ReferenceEquals(_owner[index], agent) && now < _until[index];
         var held = running ? _value[index] : 0f;
         if (cap < held * KeepsFrom)
-            return false;
+            return EffectStackAddResult.Refused;
         var until = now + seconds;
         var version = _version[index];
         Volatile.Write(ref _version[index], version + 1);
@@ -46,7 +54,7 @@ public sealed class EffectStackTable<TAgent>
         _value[index] = Math.Max(held, Math.Min(held + step, cap));
         _until[index] = running ? Math.Max(_until[index], until) : until;
         Volatile.Write(ref _version[index], version + 2);
-        return !running;
+        return running ? EffectStackAddResult.Renewed : EffectStackAddResult.Started;
     }
 
     /// <summary>The stack <paramref name="agent"/> has at <paramref name="now"/>, or zero: none, run out, another agent's, a write in flight, or no time. Any thread.</summary>

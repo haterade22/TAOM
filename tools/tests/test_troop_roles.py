@@ -1917,6 +1917,18 @@ class VariantTests(unittest.TestCase):
         found, _ = tr.build_roles(md, CLASSES, ARMOUR, dict(THRESHOLDS, variants=self.RULES), {}, (), fixed)
         self.assertEqual(found["t_x"], {"weight": "heavy", "function": "shock_cavalry"})
 
+    def test_a_character_with_a_weighted_fixed_role_gets_shared_variants_and_beast_still_gets_none(self):
+        md = write_troops(self.tmp,
+                          npc("t_ele", self.LANCER, "Cavalry").replace('level="21"', 'level="51"')
+                          + npc("t_troll", self.LANCER, "Infantry").replace('level="21"', 'level="51"'))
+        fixed = {"t_ele": {"weight": "extra_heavy", "function": "beast_rider"},
+                 "t_troll": {"weight": "extra_heavy", "function": "beast"}}
+        thresholds = dict(THRESHOLDS, everyFunctionVariants={"steadfast": {"tierFrom": 7}, "unshaken": {"tierFrom": 9}})
+        found, problems = tr.build_roles(md, CLASSES, ARMOUR, thresholds, {}, (), fixed)
+        self.assertEqual(problems, [])
+        self.assertEqual(found["t_ele"], {"weight": "extra_heavy", "function": "beast_rider", "variants": ["unshaken"]})
+        self.assertEqual(found["t_troll"], {"weight": "extra_heavy", "function": "beast"})
+
     def test_a_weaponless_character_of_a_function_with_no_rules_raises_nothing(self):
         found, problems = self.row("line", [{"Head": "helm"}], override={"weight": "medium"})
         self.assertEqual(found, {"weight": "medium", "function": "line"})
@@ -1939,8 +1951,10 @@ class VariantTests(unittest.TestCase):
                 else:
                     counts[(row["function"], name)] = counts.get((row["function"], name), 0) + 1
         self.assertEqual(counts, {("shieldbearer", "elite"): 41, ("shieldbearer", "spear"): 13, ("shock_cavalry", "heavy"): 31})
-        self.assertEqual(shared_counts, {"steadfast": 177, "unshaken": 51})
+        self.assertEqual(shared_counts, {"steadfast": 177, "unshaken": 51, "venom_arrow": 16, "venom_blade": 28})
         self.assertEqual(tr.variant_problems(hand, generated), [])
+        for rider in ("harad_elephant_rider", "harad_mumakil_rider", "fow_harad_elephant_rider", "fow_harad_mumakil_rider"):
+            self.assertIn("unshaken", generated[rider].get("variants", []), rider)
 
     def test_a_character_whose_mount_gives_weight_and_function_gets_the_veteran_row_of_his_tier(self):
         md = write_troops(self.tmp, npc("t_rider", [{"Item0": "spear", "Head": "helm", "Body": "mail", "Horse": "Item.big_beast"}], "Cavalry"))
@@ -1959,6 +1973,14 @@ class VariantTests(unittest.TestCase):
         self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 9), ["unshaken"])
         self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 10), ["unshaken"])
         self.assertEqual(tr.shared_variants_of(shared, "beast", "extra_heavy", None, 10), [])
+
+    def test_shared_variants_troops_member_matches_only_listed_ids_and_combines_with_tier(self):
+        shared = {"steadfast": {"tierFrom": 7}, "unshaken": {"tierFrom": 9}, "venom_blade": {"troops": ["t_a", "t_b"]}}
+        self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 5, "t_a"), ["venom_blade"])
+        self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 9, "t_a"), ["unshaken", "venom_blade"])
+        self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 5, "t_c"), [])
+        self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 5), [])
+        self.assertEqual(tr.shared_variants_of(shared, "beast", "extra_heavy", None, 10, "t_a"), [])
 
     def test_build_roles_assigns_shared_variant_alongside_function_variant_and_never_to_beast(self):
         thresholds = dict(THRESHOLDS, variants=self.RULES, everyFunctionVariants={"steadfast": {"tierFrom": 7}, "unshaken": {"tierFrom": 9}})
@@ -2016,7 +2038,7 @@ class VariantProblemTests(unittest.TestCase):
     def test_each_rule_member_has_a_legal_value(self):
         for rule, text in (({}, "needs at least one of"), ("x", "needs at least one of"), ({"tierFrom": 0}, "tierFrom"), ({"tierFrom": 11}, "tierFrom"),
                            ({"tierFrom": 7.5}, "tierFrom"), ({"tierFrom": True}, "tierFrom"), ({"mainWeapon": "Sword"}, "mainWeapon"),
-                           ({"weight": "huge"}, "weight"), ({"colour": "red"}, "not a rule member")):
+                           ({"weight": "huge"}, "weight"), ({"troops": []}, "troops"), ({"troops": "a"}, "troops"), ({"troops": ["a", "a"]}, "twice"), ({"colour": "red"}, "not a rule member")):
             rules = {"shieldbearer": {"elite": rule, "spear": {"mainWeapon": "Polearm"}}, "shock_cavalry": {"heavy": {"weight": "heavy"}}}
             self.one(variant_hand(rules), text=text)
 
@@ -2086,6 +2108,54 @@ class VariantProblemTests(unittest.TestCase):
         missing_rule = json.loads(json.dumps(hand))
         del missing_rule["classifier"]["everyFunctionVariants"]["unshaken"]
         self.one(missing_rule, roles=roles, text="classifier.everyFunctionVariants has no rule for it")
+
+    def test_every_function_variants_troops_rule_problems(self):
+        hand = variant_hand()
+        hand["classifier"]["everyFunctionVariants"] = {"venom_blade": {"troops": ["a"]}}
+        hand["everyFunction"] = {"variants": {"venom_blade": {"poisonBlade": {"damagePerSecond": 1.5, "seconds": 8}}}}
+        roles = dict(self.ROLES,
+                     a={"weight": "heavy", "function": "shieldbearer", "variants": ["elite", "venom_blade"]},
+                     d={"weight": "extra_heavy", "function": "beast"})
+        self.assertEqual(tr.variant_problems(hand, roles), [])
+
+        unknown = json.loads(json.dumps(hand))
+        unknown["classifier"]["everyFunctionVariants"]["venom_blade"] = {"troops": ["a", "nobody"]}
+        self.one(unknown, roles=roles, text="nobody has no role")
+
+        twice = json.loads(json.dumps(hand))
+        twice["classifier"]["everyFunctionVariants"]["venom_blade"] = {"troops": ["a", "a"]}
+        self.one(twice, roles=roles, text="a is named twice")
+
+        empty = json.loads(json.dumps(hand))
+        empty["classifier"]["everyFunctionVariants"]["venom_blade"] = {"troops": []}
+        self.one(empty, roles=roles, text="non-empty list")
+
+        beast = json.loads(json.dumps(hand))
+        beast["classifier"]["everyFunctionVariants"]["venom_blade"] = {"troops": ["a", "d"]}
+        self.one(beast, roles=roles, text="gets no shared variant")
+
+        bad_item = json.loads(json.dumps(hand))
+        bad_item["classifier"]["everyFunctionVariants"]["venom_blade"] = {"troops": ["a", ""]}
+        self.one(bad_item, roles=roles, text="not a troop id")
+
+        shut_out = json.loads(json.dumps(hand))
+        shut_out["classifier"]["everyFunctionVariants"]["venom_blade"] = {"tierFrom": 8, "troops": ["a"]}
+        without = dict(roles, a={"weight": "heavy", "function": "shieldbearer", "variants": ["elite"]}, e={"weight": "heavy", "function": "shieldbearer", "variants": ["venom_blade"]})
+        self.one(shut_out, roles=without, text="a is listed, but another member of the rule shuts it out")
+
+    def test_a_function_rule_that_lists_a_troop_of_another_function_is_named_though_the_troop_has_the_variant_from_its_own(self):
+        hand = variant_hand()
+        rules = hand["classifier"]["variants"]
+        functions = hand["functions"]
+        self.assertIn("shieldbearer", rules)
+        rules["shieldbearer"]["twin"] = {"troops": ["a", "f"]}
+        rules["line"] = {"twin": {"troops": ["f"]}}
+        functions["shieldbearer"].setdefault("variants", {})["twin"] = {"might": {"meleePercent": 1}}
+        functions.setdefault("line", {}).setdefault("variants", {})["twin"] = {"might": {"meleePercent": 1}}
+        roles = dict(self.ROLES,
+                     a={"weight": "heavy", "function": "shieldbearer", "variants": ["elite", "twin"]},
+                     f={"weight": "heavy", "function": "line", "variants": ["twin"]})
+        self.one(hand, roles=roles, text="classifier.variants.shieldbearer.twin.troops: f is listed, but its function")
 
 
 if __name__ == "__main__":

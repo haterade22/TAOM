@@ -54,6 +54,8 @@ public class PoisonTraitTests
 
     private static TraitSet Poison(float dps, float seconds) => new TraitSet { Poison = new PoisonRow { DamagePerSecond = dps, Seconds = seconds } };
 
+    private static TraitSet PoisonBlade(float dps, float seconds) => new TraitSet { PoisonBlade = new PoisonRow { DamagePerSecond = dps, Seconds = seconds } };
+
     private static TraitSet PoisonResist(float percent) => new TraitSet { Resist = new ResistRow { PoisonPercent = percent } };
 
     // ---- the attacker's trait ----
@@ -228,11 +230,13 @@ public class PoisonTraitTests
     {
         var traits = TroopTraitsBuilder.Build(Poison(2f, 10f), NoRaces);
 
-        Assert.AreEqual(2f, traits.Poison!.DamagePerSecond, Delta);
+        Assert.AreEqual(2f, traits.Poison!.Step, Delta);
+        Assert.AreEqual(2f, traits.Poison.Cap, Delta, "a poison never stacks: step equals cap");
         Assert.AreEqual(10f, traits.Poison.Seconds, Delta);
         Assert.IsTrue(traits.HasPoison);
         Assert.IsFalse(traits.HasAttackerTraits, "a poisoner with nothing else never enters ScaleDamage");
         Assert.IsFalse(traits.IsEmpty);
+        Assert.IsFalse(traits.HasMeleeEffect, "missile poison is not a melee effect");
     }
 
     [TestMethod]
@@ -240,7 +244,8 @@ public class PoisonTraitTests
     {
         var traits = TroopTraitsBuilder.Build(Poison(25f, 90f), NoRaces);
 
-        Assert.AreEqual(20f, traits.Poison!.DamagePerSecond, Delta);
+        Assert.AreEqual(20f, traits.Poison!.Step, Delta);
+        Assert.AreEqual(20f, traits.Poison.Cap, Delta);
         Assert.AreEqual(60f, traits.Poison.Seconds, Delta);
     }
 
@@ -279,7 +284,8 @@ public class PoisonTraitTests
 
         var poison = Resolver(config).Resolve("archer", "c", null).Traits.Poison!;
 
-        Assert.AreEqual(3f, poison.DamagePerSecond, Delta);
+        Assert.AreEqual(3f, poison.Step, Delta);
+        Assert.AreEqual(3f, poison.Cap, Delta);
         Assert.AreEqual(10f, poison.Seconds, Delta);
     }
 
@@ -297,8 +303,75 @@ public class PoisonTraitTests
         var inTheDark = Resolver(config).Resolve("archer", null, null, in night).Traits.Poison!;
         var byDay = Resolver(config).Resolve("archer", null, null).Traits.Poison!;
 
-        Assert.AreEqual(3f, inTheDark.DamagePerSecond, Delta);
+        Assert.AreEqual(3f, inTheDark.Step, Delta);
+        Assert.AreEqual(3f, inTheDark.Cap, Delta);
         Assert.AreEqual(20f, inTheDark.Seconds, Delta);
-        Assert.AreEqual(2f, byDay.DamagePerSecond, Delta, "no mission conditions, no conditional entry");
+        Assert.AreEqual(2f, byDay.Step, Delta, "no mission conditions, no conditional entry");
+    }
+
+    // ---- poisonBlade: validation, merge, override, build, tier and HasAnyEffect ----
+
+    [TestMethod]
+    public void PoisonBlade_LoadsValidatesAndRefusesOutOfRangeOrDynamic()
+    {
+        var ok = LoadFunction("\"poisonBlade\": { \"damagePerSecond\": 1.5, \"seconds\": 8 }");
+        Assert.AreEqual(0, ok.SkippedRows);
+        Assert.AreEqual(1.5f, ok.Functions[TroopRoleFunction.Bowman].PoisonBlade!.DamagePerSecond, Delta);
+        Assert.AreEqual(8f, ok.Functions[TroopRoleFunction.Bowman].PoisonBlade!.Seconds, Delta);
+
+        Cleanup();
+        Setup();
+        var bad = LoadFunction("\"poisonBlade\": { \"damagePerSecond\": 0, \"seconds\": 8 }");
+        Assert.AreEqual(1, bad.SkippedRows);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("poisonBlade")));
+
+        Cleanup();
+        Setup();
+        var badTime = LoadFunction("\"poisonBlade\": { \"damagePerSecond\": 1.5, \"seconds\": 61 }");
+        Assert.AreEqual(1, badTime.SkippedRows);
+
+        Assert.IsNotNull(TraitValidator.DynamicProblem(PoisonBlade(1.5f, 8f)));
+    }
+
+    [TestMethod]
+    public void PoisonBlade_CombineReplaceBuildAndTierScale_MatchPoison_AndSetHasMeleeEffect()
+    {
+        var merged = TraitMerge.Combine(PoisonBlade(1.5f, 8f), 1.5f, PoisonBlade(1f, 12f), 2f).PoisonBlade!;
+        Assert.AreEqual(4.25f, merged.DamagePerSecond, Delta);
+        Assert.AreEqual(12f, merged.Seconds, Delta);
+
+        var replaced = TraitMerge.Replace(PoisonBlade(1.5f, 8f), PoisonBlade(3f, 5f)).PoisonBlade!;
+        Assert.AreEqual(3f, replaced.DamagePerSecond, Delta);
+        Assert.AreEqual(5f, replaced.Seconds, Delta);
+
+        var built = TroopTraitsBuilder.Build(PoisonBlade(1.5f, 8f), NoRaces);
+        Assert.AreEqual((1.5f, 1.5f, 8f), (built.PoisonBlade!.Step, built.PoisonBlade.Cap, built.PoisonBlade.Seconds));
+        Assert.IsTrue(built.HasMeleeEffect);
+        Assert.IsFalse(built.HasAttackerTraits);
+        Assert.IsFalse(built.IsEmpty);
+
+        var config = OneTroop("blade", TroopRoleWeight.Medium, TroopRoleFunction.Shock);
+        config.Functions[TroopRoleFunction.Shock] = PoisonBlade(1.5f, 8f);
+        config.SpecialtyTiers[TroopRoleTier.Legendary] = 1.5f;
+        config.Cultures["c"] = new CultureRow
+        {
+            Specialties = new SpecialtyRow(new Dictionary<TroopRoleFunction, TroopRoleTier> { [TroopRoleFunction.Shock] = TroopRoleTier.Legendary }, new Dictionary<TroopRoleWeight, TroopRoleTier>()),
+        };
+        var scaled = Resolver(config).Resolve("blade", "c", null).Traits.PoisonBlade!;
+        Assert.AreEqual((2.25f, 2.25f, 8f), (scaled.Step, scaled.Cap, scaled.Seconds));
+    }
+
+    [TestMethod]
+    public void Resolver_HasAnyEffect_IsTrueForPoisonOrPoisonBladeAlone()
+    {
+        var missileOnly = OneTroop("a", TroopRoleWeight.Medium, TroopRoleFunction.Bowman);
+        missileOnly.Functions[TroopRoleFunction.Bowman] = Poison(1.5f, 8f);
+        Assert.IsTrue(Resolver(missileOnly).HasAnyEffect);
+
+        var bladeOnly = OneTroop("b", TroopRoleWeight.Medium, TroopRoleFunction.Line);
+        bladeOnly.Functions[TroopRoleFunction.Line] = PoisonBlade(1.5f, 8f);
+        Assert.IsTrue(Resolver(bladeOnly).HasAnyEffect);
+
+        Assert.IsFalse(Resolver(OneTroop("c", TroopRoleWeight.Medium, TroopRoleFunction.Line)).HasAnyEffect);
     }
 }

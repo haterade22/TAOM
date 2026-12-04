@@ -62,6 +62,8 @@ BOUNDS = {
     "puncture": {"step": (0.0, 5.0), "cap": (0.0, 15.0), "seconds": (1.0, 30.0)},
     "sunder": {"step": (0.0, 25.0), "cap": (0.0, 50.0), "seconds": (1.0, 30.0)},
     "stun": {"chance": (0.0, 0.25)},
+    "poison": {"damagePerSecond": (0.0, 20.0), "seconds": (1.0, 60.0)},
+    "poisonBlade": {"damagePerSecond": (0.0, 20.0), "seconds": (1.0, 60.0)},
 }
 
 # The strength values each trait's rows add, each scaled by its side's factor (TraitMerge.cs).
@@ -215,9 +217,10 @@ def combine(first: dict | None, first_factor: float, second: dict | None, second
         out["auras"] = [dict(r, **{k: _scaled(r.get(k), f) for k in _AURA_SCALED if k in r})
                         for rows, f in ((a.get("auras") or [], first_factor), (b.get("auras") or [], second_factor))
                         for r in rows]
-    if "poison" in a or "poison" in b:
-        pa, pb = a.get("poison") or {}, b.get("poison") or {}
-        out["poison"] = {"damagePerSecond": _scaled(pa.get("damagePerSecond"), first_factor)
+    for name in ("poison", "poisonBlade"):
+        if name in a or name in b:
+            pa, pb = a.get(name) or {}, b.get(name) or {}
+            out[name] = {"damagePerSecond": _scaled(pa.get("damagePerSecond"), first_factor)
                          + _scaled(pb.get("damagePerSecond"), second_factor),
                          "seconds": max(float(pa.get("seconds", 0.0)), float(pb.get("seconds", 0.0)))}
     for name in ("bleed", "puncture", "sunder"):   # TraitMerge.StackOf (#1690, #1719)

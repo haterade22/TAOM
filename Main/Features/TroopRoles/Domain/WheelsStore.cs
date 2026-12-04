@@ -45,6 +45,9 @@ public interface IWheelsWorld<TAgent>
     float NextRoll();
 
     void DeliverBlow(TAgent driver, TAgent victim, int damage, float awayX, float awayY);
+
+    /// <summary>Counts one wheel knockdown blow delivered by <paramref name="driver"/>. Main thread.</summary>
+    void CountUse(TAgent driver);
 }
 
 /// <summary>
@@ -341,6 +344,7 @@ public sealed class WheelsStore<TAgent>
             }
             world.DeliverBlow(blow.Driver!, blow.Victim!, damage, blow.AwayX, blow.AwayY);
             Floored++;
+            world.CountUse(blow.Driver!);
             delivered++;
         }
     }

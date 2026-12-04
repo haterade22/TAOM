@@ -37,7 +37,9 @@ public class RoleEffectWiringTests
         var post = body.IndexOf("Post(runtime, attacker, victim, bleed,");
         StringAssert.Contains(body, "dealt == DamageTypes.Pierce");
         StringAssert.Contains(body, "var bleed = puncture ? traits.Puncture : traits.Bleed;");
+        StringAssert.Contains(body, "var poison = rider == null && dealt != DamageTypes.Blunt ? traits.PoisonBlade : null;");
         StringAssert.Contains(body, "runtime.Telemetry.CountPuncture(missile: false);");
+        StringAssert.Contains(body, "runtime.Telemetry.CountPoison(blade: true);");
         StringAssert.Contains(body, "share is { HasMeleeEffect: true }", "a career hit is one the share adds to");
         StringAssert.Contains(body, ": Post(runtime, attacker, rider, null, null, null, traits.Slow, victim);", "a hit on a mount leaves the slow alone");
         Assert.IsTrue(cheap >= 0 && synthetic > cheap && profile > synthetic && post > profile);
@@ -51,11 +53,12 @@ public class RoleEffectWiringTests
     {
         var body = Body(Source(Hooks + "TroopRoleHooks.Effects.cs"), "public static int EffectsOnPlayer(");
 
-        StringAssert.Contains(body, "runtime == null || !runtime.Live || Agent.Main is not { } player || !EffectVictims.CanAffect(player)");
+        StringAssert.Contains(body, "runtime == null || !runtime.Live || !runtime.EffectsLive || Agent.Main is not { } player || !EffectVictims.CanAffect(player)");
         StringAssert.Contains(body, "var share = EffectVictims.WoundShareOf(player);");
-        StringAssert.Contains(body, "runtime.EffectsLive ? runtime.Effects.Held(player, player.Index, mount, mount?.Index ?? -1, share, into) : 0");
-        StringAssert.Contains(body, "rate * PoisonRules.ResistFactor(runtime.ProfileOf(player.Character).Traits.PoisonPercent) * share");
-        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b(?! HeldEffect\()"), "asked each frame: no allocation");
+        StringAssert.Contains(body, "var poisonShare = share * PoisonRules.ResistFactor(runtime.ProfileOf(player.Character).Traits.PoisonPercent);");
+        StringAssert.Contains(body, "runtime.Effects.Held(player, player.Index, mount, mount?.Index ?? -1, share, poisonShare, into)");
+        Assert.IsFalse(body.Contains("runtime.Poison"), "poison is read from RoleEffectStore.Held");
+        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "asked each frame: no allocation");
     }
 
     [TestMethod]
@@ -79,6 +82,8 @@ public class RoleEffectWiringTests
         StringAssert.Contains(body, "onShield ? EffectHitKind.MissileOnShield : EffectHitKind.Missile");
         StringAssert.Contains(body, "runtime.Telemetry.CountPuncture(missile: true);");
         StringAssert.Contains(body, "runtime.Telemetry.CountSunderBolt();");
+        StringAssert.Contains(body, "var poison = rider == null && wounded ? traits.Poison : null;");
+        StringAssert.Contains(body, "runtime.Telemetry.CountPoison(blade: false);");
         Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in a hit callback");
         foreach (var native in new[] { "IsEnemyOf", "IsFriendOf", "IsActive()", "IsHuman", "IsMount", "Position", "Morale(", "Formation", "ArrangementOrder", "IsDetachedFromFormation", "WieldsShield" })
             Assert.IsFalse(body.Contains(native), native + " is an engine call or a write: the main thread asks it at the drain");
@@ -87,7 +92,7 @@ public class RoleEffectWiringTests
     [TestMethod]
     public void BothHitHooks_PostThroughOneLine_ThatReadsManagedFieldsAlone() =>
         StringAssert.Matches(Source(Hooks + "TroopRoleHooks.Effects.cs"), new Regex(
-            @"private static bool Post\([^)]*\) =>\s+runtime\.Effects\.Post\(attacker, man, man\.Index, bleed, sunder, morale, slow, mount, mount\?\.Index \?\? -1, kind, unsteady\);"));
+            @"private static bool Post\([^)]*\) =>\s+runtime\.Effects\.Post\(attacker, man, man\.Index, bleed, sunder, morale, slow, mount, mount\?\.Index \?\? -1, kind, unsteady, isPuncture, poison\);"));
 
     [TestMethod]
     public void UnsteadyHitHook_ReadsManagedFieldsOnly_ChecksFreeBeforeRoll_AndNeverUsesMBRandom()
@@ -179,6 +184,32 @@ public class RoleEffectWiringTests
         Assert.IsTrue(body.IndexOf("runtime.EffectsLive") < body.IndexOf("runtime.ProfileOf("), "the flag first");
     }
 
+    [TestMethod]
+    public void TheStun_CountsItsUseBesideCountStunRoll_WithOneProfileLookup()
+    {
+        var body = Body(Source(Hooks + "TroopRoleHooks.Effects.cs"), "public static bool? StunKnockdown(");
+
+        Assert.AreEqual(1, Regex.Matches(body, @"ProfileOf\(").Count, "no second look at the profile on the blow thread");
+        var rollCount = body.IndexOf("runtime.Telemetry.CountStunRoll(won, stunned);");
+        var useAdd = body.IndexOf("runtime.Uses.Add((int)team.Side, profile.Function, EffectMark.Stun);");
+        Assert.IsTrue(rollCount >= 0 && useAdd > rollCount, "stun use is counted beside CountStunRoll");
+        StringAssert.Contains(body, "if (stunned && profile.HasRole && attackerAgent.Team is { } team)");
+        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation on the blow thread");
+        Assert.IsFalse(body.Contains("lock"), "no lock on the blow thread");
+    }
+
+    [TestMethod]
+    public void TheRuntimeAndEffectRunner_WireAndClearRoleUses()
+    {
+        var runtime = Source(Hooks + "TroopRoleRuntime.cs");
+        StringAssert.Contains(runtime, "public RoleUseTable Uses { get; } = new RoleUseTable();");
+        StringAssert.Contains(Body(runtime, "public void GoLive()"), "Uses.Clear();");
+        Assert.IsFalse(Body(runtime, "public void Clear()").Contains("Uses"), "a battle zeroes the counts when it goes live");
+
+        var runner = Source(Hooks + "RoleEffectRunner.cs");
+        StringAssert.Contains(runner, "void IRoleEffectWorld<Agent>.CountUse(Agent attacker, EffectMark mark) => _runtime.CountUse(attacker, mark);");
+    }
+
     [DataTestMethod]
     [DataRow(CombatModels + "TaomCombatMechanicsModel.cs")]
     [DataRow(CombatModels + "TaomCustomBattleDamageModel.cs")]
@@ -210,6 +241,7 @@ public class RoleEffectWiringTests
         Assert.AreEqual(1, Regex.Matches(source, @"\.Health\s*=[^=]").Count, "the one health write of the feature");
         StringAssert.Contains(source, "bool IRoleEffectWorld<Agent>.CanAffect(Agent agent) => EffectVictims.CanAffect(agent);");
         StringAssert.Contains(source, "float IRoleEffectWorld<Agent>.WoundShareOf(Agent agent) => EffectVictims.WoundShareOf(agent);");
+        StringAssert.Contains(source, "float IRoleEffectWorld<Agent>.PoisonPercentOf(Agent agent) => _runtime.ProfileOf(agent.Character).Traits.PoisonPercent;");
         StringAssert.Contains(source, "attacker.Team != null && victim.Team != null && attacker.Team.IsEnemyOf(victim.Team)");
         foreach (var banned in new[] { "RegisterBlow", "TakeDamage", "Die(", "SetAgentHealth", "Blow(" })
             Assert.IsFalse(source.Contains(banned), banned + " would make a bleed a blow, with a hit reaction and a kill credit");
@@ -259,7 +291,7 @@ public class RoleEffectWiringTests
         var source = Source(Hooks + "TroopRoleMissionEnd.cs");
 
         StringAssert.Contains(source, "snapshot.EffectsOn = runtime.EffectsLive;");
-        foreach (var count in new[] { "StoodDown", "Hits", "Dropped", "BleedVictims", "BleedTicks", "BleedHealth", "MaxBleed", "SunderVictims", "MaxSunder", "MoraleVictims", "MoraleTicks", "MoraleTaken", "MaxMorale", "Walled", "SlowVictims", "SlowRefreshes", "MaxSlow", "UnsteadyShaken", "UnsteadyMoraleTaken" })
+        foreach (var count in new[] { "StoodDown", "Hits", "Dropped", "PoisonVictims", "PoisonTicks", "PoisonHealth", "MaxPoison", "BleedVictims", "BleedTicks", "BleedHealth", "MaxBleed", "SunderVictims", "MaxSunder", "MoraleVictims", "MoraleTicks", "MoraleTaken", "MaxMorale", "Walled", "SlowVictims", "SlowRefreshes", "MaxSlow", "UnsteadyShaken", "UnsteadyMoraleTaken" })
             StringAssert.Contains(source, "runtime.Effects." + count + ";");
     }
 }

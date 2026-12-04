@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TaleWorlds.Core;
 using TAOM.Features;
 using TAOM.Features.TroopRoles;
 using TAOM.Features.TroopRoles.Domain;
@@ -15,21 +16,24 @@ namespace TAOM.Tests.Features.TroopRoles;
 [TestCategory("RequiresGame")]
 public class TroopRoleDescriberPoisonTests
 {
-    private static TroopRoleSubject Troop(string id) => new TroopRoleSubject(id, "c", HumanRaceId, isHero: false);
+    private static TroopRoleSubject Troop(string id, ulong weapons = ulong.MaxValue) =>
+        new TroopRoleSubject(id, "c", HumanRaceId, isHero: false, weapons);
 
-    private static TroopRoleDescriber NewDescriber(TroopRolesConfig config) =>
-        new TroopRoleDescriber(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(new TaomSettings()));
+    private static TroopRoleDescriber NewDescriber(TroopRolesConfig config, TaomSettings? settings = null) =>
+        new TroopRoleDescriber(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(settings ?? new TaomSettings()));
 
-    private static string[] Lines(TraitSet set, params ConditionalRow[] conditional)
+    private static string[] Lines(TraitSet set, TaomSettings? settings = null, ulong weapons = ulong.MaxValue, params ConditionalRow[] conditional)
     {
         var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Bowman);
         config.Functions[TroopRoleFunction.Bowman] = set;
         if (conditional.Length > 0)
             config.FunctionConditionals[TroopRoleFunction.Bowman] = new List<ConditionalRow>(conditional);
-        return NewDescriber(config).TraitLines(Troop("t")).Select(l => l.ToString()).ToArray();
+        return NewDescriber(config, settings).TraitLines(Troop("t", weapons)).Select(l => l.ToString()).ToArray();
     }
 
     private static TraitSet Poison(float dps, float seconds) => new TraitSet { Poison = new PoisonRow { DamagePerSecond = dps, Seconds = seconds } };
+
+    private static TraitSet PoisonBlade(float dps, float seconds) => new TraitSet { PoisonBlade = new PoisonRow { DamagePerSecond = dps, Seconds = seconds } };
 
     private static TraitSet Resist(float percent) => new TraitSet { Resist = new ResistRow { PoisonPercent = percent } };
 
@@ -84,6 +88,43 @@ public class TroopRoleDescriberPoisonTests
     {
         var entry = new ConditionalRow(new ConditionWhen { Siege = true }, Poison(5f, 20f), null);
 
-        Assert.AreEqual(0, Lines(new TraitSet(), entry).Length, "the page resolves with neutral conditions, so no conditional row matches");
+        Assert.AreEqual(0, Lines(new TraitSet(), conditional: new[] { entry }).Length, "the page resolves with neutral conditions, so no conditional row matches");
+    }
+
+    [TestMethod]
+    public void APoisonBlade_GetsTheStrikesLine_EvenWithoutAMissileWeapon()
+    {
+        var sword = 1UL << (int)WeaponClass.OneHandedSword;
+
+        Assert.AreEqual("Poisoned strikes: 1.5 damage a second for 8 s", Lines(PoisonBlade(1.5f, 8f), weapons: sword).Single());
+    }
+
+    [TestMethod]
+    public void BothPoisonBladeAndPoisonMissiles_ShowBothLines_AndTheMarkUsesStrikes()
+    {
+        var set = new TraitSet
+        {
+            Poison = new PoisonRow { DamagePerSecond = 2f, Seconds = 10f },
+            PoisonBlade = new PoisonRow { DamagePerSecond = 1.5f, Seconds = 8f },
+        };
+        var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Bowman);
+        config.Functions[TroopRoleFunction.Bowman] = set;
+        var describer = NewDescriber(config);
+        var bowAndSword = (1UL << (int)WeaponClass.Bow) | (1UL << (int)WeaponClass.OneHandedSword);
+
+        var lines = describer.TraitLines(Troop("t", bowAndSword)).Select(l => l.ToString()).ToArray();
+        CollectionAssert.AreEqual(new[] { "Poisoned strikes: 1.5 damage a second for 8 s", "Poisoned missiles: 2 damage a second for 10 s" }, lines);
+        var mark = describer.Marks(Troop("t", bowAndSword)).Single();
+        Assert.AreEqual((EffectMark.Poison, "Poisoned strikes: 1.5 damage a second for 8 s"), (mark.Key, mark.Value.ToString()));
+    }
+
+    [TestMethod]
+    public void WithRoleEffectsOff_NeitherPoisonLineIsShown_WhileResistanceStays()
+    {
+        var off = new TaomSettings { EnableRoleEffects = false };
+
+        Assert.AreEqual(0, Lines(Poison(1.5f, 8f), off).Length);
+        Assert.AreEqual(0, Lines(PoisonBlade(1.5f, 8f), off).Length);
+        Assert.AreEqual("Resists poison: 40% less damage", Lines(Resist(40f), off).Single());
     }
 }

@@ -77,11 +77,11 @@ public sealed class TroopMarkBook
         var name = _describer.RoleName(troop);
         if (function == null || name == null)
             return null;
-        var marks = _runtime.Live ? _describer.Marks(troop).Select(m => m.Key).Where(m => m == EffectMark.Poison || _runtime.EffectsLive).ToArray() : Array.Empty<EffectMark>();
+        var marks = _runtime.Live && _runtime.EffectsLive ? _describer.Marks(troop).Select(m => m.Key).ToArray() : Array.Empty<EffectMark>();
         return new TroopMarkCard(function.Value, name.ToString(), marks);
     }
 
-    /// <summary>The effects of this battle: its start reads the option, so an option switched on later shows no mark that acts on nobody. The poison is not one of them.</summary>
+    /// <summary>The effects of this battle: its start reads the option, so an option switched on later shows no mark that acts on nobody.</summary>
     private bool EffectsAct => _settings.RoleEffectsEnabled && _runtime.EffectsLive;
 
     private void Refresh()

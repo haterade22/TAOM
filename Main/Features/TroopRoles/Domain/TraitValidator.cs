@@ -130,7 +130,8 @@ public static class TraitValidator
         ?? StaminaProblem(set.Stamina)
         ?? MightProblem(set.Might)
         ?? ResistProblem(set.Resist)
-        ?? PoisonProblem(set.Poison)
+        ?? PoisonProblem(set.Poison, "poison")
+        ?? PoisonProblem(set.PoisonBlade, "poisonBlade")
         ?? SetSpearProblem(set.SetSpear)
         ?? ReachProblem(set.Reach)
         ?? MarksmanProblem(set.Marksman)
@@ -234,11 +235,11 @@ public static class TraitValidator
               ?? Ranged(resist.PoisonPercent, "resist.poisonPercent", ResistMin, ResistMax);
 
     /// <summary>The poison row (#1652 slice 9): both numbers finite and inside the limits. A missing member is zero, which is under both limits, so it fails too.</summary>
-    private static string? PoisonProblem(PoisonRow? poison) =>
+    private static string? PoisonProblem(PoisonRow? poison, string name) =>
         poison == null
             ? null
-            : Ranged(poison.DamagePerSecond, "poison.damagePerSecond", PoisonLimits.MinDamagePerSecond, PoisonLimits.MaxDamagePerSecond)
-              ?? Ranged(poison.Seconds, "poison.seconds", PoisonLimits.MinSeconds, PoisonLimits.MaxSeconds);
+            : Ranged(poison.DamagePerSecond, name + ".damagePerSecond", PoisonLimits.MinDamagePerSecond, PoisonLimits.MaxDamagePerSecond)
+              ?? Ranged(poison.Seconds, name + ".seconds", PoisonLimits.MinSeconds, PoisonLimits.MaxSeconds);
 
     /// <summary>The set spear row (#1652 slice 10): the percent from 1 to 300, the chance from 0 to 1 and both speeds from 0 to 20 metres a second, every one a finite number. A missing percent is zero and fails.</summary>
     private static string? SetSpearProblem(SetSpearRow? row) =>

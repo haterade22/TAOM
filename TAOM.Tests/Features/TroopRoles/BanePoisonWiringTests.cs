@@ -12,7 +12,7 @@ using static TAOM.Tests.Features.TroopRoles.TroopRolesTestData;
 
 // The bane weapons and the poisoned missiles of #1652 slices 8 and 9 where they meet the engine. The hit callback, the attack information and the item are
 // types a test cannot build, so what the hooks read, in what order and with which gate is pinned in source text; the decisions are BaneTableTests',
-// BaneDamageServiceTests', PoisonStoreTests' and PoisonRulesTests'. Each pin is the cheapest edit that would bring back the defect it names: an item read
+// BaneDamageServiceTests', RoleEffectStoreTests' and RoleEffectHooksTests'. Each pin is the cheapest edit that would bring back the defect it names: an item read
 // before the race is tested, a health written from a callback, a blow registered for a poison tick, an agent held without its identity check, a
 // per-frame scan.
 
@@ -24,13 +24,13 @@ public class BanePoisonWiringTests
     private const string HooksPath = "Main/Features/TroopRoles/Hooks/TroopRoleHooks.cs";
     private const string BaneHookPath = "Main/Features/TroopRoles/Hooks/TroopRoleHooks.Bane.cs";
     private const string PoisonHookPath = "Main/Features/TroopRoles/Hooks/TroopRoleHooks.Poison.cs";
+    private const string EffectsHookPath = "Main/Features/TroopRoles/Hooks/TroopRoleHooks.Effects.cs";
     private const string HitLogicPath = "Main/Features/TroopRoles/Hooks/TroopRoleHitLogic.cs";
-    private const string RunnerPath = "Main/Features/TroopRoles/Hooks/PoisonRunner.cs";
     private const string TickerPath = "Main/Features/TroopRoles/Hooks/TeamBattleTicker.cs";
     private const string LogicPath = "Main/Features/TroopRoles/Hooks/TroopRolesMissionLogic.cs";
     private const string RuntimePath = "Main/Features/TroopRoles/Hooks/TroopRoleRuntime.cs";
-    private const string StorePath = "Main/Features/TroopRoles/Domain/PoisonStore.cs";
     private const string TablePath = "Main/Features/TroopRoles/Domain/BaneTable.cs";
+    private const string SpiderServicePath = "Main/Features/Spider/SpiderAttackService.cs";
 
     private static string Source(string path) => RepoPaths.ReadSource(path, stripComments: true);
 
@@ -131,112 +131,59 @@ public class BanePoisonWiringTests
     }
 
     [TestMethod]
-    public void NotePoison_OnlyPostsAHit_ItNeverWritesAHealthOrARegisteredBlow()
-    {
-        var body = MethodBody(Source(PoisonHookPath), "private static void NotePoison(");
-
-        StringAssert.Contains(body, "runtime.Poison.Post(victim, victim.Index, poison.DamagePerSecond, poison.Seconds);");
-        Assert.IsFalse(Regex.IsMatch(body, @"\.Health\s*[-+]?="), "the callback runs on a thread native chooses: it posts, the main thread writes");
-        Assert.IsFalse(body.Contains("RegisterBlow") || body.Contains("TakeDamage") || body.Contains("Die("), "poison is no blow");
-        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in a hit callback");
-    }
-
-    [TestMethod]
-    public void NoteScoreHit_TestsTheGateFirst_ThenHandsAMissileToThePoison_AndEachHitToTheEffectsOnlyWhileTheyAreOn()
+    public void NoteScoreHit_TestsTheGateAndEffectsLiveFirst_ThenDispatchesMissileChargeOrMelee()
     {
         var body = MethodBody(Source(PoisonHookPath), "public static void NoteScoreHit(");
 
         var live = body.IndexOf("!runtime.Live");
+        var effects = body.IndexOf("!runtime.EffectsLive");
         var missile = body.IndexOf("if (collision.IsMissile)");
-        var poison = body.IndexOf("NotePoison(runtime,");
-        var effects = body.IndexOf("else if (runtime.EffectsLive)");
+        var noteMissile = body.IndexOf("NoteMissileHit(runtime,");
         var melee = body.IndexOf("NoteMeleeHit(runtime,");
-        Assert.IsTrue(live >= 0 && missile > live && poison > missile && effects > poison && melee > effects);
-        StringAssert.Matches(body.Substring(poison, effects - poison), new Regex(@"if \(runtime\.EffectsLive\)\s+NoteMissileHit\(runtime,"));
+        Assert.IsTrue(live >= 0 && effects > live && missile > effects && noteMissile > missile && melee > noteMissile);
+        Assert.IsFalse(body.Contains("NotePoison"), "poison goes through the effect store now");
         Assert.IsFalse(body.Contains("ProfileOf"), "no profile is read before the route is known");
     }
 
     [TestMethod]
-    public void NotePoison_ReadsTheProfile_ThenTheRules_ThenTheEngine()
+    public void NoteBite_OnlyPostsPoisonBlade_AndSpiderAttackServiceCallsItAfterTakeDamage()
     {
-        var body = MethodBody(Source(PoisonHookPath), "private static void NotePoison(");
+        var body = MethodBody(Source(EffectsHookPath), "public static void NoteBite(");
 
-        var profile = body.IndexOf("runtime.ProfileOf(attacker.Character)");
-        var rules = body.IndexOf("PoisonRules.Applies(poison, true, isBlocked || collision.AttackBlockedWithShield, damagedHp, victim.IsMount, isSiegeEngineHit)");
-        var enemy = body.IndexOf("attacker.IsEnemyOf(victim)");
-        Assert.IsTrue(profile >= 0 && rules > profile && enemy > rules, "profile, rules, then the engine reads");
-        StringAssert.Contains(body, "if (poison == null || !PoisonRules.Applies(", "the rules' arguments ask the engine whether the victim is a mount: not for an archer with no poison");
-        StringAssert.Contains(body, "victim.IsHuman");
+        StringAssert.Contains(body, "ReferenceEquals(victim, attacker)");
+        StringAssert.Contains(body, "victim.RiderAgent != null || victim.Character == null");
         StringAssert.Contains(body, "victim.Health >= 1f");
-        StringAssert.Contains(body, "CustomAttacksUtils.IsRegisteringSyntheticBlow");
-    }
+        StringAssert.Contains(body, "runtime.ProfileOf(attacker.Character).Traits.PoisonBlade");
+        StringAssert.Contains(body, "runtime.Telemetry.CountPoison(blade: true);");
+        Assert.IsFalse(Regex.IsMatch(body, @"\.Health\s*[-+]?="), "the bite hook posts, the main thread writes");
+        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in NoteBite");
 
-    // ---- the poison tick ----
-
-    [TestMethod]
-    public void ThePoisonRunner_LowersHealthOnlyThroughTheSetter_NoBlowNoKillNoNativeWrite()
-    {
-        var source = Source(RunnerPath);
-
-        StringAssert.Contains(source, "void IPoisonWorld<Agent>.SetHealth(Agent agent, float health) => agent.Health = health;");
-        Assert.AreEqual(1, Regex.Matches(source, @"\.Health\s*=[^=]").Count, "the one health write of the feature");
-        foreach (var banned in new[] { "RegisterBlow", "TakeDamage", "Die(", "SetAgentHealth", "Blow(" })
-            Assert.IsFalse(source.Contains(banned), banned + " would make the poison a blow, with a hit reaction and a kill credit");
-    }
-
-    [TestMethod]
-    public void ThePoisonRunner_GatesEveryVictimByHisSlotAndByWhoOwnsHim()
-    {
-        var source = Source(RunnerPath);
-
-        StringAssert.Contains(source, "bool IPoisonWorld<Agent>.IsLive(Agent agent) => EffectVictims.CanAffect(agent);");
-        StringAssert.Contains(source, "float IPoisonWorld<Agent>.WoundShareOf(Agent agent) => EffectVictims.WoundShareOf(agent);");
+        var spider = Source(SpiderServicePath);
+        var takeDamage = spider.IndexOf("CustomAttacksUtils.TakeDamage(targetAgent, damagerAgent, damage);");
+        var before = spider.IndexOf("float healthBefore = targetAgent.Health;");
+        var bite = Regex.Matches(spider, @"if \(targetAgent\.Health < healthBefore\)\s*\{?\s*TroopRoleHooks\.NoteBite\(targetAgent, damagerAgent\);");
+        Assert.AreEqual(1, bite.Count, "a bite poisons only when the blow took health: TakeDamage can return without one");
+        Assert.AreEqual(1, Regex.Matches(spider, @"NoteBite\(").Count);
+        Assert.IsTrue(before >= 0 && takeDamage > before && bite[0].Index > takeDamage);
     }
 
     [TestMethod]
-    public void ThePoisonRunner_DoesNothingButTwoReadsWhileNothingIsPoisoned_AndTicksOnceASecond()
-    {
-        var body = MethodBody(Source(RunnerPath), "public void Tick(float now)");
-
-        var work = body.IndexOf("!store.HasWork");
-        var drain = body.IndexOf("store.Drain(now)");
-        var due = body.IndexOf("now < _next");
-        var tick = body.IndexOf("store.Tick(now, this)");
-        Assert.IsTrue(work >= 0 && drain > work && due > drain && tick > due, "the idle test, the inbox every frame, the clock, then the health");
-        StringAssert.Contains(Source(RunnerPath), "public const float IntervalSeconds = 1f;");
-        StringAssert.Contains(body, "catch (Exception ex)");
-    }
-
-    [TestMethod]
-    public void TheTicker_RunsTheSwayBeforeTheTwoHertzGate_AndThePoisonInTheTickThatRunsInEveryMode()
+    public void TheTicker_RunsTheSwayBeforeTheTwoHertzGate_AndHasNoSeparatePoisonRunner()
     {
         var battle = MethodBody(Source(TickerPath), "public void Tick(Mission mission, float now)");
         var sway = battle.IndexOf("_sway.Tick(mission, now)");
         Assert.IsTrue(sway >= 0 && battle.IndexOf("now < _next") > sway);
-        Assert.IsFalse(battle.Contains("_poison"), "one tick a frame");
-
-        StringAssert.Contains(MethodBody(Source(TickerPath), "public void TickHits(float now)"), "_poison.Tick(now);");
+        Assert.IsFalse(Source(TickerPath).Contains("_poison"), "poison runs inside _effects.Tick");
+        StringAssert.Contains(MethodBody(Source(TickerPath), "public void TickHits(float now)"), "_effects.Tick(now);");
     }
 
     [TestMethod]
-    public void TheRuntime_ClearsThePoisonWithTheMission_SoNoAgentOutlivesIt()
+    public void TheRuntime_HasNoSeparatePoisonStore_AndClearsEffectsWithTheMission()
     {
         var clear = MethodBody(Source(RuntimePath), "public void Clear()");
 
-        StringAssert.Contains(clear, "Poison.Clear();");
-        StringAssert.Contains(Source(RuntimePath), "public PoisonStore<Agent> Poison { get; } = new PoisonStore<Agent>();");
-    }
-
-    [TestMethod]
-    public void ThePoisonStore_HoldsItsStateInArraysAllocatedOnce_AndEveryEngineCallIsTheWorlds()
-    {
-        var source = Source(StorePath);
-
-        StringAssert.Contains(source, "private readonly Entry[] _entries = new Entry[Capacity];");
-        StringAssert.Contains(source, "private readonly int[] _slotOf = new int[IndexSlots];");
-        var tick = MethodBody(source, "public void Tick(float now, IPoisonWorld<TAgent> world)");
-        Assert.IsFalse(Regex.IsMatch(tick, @"\bnew\b"), "a tick allocates nothing");
-        Assert.IsFalse(source.Contains("using TaleWorlds"), "the store names no engine type");
+        Assert.IsFalse(Source(RuntimePath).Contains("PoisonStore"), "poison lives in RoleEffectStore");
+        StringAssert.Contains(clear, "Effects.Clear();");
     }
 
     [TestMethod]
@@ -248,12 +195,13 @@ public class BanePoisonWiringTests
     }
 
     [TestMethod]
-    public void TheSnapshot_ReadsThePoisonCountsFromTheStore_BeforeTheRuntimeIsCleared()
+    public void TheSnapshot_ReadsThePoisonCountsFromTheEffectStore_BeforeTheRuntimeIsCleared()
     {
         var source = Source("Main/Features/TroopRoles/Hooks/TroopRoleMissionEnd.cs");
 
-        foreach (var count in new[] { "Hits", "Victims", "Ticks", "HealthRemoved", "Dropped" })
-            StringAssert.Contains(source, "runtime.Poison." + count);
+        Assert.IsFalse(source.Contains("runtime.Poison."), "old PoisonStore is gone");
+        foreach (var count in new[] { "PoisonVictims", "PoisonTicks", "PoisonHealth", "MaxPoison" })
+            StringAssert.Contains(source, "runtime.Effects." + count + ";");
     }
 
     // ---- the bane book through the resolver and the runtime ----
@@ -321,7 +269,7 @@ public class BanePoisonWiringTests
 
         runtime.Clear();
 
-        Assert.IsFalse(runtime.Poison.HasWork);
+        Assert.IsFalse(runtime.Effects.HasWork);
         Assert.AreSame(table, runtime.Banes);
     }
 }

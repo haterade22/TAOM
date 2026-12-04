@@ -5,6 +5,7 @@ using TAOM.Core.Logging;
 using TAOM.Core.Validation;
 using TAOM.Features.AdvancedCombat;
 using TAOM.Features.Spider.BehaviorTreeElements;
+using TAOM.Features.TroopRoles.Hooks;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -75,7 +76,10 @@ public class SpiderAttackService : ISpiderAttackService
                                 $"damage={damage}{(isCrit ? " CRIT" : "")} vel={velocity:0.0} armor={armor} targetMount={target.HasMount} " +
                                 $"damager={(attacker.RiderAgent != null ? "rider" : "spider-self")}.");
             if (damagerAgent == null || targetAgent == null) return false;
+            float healthBefore = targetAgent.Health;
             CustomAttacksUtils.TakeDamage(targetAgent, damagerAgent, damage);
+            if (targetAgent.Health < healthBefore)
+                TroopRoleHooks.NoteBite(targetAgent, damagerAgent);
             return true;
         }
         catch (Exception e)

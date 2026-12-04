@@ -33,7 +33,7 @@ public class EffectStackTableTests
     {
         var a = new FakeAgent();
 
-        Assert.IsTrue(_table.Add(5, a, step: 5f, cap: 25f, seconds: 8f, now: 10f), "a new stack");
+        Assert.AreEqual(EffectStackAddResult.Started, _table.Add(5, a, step: 5f, cap: 25f, seconds: 8f, now: 10f), "a new stack");
 
         Assert.AreEqual(5f, _table.Read(5, a, 10f), Delta);
         Assert.AreEqual(18f, Until(5), Delta);
@@ -47,7 +47,7 @@ public class EffectStackTableTests
             _table.Add(5, a, 5f, 18f, 8f, 10f);
 
         Assert.AreEqual(18f, _table.Read(5, a, 10f), Delta, "5, 10, 15, then the cap and not 20");
-        Assert.IsFalse(_table.Add(5, a, 5f, 18f, 8f, 10f), "a hit on a running stack starts none");
+        Assert.AreEqual(EffectStackAddResult.Renewed, _table.Add(5, a, 5f, 18f, 8f, 10f), "a hit on a running stack renews it");
     }
 
     [TestMethod]
@@ -56,11 +56,11 @@ public class EffectStackTableTests
         var a = new FakeAgent();
         _table.Add(5, a, 20f, 25f, 8f, 10f);
 
-        Assert.IsFalse(_table.Add(5, a, 1f, 5f, 8f, 17f));
+        Assert.AreEqual(EffectStackAddResult.Refused, _table.Add(5, a, 1f, 5f, 8f, 17f));
 
         Assert.AreEqual(20f, _table.Read(5, a, 17f), Delta, "his cap is 5, so he adds nothing and takes nothing");
         Assert.AreEqual(18f, Until(5), Delta, "a weak poke does not refresh what a strong man left");
-        Assert.IsTrue(_table.Add(5, a, 1f, 5f, 8f, 18f), "when it has run out, his own stack starts");
+        Assert.AreEqual(EffectStackAddResult.Started, _table.Add(5, a, 1f, 5f, 8f, 18f), "when it has run out, his own stack starts");
         Assert.AreEqual(1f, _table.Read(5, a, 18f), Delta);
     }
 
@@ -70,11 +70,11 @@ public class EffectStackTableTests
         var a = new FakeAgent();
         _table.Add(5, a, 6f, 6f, 6f, 10f);
 
-        Assert.IsFalse(_table.Add(5, a, 1.5f, 4.5f, 6f, 14f), "a plain archer beside the archers of a career");
+        Assert.AreEqual(EffectStackAddResult.Renewed, _table.Add(5, a, 1.5f, 4.5f, 6f, 14f), "a plain archer beside the archers of a career");
 
         Assert.AreEqual(6f, _table.Read(5, a, 14f), Delta);
         Assert.AreEqual(20f, Until(5), Delta, "his cap is three quarters of the value held");
-        Assert.IsFalse(_table.Add(5, a, 1.5f, 4.4f, 6f, 15f));
+        Assert.AreEqual(EffectStackAddResult.Refused, _table.Add(5, a, 1.5f, 4.4f, 6f, 15f));
         Assert.AreEqual(20f, Until(5), Delta, "and under it he changes nothing");
     }
 
@@ -121,7 +121,7 @@ public class EffectStackTableTests
         _table.Add(5, a, 5f, 25f, 8f, 10f);
 
         Assert.AreEqual(0f, _table.Read(5, a, 18f), "the last moment is out");
-        Assert.IsTrue(_table.Add(5, a, 5f, 25f, 8f, 30f), "a new stack");
+        Assert.AreEqual(EffectStackAddResult.Started, _table.Add(5, a, 5f, 25f, 8f, 30f), "a new stack");
         Assert.AreEqual(5f, _table.Read(5, a, 30f), Delta);
     }
 
@@ -134,7 +134,7 @@ public class EffectStackTableTests
 
         Assert.AreEqual(0f, _table.Read(5, tenant, 10f));
 
-        Assert.IsTrue(_table.Add(5, tenant, 5f, 25f, 8f, 10f), "his own stack, from one step");
+        Assert.AreEqual(EffectStackAddResult.Started, _table.Add(5, tenant, 5f, 25f, 8f, 10f), "his own stack, from one step");
         Assert.AreEqual(5f, _table.Read(5, tenant, 10f), Delta);
         Assert.AreEqual(0f, _table.Read(5, old, 10f));
     }
@@ -144,9 +144,9 @@ public class EffectStackTableTests
     {
         var a = new FakeAgent();
 
-        Assert.IsFalse(_table.Add(-1, a, 5f, 25f, 8f, 10f));
-        Assert.IsFalse(_table.Add(EffectStackTable<FakeAgent>.Slots, a, 5f, 25f, 8f, 10f));
-        Assert.IsFalse(_table.Add(5, null!, 5f, 25f, 8f, 10f));
+        Assert.AreEqual(EffectStackAddResult.Refused, _table.Add(-1, a, 5f, 25f, 8f, 10f));
+        Assert.AreEqual(EffectStackAddResult.Refused, _table.Add(EffectStackTable<FakeAgent>.Slots, a, 5f, 25f, 8f, 10f));
+        Assert.AreEqual(EffectStackAddResult.Refused, _table.Add(5, null!, 5f, 25f, 8f, 10f));
         Assert.AreEqual(0f, _table.Read(-1, a, 10f));
         Assert.AreEqual(0f, _table.Read(EffectStackTable<FakeAgent>.Slots, a, 10f));
         Assert.AreEqual(0f, _table.Read(5, null, 10f));
@@ -161,11 +161,11 @@ public class EffectStackTableTests
 
         foreach (var bad in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
         {
-            Assert.IsFalse(_table.Add(5, a, bad, 25f, 8f, 10f), "step " + bad);
-            Assert.IsFalse(_table.Add(5, a, 5f, bad, 8f, 10f), "cap " + bad);
-            Assert.IsFalse(_table.Add(5, a, 5f, 25f, bad, 10f), "seconds " + bad);
+            Assert.AreEqual(EffectStackAddResult.Refused, _table.Add(5, a, bad, 25f, 8f, 10f), "step " + bad);
+            Assert.AreEqual(EffectStackAddResult.Refused, _table.Add(5, a, 5f, bad, 8f, 10f), "cap " + bad);
+            Assert.AreEqual(EffectStackAddResult.Refused, _table.Add(5, a, 5f, 25f, bad, 10f), "seconds " + bad);
         }
-        Assert.IsFalse(_table.Add(5, a, 5f, 25f, 8f, float.NaN), "no time");
+        Assert.AreEqual(EffectStackAddResult.Refused, _table.Add(5, a, 5f, 25f, 8f, float.NaN), "no time");
 
         Assert.AreEqual(5f, _table.Read(5, a, 10f), Delta);
         Assert.AreEqual(18f, Until(5), Delta);

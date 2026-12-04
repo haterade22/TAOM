@@ -43,8 +43,8 @@
 #   morale= the morale their morale auras gave, melee_blows= and charge_blows= the blows a boost changed,
 #   stamina_boosts= the looks at a resting soldier whose recovery a boost raised, max_strength= the highest grown
 #   strength any aura reached. Its slowest_ms= and total_ms= are the rally line's: one pulse serves both.
-# poison: hits= the poisoning missile hits accepted, victims= the soldiers poisoned, ticks= the once-a-second
-#   steps that lowered health, health= the health removed, dropped= the hits lost to a full table. bane= on the
+# poison: hits= the poisoning missile hits accepted, blades= the poisoning blows and bites accepted, victims= the soldiers poisoned, ticks= the once-a-second
+#   steps that lowered health, health= the health removed, max= the highest poison rate any man had, a second. bane= on the
 #   damage line is the blows a bane weapon changed.
 # spear: set_blows= the thrusts a set spear changed, rear_rolls= and rears= its rolls to make a mount rear and the
 #   mounts that did, reach_thrusts= the polearm thrusts of reach holders on men on foot, reach_asks= the times the
@@ -181,9 +181,9 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.poison"
-needs = "a battle in which a troop with a poison trait (an orc or goblin archer) hits a man with a missile"
+needs = "a battle in which a troop with poisoned missiles, poisoned blades or a spider bite wounds a man"
 reached = ['\[Check\] id=taom\.troop-roles\.poison result=(pass|fail)']
-pass = ['\[Check\] id=taom\.troop-roles\.poison result=pass hits=[1-9][0-9]* victims=[0-9]+ ticks=[0-9]+ health=[0-9]+\.[0-9] dropped=[0-9]+$']
+pass = ['\[Check\] id=taom\.troop-roles\.poison result=pass (hits=[1-9][0-9]* victims=[0-9]+ ticks=[0-9]+ health=[0-9]+\.[0-9] dropped=[0-9]+|(hits=[1-9][0-9]* blades=[0-9]+|hits=0 blades=[1-9][0-9]*) victims=[0-9]+ ticks=[0-9]+ health=[0-9]+\.[0-9] max=[0-9]+\.[0-9])$']
 fail = ['\[Check\] id=taom\.troop-roles\.poison result=fail']
 absence = "not-reached"
 

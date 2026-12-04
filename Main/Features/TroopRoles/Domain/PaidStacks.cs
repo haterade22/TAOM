@@ -40,10 +40,16 @@ internal abstract class PaidStacks<TAgent>
     /// <summary>The highest rate any man had, a second.</summary>
     public float Strongest { get; private set; }
 
-    /// <summary>The payment clock starts with the stack, and again for a man who has one but left the list while he could not be touched (a man in a cutscene, or one that another peer owned for a moment).</summary>
-    public void Add(TAgent agent, int index, StackTrait trait, float now)
+    /// <summary>
+    /// The payment clock starts with the stack, and again for a man who has one but left the list while he could not be touched (a man in a cutscene, or one that another peer owned
+    /// for a moment): there even a hit too weak to renew his stack puts him back.
+    /// </summary>
+    public EffectStackAddResult Add(TAgent agent, int index, StackTrait trait, float now)
     {
-        var started = _stacks.Add(index, agent, trait.Step, trait.Cap, trait.Seconds, now);
+        var result = _stacks.Add(index, agent, trait.Step, trait.Cap, trait.Seconds, now);
+        if (result == EffectStackAddResult.Refused && !_stacks.TryHeld(index, agent, now, out _, out _))
+            return result;
+        var started = result == EffectStackAddResult.Started;
         if (started)
             Victims++;
         if (started || !_listed[index])
@@ -57,6 +63,7 @@ internal abstract class PaidStacks<TAgent>
             _paying[Paying++] = index;
         }
         Strongest = Math.Max(Strongest, _stacks.Read(index, agent, now));
+        return result;
     }
 
     /// <summary>The rate this man has now and the seconds it still runs: none for a man who pays no more, though his stack has time left (he was in a cutscene for a moment).</summary>
@@ -123,22 +130,24 @@ internal abstract class PaidStacks<TAgent>
 }
 
 /// <summary>
-/// The bleeds: health a second. A bleed never kills: no write takes a man below one health. The engine's health setter rounds a value up to a whole number, so a payment writes
+/// Health a second (bleeds and poisons). Neither kills: no write takes a man below one health. The engine's health setter rounds a value up to a whole number, so a payment writes
 /// whole points and carries the fraction, and the last payment rounds it.
 /// </summary>
-internal sealed class BleedStacks<TAgent> : PaidStacks<TAgent>
+internal abstract class HealthStacks<TAgent> : PaidStacks<TAgent>
     where TAgent : class
 {
     private readonly float[] _carry = new float[EffectStackTable<TAgent>.Slots];
 
     protected override void Start(int index) => _carry[index] = 0f;
 
+    protected abstract float ShareOf(TAgent agent, IRoleEffectWorld<TAgent> world);
+
     protected override float Take(TAgent agent, int index, float owed, bool ended, IRoleEffectWorld<TAgent> world)
     {
         var health = world.HealthOf(agent);
         if (!(health >= 1f))
             return LetGo;
-        owed = owed * world.WoundShareOf(agent) + _carry[index];
+        owed = owed * ShareOf(agent, world) + _carry[index];
         if (!(owed >= 0f) || float.IsInfinity(owed))
             owed = 0f;
         var whole = (float)(ended ? Math.Round(owed) : Math.Floor(owed));
@@ -149,6 +158,21 @@ internal sealed class BleedStacks<TAgent> : PaidStacks<TAgent>
         world.SetHealth(agent, left);
         return Math.Max(0f, health - world.HealthOf(agent));
     }
+}
+
+/// <summary>The bleeds: health a second, scaled by the man's wound share.</summary>
+internal sealed class BleedStacks<TAgent> : HealthStacks<TAgent>
+    where TAgent : class
+{
+    protected override float ShareOf(TAgent agent, IRoleEffectWorld<TAgent> world) => world.WoundShareOf(agent);
+}
+
+/// <summary>The poisons: health a second, scaled by the man's wound share and his poison resistance.</summary>
+internal sealed class PoisonStacks<TAgent> : HealthStacks<TAgent>
+    where TAgent : class
+{
+    protected override float ShareOf(TAgent agent, IRoleEffectWorld<TAgent> world) =>
+        world.WoundShareOf(agent) * PoisonRules.ResistFactor(world.PoisonPercentOf(agent));
 }
 
 /// <summary>

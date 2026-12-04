@@ -214,6 +214,9 @@ public sealed class TroopRoleSnapshot
     /// <summary>Poisoning missile hits accepted (#1652 slice 9).</summary>
     public long PoisonHits { get; set; }
 
+    /// <summary>Poisoning melee hits and spider bites accepted.</summary>
+    public long PoisonBlades { get; set; }
+
     /// <summary>Distinct victims poisoned: entries started, a refresh not counted.</summary>
     public long PoisonVictims { get; set; }
 
@@ -223,11 +226,8 @@ public sealed class TroopRoleSnapshot
     /// <summary>The total health the poison removed, in health points.</summary>
     public double PoisonHealth { get; set; }
 
-    /// <summary>Hits that replaced a live entry because the table was full, or were refused because the inbox was.</summary>
-    public long PoisonDropped { get; set; }
-
-    /// <summary>The poison tick threw and stopped for the mission.</summary>
-    public bool PoisonStoodDown { get; set; }
+    /// <summary>The strongest poison, in health a second.</summary>
+    public float PoisonMax { get; set; }
 
     /// <summary>The role effects ran this mission (#1690): the option is on and the data names an effect. A stand-down clears it, and <see cref="EffectsStoodDown"/> says so.</summary>
     public bool EffectsOn { get; set; }

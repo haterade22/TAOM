@@ -77,10 +77,11 @@ public class TroopRoleChecksTests
         WheelFloored = 7,
         WheelResisted = 11,
         PoisonHits = 41,
+        PoisonBlades = 19,
         PoisonVictims = 33,
         PoisonTicks = 120,
         PoisonHealth = 355.25,
-        PoisonDropped = 2,
+        PoisonMax = 1.5f,
         SetBlows = 12,
         RearRolls = 40,
         Rears = 9,
@@ -689,7 +690,7 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.ResistId, Key, "knock=11 stagger=4 fear=7");
         _log.Received(1).Pass(TroopRoleChecks.SwayId, Key, "deaths=31 drift_visits=240 drift_sum=-12.5 leader_passes=1 shaken=87 rage_blows=19 drift_slowest_ms=0.123 drift_total_ms=4.6");
         _log.Received(1).Pass(TroopRoleChecks.AuraId, Key, "sources=3 bearers=1 pulses=120 morale=30.5 melee_blows=12 charge_blows=3 stamina_boosts=40 max_strength=8.0 slowest_ms=0.123 total_ms=4.6 rows_dropped=0");
-        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 victims=33 ticks=120 health=355.3 dropped=2");
+        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 blades=19 victims=33 ticks=120 health=355.3 max=1.5");
         _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0 ai_screens=0");
         _log.Received(1).Pass(TroopRoleChecks.EffectsId, Key, "hits=51 dropped=0 slowest_ms=0.012 total_ms=1.5");
         _log.Received(1).Pass(TroopRoleChecks.BleedId, Key, "victims=20 ticks=70 health=140.5 strongest=4.0 punctures=14 bolts=6");

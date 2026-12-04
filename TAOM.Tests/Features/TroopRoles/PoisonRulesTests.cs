@@ -1,79 +1,41 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Features.TroopRoles.Domain;
 
-// Which hits poison (#1652 slice 9), as a pure decision the hit hook makes after the engine's own callback has said what happened: a missile that was not
-// blocked and took health from a man on foot or horseback (never from a horse), shot by a troop whose profile has the trait. Everything else leaves the
-// victim as he was.
+// How a victim's poison resistance scales the rate (#1652 slice 9). Hit-acceptance cases moved to RoleEffectHooksTests when poison joined the role effects.
 
 namespace TAOM.Tests.Features.TroopRoles;
 
 [TestClass]
 public class PoisonRulesTests
 {
-    private static readonly PoisonTrait Trait = new PoisonTrait(2f, 10f);
-
-    private static bool Applies(PoisonTrait? trait = null, bool missile = true, bool blocked = false, float damagedHp = 12f, bool mount = false, bool siege = false) =>
-        PoisonRules.Applies(trait ?? Trait, missile, blocked, damagedHp, mount, siege);
+    private const float Delta = 0.0001f;
 
     [TestMethod]
-    public void Applies_AMissileThatWasNotBlockedAndDidDamage_ToAManOnFoot_Poisons()
+    public void ResistFactor_ZeroIsFullRate_PositiveLowers_AndAboveHundredFloorsAtZero()
     {
-        Assert.IsTrue(Applies());
+        Assert.AreEqual(1f, PoisonRules.ResistFactor(0f), Delta);
+        Assert.AreEqual(0.5f, PoisonRules.ResistFactor(50f), Delta);
+        Assert.AreEqual(0f, PoisonRules.ResistFactor(100f), Delta);
+        Assert.AreEqual(0f, PoisonRules.ResistFactor(150f), Delta);
     }
 
     [TestMethod]
-    public void Applies_AMeleeHit_DoesNotPoison()
+    public void ResistFactor_WeaknessRaisesTheRate_HeldToFourTimes()
     {
-        Assert.IsFalse(Applies(missile: false));
+        Assert.AreEqual(1.6f, PoisonRules.ResistFactor(-60f), Delta);
+        Assert.AreEqual(4f, PoisonRules.ResistFactor(-300f), Delta);
+        Assert.AreEqual(4f, PoisonRules.ResistFactor(-500f), Delta);
     }
 
     [TestMethod]
-    public void Applies_ABlockedMissile_DoesNotPoison()
+    public void ResistFactor_NotANumber_CountsAsNoResistance()
     {
-        Assert.IsFalse(Applies(blocked: true));
+        Assert.AreEqual(1f, PoisonRules.ResistFactor(float.NaN), Delta);
     }
 
     [TestMethod]
-    public void Applies_NoDamageDone_DoesNotPoison()
+    public void PoisonLimits_KeepTheConfiguredRange()
     {
-        Assert.IsFalse(Applies(damagedHp: 0f));
-        Assert.IsFalse(Applies(damagedHp: -3f));
-    }
-
-    [TestMethod]
-    public void Applies_DamageThatIsNotANumber_DoesNotPoison()
-    {
-        Assert.IsFalse(Applies(damagedHp: float.NaN));
-    }
-
-    [TestMethod]
-    public void Applies_AMountVictim_DoesNotPoison()
-    {
-        Assert.IsFalse(Applies(mount: true));
-    }
-
-    [TestMethod]
-    public void Applies_ASiegeEngineBolt_DoesNotPoison()
-    {
-        Assert.IsFalse(Applies(siege: true));
-    }
-
-    [TestMethod]
-    public void Applies_AnAttackerWithoutTheTrait_DoesNotPoison()
-    {
-        Assert.IsFalse(PoisonRules.Applies(null, true, false, 12f, false, false));
-    }
-
-    [TestMethod]
-    public void Applies_ASmallHit_PoisonsAsLongAsItTookHealth()
-    {
-        Assert.IsTrue(Applies(damagedHp: 0.5f));
-    }
-
-    [TestMethod]
-    public void Trait_KeepsWhatItWasBuiltWith()
-    {
-        Assert.AreEqual(2f, Trait.DamagePerSecond);
-        Assert.AreEqual(10f, Trait.Seconds);
+        Assert.AreEqual((0.1f, 20f, 1f, 60f), (PoisonLimits.MinDamagePerSecond, PoisonLimits.MaxDamagePerSecond, PoisonLimits.MinSeconds, PoisonLimits.MaxSeconds));
     }
 }

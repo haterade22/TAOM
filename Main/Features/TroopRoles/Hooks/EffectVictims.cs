@@ -6,7 +6,7 @@ using TaleWorlds.MountAndBlade;
 namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
-/// Whom a lasting effect or a poison may act on, and how much of its wound he takes: one rule for <see cref="RoleEffectRunner"/> and <see cref="PoisonRunner"/> (docs/features/role-effects.md "The player").
+/// Whom a lasting effect or a poison may act on, and how much of its wound he takes: one rule for <see cref="RoleEffectRunner"/> (docs/features/role-effects.md "The player").
 /// Main thread. Boundary code, game-tested (ADR-008).
 /// </summary>
 internal static class EffectVictims

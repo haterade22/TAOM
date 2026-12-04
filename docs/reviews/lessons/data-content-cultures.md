@@ -2673,3 +2673,11 @@ make a new gate pass.
 **Prevent:** For a stair, a ramp or a platform, export the body (`PhysicsShape`, its manifolds) beside the mesh and compute the visible height minus the body height over a grid. Vanilla's step body lies 0.06 to 0.27 m over the treads, along the step edges. An empty export is a failed read and not a result.
 
 **Source:** `docs/reviews/helms-deep-siege-ai-2026-12-02.md` C10.
+
+### A trait that asks for a kind of blow is given by the weapon, not by the role (poisoned blades, 2026-12-03)
+
+**Why missed:** "The melee foot of Dol Guldur poisons" became a list of all 27 of them. Ten strike with maces, a blunt blow never poisons, and their page promised it. The data test repeated the rule of the list, so it was green.
+
+**Prevent:** Before a trait goes on a list of troops, read the line that decides when it acts, and ask each troop's battle sets for that weapon. `python tools/troop_duel.py`'s data module answers it from the install (`load_world`, `weapon_combos`); `PoisonedBladesHaveAnEdge` is the pattern.
+
+**Source:** `docs/reviews/rca-battle-report-poison-blades-2026-12-03.md` finding 1.

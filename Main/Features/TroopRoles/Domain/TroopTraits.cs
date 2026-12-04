@@ -226,8 +226,11 @@ public sealed class TroopTraits
     /// <summary>The knock, stagger and fear resistances (#1652 slice 4); null for nearly every troop, which is how a hook skips them with one test. Kept apart from <see cref="Resist"/> so a troop that has only these never enters the damage path.</summary>
     public ShockResistTrait? ShockResist { get; init; }
 
-    /// <summary>The attacker's poisoned missiles (#1652 slice 9); null for nearly every troop. Read by the hit hook, never by the damage hook.</summary>
-    public PoisonTrait? Poison { get; init; }
+    /// <summary>The attacker's poisoned missiles (#1652 slice 9), as a non-stacking stack trait (<c>Step == Cap</c>); null for nearly every troop. Read by the hit hook, never by the damage hook.</summary>
+    public StackTrait? Poison { get; init; }
+
+    /// <summary>The attacker's poisoned melee strikes and spider bites, as a non-stacking stack trait (<c>Step == Cap</c>); null for nearly every troop. Read by the hit and bite hooks, never by the damage hook.</summary>
+    public StackTrait? PoisonBlade { get; init; }
 
     /// <summary>The victim's poison resistance percent (#1652 slice 9), baked: below zero is a weakness, zero for nearly every troop. Read by the poison tick.</summary>
     public float PoisonPercent { get; init; }
@@ -277,7 +280,7 @@ public sealed class TroopTraits
     public bool HasPoison => Poison != null;
 
     /// <summary>True when a melee hit of his leaves something on the man hit or on his mount (#1690). Not an attacker trait of the damage path, like the poison.</summary>
-    public bool HasMeleeEffect => Bleed != null || Puncture != null || Sunder != null || Demoralize != null || Slow != null || Unsteady != null;
+    public bool HasMeleeEffect => Bleed != null || Puncture != null || Sunder != null || Demoralize != null || Slow != null || Unsteady != null || PoisonBlade != null;
 
     /// <summary>True when the troop can hold his nerve: unconditionally, or while a dynamic rule holds.</summary>
     public bool CanHoldNerve => HoldsNerve || (HasDynamic && AnyRule(NerveRules));

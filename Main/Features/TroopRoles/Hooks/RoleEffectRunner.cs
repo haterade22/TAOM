@@ -10,8 +10,8 @@ namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
 /// The engine side of the role effects (#1690, docs/features/role-effects.md). Main thread, from <see cref="TeamBattleTicker.TickHits"/> every frame while the gate is
-/// live, beside the poison. A frame in which nobody was hit, bleeds, is shaken or rides a slowed mount costs one clock write and a few reads. The health goes through <c>Agent.Health</c> alone, for the
-/// reasons <see cref="PoisonRunner"/> names: no blow, no reaction, no kill credit, and the store never writes below one. A victim passes
+/// live. A frame in which nobody was hit, bleeds, is poisoned, is shaken or rides a slowed mount costs one clock write and a few reads. The health goes through <c>Agent.Health</c> alone:
+/// no blow, no reaction, no kill credit, and the store never writes below one. A victim passes
 /// <see cref="EffectVictims.CanAffect"/>: this peer's own player, or a live man the AI drives here. The player has no morale to lose, also while the AI drives him. A throw stands the effects down for the
 /// mission after one log line. Boundary code, game-tested (ADR-008): every rule is the store's.
 /// </summary>
@@ -67,6 +67,8 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
 
     float IRoleEffectWorld<Agent>.WoundShareOf(Agent agent) => EffectVictims.WoundShareOf(agent);
 
+    float IRoleEffectWorld<Agent>.PoisonPercentOf(Agent agent) => _runtime.ProfileOf(agent.Character).Traits.PoisonPercent;
+
     float IRoleEffectWorld<Agent>.MoraleOf(Agent agent)
     {
         if (TroopRoleHooks.IsFearless(agent))
@@ -97,6 +99,8 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
     bool IRoleEffectWorld<Agent>.CanRebuild(Agent mount) => Present(mount);
 
     void IRoleEffectWorld<Agent>.RebuildSpeed(Agent mount) => mount.UpdateAgentProperties();
+
+    void IRoleEffectWorld<Agent>.CountUse(Agent attacker, EffectMark mark) => _runtime.CountUse(attacker, mark);
 
     private static bool Present(Agent mount) => AgentSlotIdentity.IsCurrentOccupant(mount) && mount.IsActive();
 }

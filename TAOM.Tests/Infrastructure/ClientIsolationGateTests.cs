@@ -102,8 +102,8 @@ public class ClientIsolationGateTests
 
         var inClient = CoopUiRegistrationPolicy.CollectUiExtensionTypes(typeof(TAOM.Client.ClientSubModule).Assembly);
 
-        Assert.AreEqual(90, inClient.Count,
-            "39 view model mixins and 51 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
+        Assert.AreEqual(94, inClient.Count,
+            "41 view model mixins and 53 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
         var names = inClient.Select(t => t.Name).ToArray();
         // #1095 circular battle HUD: its ring values, and the native AgentStatus bars and previews it replaces.
         foreach (var battleHud in new[]
@@ -121,6 +121,12 @@ public class ClientIsolationGateTests
         // Realms (docs/features/realms.md): the title rows on the settlement, hero and kingdom pages.
         foreach (var realms in new[] { "SettlementTitleMixin", "HeroTitlesMixin", "KingdomTitleMixin", "SettlementTitlePrefab", "HeroTitlesPrefab", "KingdomTitlePrefab" })
             CollectionAssert.Contains(names, realms, "the Realms encyclopedia extension " + realms);
+        foreach (var report in new[]
+        {
+            "SPScoreboardRoleReportMixin", "CustomBattleScoreboardRoleReportMixin",
+            "ScoreboardRoleReportButtonPrefab", "ScoreboardRoleReportPanelPrefab",
+        })
+            CollectionAssert.Contains(names, report, "the battle board role report extension " + report);
         CollectionAssert.AreEquivalent(
             new[]
             {

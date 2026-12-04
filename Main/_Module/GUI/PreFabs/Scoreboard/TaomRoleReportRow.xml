@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" DoNotAcceptEvents="true">
+      <Children>
+        <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="250" HorizontalAlignment="Left" MarginLeft="4"
+                   StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+          <Children>
+            <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" VerticalAlignment="Center" MarginRight="6"
+                                ImageId="@IconId" IsVisible="@HasIcon" Brush.GlobalColor="#E6CC8CFF" DoNotAcceptEvents="true" />
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" Brush="ScoreboardDefaultFontBrush" Brush.FontSize="18"
+                        Brush.TextHorizontalAlignment="Left" Text="@Name" DoNotAcceptEvents="true" />
+          </Children>
+        </ListPanel>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-325" VerticalAlignment="Center"
+                    Brush="ScoreboardDefaultFontBrush" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@StandingText" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-270" VerticalAlignment="Center"
+                    Brush="ScoreboardDefaultFontBrush" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@KillsText" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-215" VerticalAlignment="Center"
+                    Brush="ScoreboardDefaultFontBrush" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@UsesText" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-155" VerticalAlignment="Center"
+                    Brush="ScoreboardDefaultFontBrush" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@DeadText" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-105" VerticalAlignment="Center"
+                    Brush="ScoreboardDefaultFontBrush" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@WoundedText" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-55" VerticalAlignment="Center"
+                    Brush="ScoreboardDefaultFontBrush" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@RoutedText" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="0" VerticalAlignment="Center"
+                    Brush="ScoreboardDefaultFontBrush" Brush.FontSize="18" Brush.FontColor="#F0CE80FF" Brush.TextHorizontalAlignment="Center" Text="@ScoreText" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#FFFFFF14" DoNotAcceptEvents="true" />
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

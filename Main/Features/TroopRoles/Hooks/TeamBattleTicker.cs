@@ -37,7 +37,6 @@ public sealed class TeamBattleTicker
     private int _teamsWithSpearBrace = -1;
 
     private readonly SwayRunner _sway;
-    private readonly PoisonRunner _poison;
     private readonly RoleEffectRunner _effects;
     private readonly WheelsRunner _wheels;
     private readonly RecklessRunner _reckless;
@@ -46,19 +45,17 @@ public sealed class TeamBattleTicker
     {
         _runtime = runtime;
         _sway = new SwayRunner(runtime);
-        _poison = new PoisonRunner(runtime);
         _effects = new RoleEffectRunner(runtime);
         _wheels = new WheelsRunner(runtime);
         _reckless = new RecklessRunner(runtime);
     }
 
     /// <summary>
-    /// One frame of a live mission, whatever its mode: the poison (#1652 slice 9) and the role effects (#1690) take the hits that wait for them and lower health once a second. Hits
+    /// One frame of a live mission, whatever its mode: the role effects (#1690, poison included) take the hits that wait for them and lower health once a second. Hits
     /// land in Stealth too: a hideout assault is fought in it to its end and a sneak-in until its main camp fight. A mode test here would leave those hits in the inbox.
     /// </summary>
     public void TickHits(float now)
     {
-        _poison.Tick(now);
         _effects.Tick(now);
         _reckless.Tick(now);
     }

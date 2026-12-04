@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Prefab>
+  <Window>
+    <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="630" StackLayout.LayoutMethod="VerticalTopToBottom">
+      <Children>
+        <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" StackLayout.LayoutMethod="HorizontalLeftToRight" IsVisible="@HasAnySummary">
+          <Children>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="154" SuggestedHeight="58" MarginRight="4" ClipContents="true"
+                    Sprite="BlankWhiteSquare_9" Color="#1F1913FF" IsVisible="@HasBestRole" DoNotAcceptEvents="true">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="18" MarginLeft="6" MarginRight="6" MarginTop="4"
+                            Brush="ScoreboardDefaultFontBrush" Brush.FontSize="14" Brush.FontColor="#C4B08AFF" Brush.TextHorizontalAlignment="Left" Text="@BestRoleLabel" DoNotAcceptEvents="true" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="32" VerticalAlignment="Bottom" MarginLeft="6" MarginRight="6" MarginBottom="4" DoNotAcceptEvents="true">
+                  <Children>
+                    <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="22" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        ImageId="@BestRoleIcon" Brush.GlobalColor="#E6CC8CFF" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="26" MarginRight="34" VerticalAlignment="Center"
+                                Brush="ScoreboardDefaultFontBrush" Brush.FontSize="15" Brush.TextHorizontalAlignment="Left" Text="@BestRoleName" CanBreakWords="false" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="34" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Brush="ScoreboardDefaultFontBrush" Brush.FontSize="17" Brush.FontColor="#F0CE80FF" Brush.TextHorizontalAlignment="Right" Text="@BestRoleScore" DoNotAcceptEvents="true" />
+                  </Children>
+                </Widget>
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="154" SuggestedHeight="58" MarginRight="4" ClipContents="true"
+                    Sprite="BlankWhiteSquare_9" Color="#1F1913FF" IsVisible="@HasBestWeight" DoNotAcceptEvents="true">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="18" MarginLeft="6" MarginRight="6" MarginTop="4"
+                            Brush="ScoreboardDefaultFontBrush" Brush.FontSize="14" Brush.FontColor="#C4B08AFF" Brush.TextHorizontalAlignment="Left" Text="@BestWeightLabel" DoNotAcceptEvents="true" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="32" VerticalAlignment="Bottom" MarginLeft="6" MarginRight="6" MarginBottom="4" DoNotAcceptEvents="true">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="34" VerticalAlignment="Center"
+                                Brush="ScoreboardDefaultFontBrush" Brush.FontSize="16" Brush.TextHorizontalAlignment="Left" Text="@BestWeightName" CanBreakWords="false" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="34" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Brush="ScoreboardDefaultFontBrush" Brush.FontSize="17" Brush.FontColor="#F0CE80FF" Brush.TextHorizontalAlignment="Right" Text="@BestWeightScore" DoNotAcceptEvents="true" />
+                  </Children>
+                </Widget>
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="154" SuggestedHeight="58" MarginRight="4" ClipContents="true"
+                    Sprite="BlankWhiteSquare_9" Color="#1F1913FF" IsVisible="@HasBestTroop" DoNotAcceptEvents="true">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="18" MarginLeft="6" MarginRight="6" MarginTop="4"
+                            Brush="ScoreboardDefaultFontBrush" Brush.FontSize="14" Brush.FontColor="#C4B08AFF" Brush.TextHorizontalAlignment="Left" Text="@BestTroopLabel" DoNotAcceptEvents="true" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="32" VerticalAlignment="Bottom" MarginLeft="6" MarginRight="6" MarginBottom="4" DoNotAcceptEvents="true">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="34" VerticalAlignment="Center"
+                                Brush="ScoreboardDefaultFontBrush" Brush.FontSize="15" Brush.TextHorizontalAlignment="Left" Text="@BestTroopName" CanBreakWords="false" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="34" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Brush="ScoreboardDefaultFontBrush" Brush.FontSize="17" Brush.FontColor="#F0CE80FF" Brush.TextHorizontalAlignment="Right" Text="@BestTroopScore" DoNotAcceptEvents="true" />
+                  </Children>
+                </Widget>
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="154" SuggestedHeight="58" ClipContents="true"
+                    Sprite="BlankWhiteSquare_9" Color="#1F1913FF" IsVisible="@HasMostUsed" DoNotAcceptEvents="true">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="18" MarginLeft="6" MarginRight="6" MarginTop="4"
+                            Brush="ScoreboardDefaultFontBrush" Brush.FontSize="14" Brush.FontColor="#C4B08AFF" Brush.TextHorizontalAlignment="Left" Text="@MostUsedLabel" DoNotAcceptEvents="true" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="32" VerticalAlignment="Bottom" MarginLeft="6" MarginRight="6" MarginBottom="4" DoNotAcceptEvents="true">
+                  <Children>
+                    <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="22" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        ImageId="@MostUsedIcon" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="26" MarginRight="38" VerticalAlignment="Center"
+                                Brush="ScoreboardDefaultFontBrush" Brush.FontSize="15" Brush.TextHorizontalAlignment="Left" Text="@MostUsedName" CanBreakWords="false" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="38" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Brush="ScoreboardDefaultFontBrush" Brush.FontSize="17" Brush.FontColor="#F0CE80FF" Brush.TextHorizontalAlignment="Right" Text="@MostUsedCount" DoNotAcceptEvents="true" />
+                  </Children>
+                </Widget>
+              </Children>
+            </Widget>
+          </Children>
+        </ListPanel>
+
+        <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="6" StackLayout.LayoutMethod="VerticalTopToBottom" IsVisible="@ShowEffects">
+          <Children>
+            <ListPanel DataSource="{Marks}" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="46" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <ItemTemplate>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="63" SuggestedHeight="46" Sprite="BlankWhiteSquare_9" Color="#1C1712CC">
+                  <Children>
+                    <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                        MarginTop="3" ImageId="@IconId" Brush.GlobalAlphaFactor="@IconAlpha" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="18" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                MarginBottom="1" Brush="ScoreboardDefaultFontBrush" Brush.FontSize="15" Brush.TextHorizontalAlignment="Center" Text="@CountText" DoNotAcceptEvents="true" />
+                    <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                  </Children>
+                </Widget>
+              </ItemTemplate>
+            </ListPanel>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="20" MarginTop="2" Brush="ScoreboardDefaultFontBrush" Brush.FontSize="14"
+                        Brush.FontColor="#BFB292FF" Brush.TextHorizontalAlignment="Right" Text="@CoopNoticeText" IsVisible="@ShowCoopNotice" DoNotAcceptEvents="true" />
+          </Children>
+        </ListPanel>
+
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" MarginTop="8">
+          <Children>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-325" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPScoreboard\icon1" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-270" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPScoreboard\icon2" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-215" IsVisible="@ShowEffects">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" Brush="ScoreboardDefaultFontBrush" Brush.FontSize="16"
+                            Brush.FontColor="#D6B266FF" Brush.TextHorizontalAlignment="Center" Text="@UsesHeading" DoNotAcceptEvents="true" />
+                <HintWidget DataSource="{UsesHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-155" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPScoreboard\icon4" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-105" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPScoreboard\icon5" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="-55" DoNotAcceptEvents="true">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Sprite="SPGeneral\SPScoreboard\icon6" DoNotAcceptEvents="true" />
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="50" HorizontalAlignment="Right" PositionXOffset="0">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" Brush="ScoreboardDefaultFontBrush" Brush.FontSize="16"
+                            Brush.FontColor="#D6B266FF" Brush.TextHorizontalAlignment="Center" Text="@ScoreHeading" DoNotAcceptEvents="true" />
+                <HintWidget DataSource="{ScoreHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+              </Children>
+            </Widget>
+          </Children>
+        </Widget>
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" Sprite="BlankWhiteSquare_9" Color="#8F7A4A99" DoNotAcceptEvents="true" />
+
+        <ListPanel DataSource="{RoleRows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+          <ItemTemplate>
+            <TaomRoleReportRow />
+          </ItemTemplate>
+        </ListPanel>
+
+        <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="10" StackLayout.LayoutMethod="VerticalTopToBottom" IsVisible="@HasWeightRows">
+          <Children>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" MarginLeft="4" Brush="ScoreboardDefaultFontBrush" Brush.FontSize="17"
+                        Brush.FontColor="#D6B266FF" Brush.TextHorizontalAlignment="Left" Text="@WeightHeading" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" Sprite="BlankWhiteSquare_9" Color="#8F7A4A66" DoNotAcceptEvents="true" />
+            <ListPanel DataSource="{WeightRows}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+              <ItemTemplate>
+                <TaomRoleReportRow />
+              </ItemTemplate>
+            </ListPanel>
+          </Children>
+        </ListPanel>
+      </Children>
+    </ListPanel>
+  </Window>
+</Prefab>

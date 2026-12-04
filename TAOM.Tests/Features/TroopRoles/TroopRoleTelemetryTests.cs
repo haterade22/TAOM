@@ -221,6 +221,23 @@ public class TroopRoleTelemetryTests
     }
 
     [TestMethod]
+    public void CountPoison_CountsMissilesAndBladesSeparately_AndResets()
+    {
+        _sut.CountPoison(blade: false);
+        _sut.CountPoison(blade: false);
+        _sut.CountPoison(blade: true);
+
+        var s = _sut.Snapshot();
+        Assert.AreEqual(2L, s.PoisonHits);
+        Assert.AreEqual(1L, s.PoisonBlades);
+
+        _sut.Reset();
+        var after = _sut.Snapshot();
+        Assert.AreEqual(0L, after.PoisonHits);
+        Assert.AreEqual(0L, after.PoisonBlades);
+    }
+
+    [TestMethod]
     public void Reset_ZeroesTheResistanceCounts_SoOneMissionNeverReachesTheNext()
     {
         _sut.CountKnock();
