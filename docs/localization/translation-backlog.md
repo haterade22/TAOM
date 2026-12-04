@@ -954,6 +954,22 @@ Record each pending feature's module, source file, exact keys and English text, 
 | --- | --- | --- |
 | `aom_rohan_westemnet_kings_own_rider_name` | [Rohan] West Emnet Heavy Cavalry | Troop name of `rohan_westemnet_kings_own_rider` (was `[Rohan] West Emnet Heavy Shock Cavalry`) |
 
+## Warden of Lorien heal, changed English (#1747, 2026-12-04)
+
+- Status: pending project-lead translation pass.
+- Source: [#1747](https://github.com/haterade22/TAOM/issues/1747), [career-system.md](../features/career-system.md) "Self heal".
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_career_strings.xml` (the same text inline in `career_system/taom_career_choices.xml` and `career_system/taom_ability_templates.xml`).
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The English changed: Nimrodel's Blessing now heals the caster, and the Shieldwall keystone only lengthens it. The 12 language rows (`std_taom_career_strings_*.xml`) and the 12 cache entries (`tools/translation_cache/*.json`) of each key still hold the old text, which promised an unnamed heal and "additional defensive buffs". Reset the rows to the new English and drop the cache entries in one commit.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_warden_root_desc` | +5% resistance. When you invoke Nimrodel's Blessing, its waters heal you for 15% of your maximum health. | Career root passive, Warden of Lorien |
+| `taom_wdn_t2_b_key` | Nimrodel's Blessing lasts 2 seconds longer. | Keystone choice, Warden of Lorien |
+| `taom_ability_warden_tt` | Invoke the waters of Nimrodel: heal 15% of your maximum health, and you and allies within 50m gain +15% damage and +10% damage reduction for 8s. | Ability tooltip |
+
 ## Dynamic Shadow Motion Fix setting (#1707)
 
 - Status: pending project-lead translation pass. The 12 language files hold English seed rows.

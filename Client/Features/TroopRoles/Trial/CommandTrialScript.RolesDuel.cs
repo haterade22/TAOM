@@ -5,7 +5,7 @@ namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
 /// <summary>
 /// The roles_duel step of the command trial (#1670): troop A against troop B, the ids and the counts from the arm file. At the battle's first tick it arms the duel's tally and holds both sides still, so
-/// neither moves first, and it gives the hold again once a second through the deploy wait: the team AI turns AI control back on for a formation it splits or that empties. After the deploy wait it reads both sides, starts the counts again, moves the hero out of the fight and orders both sides to charge. It reads both sides once a second, giving the
+/// neither moves first, and it gives the hold again once a second through the deploy wait: the team AI turns AI control back on for a formation it splits or that empties. After the deploy wait it reads both sides, starts the counts again, moves the hero out of the fight and orders both sides to charge (a row with the wall keeps A in Shield Wall and still, in the hold and in the charge: CommandTrialHost.OrderBoth). It reads both sides once a second, giving the
 /// charge again each time, until a side has no fighting man left or the watch limit, and writes one line with the numbers. <see cref="DuelTrialRules"/> judges it: it passes when it measured.
 /// Its clock is the mission's, which the arm file may run faster than the wall clock (#1678): the waits, the reads and the limit are then the same for the men on the field.
 /// </summary>

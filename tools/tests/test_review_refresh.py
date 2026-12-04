@@ -1,5 +1,6 @@
 """Tests for tools/review_refresh.py: a real git repository with a bare remote, and fakes for claude, gh and the desktop."""
 
+import ast
 import contextlib
 import datetime
 import io
@@ -126,7 +127,8 @@ class FakeMachine(rr.Machine):
         if args[0] == "git":
             if "push" in args and self.failing("push"):
                 return 1, "network down"
-            if "worktree" in args and "remove" in args and "-review-refresh-" in args[-1] and self.failing("worktree"):
+            if ("worktree" in args and "remove" in args and "-review-refresh-" in args[-1]
+                    and Path(args[-1]).exists() and self.failing("worktree")):
                 return 128, "locked"
             return super().command(args, cwd, timeout)
         self.commands.append(args)
@@ -319,6 +321,15 @@ class DueTests(RefreshCase):
         plain = self.machine.command
         self.machine.command = lambda args, cwd, timeout: (1, "no auth") if args[:3] == ["gh", "pr", "list"] else plain(args, cwd, timeout)
         self.assertEqual(self.call("due")[0], 2)
+
+    def test_f3_a_dry_run_that_cannot_tell_if_it_is_due_tells_nobody(self):
+        self.git("push", "-q", "origin", "main:refs/heads/review-refresh/2026-02-20")
+        plain = self.machine.command
+        self.machine.command = lambda args, cwd, timeout: (1, "no auth") if args[:3] == ["gh", "pr", "list"] else plain(args, cwd, timeout)
+        self.assertEqual(self.call("run", "--dry-run")[0], 2)
+        self.assertEqual(self.machine.notices, [])
+        self.assertEqual(self.call("run")[0], 2)  # the scheduled task has no console: it still tells
+        self.assertEqual([title for title, _ in self.machine.notices], ["Toy: the review refresh cannot tell if it is due"])
 
     def test_a_crash_of_due_exits_2_and_prints_its_traceback(self):
         path = self.repo / "tools/review_refresh_kit/config.toml"
@@ -827,6 +838,21 @@ class RunTests(RefreshCase):
         self.assertTrue((self.state / "2026-03-01/critic_outside_2.md").exists())
         self.assertIn("critic second pass: 3 remaining non-severe findings", self.notes())
 
+    def test_f7_the_critic_diff_keeps_crlf_line_ends_as_they_are(self):
+        self.write(".claude/review/lenses/5-flow.md", "Find a lost wave.\r\nSECRET EXAMPLE\r\n")
+        self.commit("crlf lens")
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/5-flow.md").write_bytes(
+                b"Find a lost wave. New check.\r\n")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        raw = (self.state / "2026-03-01/change.diff").read_bytes()
+        self.assertIn(b"\r\n", raw)
+        self.assertNotIn(b"\r\r\n", raw)
+
     def test_a_repair_that_disputes_a_critic_finding_stops_the_run_for_a_person(self):
         plain = self.machine.claude
 
@@ -1171,6 +1197,7 @@ class FailurePathTests(RefreshCase):
 
     def test_h1_a_checkout_that_cannot_be_removed_is_no_stop(self):
         self.failed_once_then_ok("worktree")
+        self.assertEqual(self.machine.fail["worktree"], 0)
         self.assertTrue(any("ready" in title for title, _ in self.machine.notices))
 
     def test_h1_an_open_pull_request_is_not_made_again(self):
@@ -1273,6 +1300,31 @@ class FailurePathTests(RefreshCase):
         self.call("run")
         self.assertEqual(sum("gave up" in title for title, _ in self.machine.notices), 1)
 
+    def test_f3_a_dry_run_writes_no_state_and_tells_nobody(self):
+        folder = self.state / "2026-02-20"
+        folder.mkdir(parents=True)
+        state = folder / "state.json"
+        state.write_text(json.dumps({"since": "2026-01-01", "date": "2026-02-20", "done": ["worktree"],
+                                     "attempts": 3, "notes": []}), encoding="utf-8")
+        before = state.read_bytes()
+        rc, out = self.call("run", "--dry-run")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(state.read_bytes(), before)
+        self.assertEqual(self.machine.notices, [])
+
+    def test_f3_a_run_that_finds_the_lock_taken_writes_no_state(self):
+        folder = self.state / "2026-02-20"
+        folder.mkdir(parents=True)
+        state = folder / "state.json"
+        state.write_text(json.dumps({"since": "2026-01-01", "date": "2026-02-20", "done": ["worktree"],
+                                     "attempts": 3, "notes": []}), encoding="utf-8")
+        (self.state / ".lock").write_text(str(os.getpid() + 1), encoding="utf-8")
+        before = state.read_bytes()
+        rc, out = self.call("run")
+        self.assertEqual((rc, "another run holds the lock" in out), (0, True), out)
+        self.assertEqual(state.read_bytes(), before)
+        self.assertEqual(self.machine.notices, [])
+
     def test_m4_a_checkout_that_is_gone_starts_the_run_again_from_its_worktree(self):
         self.machine.gates = [GREEN, RED, RED]
         self.assertEqual(self.call("run")[0], 1)
@@ -1320,10 +1372,16 @@ class FailurePathTests(RefreshCase):
                 (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/half.md").write_text("half\n", encoding="utf-8")
         self.machine.edit = edit
         plain = self.machine.claude
-        self.machine.claude = lambda prompt_file, *a, **how: (0, "blocked") \
-            if half["on"] and how.get("edit") and Path(prompt_file).stem.startswith("prompt_repair") else plain(prompt_file, *a, **how)
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            if half["on"] and how.get("edit") and Path(prompt_file).stem.startswith("prompt_repair"):
+                return 0, "blocked"
+            return rc, text
+        self.machine.claude = claude
         self.machine.gates = [GREEN, RED]
         self.assertEqual(self.call("run")[0], 1)
+        self.assertTrue((self.state / "2026-03-01/draft/_claude/review/half.md").exists())
         half["on"] = False
         self.machine.gates = [RED]
         self.assertEqual(self.call("run")[0], 0)
@@ -1900,6 +1958,176 @@ class SecondReviewTests(RefreshCase):
         rows = rr.replay(cfg, self.machine, self.repo, self.tmp / "replay", only="5-flow")
         self.assertEqual([r["case"] for r in rows], ["lost-wave", "hidden-2"])
 
+    def test_an_overruled_second_critic_verdict_asks_no_critic_again_and_opens_a_draft(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        self.critics(later, "FINDINGS: 1\nCRITICAL: must not run", "FINDINGS: 1\nCRITICAL: must not run")
+        rc, out = self.call("run", "--overrule", "a false alarm", machine=later)
+        self.assertEqual((rc, len(later.open_prs)), (0, 1), out)
+        created = next(c for c in later.commands if c[:3] == ["gh", "pr", "create"])
+        self.assertIn("--draft", created)
+        self.assertFalse([n for n in later.names() if n.startswith("prompt_critic")], later.names())
+        self.assertTrue([n for n in later.names() if n.startswith("prompt_case")], later.names())
+        body = (self.state / "2026-03-01/pull-request.md").read_text(encoding="utf-8")
+        self.assertIn("verdict overruled by a person: second critic pass reported CRITICAL or HIGH findings: "
+                      "verdict1_critic_claude_2.md (reason: a false alarm)", body)
+        state = self.state_data()
+        self.assertNotIn("waits", state)
+        self.assertNotIn("waits_on", state)
+
+    def test_an_overruled_worse_replay_asks_no_replay_again(self):
+        self.machine.replay_answer = lambda lens, label="", decoy=False: (
+            "nothing" if "New check" in lens else "FINDING 1: src/wave.py:1\nA wave is lost.")
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        later.replay_answer = self.machine.replay_answer
+        rc, out = self.call("run", "--overrule", "noise", machine=later)
+        self.assertEqual((rc, len(later.open_prs)), (0, 1), out)
+        created = next(c for c in later.commands if c[:3] == ["gh", "pr", "create"])
+        self.assertIn("--draft", created)
+        self.assertFalse([n for n in later.names() if n.startswith("prompt_case")], later.names())
+        notes = self.notes()
+        self.assertEqual(sum(n.startswith("replay lost-wave ") for n in notes), 1, notes)
+        self.assertIn("verdict overruled by a person: replay verdict is worse for: 5-flow.md. Rows: "
+                      "replay lost-wave (visible): old 3/3, new 0/3, decoy old 0, decoy new 0 (reason: noise)", notes)
+
+    def test_an_overruled_dispute_still_runs_the_gates_and_the_second_critic_pass(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH | 5-flow.md:1 | the check is false", "FINDINGS: none")
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            if name == "prompt_repair_critic":
+                record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+                record.write_text(record.read_text(encoding="utf-8") + "## Disputed\nThe HIGH is wrong.\n", encoding="utf-8")
+        self.machine.edit = edit
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        rc, out = self.call("run", "--overrule", "the repair is right", machine=later)
+        self.assertEqual((rc, len(later.open_prs)), (0, 1), out)
+        self.assertEqual(sum(c[0] == "gate-tests" for c in later.commands), 1, later.commands)
+        self.assertEqual([n for n in later.names() if n.startswith("prompt_critic")], ["prompt_critic_2"])
+        created = next(c for c in later.commands if c[:3] == ["gh", "pr", "create"])
+        self.assertIn("--draft", created)
+        self.git("fetch", "-q", "origin")
+        record = self.git("show", "origin/review-refresh/2026-03-01:docs/reviews/refresh-2026-03-01.md")
+        self.assertIn("## Disputed\nThe HIGH is wrong.", record)
+
+    def test_a_second_verdict_after_an_overrule_waits_again(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH | 5-flow.md:1 | the check is false", "FINDINGS: none")
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            if name == "prompt_repair_critic":
+                record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+                record.write_text(record.read_text(encoding="utf-8") + "## Disputed\nThe HIGH is wrong.\n", encoding="utf-8")
+        self.machine.edit = edit
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        self.critics(later, "FINDINGS: none", "FINDINGS: 1\nCRITICAL: still broken")
+        rc, out = self.call("run", "--overrule", "the repair is right", machine=later)
+        self.assertEqual((rc, later.open_prs), (1, {}), out)
+        state = self.state_data()
+        self.assertIn("second critic pass reported CRITICAL or HIGH findings", state.get("waits", ""))
+        self.assertEqual(state.get("waits_on"), "critic")
+
+    def test_an_overrule_with_nothing_waiting_changes_nothing(self):
+        rc, out = self.call("run", "--overrule", "nothing to overrule")
+        self.assertEqual((rc, out.startswith("nothing waits for a person"), self.machine.asked, self.state.exists()),
+                         (2, True, [], False), out)
+        self.machine.fail["push"] = 9
+        self.assertEqual(self.call("run")[0], 1)
+        state_file = self.state / "2026-03-01/state.json"
+        before = state_file.read_bytes()
+        later = self.later()
+        rc, out = self.call("run", "--overrule", "push failed", machine=later)
+        self.assertEqual((rc, out.startswith("nothing waits for a person"), later.asked), (2, True, []), out)
+        self.assertEqual(state_file.read_bytes(), before)
+
+    def test_an_empty_overrule_reason_is_refused(self):
+        """A run waits, so the empty reason is the only cause of the refusal."""
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        state_file = self.state / "2026-03-01/state.json"
+        before = state_file.read_bytes()
+        for blank in ("  ", ""):
+            later = self.later()
+            rc, out = self.call("run", "--overrule", blank, machine=later)
+            self.assertEqual((rc, "--overrule requires a reason" in out, later.asked), (2, True, []), out)
+            self.assertEqual(state_file.read_bytes(), before)
+
+    def test_an_overrule_note_outlives_a_checkout_that_is_gone(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        later.fail["push"] = 1
+        self.assertEqual(self.call("run", "--overrule", "a false alarm", machine=later)[0], 1)
+        shutil.rmtree(next(self.trees.iterdir()), ignore_errors=True)
+        rc, out = self.call("run", machine=self.later("2026-03-03"))
+        self.assertEqual(rc, 0, out)
+        self.assertTrue([n for n in self.notes() if n.startswith("verdict overruled by a person")], self.notes())
+
+    def test_under_draft_no_gate_meets_a_file_that_git_ignores(self):
+        """git status lists no ignored file, so the change checks cannot see one: the gates must not meet it either."""
+        self.edit_config(lambda t: t.replace('untrusted = "run"', 'untrusted = "draft"'))
+        seen, plain = [], self.machine.command
+
+        def command(args, cwd, timeout, **how):
+            if args[0] == "gate-tests":
+                seen.append((Path(cwd) / "docs/reviews/raw/test_planted.py").exists())
+            return plain(args, cwd, timeout, **how)
+
+        def edit(machine, name, prompt, cwd):
+            draft = Path(re.search(r"DRAFT (\S+)", prompt).group(1))
+            (draft / "_claude/review/lenses/5-flow.md").write_text("Find a lost wave. New check.\n", encoding="utf-8")
+            record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+            record.write_text("# Refresh\n## Summary\nOne check is new.\n## Cut\nnothing\n", encoding="utf-8")
+            planted = cwd / "docs/reviews/raw/test_planted.py"  # .gitignore holds docs/reviews/raw/
+            planted.parent.mkdir(parents=True, exist_ok=True)
+            planted.write_text("raise SystemExit('model-written code ran')\n", encoding="utf-8")
+        self.machine.command, self.machine.edit = command, edit
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertGreaterEqual(len(seen), 2, "the gates ran after the edit: only review files changed")
+        self.assertNotIn(True, seen, seen)
+
+    def test_a_run_that_stops_after_an_overrule_has_its_attempts_again(self):
+        """The overrule gives the run its retries back: a failed push after it goes on at the next scheduled run."""
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        later = self.later()
+        later.fail["push"] = 1
+        self.assertEqual(self.call("run", "--overrule", "a false alarm", machine=later)[0], 1)
+        self.assertNotIn("gave up", " ".join(t for t, _ in later.notices))
+        next_day = self.later("2026-03-03")
+        rc, out = self.call("run", machine=next_day)
+        self.assertEqual((rc, len(next_day.open_prs)), (0, 1), out)
+
+    def test_an_overrule_of_a_run_whose_checkout_is_gone_is_refused(self):
+        """A checkout that is gone starts the run again, so an overrule would be a full new run with no verdict to pass."""
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        shutil.rmtree(next(self.trees.iterdir()), ignore_errors=True)
+        state_file = self.state / "2026-03-01/state.json"
+        before = state_file.read_bytes()
+        later = self.later()
+        rc, out = self.call("run", "--overrule", "a false alarm", machine=later)
+        self.assertEqual((rc, "checkout of 2026-03-01 is gone" in out, later.asked, later.open_prs), (2, True, [], {}), out)
+        self.assertEqual(state_file.read_bytes(), before)
+
+    def test_a_waiting_run_from_before_the_verdict_kind_is_refused(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        state_file = self.state / "2026-03-01/state.json"
+        data = json.loads(state_file.read_text(encoding="utf-8"))
+        del data["waits_on"]
+        state_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        before = state_file.read_bytes()
+        later = self.later()
+        rc, out = self.call("run", "--overrule", "a false alarm", machine=later)
+        self.assertEqual((rc, "use `run --now`" in out, later.asked), (2, True, []), out)
+        self.assertEqual(state_file.read_bytes(), before)
+
 
 class SinceCommitTests(RefreshCase):
     """A record that reaches the trunk late is read by the next refresh: the commit that a run read decides, not a date."""
@@ -2014,6 +2242,49 @@ class CommandLineTests(unittest.TestCase):
                 self.assertIn(f"{tool}({target})", denied)
             added = [line[i + 1] for i, a in enumerate(line) if a == "--add-dir"]
             self.assertNotIn(folder, added)
+
+    def test_run_help_names_overrule(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as exited:
+            rr.main(["run", "--help"])
+        self.assertEqual(exited.exception.code, 0)
+        self.assertIn("--overrule", out.getvalue())
+
+
+class ReadRightsTests(unittest.TestCase):
+    def write_kit(self, folder: Path) -> Path:
+        kit = folder / "kit"
+        kit.mkdir(parents=True)
+        (kit / "config.toml").write_text('[claude]\nread_commands = ["python {root}/tools/x.py", "git log"]\n', encoding="utf-8")
+        return kit
+
+    def test_f8_a_root_with_a_space_is_quoted_in_each_read_command(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "my repo"
+            cfg = rr.load_config(root, self.write_kit(root))
+            self.assertEqual(rr.read_rights(cfg)["commands"], [f'python "{root.as_posix()}/tools/x.py"', "git log"])
+
+    def test_f8_a_root_without_a_space_is_not_quoted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path("/plain/repo")
+            cfg = rr.load_config(root, self.write_kit(Path(folder)))
+            commands = rr.read_rights(cfg)["commands"]
+            self.assertEqual(commands, [f"python {root.as_posix()}/tools/x.py", "git log"])
+            self.assertFalse(any('"' in c for c in commands))
+
+    def test_f8_each_template_form_keeps_the_path_one_word(self):
+        for root, template, expected in (
+            ("/my repo", 'python "{root}/tools/x.py"', 'python "/my repo/tools/x.py"'),  # the template quotes it already
+            ("/my repo", "python {root}/tools/x.py; echo ok", 'python "/my repo/tools/x.py"; echo ok'),
+            ("/my repo", "tool --paths={root}/a:{root}/b", 'tool --paths="/my repo/a:/my repo/b"'),
+            ("/plain/repo", "tool --paths={root}/a:{root}/b", "tool --paths=/plain/repo/a:/plain/repo/b"),
+            ("/O'Neil/repo", "python {root}/tools/x.py", "python \"/O'Neil/repo/tools/x.py\""),
+        ):
+            with self.subTest(root=root, template=template), tempfile.TemporaryDirectory() as folder:
+                kit = Path(folder) / "kit"
+                kit.mkdir()
+                (kit / "config.toml").write_text(f"[claude]\nread_commands = [{json.dumps(template)}]\n", encoding="utf-8")
+                self.assertEqual(rr.read_rights(rr.load_config(Path(root), kit))["commands"], [expected])
 
 
 class GlobTests(unittest.TestCase):
@@ -2198,6 +2469,32 @@ class ShippedKitTests(unittest.TestCase):
                      "tools/review_refresh_kit/cases/border-mesh-quadratic.toml"):
             editable = rr.matches(path, [*self.cfg["review.files"], *self.cfg["review.also_editable"]]) and not rr.matches(path, locked)
             self.assertFalse(editable, path)
+
+    def test_no_script_a_git_hook_runs_is_editable_by_the_run(self):
+        """Under `draft` no gate runs the editor's code, but the publish commit runs the hooks, and a hook runs the worktree's
+        copy of its scripts. So no such script, nor a module of tools/ that one imports, may be a file the run can change."""
+        where = subprocess.run(["git", "rev-parse", "--git-path", "hooks"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        folders = {(ROOT / ".githooks").resolve(), *([(ROOT / where).resolve()] if where else [])}  # shipped, and what git runs
+        hooks = sorted({p for f in folders if f.is_dir() for p in f.iterdir() if p.is_file() and p.suffix != ".sample"})
+        reach, todo = set(), []
+        for hook in hooks:
+            run = [line for line in hook.read_text(encoding="utf-8", errors="replace").splitlines() if not line.lstrip().startswith("#")]
+            unread = [line for line in run if "tools/" in line and not re.search(r"tools/[\w/]+\.py", line)]
+            self.assertEqual(unread, [], f"{hook} names a file of tools/ that this walk cannot follow")
+            todo += re.findall(r"tools/[\w/]+\.py", "\n".join(run))
+        while todo:
+            path = todo.pop()
+            if path in reach or not (ROOT / path).is_file():
+                continue
+            reach.add(path)
+            for node in ast.walk(ast.parse((ROOT / path).read_text(encoding="utf-8-sig"))):
+                if isinstance(node, ast.Import):
+                    todo += [f"tools/{a.name.split('.')[0]}.py" for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                    todo.append(f"tools/{node.module.split('.')[0]}.py")
+        editable = [*self.cfg["review.files"], *self.cfg["review.also_editable"]]
+        locked = self.cfg.get("review.locked", [])
+        self.assertEqual([p for p in sorted(reach) if rr.matches(p, editable) and not rr.matches(p, locked)], [])
 
     def test_every_replay_case_can_run(self):
         cases = sorted((KIT / "cases").glob("*.toml"))

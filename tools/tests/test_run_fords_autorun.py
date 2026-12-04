@@ -727,6 +727,42 @@ class CollectTests(unittest.TestCase):
         self.assertIsNone(report_json)
         self.assertTrue(any("unreadable" in line for line in self.said))
 
+    def _log_and_report(self):
+        log = self.bin_dir / "Logs" / "taom_debug_2026-12-04_01-00-00.log"
+        log.write_text("line\n", encoding="utf-8")
+        return log, log.with_name("fords_report_2026-12-04_01-00-00_run1.json")
+
+    def test_the_report_named_after_the_log_is_copied_and_parsed(self):
+        _, report = self._log_and_report()
+        report.write_text('{"final": true}', encoding="utf-8")
+
+        _, report_json = r.collect(self.folder, self.bin_dir, {}, 0.0, 100, self.said.append)
+
+        self.assertTrue((self.folder / report.name).is_file())
+        self.assertEqual({"final": True}, report_json)
+
+    def test_a_missing_report_is_said_by_default(self):
+        self.assertTrue(r.COPIES_REPORT, "a Fords run asks for its report unless a wrapper says otherwise")
+        log, _ = self._log_and_report()
+
+        log_copy, report_json = r.collect(self.folder, self.bin_dir, {}, 0.0, 100, self.said.append)
+
+        self.assertEqual(self.folder / log.name, log_copy)
+        self.assertIsNone(report_json)
+        self.assertTrue(any("no report file" in line for line in self.said), self.said)
+
+    def test_without_copies_report_no_report_is_copied_or_said(self):
+        log, report = self._log_and_report()
+        report.write_text('{"final": true}', encoding="utf-8")
+
+        with mock.patch.object(r, "COPIES_REPORT", False):
+            log_copy, report_json = r.collect(self.folder, self.bin_dir, {}, 0.0, 100, self.said.append)
+
+        self.assertEqual(self.folder / log.name, log_copy)
+        self.assertIsNone(report_json)
+        self.assertFalse((self.folder / report.name).exists(), "a run that writes no report copied one")
+        self.assertFalse(any("report" in line for line in self.said), self.said)
+
 
 class HandleDialogsTests(unittest.TestCase):
     NOTICE = ["OK", "", "A change in your active mods was detected. Deleting the runtime shader cache."]

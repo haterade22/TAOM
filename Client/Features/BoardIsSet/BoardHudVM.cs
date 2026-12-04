@@ -35,9 +35,10 @@ public sealed class BoardHudVM : FordsViewModel
     private readonly BoardShown _shown = new();
     private int _read;
     private bool _hasBegun;
+    private bool _wantsDetails;
 
     private string _roundText = "", _turnText = "", _turnColor = BoardPalette.Own, _hintText = "", _resultTitle = "", _resultText = "", _resultLosses = "", _speedText = BoardHudText.Speed(1), _westPoints = "", _eastPoints = "", _callText = "", _callsText = "", _callColor = BoardPalette.Cream;
-    private bool _isBeginVisible, _areOrdersVisible, _canOrder, _canGuard, _isResultVisible, _isLogVisible, _isStripVisible, _isSquadIdle, _isTurnDue, _areDetailsVisible, _canCall, _hasCall, _isEnemyTurn;
+    private bool _isBeginVisible, _areOrdersVisible, _canOrder, _canGuard, _isResultVisible, _isLogVisible, _isStripVisible, _isSquadIdle, _isTurnDue, _areDetailsVisible, _canCall, _hasCall, _isEnemyTurn, _isChooseHintVisible;
 
     internal BoardHudVM(BoardSession session, BoardSelection selection, string westName, string eastName, Action leave, Action again, IModLogger? logger)
     {
@@ -193,6 +194,9 @@ public sealed class BoardHudVM : FordsViewModel
     [DataSourceProperty]
     public bool IsStripVisible { get => _isStripVisible; private set => Set(ref _isStripVisible, value, nameof(IsStripVisible)); }
 
+    [DataSourceProperty]
+    public bool IsChooseHintVisible { get => _isChooseHintVisible; private set => Set(ref _isChooseHintVisible, value, nameof(IsChooseHintVisible)); }
+
     /// <summary>The player's squad is chosen and nothing else is to be shown: the middle of the strip has its orders.</summary>
     [DataSourceProperty]
     public bool IsSquadIdle { get => _isSquadIdle; private set => Set(ref _isSquadIdle, value, nameof(IsSquadIdle)); }
@@ -221,7 +225,7 @@ public sealed class BoardHudVM : FordsViewModel
 
     public void ExecuteLog() => IsLogVisible = !IsLogVisible;
 
-    public void ExecuteDetails() => AreDetailsVisible = !AreDetailsVisible;
+    public void ExecuteDetails() => AreDetailsVisible = (_wantsDetails = !_wantsDetails) && _session.Phase == BoardPhase.Playing;
 
     public void ExecuteBegin() => BoardClick.Safely(_logger, "the begin button", _session.Begin);
 
@@ -275,6 +279,7 @@ public sealed class BoardHudVM : FordsViewModel
         CanOrder = _session.IsPlayersTurn;
         IsEnemyTurn = _session.Phase == BoardPhase.Playing && !own;
         CanGuard = _session.IsPlayersTurn && _selection.Squad is { Done: false };
+        AreDetailsVisible = _wantsDetails && _session.Phase == BoardPhase.Playing;
         HintText = deploying || _session.IsPlayersTurn ? BoardHudText.Hint(_selection, deploying, _selection.Hovered is { } hex ? match.Grid.KindAt(hex) : HexKind.Open) : "";
 
         if (deploying || !_hasBegun)
@@ -282,6 +287,7 @@ public sealed class BoardHudVM : FordsViewModel
         _hasBegun = true;
         ReadEvents(match);
         ReadStrip(match, deploying);
+        IsChooseHintVisible = AreOrdersVisible && !IsStripVisible && !IsTurnDue;
         ReadCalls(match);
         Muster.Refresh(match);
         ReadPlates(match);

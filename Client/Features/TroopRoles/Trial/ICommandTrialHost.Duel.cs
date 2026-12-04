@@ -21,11 +21,12 @@ internal partial interface ICommandTrialHost
     /// call it after the in-mission-tick marker.</summary>
     DuelSideReading ReadDuelSide(bool enemies, string troopId);
 
-    /// <summary>Takes every formation of both sides off AI control and orders it to stop, so neither side moves before the charge. A write: call it after the in-mission-tick marker.</summary>
+    /// <summary>Takes every formation of both sides off AI control and orders it to stop, so neither side moves before the charge; a side the duel walls gets Shield Wall at its own place
+    /// instead. A write: call it after the in-mission-tick marker.</summary>
     void DuelHoldBoth();
 
-    /// <summary>Takes every formation of both sides off AI control and orders it to charge; the watch gives it again at each read, since the team AI may take back a formation it splits. A write: call it
-    /// after the in-mission-tick marker.</summary>
+    /// <summary>Takes every formation of both sides off AI control and orders it to charge, or a walled side to keep its Shield Wall; the watch gives it again at each read, since the AI takes back
+    /// a formation that empties, and the player's team when the hero dies. A write: call it after the in-mission-tick marker.</summary>
     void DuelChargeBoth();
 
     /// <summary>Sets the duel's counts back to zero, so they start with the watch. A write: call it after the in-mission-tick marker.</summary>

@@ -18,7 +18,7 @@ Both fields are saved engine state, written by the host's load from the shipped 
 
 ### Solution Approach
 
-`MinorClanMigrationService` is pure: it asks `IMinorClanMigrationAdapter.Snapshot` for the raw facts of the four clans (clan id, culture id, template ids), decides, and applies through the adapter. `MinorClanMigrationBehavior` is the thin boundary: it listens to `OnGameLoadedEvent` and nothing else, catches and logs any fault, and persists nothing. `MinorClanMigrationModule` registers the adapter and the service and declares the behavior (`OwnsSaveData` is false, because the engine saves the clan fields).
+`MinorClanMigrationService` is pure: it asks `IMinorClanMigrationAdapter.Snapshot` for the raw facts of the four clans (clan id, culture id, template ids), decides, and applies through the adapter. `MinorClanMigrationBehavior` is the thin boundary: it listens to `OnGameLoadedEvent` and nothing else, catches and logs any fault, and persists nothing. `MinorClanMigrationModule` registers the adapter and the service and declares the behavior (`OwnsSaveData` is false, because the engine saves the clan fields). It also declares `TaomMinorFactionsModel`, the minor-clan lord refill chance (#1749, [minor-factions.md](minor-factions.md) "Lord refill").
 
 Entity state matrix (the migration writes data fields of a clan only, never a hero):
 
@@ -55,7 +55,7 @@ None. The four clan ids, the two target cultures and the clone naming (`taom_` +
 | `Main/Features/MinorClanMigration/MinorClanMigrationService.cs` | The decision |
 | `Main/Features/MinorClanMigration/MinorClanFacts.cs` | The raw facts of one clan |
 | `Main/Features/MinorClanMigration/Hooks/MinorClanMigrationBehavior.cs` | `OnGameLoaded` boundary |
-| `Main/Features/MinorClanMigration/MinorClanMigrationModule.cs` | Registration and the behavior declaration |
+| `Main/Features/MinorClanMigration/MinorClanMigrationModule.cs` | Registration, the behavior declaration and the refill model declaration |
 | `Main/Adapters/IMinorClanMigrationAdapter.cs`, `MinorClanMigrationAdapter.cs` | Reads and writes the two clan fields |
 | `Main/Composition/FeatureModules.cs` | The module line |
 
@@ -67,7 +67,7 @@ None. The four clan ids, the two target cultures and the clone naming (`taom_` +
 ## Tests
 
 - `TAOM.Tests/Features/MinorClanMigration/MinorClanMigrationServiceTests.cs`: old culture to new for each clan, already new, the two clans that keep their culture, each of the four clans' templates swapped in order, a missing clone, no clone at all, templates already clones, a template that is not an original leader, a clan outside the four, a fact for an unasked clan, the four ids asked, the log lines, a refusing adapter, and a second run changing nothing.
-- `TAOM.Tests/Features/MinorClanMigration/MinorClanMigrationWiringTests.cs`: the module line, no hand wiring in `IoC.cs` or `SubModule.cs`, the container graph, the load-only listener, the guarded handler.
+- `TAOM.Tests/Features/MinorClanMigration/MinorClanMigrationWiringTests.cs`: the module line, no hand wiring in `IoC.cs` or `SubModule.cs`, the container graph, the load-only listener, the guarded handler, the refill model's slot, factory, value and unchanged limit.
 - `TAOM.Tests/Features/Execution/ShippedClanSideCoverageTests.cs` (`LiveInstall`): the migration's target cultures and clones equal the shipped data.
 - The co-op row is in [coop-interop.md](coop-interop.md) ("Deliberately NOT gated").
 

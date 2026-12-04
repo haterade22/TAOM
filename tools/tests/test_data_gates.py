@@ -145,6 +145,17 @@ class SelectionTests(unittest.TestCase):
         gate = next(g for g in dg.GATES if g.id == "elephant-clips")
         self.assertEqual(gate.cmd, ("python", "tools/bind_elephant_clips.py", "--check"))
 
+    def test_a_package_the_level_list_and_its_tool_select_the_mesh_level_gate(self):
+        live = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/LOTRLOME_Armory/Assets/creature/mumakil/"
+        for path in (live + "sk_mumakil_harad_01_geo.tpac", "tools/tpac_mesh_levels.py", "tools/data/mesh_levels.json",
+                     "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/TAOM_Map/Assets/Icons/gundabad_geo.tpac"):
+            self.assertIn("mesh-levels", _ids(dg.select(dg.GATES, [path])), path)
+        for path in (TROOPS, LIVE_ARMORY, "tools/tpac_rdc.py"):
+            self.assertNotIn("mesh-levels", _ids(dg.select(dg.GATES, [path])), path)
+        gate = next(g for g in dg.GATES if g.id == "mesh-levels")
+        self.assertEqual(gate.cmd, ("python", "tools/tpac_mesh_levels.py", "check"))
+        self.assertIn("docs/features/kitless-mesh-export.md", gate.read_first)
+
     def test_the_action_sets_the_spider_clips_and_their_tools_select_the_spider_gates(self):
         armory = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/LOTRLOME_Armory/"
         for path in (armory + "ModuleData/action_sets.xml", armory + "ModuleData/monster_usage_sets.xml",

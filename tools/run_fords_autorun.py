@@ -60,6 +60,7 @@ RUNS_ROOT = r"E:\Temp\fords-runs"
 LOGS_DIR = r"C:\ProgramData\Mount and Blade II Bannerlord\logs"
 DONE_FILE = "fords_autorun_done.txt"
 STATUS_FILE = "fords_autorun_status.txt"
+COPIES_REPORT = True
 DEFAULT_WALL_LIMIT_SECONDS = 2400.0
 POLL_SECONDS = 5
 SCAN_SECONDS = 30
@@ -794,7 +795,8 @@ def convert_screenshots(folder, say):
 
 
 def collect(folder, bin_dir, done, started, pid, say):
-    """Copies the TAOM log, the JSON report and the engine logs into the run folder. Returns (log copy, report json)."""
+    """Copies the TAOM log, the JSON report (not when COPIES_REPORT is False: a wrapper whose mode writes none, run_board_autorun.py)
+    and the engine logs into the run folder. Returns (log copy, report json)."""
     log = Path(done["log"]) if done.get("log", "none") != "none" else None
     if log is None or not log.is_file():
         logs = [(p, p.stat().st_ctime) for p in (bin_dir / "Logs").glob("taom_debug_*.log")]
@@ -804,9 +806,13 @@ def collect(folder, bin_dir, done, started, pid, say):
     if report is None and log is not None:
         stamp = re.match(r"taom_debug_(.+)\.log$", log.name)
         report = log.with_name(f"fords_report_{stamp.group(1)}_run1.json") if stamp else None
+    targets = [("log", log)]
+    if COPIES_REPORT:
+        targets.append(("report", report))
+    targets.extend((("rgl", Path(LOGS_DIR) / f"rgl_log_{pid}.txt"),
+                    ("watchdog", Path(LOGS_DIR) / f"watchdog_log_{pid}.txt")))
     copies = {}
-    for label, source in (("log", log), ("report", report), ("rgl", Path(LOGS_DIR) / f"rgl_log_{pid}.txt"),
-                          ("watchdog", Path(LOGS_DIR) / f"watchdog_log_{pid}.txt")):
+    for label, source in targets:
         if source is not None and source.is_file():
             shutil.copy2(source, Path(folder) / source.name)
             copies[label] = Path(folder) / source.name

@@ -59,12 +59,19 @@ PieceFactory, PieceCost, ArmyDraft (Muster)     BoardSetupPrompt, BoardMissionLa
   (v1.5.7 `Mission.cs:6352`) cancels any blow the engine finds by itself, because the victim is not an enemy.
 - Every soldier and mount is `Invulnerable`. The stage makes a soldier `Mortal` only in the call that fells him. A blow that does not fell takes 1 health:
   `Invulnerable` does not stop a wound from `RegisterBlow` (only `Immortal` does, `Agent.cs:5504`), and the squad's hit points are the rules' own.
+- When a rider falls, his horse fades out 3 seconds later (`BoardFigure.SendAway`). It is `Invulnerable` too, and without the fade the engine's AI drives it about the
+  board. The engine clears a horse's rider when he dies, so a horse that still has a rider (one the blow did not kill) stays. The dead rider still holds the
+  horse, but the engine reads no inactive holder. Fords' `RiderlessMountRule` waits 20 s for a living soldier who mounts or dismounts; no board soldier
+  mounts, dismounts or claims a horse, so 3 s is safe here. At the end of a match in which a rider fell, the log has one line,
+  `[BoardIsSet] riderless horses: due=N sent=N kept=N`.
 - The soldiers have no formation. They stand and walk by `SetScriptedPositionAndDirection` with `NoAttack`.
 - The mission has no team AI, no morale, no battle-end logic and no player agent. The frame is [Fords of War](fords-of-war.md)'s.
 
 ### The board on the ground
 
-`BoardGroundFinder` looks for the most level place that holds the whole board around the middle of the field; hexes nobody can stand on are blocked in the rules. `BoardTiles` draws the
+`BoardGroundFinder` looks for the most level place that holds the whole board around the middle of the field; hexes nobody can stand on are blocked in the rules. A place that leaves a side
+fewer free deploy hexes than it has squads opens no match: `BoardOpening` writes `[BoardIsSet] <scene>: the board's place leaves the <side> side <n> free hexes for <m>
+squads; the match cannot start`, and the start goes back to the main menu. `BoardTiles` draws the
 outlines once and the coloured hexes when they are first needed. Three facts from the first runs:
 
 - Realm Borders' ground material draws after everything else, so the tiles covered the soldiers. A copy without `MaterialFlags.AlwaysDepthTest` (the engine's `render_after_postfx`) draws with the scene.
@@ -86,10 +93,10 @@ The lessons of the Seat of Seeing and the battle HUD apply: the middle of the sc
 |---|---|
 | Band, top | Both names and points, the three stones in the colour of their holder, whose turn, the round |
 | Plate over each squad | Its role mark, the soldiers left, its health, and the two states that matter most |
-| Strip, bottom middle | The player's squad on the left, the enemy's on the right. Between them one thing: the orders, the odds, or the dice of the strike the soldiers act out |
+| Strip, bottom middle | The player's squad on the left, the enemy's on the right. Between them one thing: the orders, the odds, or the dice of the strike the soldiers act out. On the player's turn with no squad chosen and none under the pointer, the hint line stands there instead: "Click one of your squads.", or the ground of the hex under the pointer. When none of the player's squads can act, the line goes and only the lit End turn button calls for the next step |
 | Calls, bottom left | The horns that are left, and the order of the chosen squad's role |
 | End of the turn, bottom right | Framed in gold when no squad can act any more |
-| Details, Log, Speed | Small buttons at the top right; the full cards and the log are hidden until asked for |
+| Details, Log, Speed | Small buttons at the top right; the full cards and the log are hidden until asked for. The cards show only while the match is in play; a click on Details in the muster takes effect when play begins |
 
 - **The side of an attack.** `BoardSelection.Origin`: the part of the enemy's hex under the pointer is the side to strike from (`BoardGeometry.SideAt`); near the middle it is the usual hex, the cheapest. The ground shows the way. A pointer on a soldier's chest counts for
   his hex and not for the one behind him (`BoardFieldView.UnderPointer`).
@@ -166,14 +173,15 @@ match after the looks, in the same start of the game.
   percent of a round robin: every kingdom against every other, 6 matches for each pairing and half, 3,900 matches on draft seed 1725 (about 2 minutes on 8 threads).
   That test prints each kingdom's worth; to measure `PieceCost`'s kingdom shares again, multiply each share by 1 + worth / 2 and run it until the worths stand still.
   Its output lists the share of wins for each role, which is where to look after a change of a role or a price.
-- `Play/`, `Muster/`, `Mode/`, `Client/`: geometry, playback, selection, muster, catalog, director, camera.
-- `tools/tests/test_run_board_autorun.py`: the launcher's arm file and judge.
+- `Play/`, `Muster/`, `Mode/`, `Client/`: geometry, playback, selection, muster, catalog, director, camera, the rosters, the menu entry, the module's wiring,
+  and the panel's hint line and Details cards (`BoardHudVMTests`).
+- `tools/tests/test_run_board_autorun.py`: the launcher's arm file, its judge and its printout of the result.
 - `tools/tests/test_ingame_verdict.py` (`BoardIsSetManifestTests`): the manifest `tools/ingame_checks/1721.toml` on the log lines that
   `BoardRunReportTests.RenderedLines_OfAPassAndAFail_AreTheOnesTheManifestFixturesHold` renders, and on the mode's error and `[Match]` lines.
 
 ## How to verify in game
 
-**Unattended:** `./build.ps1`, then `python tools/run_board_autorun.py --west gondor --east mordor --pictures 60`. It passes when the log has `[Check] id=taom.board-is-set.match result=pass` with `refused=0 wrong=0`.
+**Unattended:** `./build.ps1`, then `python tools/run_board_autorun.py --west gondor --east mordor --pictures 60`. It passes on `reason=final` and a match result in the done file, `refused=0 wrong=0` on every `[BoardIsSet][Match]` line, a `[BuildStamp]` of this checkout, and a log with no error of the mode and no CrashReport block. It prints the `[Check] id=taom.board-is-set.match` line beside them but does not judge it; `ingame_verdict.py --issue 1721` does.
 After a match played by hand, `python tools/ingame_verdict.py --issue 1721` judges the newest log the same way.
 
 **Error lines.** These faults write an `[ERROR] [BoardIsSet]` line: the start, a tick or the end of the mission (the first five, with the stack; a failed start goes
@@ -218,7 +226,8 @@ Its seeds give the same match each time. Three checks are still owed, for a pers
 without one), and the thicker woods, which were not judged from the pictures.
 
 **By a person (owed):** the pointer, the muster (including squad exchanges after seeing the ground), the panel in play, how clearly the five kinds of ground read, and how it feels:
-main menu, "The Board Is Set".
+main menu, "The Board Is Set". From #1743: the hint line at the start of each turn, the Details cards hidden in the muster and over the result, and the horse of a
+fallen rider fading out.
 
 ## Performance Notes
 

@@ -209,6 +209,13 @@ the ones under "Design Challenge" (`0x31FC45`, `0xD4546`, `0xD7516`, and the gat
   `renderMs` was 9.97 off and 9.85 on. In the windows with 1,850 to 2,000 soldiers on the field, the mean frame time was 13.26 ms off
   (17 windows) and 13.10 ms on (22 windows). The fix has no cost that this pair can measure. The render thread was sampled in both runs,
   but the samples were not compared: with the fix on, the frame was not slower, so there was no cost to locate.
+- **Second pair (2026-12-04), NVIDIA Smooth Motion off:** the same pair on trunk 146599b5e (1,851 soldiers at the start, Shadow
+  Type 2 in both logs). Median `avgMs` was 11.12 off and 11.54 on, median `p95Ms` 13.75 and 13.94, whole-run `renderMs` 7.08 and
+  7.00, and 7 and 5 frames took over 33 ms. The gap is main thread time, and the render thread sampler put no larger share of its
+  samples within 0x200 bytes of the patched site (0.241 percent off, 0.224 percent on). The render thread's samples with return
+  address 0xCE5F9 on the stack, the check the design decision named, were 3.31 percent off and 3.20 percent on (about 0.23 and
+  0.22 ms a frame, inside the 0.05 ms it allowed). Every gap is inside the run-to-run spread
+  of [perf-method.md](../ai-includes/perf-method.md) section 8, so the band is green.
 
 ## Changelog
 
@@ -217,4 +224,4 @@ the ones under "Design Challenge" (`0x31FC45`, `0xD4546`, `0xD7516`, and the gat
 ## GitHub Issue
 
 - **Issue:** #1707: [Soldiers' armour and cloth warp in battle while dynamic shadows are on](https://github.com/haterade22/TAOM/issues/1707)
-- **Status:** Open. The look in game and the live battle render-time check are owed.
+- **Status:** Open. The look in game and the player tests are owed.

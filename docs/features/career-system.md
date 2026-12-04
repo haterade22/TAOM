@@ -407,6 +407,15 @@ A keystone choice can shorten the global cooldown for the next activation via a 
 - **Designer convention — POSITIVE values only.** `<Mutation property="CooldownReduction" ... value="6"/>` means "shorten the next cooldown by 6 seconds." The `flat` calculator is `baseValue + value` (`BuiltInCalculators.cs:7-8`), so the mutated template's `CooldownReduction` is positive 6. `AbilityEffectExecutor` guards on `template.CooldownReduction > 0f` before calling `ApplyCooldownAdjustment`. A negative value would be silently rejected by that guard. Codex pass-2 (2026-06-02) caught a HIGH where the first XML rewrite emitted `-6`/`-9` and the entire feature was a no-op; fixed by re-running the script with the positive-value variant.
 - **History.** 98 mutations originally targeted `MaxCharge` (-20 / -30) under the charge-based system. After the #103 cooldown rework `MaxCharge` became unread; #104 Option B rewrote them via `tools/rename_maxcharge_to_cooldownreduction.py` (50 × 6, 48 × 9) preserving the 1.5× tier ratio. The `MaxCharge` property itself remains on `AbilityTemplateData` for back-compat — harmless dead but reflective-mutation pipeline (`MutationService`) would still write to it if a future XML re-introduces a mutation. Removing it is deferred (see Codex pass-2 LOW#2; tracked as future cleanup).
 
+#### Self heal (#1747)
+
+An `<AbilityTemplate>` may carry `self_heal`: the share of the caster's maximum health restored on each cast, from 0 to 1 (absent is 0). The loader warns and uses 0 for a value outside that range, a non-finite value or text it cannot parse (`CareerConfigProvider.ParseSelfHeal`). The property is `AbilityTemplateData.SelfHeal`, so a keystone can raise it with `<Mutation property="SelfHeal" calculator="flat" value="0.05"/>`.
+
+- **Where it runs:** `AbilityEffectExecutor.Execute` calls `AbilitySelfHeal.Apply(template, context)` after the archetype executor, with the mutated template. `MissionAbilityExecutionContext.HealCaster` writes `Agent.Health`, capped at `HealthLimit` (the engine rounds the written health up, so a limit with a fraction can end one point above it). It never lowers health or revives a dead agent, and in co-op only the peer that owns the caster heals it. Whether the new health reaches the other peers' puppets is UNVERIFIED, as for every `Agent.Health` write (see [coop-interop.md](coop-interop.md), `TroopRoleHitLogic`). The healed health stays after the battle: the engine hands the agent's health to the hero's campaign hit points when the agent leaves the mission.
+- **Cost:** one health write per cast, on the cast frame. The global cooldown is 30s.
+- **Shipped value:** only `warden_ability` (Nimrodel's Blessing) sets it, at `0.15`. The Infantry executor is shared by many careers, so the heal rides on the template; `RealAbilityTemplates_OnlyWardenBlessingHealsTheCaster` pins that.
+- **In-game check:** `HealCaster` writes `[Check] id=taom.career.self-heal`: `result=pass before=<n> after=<n> limit=<n>` when health rose (numbers in the invariant culture, at most one decimal), `result=fail` with the same fields when the write did not raise it, and `result=skip` with `reason=full-health`, `reason=bad-input` (dead caster, or a limit or share that is not finite and positive), `reason=no-live-caster` or `reason=not-owned-here` otherwise. Each skip reason is its own Outcomes key, so each one writes once per process. The manifest is `tools/ingame_checks/1747.toml`, pinned to the branch base on origin with `absence = "not-reached"`.
+
 #### In-battle UX
 
 - Abilities start ready at battle open.
@@ -479,7 +488,7 @@ Same fallback policy as the runtime grant: missing roster → log + leave the yo
 | `Main/Features/CareerSystem/CareerLootShares.cs` | The `LootGold` rule over the battle reward model's winner shares, generic over the winner so it runs without the game (#769 E11) |
 | `Main/Features/CareerSystem/CareerPassiveMath.cs` | Pure arithmetic for the Ammo and StealthBonus consumers (`ApplyFactor` / `ApplyFlat` live on `CareerPassiveService`) |
 | `Main/Features/CareerSystem/Mutations/` (6 files) | Calculator registry + built-in calculators + mutation service |
-| `Main/Features/CareerSystem/Abilities/` (25 files, plus 3 in `Executors/`) | CareerAbility (with `AdjustCooldown`), ability service (with `ApplyCooldownAdjustment`), effect registry, the 3 executors, buff tracker, execution context, `IAbilityActivationController` / `AbilityActivationController`, `IAbilityEffectExecutor` / `AbilityEffectExecutor` with `IAbilityInputAdapter` + `IMissionTimeProvider` + impls, and `CareerAgentStatService` (per-hit maths, troop counters and their tallies) |
+| `Main/Features/CareerSystem/Abilities/` (27 files on 2026-12-04, plus 3 in `Executors/`) | CareerAbility (with `AdjustCooldown`), ability service (with `ApplyCooldownAdjustment`), effect registry, the 3 executors, buff tracker, execution context, `AbilitySelfHeal` (#1747), `IAbilityActivationController` / `AbilityActivationController`, `IAbilityEffectExecutor` / `AbilityEffectExecutor` with `IAbilityInputAdapter` + `IMissionTimeProvider` + impls, and `CareerAgentStatService` (per-hit maths, troop counters and their tallies) |
 | `Main/Features/CareerSystem/Hooks/CareerTroopHooks.cs` | The three troop counters' seam: fear, knockdown resistance and crush hold, each taking the `ICareerAgentStatService` the caller holds |
 | `Main/Features/CareerSystem/Diagnostics/` (6 files) | `taom.career_perks`: `CareerPerkRows` (row gathering), `CareerPerkMissionProbe` (mission block), `CareerPerkReport` (rendering, `ByClass`), `CareerPerkConsumerMap` (consumer text), `CareerPerkSnapshot`, `CareerPerkLogPolicy` |
 | `Main/Features/CareerSystem/CareerCampaignBehavior.cs` | Campaign lifecycle events |
@@ -518,7 +527,7 @@ Same fallback policy as the runtime grant: missing roster → log + leave the yo
 |-----------|---------|----------|
 | HeroCareerDataTests | 12 | Domain data class |
 | CareerDataServiceTests | 27 | CRUD + persistence round-trip, flags, `ResetForNewCampaign` |
-| CareerConfigProviderTests | 82 | XML parsing + missing file, a career element that fails to parse staying declared (#1046), `max_picks`, `point_levels`, `tree_version`, retrain gold, multi-effect options and the authored-element cap, `troop_class` (fail closed, the `attack_type_mask` grammar), `attack_type_mask` only on the mask-gated types, the class-filtered and mask-gated sets, a NaN or infinite `magnitude` loading as 0 |
+| CareerConfigProviderTests | 91 | XML parsing + missing file, a career element that fails to parse staying declared (#1046), `max_picks`, `point_levels`, `tree_version`, retrain gold, multi-effect options and the authored-element cap, `troop_class` (fail closed, the `attack_type_mask` grammar), `attack_type_mask` only on the mask-gated types, the class-filtered and mask-gated sets, a NaN or infinite `magnitude` loading as 0 |
 | CareerRegistryTests | 56 | Lookup + `IsCareerDeclared` + eligibility + tier gating, `point_levels` budgets, `GetNextPointLevel`, `GetRetrainCost` |
 | MutationCalculatorRegistryTests | 8 | All 5 built-in calculators |
 | CareerPassiveServiceTests | 71 | Cache refresh + magnitude aggregation, mask buckets, `GetTroopMagnitude` by troop class and hit mask, `ApplyFactor` / `ApplyFlat` reading a class-filtered type army-wide, `ScaleByPassive` (scale, the floor at 0 with no cliff at -1, event line only when the number moved), `ApplyFlat` by troop class (literal count after a factor, a NaN factor frame), `ApplyWoundRecovery` (starving, zero, NaN and prisoner paths untouched, a total below -1 never wounds) (`RequiresGame`) |
@@ -529,7 +538,8 @@ Same fallback policy as the runtime grant: missing roster → log + leave the yo
 | CareerPerkRowsTests | 7 | `taom.career_perks` rows: hit-kind breakdown for the mask-gated types only, per-class view for the class-filtered ones (`RequiresGame`) |
 | CareerEffectLocalizationTests | 8 | Every effect label and the six class phrases are keyed literals registered in all 13 strings files; the five retired fragment keys are gone; the strings file ends with one blank line |
 | TroopClassMaskTests | 7 | `TroopClassMapper`: an explicit expected row for every `FormationClass` value (a new engine value fails), `troop_class` name parsing in the `attack_type_mask` grammar |
-| MutationServiceTests | 5 | Template cloning + mutation application |
+| MutationServiceTests | 7 | Template cloning + mutation application |
+| AbilitySelfHealTests | 31 | #1747: the heal share, its skip reasons, the rendered `[Check]` lines, the executor wiring and the thread note |
 | MutationParamsTests | 7 | GetFloat: valid, missing key, unparseable, negative, NaN, ±Infinity |
 | CareerAbilityTests | 29 | Charge types + cooldown + activation + ReadyProgress01 |
 | CareerAbilityServiceTests | 17 | Force-CooldownOnly + configured cooldown duration + GetCooldownRemaining (hero present/absent) + IsAbilityReady transitions |
@@ -547,7 +557,7 @@ Same fallback policy as the runtime grant: missing roster → log + leave the yo
 | CareerLifecycleServiceTests | 23 | Legacy-career fallback, the unknown-career clear and the foreign-choice repair pass |
 | CareerChoiceObjectVMTests | 6 | Diamond icon (first passive, keystone fallback) and the unavailable state (`RequiresGame`) |
 | CareerEffectDisplayMapTests | 15 | Icon, label and Active Effects line format per effect type, the three counters, the class suffix; one Icons row per enum value (`RequiresGame` on 3 of the 15, the `Format` tests) |
-| CareerChoicesIntegrationTests | 15 | Shipped XML: groups, passive cap, original trees unchanged by multi-effect, `troop_class` and mask placement, no phantom type, no magnitude above the loader bound |
+| CareerChoicesIntegrationTests | 16 | Shipped XML: groups, passive cap, original trees unchanged by multi-effect, `troop_class` and mask placement, no phantom type, no magnitude above the loader bound |
 | CareerChoiceIntegrityTests | 7 | Shipped XML: groups, roots and ability templates resolve, single ownership, a fork or paced career is `tree_version` 2 or more, no career mixes fork and unlimited groups |
 | CareerPerkReportTests | 18 | `taom.career_perks` rendering, `ByClass`, a per-class count row for `TroopTraining`, a consumer line for every consumed type |
 | CareerPerkMissionTeardownTests | 7 | The mission-end hit summary on `OnEndMission` and `OnRemoveBehavior` (`RequiresGame`) |

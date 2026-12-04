@@ -93,8 +93,8 @@ were asked to, held the bracing usage, met the passive usage conditions and play
 (end_usage_is_brace). It is an experiment: it passes when the probe ran, whatever the counts are (docs/features/troop-roles.md, "The brace probe (#1652 slice 10, an experiment)").
 --steps brace_probe_spear is the same experiment with 40 Gundabad spearmen, whose bracing usage is an alternative one, and it too runs alone or beside enter and never beside another roles step.
 
-The duel step (#1670, alone, or with enter, and never beside another step) fights troop A against troop B for the balance runs: --steps roles_duel --duel <a>,<count>,<b>,<count>[,player|enemy].
-The last word is the side A stands on (default player). Repeat --duel for more battles: they run one after the other in one game (#1678), each in a mission of its own, and the arm file has one duel
+The duel step (#1670, alone, or with enter, and never beside another step) fights troop A against troop B for the balance runs: --steps roles_duel --duel <a>,<count>,<b>,<count>[,player|enemy[,charge|wall]].
+The fifth word is the side A stands on (default player); a sixth word wall puts A in Shield Wall at its own place while B charges (#1738, #1740; default charge). Repeat --duel for more battles: they run one after the other in one game (#1678), each in a mission of its own, and the arm file has one duel
 line for each. Each count is a whole number from 1 to 99. The game fields the two troops alone, moves the hero behind his own side and out of every count, orders both sides to charge, watches until
 a side has no fighting man left or 150 mission seconds, and writes one line with both sides' numbers for each battle. --fixed-step-ms N makes every frame add N mission milliseconds, so the battle runs
 as fast as the PC draws frames, and --no-draw leaves the scene out of the frames. The wrapper refuses the step without a battle, and these flags without the step; the game refuses an id it does not
@@ -115,8 +115,8 @@ when any mesh has no material or the engine's default one, unless its name is in
 The far_cost step (docs/features/mission-perf-heartbeat.md, "The far_cost step") fields the 950 against 900 armies of roles_full with AI paused and the Seat camera fixed (--steps far_cost, alone or with enter),
 times 41 windows (five rounds of A S A L A H30 A H0 plus a closing A, 8 s each with the first 2 s dropped), defaults --live-limit to 540 s, copies engine_config.txt before the start and, after the game ends in any way
 once no game process of this run is alive, atomically writes those bytes back whenever the file differs (logging one line with the first differing option without failing the run by that alone; a restore failure fails the run
-and names engine_config.before.txt in the run folder), and prints each arm's difference to the mean of its two neighbouring A windows (by window number) with the A spread, "no change on this PC" naming the options and their
-values when an arm lowers nothing, and "no difference" below twice that spread.
+and names engine_config.before.txt in the run folder), and prints each arm's difference to the mean of its two neighbouring A windows (by window number) with the A spread (the sample stdev of the A residuals, each A window n
+minus the mean of A windows n - 2 and n + 2, which leaves out a slow drift over the battle), "no change on this PC" naming the options and their values when an arm lowers nothing, and "no difference" below twice that spread.
 
 The helmets steps (#1728, docs/features/skeleton-buffer-guard.md, "The helmets_full steps") field 1,500 Erebor dwarf foot soldiers with helmets on each side with Host Size Limit raised in memory to 4,080 slots
 and Large Battles at 3,400 slots. --steps helmets_full_off (forces budget off via HelmetFitTrial.Override) and --steps helmets_full (forces budget on via HelmetFitTrial.Override) can run alone or together in one launch (--steps helmets_full_off,helmets_full),
@@ -265,10 +265,12 @@ KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + R
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")
 
-# The duel's counts, ids and sides, the game's rules (Main/Features/TroopRoles/DuelTrialRules.cs MaxCount, IdProblem and Row), so the wrapper refuses what the game would.
+# The duel's counts, ids, sides and orders, the game's rules (Main/Features/TroopRoles/DuelTrialRules.cs MaxCount, IdProblem and Row), so the wrapper refuses what the game would.
 MAX_DUEL_COUNT = 99
 DUEL_ID = re.compile(r"[A-Za-z0-9_.-]+")
 DUEL_SIDES = ("player", "enemy")
+# The order of A (#1738, #1740): charge, the default, which the arm line leaves out, or wall, A in Shield Wall at its own place while B charges.
+DUEL_ORDERS = ("charge", "wall")
 # The range of the fixed step, the game's (CommandTrialOptions.cs MinFixedStepMs and MaxFixedStepMs).
 MIN_STEP_MS, MAX_STEP_MS = 1, 50
 
@@ -406,12 +408,20 @@ def format_far_cost_arm_options(arm, options):
 
 
 def summarize_far_cost(windows, metric="frame_mean_ms"):
-    """Per-arm mean difference to its neighbouring A windows, the A spread (sample stdev), and the 2-spread verdict."""
+    """Per-arm mean difference to its neighbouring A windows, the A spread (sample stdev of A residuals: each A window minus the mean of the A windows two numbers before and after it, leaving out slow drift over the battle), and the 2-spread verdict."""
     by_number = {w["number"]: w for w in windows}
     a_rows = [w for w in windows if w["arm"] == "A"]
     a_vals = [w[metric] for w in a_rows if math.isfinite(w[metric])]
+    a_residuals = []
+    for row in a_rows:
+        left = by_number.get(row["number"] - 2)
+        right = by_number.get(row["number"] + 2)
+        if (left is None or right is None or left["arm"] != "A" or right["arm"] != "A"
+                or not all(math.isfinite(w[metric]) for w in (row, left, right))):
+            continue
+        a_residuals.append(row[metric] - 0.5 * (left[metric] + right[metric]))
     a_mean = statistics.fmean(a_vals) if a_vals else None
-    a_spread = statistics.stdev(a_vals) if len(a_vals) >= 2 else None
+    a_spread = statistics.stdev(a_residuals) if len(a_residuals) >= 2 else None
     a_opts = {w["options"] for w in a_rows if w.get("options") is not None}
     arms = {}
     for arm in FAR_COST_ARMS:
@@ -838,20 +848,24 @@ EPILOG = (
 
 
 def duel_row(text):
-    """One battle, a,count_a,b,count_b[,player|enemy], as the arm file writes it: trimmed, with its side. Refuses what the game would."""
+    """One battle, a,count_a,b,count_b[,player|enemy[,charge|wall]], as the arm file writes it: trimmed, with its side, and with the order of A only when it is wall.
+    An empty side is the player's and an empty order is charge, as the game reads them. Refuses what the game would."""
     parts = [part.strip() for part in text.split(",")]
-    if len(parts) not in (4, 5):
-        raise argparse.ArgumentTypeError(f"{text!r} is not a,count_a,b,count_b[,player|enemy]")
+    if len(parts) not in (4, 5, 6):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a,count_a,b,count_b[,player|enemy[,charge|wall]]")
     for troop in parts[0], parts[2]:
         if not DUEL_ID.fullmatch(troop):
             raise argparse.ArgumentTypeError(f"{troop!r} is not a troop id")
     for count in parts[1], parts[3]:
         if not re.fullmatch(r"[0-9]+", count) or not 1 <= int(count) <= MAX_DUEL_COUNT:
             raise argparse.ArgumentTypeError(f"a duel count is a whole number from 1 to {MAX_DUEL_COUNT}, not {count!r}")
-    side = parts[4] if len(parts) == 5 else DUEL_SIDES[0]
+    side = parts[4].lower() if len(parts) >= 5 and parts[4] else DUEL_SIDES[0]
     if side not in DUEL_SIDES:
-        raise argparse.ArgumentTypeError(f"the side of A is {' or '.join(DUEL_SIDES)}, not {side!r}")
-    return ",".join((parts[0], str(int(parts[1])), parts[2], str(int(parts[3])), side))
+        raise argparse.ArgumentTypeError(f"the side of A is {' or '.join(DUEL_SIDES)}, not {parts[4]!r}")
+    order = parts[5].lower() if len(parts) == 6 and parts[5] else DUEL_ORDERS[0]
+    if order not in DUEL_ORDERS:
+        raise argparse.ArgumentTypeError(f"the order of A is {' or '.join(DUEL_ORDERS)}, not {parts[5]!r}")
+    return ",".join((parts[0], str(int(parts[1])), parts[2], str(int(parts[3])), side) + ((order,) if order != DUEL_ORDERS[0] else ()))
 
 
 def step_ms(text):
@@ -868,7 +882,7 @@ def step_ms(text):
 def duel_problem(known, steps):
     """Why the duel flags cannot run, or None: the duel step needs a battle, and the flags need the duel step."""
     if "roles_duel" in steps:
-        return None if known.duel else "roles_duel needs --duel a,count_a,b,count_b[,player|enemy], once for each battle"
+        return None if known.duel else "roles_duel needs --duel a,count_a,b,count_b[,player|enemy[,charge|wall]], once for each battle"
     given = [flag for flag, value in (("--duel", known.duel), ("--fixed-step-ms", known.fixed_step_ms), ("--no-draw", known.no_draw)) if value]
     return ", ".join(given) + " are read only by the roles_duel step; name it in --steps" if given else None
 
@@ -950,9 +964,9 @@ def build_parser():
                         + ". The mesh probe step runs only when named, with enter and --mesh-probe: " + ", ".join(MESH_PROBE_STEPS)
                         + ". The far_cost step runs only when named, alone or with enter and no other step: " + ", ".join(FAR_COST_STEPS)
                         + ". The helmets steps run only when named, alone, beside each other, or with enter only: " + ", ".join(HELMETS_STEPS))
-    parser.add_argument("--duel", type=duel_row, action="append", metavar="A,COUNT,B,COUNT[,SIDE]",
-                        help=f"roles_duel: one battle, two troop ids with their counts (1 to {MAX_DUEL_COUNT}) and the side A stands on, player (the defenders, the default) or enemy (the attackers); "
-                             "repeat it for more battles in the same game")
+    parser.add_argument("--duel", type=duel_row, action="append", metavar="A,COUNT,B,COUNT[,SIDE[,ORDER]]",
+                        help=f"roles_duel: one battle, two troop ids with their counts (1 to {MAX_DUEL_COUNT}) and the side A stands on, player (the defenders, the default) or enemy (the attackers), "
+                             "and the order of A, charge (the default) or wall (Shield Wall at its own place while B charges); repeat it for more battles in the same game")
     parser.add_argument("--fixed-step-ms", type=step_ms, help=f"roles_duel: the mission milliseconds each frame adds ({MIN_STEP_MS} to {MAX_STEP_MS}); default: real time")
     parser.add_argument("--no-draw", action="store_true", help="roles_duel: do not draw the scene")
     parser.add_argument("--mesh-probe", help="mesh_probe: a comma list of metamesh names that must exist; the picture shows whether they draw")
