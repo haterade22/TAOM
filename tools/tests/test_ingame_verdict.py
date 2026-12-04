@@ -3436,5 +3436,49 @@ class Claims1715Tests(unittest.TestCase):
         self.assertEqual(judge([skip] + days[:6] + [failed]), iv.FAIL)
 
 
+class PartySearch1731Tests(unittest.TestCase):
+    """The real 1731.toml check against the line PartySearchMixin.PassCheckOnce writes (its detail and the id in
+    PartyTroopSearch.FilterCheckId), so a field or id renamed in either file fails here, not as a check that stays
+    NOT REACHED (lessons/testing-qa.md, a verdict manifest needs a test that renders the real line)."""
+
+    def setUp(self):
+        manifest = iv.load_manifest(TOOLS / "ingame_checks" / "1731.toml", 1731)
+        self.assertEqual(len(manifest.checks), 1)
+        self.check = manifest.checks[0]
+        search = (REPO / "Client" / "Features" / "PartySearch" / "PartyTroopSearch.cs").read_text(encoding="utf-8")
+        found_id = re.search(r'FilterCheckId = "([^"]+)"', search)
+        self.assertIsNotNone(found_id, "PartyTroopSearch.FilterCheckId is gone")
+        self.assertEqual(self.check.id, found_id.group(1))
+        mixin = (REPO / "Client" / "Features" / "PartySearch" / "PartySearchMixin.cs").read_text(encoding="utf-8")
+        found = re.search(r'Outcomes\.Pass\(PartyTroopSearch\.FilterCheckId, "", \$"([^"]*)"\)', mixin)
+        self.assertIsNotNone(found, "PartySearchMixin writes no Outcomes.Pass detail for the filter check")
+        self.detail = found.group(1)
+        module = (REPO / "Main" / "Features" / "PartySearch" / "PartySearchModule.cs").read_text(encoding="utf-8")
+        self.category = re.search(r'PatchCategory = "([^"]+)"', module).group(1)
+
+    def verdict(self, *lines):
+        rows = [(None, i + 1, f"[2026-12-04 10:00:{i:02d}] [INFO] {line}") for i, line in enumerate(lines)]
+        return iv.judge_segment(self.check, rows, []).verdict
+
+    def check_line(self, side, hidden):
+        return f"[Check] id={self.check.id} result=pass " + self.detail.replace("{side}", side).replace("{hidden}", str(hidden))
+
+    def test_the_line_the_mixin_writes_passes(self):
+        for side in ("left", "right"):
+            with self.subTest(side=side):
+                self.assertEqual(self.verdict(self.check_line(side, 12)), iv.PASS)
+
+    def test_no_line_is_not_reached(self):
+        self.assertEqual(self.verdict("[PartySearch] some other line"), iv.NOT_REACHED)
+
+    def test_a_swallowed_fault_fails_even_after_a_pass(self):
+        swallowed = "[Swallowed] feature=PartySearch site=PartySearchMixin.SetQuery first=NullReferenceException. x"
+        self.assertEqual(self.verdict(self.check_line("left", 3), swallowed), iv.FAIL)
+
+    def test_patch192_that_did_not_apply_fails(self):
+        failed = f"[PatchApply] {self.category} FAILED (Harmony stops a category at its first failing class): System.Exception: x"
+        self.assertEqual(self.verdict(self.check_line("right", 3), failed), iv.FAIL)
+
+
 if __name__ == "__main__":
     unittest.main()
