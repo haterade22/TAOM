@@ -190,6 +190,10 @@ the frame's weight, long words in other languages) and the load time of the pict
    choice and return to the battle: within about half a second the three rings change to flat
    colours on a dark track, with the centre, rims, leaf and ammo capsule unchanged. Pick Default:
    the stone rings come back as in step 1.
+8. The effect bar, the company marks and the crosshair plate, without a person at the keys:
+   `python tools/run_command_trial.py --steps roles_show` fights one battle with the hero in the
+   line and saves six pictures ([the show step](troop-roles.md#the-thousand-soldier-steps-frame-time)).
+   The step line says what he held. Whether the pictures look right is seen by a person only.
 
 ## Changelog
 

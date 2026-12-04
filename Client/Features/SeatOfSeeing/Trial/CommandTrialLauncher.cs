@@ -42,7 +42,8 @@ internal sealed class CommandTrialLauncher
                 return "start_refused";
             }
 
-            var hero = objects.GetObject<BasicCharacterObject>(SeatTrialRoster.Hero);
+            var heroId = SeatTrialRoster.HeroFor(_options.Steps);
+            var hero = objects.GetObject<BasicCharacterObject>(heroId);
             Game.Current.PlayerTroop = hero;
 
             var player = Combatant("{=!}Seat trial, defenders", CultureOf(duel?.PlayerGroup.Id, objects) ?? objects.GetObject<BasicCultureObject>(SeatTrialRoster.PlayerCultureFor(_options.Steps)), BattleSideEnum.Defender);
@@ -53,7 +54,7 @@ internal sealed class CommandTrialLauncher
             var enemy = Combatant("{=!}Seat trial, attackers", CultureOf(duel?.EnemyGroup.Id, objects) ?? objects.GetObject<BasicCultureObject>(SeatTrialRoster.EnemyCultureFor(_options.Steps)), BattleSideEnum.Attacker);
             Fill(enemy, SeatTrialRoster.EnemyFor(_options.Steps, duel), objects);
 
-            _logger.LogInfo($"[SeatTrial] launching scene {_options.Scene}: {player.CountOfCharacters} defenders with {SeatTrialRoster.Hero}, {enemy.CountOfCharacters} attackers");
+            _logger.LogInfo($"[SeatTrial] launching scene {_options.Scene}: {player.CountOfCharacters} defenders with {heroId}, {enemy.CountOfCharacters} attackers");
             BannerlordMissions.OpenCustomBattleMission(_options.Scene, hero, player, enemy, true, null, "", "", Noon);
             return null;
         }

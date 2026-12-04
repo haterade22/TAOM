@@ -32,7 +32,7 @@ internal static class CommandTrialRun
         StaminaSettingsProvider.TrialOn = StaminaTrialRows.NamedIn(options.Steps);
         TroopRoleSettingsProvider.TrialOff = RolesTrialRows.ThousandOffNamedIn(options.Steps);
         TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps) && !TroopRoleSettingsProvider.TrialOff;
-        LargeBattlesSettingsProvider.TrialOn = RolesTrialRows.ThousandNamedIn(options.Steps) || RolesTrialRows.FullNamedIn(options.Steps) || RolesTrialRows.WargFullNamedIn(options.Steps);
+        LargeBattlesSettingsProvider.TrialOn = RolesTrialRows.ThousandNamedIn(options.Steps) || RolesTrialRows.FullNamedIn(options.Steps) || RolesTrialRows.WargFullNamedIn(options.Steps) || RolesTrialRows.ShowNamedIn(options.Steps);
         BattleLoadDiagnosticsSettingsProvider.TrialProfile = RolesTrialRows.WargFullNamedIn(options.Steps);
     }
 

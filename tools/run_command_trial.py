@@ -71,6 +71,8 @@ once a second it counts the live wargs and the bites; every 5 real seconds it wr
 held 1,620 soldiers, 150 wargs stood on it and they bit. The run fails when the log holds no [TickProfile] line that names BehaviorTreeMissionLogic (the profiler was not armed, so the run cannot show where the frame went) or holds an [ERROR] line of the wargs ([Warg]).
 tools/warg_scan_windows.py sets the windows after the first bite beside the [TickProfile] and [MissionPerf] lines of the same seconds. Run it on a build before the warg scan change (#1717) and on one after, each in a game of its own.
 
+The roles_show step (alone: enter leaves the view in the Seat, where the crosshair plate never shows) films and pictures the battle interface: it fields 220 Gondor troops with a Fountain Guard hero against 270 Gundabad troops, opens the order panel twice, lets the hero fight on the AI while aiming at the nearest enemy and keeping him alive, pauses on player control to look at nearby soldiers for the crosshair plate, saves hud_roles_show_*.png pictures and passes when the hero held at least two effects at once, focused a soldier within 10 m for at least a second and opened the panel twice.
+
 The roles_spears step (#1652 slice 10, alone, or with enter, and never beside another roles step) measures the reach trait: it fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen, orders the charge,
 watches about 90 real seconds or until a side has lost 70 percent, saves hud_roles_spears.png and reports reach_thrusts, reach_asks and reach_knockbacks. It is a measurement: it passes when it ran
 (reach_thrusts above 0), and reach_knockbacks is reported, not required (docs/features/troop-roles.md, "Spears that matter: set spear and reach (#1652)").
@@ -227,7 +229,9 @@ SLOW_STEPS = ("roles_slow",)
 FULL_STEPS = ("roles_full",)
 # warg_full (#1717) fields 180 warg riders and 700 orcs on foot against 880 Rohirrim on foot, with the tick profiler in its full mode, and counts the live wargs and their bites in every window; it follows roles_full in the rows list.
 WARG_FULL_STEPS = ("warg_full",)
-ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + FULL_STEPS + WARG_FULL_STEPS + BRACE_STEPS
+# roles_show fields 220 Gondor troops with a Fountain Guard hero against 270 Gundabad troops for pictures of the effect bar, company marks and crosshair plate; it follows warg_full in the rows list.
+SHOW_STEPS = ("roles_show",)
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + FULL_STEPS + WARG_FULL_STEPS + SHOW_STEPS + BRACE_STEPS
 # The chariot step, the step name of Main/Features/Chariot/ChariotTrialRows.cs: six chariot riders in the player's army against the crew battle's melee enemy,
 # held, charged and held again while the Seat follows one of them from close by. It runs only when --steps names it, beside enter and no other step.
 CHARIOT_STEPS = ("chariot_gaits",)
@@ -374,7 +378,7 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None):
 
 def normalised_steps(text):
     """The steps in the table's order, names lower-cased and trimmed, duplicates dropped. None means every step of STEPS, which holds no crew and no stamina step.
-    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step, the warg step or the chariot step beside any step but enter, or a stamina step beside any step but another stamina step, or the roles step beside any step but enter (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
+    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step, the warg step or the chariot step beside any step but enter, or a stamina step beside any step but another stamina step, or the roles step beside any step but enter, or roles_show beside enter (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
     if text is None:
         return STEPS
     names = {name.strip().lower() for name in text.split(",") if name.strip()}
@@ -400,6 +404,8 @@ def normalised_steps(text):
     outside = sorted(names - set(STAMINA_STEPS))
     if names & set(STAMINA_STEPS) and outside:
         raise ValueError("a stamina step runs beside other stamina steps only, in a battle of its own; it cannot share it with: " + ", ".join(outside))
+    if names & set(SHOW_STEPS) and "enter" in names:
+        raise ValueError("roles_show runs alone: enter leaves the view in the Seat, where the crosshair plate never shows")
     roles_beside = sorted(names - set(ROLES_STEPS) - {"enter"})
     if names & set(ROLES_STEPS) and roles_beside:
         raise ValueError("a roles step runs with enter only, in a battle of its own; it cannot share it with: " + ", ".join(roles_beside))
@@ -498,7 +504,7 @@ def build_parser():
                         + ", ".join(CREW_STEPS) + ". The stamina steps run only when named, beside each other and no other step: " + ", ".join(STAMINA_STEPS)
                         + ". The spider step runs only when named, with enter and no other step: " + ", ".join(SPIDER_STEPS)
                         + ". The warg step runs only when named, with enter and no other step: " + ", ".join(WARG_STEPS)
-                        + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run: " + ", ".join(ROLES_STEPS)
+                        + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run (" + ", ".join(SHOW_STEPS) + " runs alone): " + ", ".join(ROLES_STEPS)
                         + ". The chariot step runs only when named, with enter and no other step: " + ", ".join(CHARIOT_STEPS)
                         + ". The mesh probe step runs only when named, with enter and --mesh-probe: " + ", ".join(MESH_PROBE_STEPS))
     parser.add_argument("--duel-a", type=duel_id, help="roles_duel: the troop id of side A")

@@ -54,8 +54,12 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
         Deployment = false;
     }
 
+    internal bool ThrowInScreenshot;
+
     public void Screenshot(string fileName)
     {
+        if (ThrowInScreenshot)
+            throw new InvalidOperationException("screenshot failed");
         Screenshots.Add(fileName);
         ScreenshotTimes.Add(Time);
         _realExtra += ScreenshotCostSeconds;

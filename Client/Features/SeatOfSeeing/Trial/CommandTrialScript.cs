@@ -96,10 +96,14 @@ internal sealed partial class CommandTrialScript
     /// <summary>From <c>SeatView.OnMissionTick</c>: samples the hero's position and the mission time, then resumes a step parked on <see cref="Verdict.InMissionTick"/>.</summary>
     internal void OnMissionTick()
     {
-        if (IsDone)
+        if (IsDone && !_showEndOwed)
             return;
         try
         {
+            if (_showEndOwed)
+                EndShowFight();
+            if (IsDone)
+                return;
             _heroAt = _host.HeroPosition();
             _heroTime = _host.MissionTime;
             if (_awaitsMissionTick)
@@ -165,6 +169,7 @@ internal sealed partial class CommandTrialScript
         _host.ReleaseTime();
         _host.StaminaReleaseForced();
         _host.BraceReleaseLater();
+        _showEndOwed = _showHeroFights;
         if (_host.PanelOpen)
             _host.ClosePanel(asPlayer: true);
     }
@@ -195,14 +200,23 @@ internal sealed partial class CommandTrialScript
 
     private void Abort(Exception ex)
     {
+        if (IsDone)
+        {
+            _logger.LogError($"[SeatTrial] the clean-up after the script failed: {ex}");
+            return;
+        }
+
         IsDone = true;
         _host.SetInput(null);
         _host.ReleaseCameraTrial();
         _host.StaminaReleaseForced();
         _host.BraceReleaseLater();
+        _showEndOwed = _showHeroFights;
         var name = _index < _steps.Count ? _steps[_index].Name : "none";
         _logger.LogError($"[SeatTrial] the script failed in step {name}: {ex}");
         _finished("script_failed");
+        if (_host.PanelOpen)
+            _host.ClosePanel(asPlayer: true);
     }
 
     private static string Bit(bool value) => value ? "1" : "0";

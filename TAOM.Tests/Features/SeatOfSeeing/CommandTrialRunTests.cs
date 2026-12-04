@@ -325,6 +325,10 @@ public class CommandTrialRunTests
         Assert.IsFalse(TroopRoleSettingsProvider.TrialOff);
         Assert.IsTrue(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn, "the large battle needs the whole slot budget");
 
+        Arm("out=E:/trial-out", "steps=roles_show");
+        Assert.IsTrue(TroopRoleSettingsProvider.TrialOn);
+        Assert.IsTrue(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn, "491 men are more than a small saved battle size");
+
         Arm("out=E:/trial-out", "steps=roles_battle");
         Assert.IsTrue(TroopRoleSettingsProvider.TrialOn);
         Assert.IsFalse(TroopRoleSettingsProvider.TrialOff);

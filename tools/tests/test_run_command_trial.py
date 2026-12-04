@@ -1363,7 +1363,7 @@ class BraceProbeStepTests(unittest.TestCase):
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows[-2:], trial.BRACE_STEPS)
         self.assertEqual(trial.BRACE_STEPS, ("brace_probe", "brace_probe_spear"))
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.SLOW_STEPS + trial.FULL_STEPS + trial.WARG_FULL_STEPS + trial.BRACE_STEPS)
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.SLOW_STEPS + trial.FULL_STEPS + trial.WARG_FULL_STEPS + trial.SHOW_STEPS + trial.BRACE_STEPS)
 
     def test_the_brace_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1500,7 +1500,7 @@ class RolesStepTests(unittest.TestCase):
         names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows, trial.ROLES_STEPS)
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "roles_slow", "roles_full", "warg_full", "brace_probe", "brace_probe_spear"))
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "roles_slow", "roles_full", "warg_full", "roles_show", "brace_probe", "brace_probe_spear"))
 
     def test_every_roles_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -2013,7 +2013,8 @@ class DuelStepTests(unittest.TestCase):
         self.assertEqual(rows[at + 2:at + 3], trial.SLOW_STEPS)
         self.assertEqual(rows[at + 3:at + 4], trial.FULL_STEPS)
         self.assertEqual(rows[at + 4:at + 5], trial.WARG_FULL_STEPS)
-        self.assertEqual(rows[at + 5:], trial.BRACE_STEPS)
+        self.assertEqual(rows[at + 5:at + 6], trial.SHOW_STEPS)
+        self.assertEqual(rows[at + 6:], trial.BRACE_STEPS)
 
     def test_the_duel_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -2144,7 +2145,7 @@ class RolesSlowStepTests(unittest.TestCase):
         self.assertEqual(rows, trial.ROLES_STEPS)
         at = rows.index("roles_duel")
         self.assertEqual(rows[at + 1:at + 2], trial.SLOW_STEPS)
-        self.assertEqual(rows[at + 2:], trial.FULL_STEPS + trial.WARG_FULL_STEPS + trial.BRACE_STEPS)
+        self.assertEqual(rows[at + 2:], trial.FULL_STEPS + trial.WARG_FULL_STEPS + trial.SHOW_STEPS + trial.BRACE_STEPS)
 
     def test_the_slow_row_has_a_handler_in_the_clients_script(self):
         folder = REPO / "Client" / "Features" / "TroopRoles" / "Trial"
@@ -2448,6 +2449,69 @@ class MeshProbeStepTests(unittest.TestCase):
         self.assertIn('"' + heading + '"', " ".join(trial.__doc__.split()))
         self.assertIn("## " + heading, (REPO / "docs" / "features" / "kitless-mesh-export.md").read_text(encoding="utf-8"))
 
+
+class RolesShowStepTests(unittest.TestCase):
+    """The roles_show step: Gondor with a Fountain Guard hero against Gundabad for pictures of the effect bar, company marks and crosshair plate."""
+
+    RUN = ("roles_show",)
+    ROWS_SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "RolesTrialRows.cs"
+    FACTS = "effects_max=2 kinds=bleed+sunder bar_seconds=18.4 plate_seconds=6.2 panel=2 pictures=6 plate_pictures=3 healed=3 allies=180/221 enemies=95/270"
+
+    def show_log(self, line=None):
+        return "\n".join([CLEAN_STAMP_LINE, line or pass_line("roles_show", self.FACTS), UNLOAD_LINE])
+
+    def test_the_show_tuple_is_between_warg_full_and_the_brace_probes(self):
+        source = self.ROWS_SOURCE.read_text(encoding="utf-8")
+        names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
+        rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
+        self.assertEqual(trial.SHOW_STEPS, ("roles_show",))
+        self.assertEqual(rows, trial.ROLES_STEPS)
+        at = rows.index("warg_full")
+        self.assertEqual(rows[at + 1:at + 2], trial.SHOW_STEPS)
+        self.assertEqual(rows[at + 2:], trial.BRACE_STEPS)
+
+    def test_the_show_row_has_a_handler_in_the_clients_script(self):
+        folder = REPO / "Client" / "Features" / "TroopRoles" / "Trial"
+        self.assertIn("into[RolesTrialRows.Show] = s => s.RolesShow();", (folder / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8"))
+        self.assertIn("IEnumerable<Verdict> RolesShow()", (folder / "CommandTrialScript.RolesShow.cs").read_text(encoding="utf-8"))
+
+    def test_the_show_step_is_known_and_left_out_of_the_default_list(self):
+        self.assertIn("roles_show", trial.KNOWN_STEPS)
+        self.assertNotIn("roles_show", trial.STEPS)
+        self.assertNotIn("roles_show", trial.normalised_steps(None))
+
+    def test_the_show_step_is_accepted_alone_and_refused_beside_enter(self):
+        self.assertEqual(trial.normalised_steps(" Roles_Show "), self.RUN)
+        with self.assertRaisesRegex(ValueError, "roles_show runs alone"):
+            trial.normalised_steps("roles_show,enter")
+
+    def test_the_show_step_cannot_share_a_battle_with_another_roles_step_or_other_feature(self):
+        for text in ("roles_show,roles_battle", "warg_full,roles_show", "brace_probe,roles_show"):
+            with self.subTest(steps=text):
+                with self.assertRaisesRegex(ValueError, "roles steps each run in a battle of their own.*roles_show"):
+                    trial.normalised_steps(text)
+        for text in ("enter,fly,roles_show", "roles_show,hero_falls", "roles_show,stamina_gate", "warg_gaits,enter,roles_show"):
+            with self.subTest(steps=text):
+                with self.assertRaises(ValueError):
+                    trial.normalised_steps(text)
+
+    def test_the_docstring_help_and_arm_text_carry_the_show_step(self):
+        self.assertIn("The roles_show step", trial.__doc__)
+        action = next(a for a in trial.build_parser()._actions if a.dest == "steps")
+        self.assertIn("roles_show", action.help)
+        known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="roles_show")
+        self.assertIn(("steps", "roles_show"), trial.arm_pairs(known, "E:/out"))
+
+    def test_a_show_run_is_judged_by_its_step_line(self):
+        code, why = judge(FINAL, None, self.show_log(), steps=self.RUN)
+        self.assertEqual(code, 0, why)
+        self.assertIn("1 steps with a PASS line", why)
+        code, why = judge(FINAL, None, "\n".join([CLEAN_STAMP_LINE, UNLOAD_LINE]), steps=self.RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("roles_show", why)
+        code, why = judge(FINAL, None, self.show_log(fail_line("roles_show", "why=hero-dead " + self.FACTS)), steps=self.RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("roles_show", why)
 
 if __name__ == "__main__":
     unittest.main()
