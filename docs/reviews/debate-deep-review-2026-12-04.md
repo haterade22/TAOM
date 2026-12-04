@@ -197,9 +197,21 @@ the first follow-up below.
 - A union series of the reviewer benchmark on changes of other kinds (a save migration, a hot path) before the outside reviewer changes.
 - A sandbox for an outside critic when `replay.hidden_dir` is set (Codex F6, Grok G7): the maintainer's decision.
 - The refresh tests find the draft and the lens by `\S+`, so a temporary folder with a space in its path breaks them (Codex F26).
-- `gate_policy.untrusted` for TAOM stays `run` until the maintainer decides (the issue's fourth motivation is the risk of `run`).
-- A verdict that a person judges false has no override: `run --now` asks the stage again, and a repeated HIGH or `worse` stops
-  the run again. An explicit override is the maintainer's decision.
+- Decided on the maintainer's word (2026-12-04): `gate_policy.untrusted` for TAOM is `draft`, and
+  `run --overrule REASON` goes on past a verdict that a person judges false, as a draft pull request.
+- The Codex blind review of that change found these, not fixed there: before code it predates, `gave_up()` writes run state
+  before the lock and in a dry run (F3); the critic's diff file is written in text mode, so CRLF lines double on Windows (F7);
+  `claude.read_commands` does not quote a root path with spaces (F8); two tests cannot fail as written
+  (`test_m10_a_draft_left_by_a_stopped_round_is_not_adopted_later`, F10; `test_h1_a_checkout_that_cannot_be_removed_is_no_stop`,
+  F11). Not applied: a race of two overrules at once (F1: the second must stall for the first's whole run between its check
+  and the lock) and a run started under `run` that publishes after the policy changes (F6: no TAOM run exists).
+- The Grok blind review of the same change: the publish commit runs the git hooks, and the commit-msg hook runs the
+  worktree's `tools/check_commit_msg.py`, which `tools/check_*.py` let the editor change, so under `draft` model code
+  could still run there (fixed: each script a hook runs, or imports from `tools/`, is locked, and a test walks the hooks).
+  Two doc sentences were wrong (fixed). Wrong: the help test passes on the docstring alone (without the argument it is red).
+  Not applied: a checkout folder left without its `.git` file (the run stops at its next git call, overrule or not); a pull
+  request a person opened by hand while a verdict waits stays ready; `status` offers `--overrule` for a wait recorded before
+  this version, which the command refuses with a pointer to `run --now`.
 - No TAOM tool writes an escape file yet; until one does, a person writes it from `handover/escape.example.toml`.
 - Not applied from the second wave: parallel replay runs and one checkout for the decoy (Lens 3), one `git status -z` parse
   (Lens 6). The first waits for a measured replay time.

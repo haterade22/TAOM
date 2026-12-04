@@ -158,7 +158,8 @@ record's date is where the next refresh starts.
    - `python -m unittest tools.tests.test_review_refresh tools.tests.test_review_tools` passes. Before steps 2 and 3 are done,
      `ShippedKitTests` is red for the review files and the example case that you have not filled in yet;
    - `python tools/review_route.py --base <base>` prints the expected tier and checklists from `routing.toml`;
-   - `review.locked` names the commit-check script and this package's test files, and `commit.checks` runs from the main checkout;
+   - `review.locked` names the commit-check script, this package's test files and every script that a git hook runs from the
+     worktree (the publish commit runs the hooks, also under `draft`), and `commit.checks` runs from the main checkout;
    - `python tools/review_refresh.py due` reports both escape and record counts you believe;
    - `python tools/review_refresh.py pack --out <folder>`: open a part and see new escapes first, then severe rows and lessons;
    - `python tools/review_refresh.py replay --out <folder>`: every case runs `replay.runs` times with the checklists of today
@@ -187,14 +188,17 @@ read      N readers in parallel, read only, hidden cases denied ─► one repor
 edit      one editor: at most one checklist's checks in substance, plus routing, gates and name fixes; checklists in a draft folder
           code checks: only allowed files (never cases/), no test or assertion silenced, size limit, leak gate, record written
 gates     if code changed, gate_policy.untrusted decides: stop (default), draft (skip local gates, open draft PR), or run;
+          under stop and draft the files git ignores in the worktree are deleted before a gate runs (no check sees them);
           when run, red output goes back to the editor, two times at most
 critic    independent reviewer (and any configured outside critic; an outside answer without FINDINGS: and REVIEW COMPLETE
           stops the run); findings go back once (a disputed finding stops the run), gates run again, then critic reads the
           final diff once more; a CRITICAL or HIGH there stops the run; a resumed run goes on after the repair;
           a verdict stop (second-pass CRITICAL or HIGH, a dispute, a worse replay) holds every scheduled run until run --now
+          or run --overrule REASON
 replay    visible + hidden cases, replay.runs tries each for old and new, plus decoys on fixed commits;
           bootstrap (4+ cases) gives better, worse or inconclusive; worse stops the run; script writes replay section and verdict
-publish   commit, push, pull request (--draft when untrusted = "draft"), notification; the worktree goes
+publish   commit, push, pull request (--draft when code changed under untrusted = "draft", or after an overrule),
+          notification; the worktree goes
 ```
 
 It writes its state after each stage. A run that stops goes on from that stage the next day, three times at most, then it
@@ -207,13 +211,15 @@ after `days_between_runs`, until a person acts. The notice names the run's check
 the person accepts the verdict, they change the files in that checkout (after a dispute: settle the finding and delete the
 `Disputed` section of the record). Then `python tools/review_refresh.py run --now` goes on from the stage that stopped: after a
 critic verdict or a dispute, the gates and the second critic pass run again on the checkout as it stands; after a `worse`
-replay, the replay runs again. The tool has no override for a verdict that the person judges false: a repeated HIGH or `worse`
-stops the run again. The second critic's severe answers stay in the run folder as `verdict<n>_<answer>.md`, and a `worse`
+replay, the replay runs again. If the person judges the verdict false, `run --overrule "<reason>"` goes on past it: a critic
+verdict or a `worse` replay counts as passed and asks no model again (a dispute counts as settled, and the gates and the
+second critic pass still run), the pull request is a draft, and its body names the verdict and the reason. A later verdict waits again. The second critic's severe answers stay in the run folder as `verdict<n>_<answer>.md`, and a `worse`
 verdict carries its replay rows.
 
 Exit codes: `due` 0 due, 1 not due, 2 the configuration, the machine or an escape file cannot be used; `run` 0 done, nothing
 to do, postponed or waiting for a person, 1 a run stopped (also on a value that only the run reads, `gate_policy.untrusted`), 2
-the configuration, the machine or an escape file cannot be used before a run starts.
+the configuration, the machine or an escape file cannot be used before a run starts, or `--overrule` cannot apply (an empty
+reason, nothing waits, a wait from before this version, or a checkout that is gone).
 
 ## 6. When you have no records yet
 

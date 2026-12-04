@@ -702,6 +702,20 @@ PERF's slot 9b loaded the day-200 save of B5 (build `146599b5e`) for one day and
 
 **Garrison lines.** The rank lines show where they should: Crown of the realm, Key fortress and Fortress garrison. The order holds in Gondor: crown 1,426, key 1,180, a standard town 1,039, a standard castle 558. Every wage shows "Garrison quarters", and Rivendell's crown town, at 57 percent of its limit, shows "Local levy" +2. The culture lines match the feats to the cent: Mordor food -0.25 x men / 30 (Barad Dur -7.71 with 925 men), Rivendell food +0.2 x men / 30 (+5.37 with 806), no food culture line at Blue Craig, Mirkwood size -15 percent (-114.84 of 765.6). Edoras, held by Mordor on day 200, shows Mordor's food line and `fort_culture=mordor`. Two lines merge feats, as the review of the command said: Gondor's size line is 17.5 percent (Strong Walls 15 and the party size feat 2.5) and Umbar's wage line is 23 percent (Paid Guards 15 and another 8), so the claims that name 15 percent for them cannot pass as written. Ready Muster was not reached: the one Mordor castle in the list was above 60 percent of its limit.
 
+## Three checks decided (2026-12-04)
+
+The maintainer accepted the three recommendations that followed B5 and its day-200 save. Each changes a check in `tools/ingame_checks/1688.toml`; no game value changes.
+
+| Check | Was | Now | Why | Decision |
+|---|---|---|---|---|
+| Walls | no AI break of level 2 or 3 walls before about day 30 | before about day 14 | the camp engineer's perks make the bombardment about 1.65 times as fast as the simulator's; B4 and B5 broke level 2 walls on days 19.7 and 16.8 | `d-20261204212209-a839` |
+| Garrison traits | Gondor's size line and Umbar's wage line at 15 percent | 17.5 and 23 percent | the tooltip shows all feats of one culture as one line: Standing Armies 2.5 joins Strong Walls, Corsair Greed 8 joins Paid Guards | `d-20261204212209-8617` |
+| #1689 income | castle-only clans at 50 to 90 percent of town clans | no town at zero gold, at most 5 percent of castle villages with no trade bound, the ratio at most 1.10; below that the ratio is information | the bonus was sized on village goods (0.95 of a town), and no village bonus can match a town's tax and tariffs; the order is town above castle | `d-20261204212210-f910` |
+
+On the day-200 output already recorded, the trait check and the income check pass as written now. The testers are asked whether castles feel weak.
+
+**Tick cost, first runs.** PERF's slot 11 loaded the day-80 save of B5 for 20 days three times on trunk `4b8e83daf`: all on (A), the ladder, garrison strength and the siege clock's starve clock, storm caution and wall hits off (B), and all on again (A2). The campaign tick took 59,558, 53,132 and 55,852 ms. The two A runs differ by 6.4 percent, and B had half the open sieges (a mean of 6.0 a 5 s window against 12.6 and 12.4). A fit over the 60 windows gives about 19 ms of campaign tick a window for each open siege; with that term, B and A2 differ by -13 +- 55 ms a window. One run a side cannot settle a cost (`docs/ai-includes/perf-method.md` section 3), so a series of five runs a side was asked for (decision `d-20261204211021-52ca`). The TAOM column of the profiler counts listeners and views only, so it cannot show these three parts: they run in patches and models inside the engine's campaign tick.
+
 ## Open
 
 - How the engine picks the winning behaviour (`AiPartyThinkBehavior.cs`): the highest score wins and
