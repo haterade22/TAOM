@@ -662,6 +662,13 @@ a fixed step and not drawn (the pace of step 3), so they also carry what that pa
 - **The band is too narrow.** It should hold 80 percent of the battles and holds about half, since it has the model's dice and
   not what the model leaves out. Read 60 to 40 as "near even". Of the 168 battles of foot and shooters the side that the
   simulator names was ahead in 75 percent.
+- **Wider dice do not repair the band** (2026-12-03). The simulated margins of one pair already spread 9.0 men, more than the
+  7.9 of a recorded pair. What misses is the middle: over the 87 pairs and role sets it is off by about 9.6 men (9.5 on the 45
+  battles of 2026-12-03 that no number was read from). A larger `model_error` moves the middle too. From 0.20 to 0.40 the band
+  of foot and shooters rises from 52 to 68 percent while the error rises from 11.1 to 11.6 men, and on the 45 unseen battles
+  from 9.7 to 11.1 men with a worse Brier score (0.063 to 0.083), so it stays 0.20. A band of 1.28 times the root of the
+  simulated spread squared plus 6 men squared holds 79 percent of the 168 battles and 96 percent of the 45 unseen ones: read a
+  forecast's margin as its middle plus or minus about 14 men. The scripts and their output are in `E:/Temp/troop-duels/band`.
 - **Riders:** the simulator names the side that is ahead in 20 of 23 battles, but its margin is off by 13 men of 30. Read the
   side and not the numbers. **Machines** (a chariot, a ram) have four pairs.
 - **Archers against archers:** the launch speed of the bow decides these duels more than the model says. Over 17 pairs the error goes
