@@ -4,7 +4,7 @@ TAOM (Tales From the Age of Men) is a Lord of the Rings total conversion for Ban
 .NET Framework 4.7.2. These rules apply to every AI client and model. A client file such as
 CLAUDE.md adds only what its own tooling needs ([ADR-011](docs/adrs/011-knowledge-delivery-tiers.md)).
 
-Target: Bannerlord v1.5.7 (installed Steam beta, pinned in `.claude/pinned-game-version.txt`).
+Target: Bannerlord v1.5.7 (Steam's default branch, pinned in `.claude/pinned-game-version.txt`).
 Engine migrations: [TRACKING.md](docs/migration/TRACKING.md).
 
 ## Start here

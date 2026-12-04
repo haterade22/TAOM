@@ -6,7 +6,7 @@ happens to it after you do.
 ## Where to send it
 
 - **Branch:** open pull requests against `bannerlord-1.5.x`, which targets Bannerlord **v1.5.7**
-  (the Steam beta branch). Bug fixes for the legacy Bannerlord 1.4.8 line can go to
+  (Steam's default branch). Bug fixes for the legacy Bannerlord 1.4.8 line can go to
   `bannerlord-1.4.5`; build and test those against 1.4.8 and say so in the PR.
 - **One fix per pull request.** Small PRs get reviewed quickly; a bundle waits for its slowest part.
 - **Bugs without a fix:** open an issue with the game version, the TAOM version, the steps to
