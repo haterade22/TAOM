@@ -10,7 +10,7 @@
 #   shut out by a Shield Wall, or with reason=none-paid victims={n} walled={n}. Each line with walled above 0 proves the Shield Wall suppression gate fired.
 issue = 1719
 title = "Role effects: puncture and the shield wall against suppressing fire"
-fixed_in = "33840ed87"
+fixed_in = "b96d4e8bf"
 logs = ["taom"]
 
 [[check]]
@@ -107,6 +107,12 @@ claim = "#1722: the troop page names each mark in its hover text, and a click on
 
 [[human]]
 claim = "#1722: on the party screen each soldier's row, on both sides, for troops and prisoners, shows the role letters at the top left in place of the weapon icon and up to four marks at the lower left; so do the rows of the popups upgrade all and recruit all. The letters have the role hover; a click, a right click and a drag on a mark act on the portrait. Heroes, captive lords and troops without a role look as before, and so does every row with Enable Troop Roles off. The letters can be read over a bright portrait."
+
+[[human]]
+claim = "#1722: on the recruitment screen each volunteer's portrait and his card in the cart show the role letters at the top left in place of the weapon icon and up to four marks at the lower left, and so does the window in which the player chooses his men for a hideout. A click recruits or chooses as before, an empty place shows nothing, and the engine's tooltip of a volunteer who can be recruited ends with the role, the assassin line of an assassin, its tiers and one line for each mark, and a long line breaks. With Enable Troop Roles off all of it is as before."
+
+[[human]]
+claim = "#1722: TAOM's Custom Battle screen shows the letters and marks on the portraits of the available troops and of both armies' units, and the grey line of an available troop says its role; a click and the scroll of the list work as before, with the pointer on the letters too, and the list All opens without a longer wait."
 
 [[human]]
 claim = "#1722: on a troop tree card the marks stand in the lower left corner, and on a bandit that becomes a regular soldier the upgrade icon stands above them with its own hover."

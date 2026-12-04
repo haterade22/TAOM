@@ -62,6 +62,7 @@ public sealed class ClientSubModule : MBSubModuleBase
         _uiExtender = UIExtender.Create(UiExtenderModuleName);
         ClientUiExtensions.Register(_uiExtender, typeof(ClientSubModule).Assembly);
         _uiExtender.Enable();
+        TAOM.Features.TroopRoles.UI.TroopTooltipRole.Register();
     }
 
     // Game.Destroy runs this on every submodule (MBGameManager.OnGameEnd). On shutdown Module.FinalizeModule destroys the game and only
