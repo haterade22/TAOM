@@ -27,6 +27,7 @@ loses one without code.
 |---|---|---|---|---|---|
 | Bleed | `berserker` (7 troops) | a melee hit that takes health | 1 health a second more | 5 a second | 6 |
 | Puncture (`puncture`) | `spear` and `pike` (191 troops; the 13 shieldbearers of the `spear` variant leave none, their mark is the shield), `crossbowman` (35 troops), `longbowman` (the Marksman), and `ironpass_arbalest`, `ironpass_veteran_arbalest` and `ironpass_sharpshooter` by overrides | a piercing melee hit that takes health, or a missile that wounds the man himself (not stopped by a shield, not on his mount) | 0.5 health a second more; pike 0.75; Marksman 0.25 | 1 a second; pike 1.5; Marksman 0.5 | 6 |
+| Poison (`poison`, `poisonBlade`) | the missiles of the races `orc`, `goblin` and `pale_uruk` and of 16 troops more; the blades of 28 troops (Dol Guldur's foot with an edge, the Snow Orcs, the spider riders) and the bite of the spiders that have a role ([troop-roles.md](troop-roles.md#poisoned-missiles-and-blades-slice-9-1720)) | a missile, a cutting or piercing melee hit or a bite that wounds the man himself | 1.5 health a second | 1.5: it never stacks, a further hit renews it | 8 |
 | Dented armour (`sunder`) | `shock` (151 troops), `crossbowman`, and the three Ironpass arbalests by overrides | a hit that takes health: a blade's, or a missile's that wounds the man himself | 5 percent of the armour more; crossbow 4 | 25 percent; crossbow 12 | 8 |
 | Stun | `shock`, with a mace or a two-handed mace (18 troops carry one) | a melee hit on a man on foot | 5 percent chance of a knockdown | n/a | n/a |
 | Knockdown (`wheels`) | `charioteer` and `machinery` | the wheels pass an enemy on foot at 5 m a second or faster ([below](#knockdown-by-the-wheels-1719)) | 40 percent chance of a fall and 3 blunt damage | 75 percent | n/a |
@@ -69,7 +70,7 @@ health a second a hit, up to 7.5. The two unique berserkers (`urukhai_berserker`
 **Bleed** takes whole points of health once a second, because the engine's setter rounds health up; the
 fraction is carried to the next second. It never takes the last point, registers no blow, plays no hit
 reaction and gives no kill credit, for the reasons in
-[troop-roles.md](troop-roles.md#bane-weapons-and-poisoned-missiles-1652) (poison).
+[troop-roles.md](troop-roles.md#bane-weapons-and-poisoned-missiles-1652) (poison). Both pay by one rule (`HealthStacks` in `PaidStacks.cs`), and a man who has both pays both and keeps one health.
 
 **Dented armour** helps every attacker. A blow first meets the attacker's own armour piercing, then the
 dents: `armour x (1 - pierce) x (1 - dent)`. No man loses more than half his armour, whatever the data
@@ -184,7 +185,7 @@ bleed or a drain on morale.
 
 **In every mission mode.** A hideout assault is fought in the engine's Stealth mode to its end, and a sneak-in
 until its main camp fight, so the waiting hits are taken on every live frame and not only in Battle mode
-(`TeamBattleTicker.TickHits`). The poison moved into the same call and now acts there too. The engine raises
+(`TeamBattleTicker.TickHits`). The poison is one of them since #1720 and acts there too. The engine raises
 no hit in a cutscene or a conversation.
 
 **A further hit counts for the whole running second.** A payment takes the rate the man has when his second
@@ -553,7 +554,7 @@ horse.
 - Agent indices are reused, so every table keyed by index also holds the agent and compares by reference.
 - The damage thread reads armour, so the dents need a value it can read without a lock.
 - `TroopRolesMissionLogic` is at the 150-line entry point gate, so the effects tick from
-  `TeamBattleTicker`, beside the poison.
+  `TeamBattleTicker`.
 
 ### Solution Approach
 
@@ -561,7 +562,7 @@ horse.
 |---|---|---|
 | `TroopRoleHooks.NoteMeleeHit`, `NoteMissileHit` | the engine's hit thread | Tests managed fields only, reads the attacker's profile, posts to the inbox |
 | `RoleEffectStore` | inbox any thread (one lock), the rest main thread | 256-hit inbox, the dent table, the bleeds, the drains and the slows |
-| `PaidStacks` (`BleedStacks`, `MoraleStacks`) | main thread | One effect that costs its man something once a second: its table, the packed list of the men who have one, their payment clocks, the counts |
+| `PaidStacks` (`BleedStacks`, `PoisonStacks`, `MoraleStacks`) | main thread | One effect that costs its man something once a second: its table, the packed list of the men who have one, their payment clocks, the counts |
 | `SlowStacks` | main thread, its read on any thread | The slowed mounts, and which of them need a stat update: at most two a frame |
 | `EffectStackTable` | one writer (main), readers on any thread | One value, end time and owner for each agent index, with a version so that a reader never sees half a write |
 | `RoleEffectRunner` | main thread, every live frame | Pays the bleeds and the drains, empties the inbox, gates each victim, asks the stat updates of slowed mounts. A throw ends the effects for the mission after one log line |
@@ -579,7 +580,7 @@ relation read native memory. The hit thread reads none of them; the runner asks 
 ### Component Diagram
 
 ```
-troop_roles.json (bleed, puncture, sunder, stun, suppress, demoralize, slow rows)
+troop_roles.json (bleed, puncture, poison, poisonBlade, sunder, stun, suppress, demoralize, slow rows)
         |
   TroopRolesConfigProvider -> TraitMerge / TroopTraitsBuilder -> TroopTraits (one profile for each character)
         |
@@ -587,7 +588,7 @@ troop_roles.json (bleed, puncture, sunder, stun, suppress, demoralize, slow rows
                                                                           |
   TeamBattleTicker.TickHits (main thread) -> RoleEffectRunner -> RoleEffectStore.Frame
                                               |                           |
-                          Agent.Health (bleed), ChangeMorale    EffectStackTable (dents)
+                  Agent.Health (bleed, poison), ChangeMorale    EffectStackTable (dents)
                                                                           |
                                TaomStrikeMagnitudeModel, TaomCustomBattleStrikeMagnitudeModel (SunderArmor)
 
@@ -613,6 +614,8 @@ stand in a dynamic conditional entry (`DynamicProblem` refuses it).
 | `puncture` | `step` | above 0 to 5 | Health a second that each piercing melee hit or wounding missile adds (paid through the bleed stack) |
 | | `cap` | `step` to 15 | The most health a second |
 | | `seconds` | 1 to 30 | How long the stack lasts after a hit |
+| `poison` (missiles), `poisonBlade` (cut and pierce blows, bites) | `damagePerSecond` | 0.1 to 20 | Health a second; a second hit renews it and never adds to it |
+| | `seconds` | 1 to 60 | How long it lasts after a hit |
 | `sunder` | `step` | above 0 to 25 | Percent of the armour that each hit takes |
 | | `cap` | `step` to 50 | The most percent |
 | | `seconds` | 1 to 30 | As above |
@@ -731,7 +734,7 @@ The acceptance rule is [perf-method.md](../ai-includes/perf-method.md) section 8
 | Frame, nobody hit and nobody who pays | each frame | one clock write, a few reads | n/a |
 | Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | the agents alive, at most 32,768 indices |
 
-Nothing allocates after the process has made its tables (about 4.4 MB, once):
+Nothing allocates after the process has made its tables (about 5.5 MB, once):
 `HitFrameAndRead_AllocateNothing` measures it. No path recalculates a man's stats; the slow recalculates a mount's.
 
 **One deviation from design gate 5** ("a per-hit path makes no engine call"). A stun whose roll won asks the
@@ -784,7 +787,7 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 |---|---|
 | `Domain/EffectTraits.cs` | The ranges, the morale floor, `StackTrait` and `StunTrait` |
 | `Domain/EffectStackTable.cs` | One value for each victim, read without a lock |
-| `Domain/PaidStacks.cs` | The bleed and the morale drain: who pays, when and how much |
+| `Domain/PaidStacks.cs` | The bleed, the poison and the morale drain: who pays, when and how much |
 | `Domain/SlowStacks.cs` | The slowed mounts and the stat updates they need |
 | `Domain/RoleEffectStore.cs` | The inbox, the dents, the counts; `IRoleEffectWorld` is its view of the engine |
 | `WheelsKnockdownService.cs`, `Domain/WheelsStore.cs`, `Hooks/WheelsRunner.cs` | The wheels of a chariot: the rules, the schedule with its cooldowns, the engine side |
@@ -796,7 +799,7 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 | `Main/Features/DreadAura/Hooks/MoraleShock.cs` | `LossOf`: what a fear costs this man, shared with the signature strikes, the hero abilities and the troll's roar |
 | `Hooks/TroopRoleHooks.Effects.cs` | `NoteMeleeHit`, `NoteMissileHit`, `SunderArmor`, `SlowMount`, `Knockdown`, `StunKnockdown` |
 | `Hooks/TroopRoleHooks.Marksman.cs` | `ApplyStats`, the one line of both stat models: a man's marksman values, a mount's slow |
-| `Hooks/TroopRoleHooks.Poison.cs` | `NoteScoreHit`: a missile goes to the poison and to the effects, a melee hit to the effects |
+| `Hooks/TroopRoleHooks.Poison.cs` | `NoteScoreHit`: a missile, a horse's charge and a melee hit go to their effect hooks while the effects are on |
 | `Hooks/TroopRoleRuntime.cs` | `GoLive`, `EffectsLive`, the store, the two resistance reads of the stun, `Warm(Agent)` and `EffectTraitsOf` (the led men) |
 | `Domain/CareerEffects.cs` | `CareerTheme`, `CareerEffectsConfig` (which theme a hero and his soldiers take), `CareerEffectRules.Add` |
 | `CareerConfigReader.cs` | The `careers` block of the data |
@@ -959,6 +962,9 @@ the default). No new campaign is needed.
   show two decimals. `bolts=` in `taom.troop-roles.sunder`. The reload and piercing values: [troop-roles.md](troop-roles.md) "Bows part ways (#1719)".
 - 2026-12-03: the Unique tier (#1716, factor 1.75, [troop-roles.md](troop-roles.md) "The Unique tier (#1716)"). Every effect that a tier scales scales by 1.75 for a unique troop and stays under its limit: the three unique spear troops (`harad_serp_guard`, `mirkwood_palaceguard`, `umbar_elite_root0000`) wound for 0.875 a hit up to 1.75 (a bleed that day, a `puncture` since #1719) and slow with a step and a cap of 50 (the limits); the two unique berserkers bleed 1.75 up to 8.75; the unique shock troops of Dol Guldur dent 8.75 a hit up to 43.75; every unique archer suppresses with step 2.625 and cap 7.875.
 - 2026-12-03: Dale (`sturgia`) names `spear` legendary (the maintainer: "Dale should get legendary spear infantry"), so its four spear troops bleed 0.75 a hit up to 1.5 (was 0.65 and 1.3) and slow 45 percent a hit (was 39), the cap staying at 50. Gundabad and its raiders name `berserker` legendary the same day: bleed 1.5 up to 7.5 (was 1.3 and 6.5). Dented armour of the shock troops of Gundabad (6.5 to 7.5 a hit, cap 32.5 to 37.5) and of Dol Guldur (5 to 7.5, cap 25 to 37.5) follows their new legendary `shock`. The counts above are redone for the day.
+- 2026-12-03 (#1720): the poison is one of the role effects. Its own store and runner are gone, `PoisonStacks` pays beside the bleed, `poisonBlade` poisons with melee blows and bites,
+  the shared variants `venom_blade` (28 troops) and `venom_arrow` (16) name their troops by the rule member `troops`, and the option Enable Role Effects now switches the poison too.
+- 2026-12-03 (#1726): every effect that lands counts as a use for the battle report ([battle-role-report.md](battle-role-report.md)).
 - 2026-12-03 (#1719): new `puncture` stack trait (same bounds as `bleed`, pays through the victim's single bleed stack:
   piercing melee hits when the attacker has it, and missiles that wound the man himself; never `bleed` on missiles). Moved
   `spear` and `pike` from `bleed` to `puncture` 0.5 / 1 / 6, added it to `crossbowman`, and added it as override `traits` on

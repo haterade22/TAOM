@@ -55,6 +55,8 @@ public class RoleEffectSlowTests
 
         public float WoundShareOf(FakeAgent agent) => 1f;
 
+        public float PoisonPercentOf(FakeAgent agent) => 0f;
+
         public float MoraleOf(FakeAgent agent) => 50f;
 
         public float MoraleLossOf(FakeAgent agent, float fear) => fear;
@@ -70,6 +72,10 @@ public class RoleEffectSlowTests
         public bool CanRebuild(FakeAgent mount) => !Gone.Contains(mount);
 
         public void RebuildSpeed(FakeAgent mount) => Updates.Add((mount, _store.SlowOf(mount.Index, mount)));
+
+        public void CountUse(FakeAgent attacker, EffectMark mark)
+        {
+        }
     }
 
     private RoleEffectStore<FakeAgent> _store = null!;

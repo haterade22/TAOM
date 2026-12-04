@@ -188,10 +188,10 @@ def function_of(kit, group, mounted) -> str:
     return "line" if shielded else "shock"
 
 
-def variants_of(rules, function, weight, main, tier):
+def variants_of(rules, function, weight, main, tier, troop_id=None):
     """The names of the variants (#1691) a troop of this function gets, sorted: each variant of classifier.variants[function]
     whose every condition holds. tierFrom holds from that engine tier up, mainWeapon when it is the kit's main class, weight when
-    it is the troop's final weight. A name that starts with an underscore is a note. A function with no rules gives none."""
+    it is the troop's final weight, troops when the troop id is in the list. A name that starts with an underscore is a note. A function with no rules gives none."""
     table = rules.get(function) if isinstance(rules, dict) else None
     if not isinstance(table, dict):
         return []
@@ -201,11 +201,15 @@ def variants_of(rules, function, weight, main, tier):
             continue
         tier_from = rule.get("tierFrom", 0)
         if isinstance(tier_from, int) and tier_from <= tier and rule.get("mainWeapon", main) == main and rule.get("weight", weight) == weight:
+            if "troops" in rule:
+                listed = rule["troops"]
+                if not isinstance(listed, list) or troop_id is None or troop_id not in listed:
+                    continue
             found.append(name)
     return sorted(found)
 
 
-def shared_variants_of(table, function, weight, main, tier):
+def shared_variants_of(table, function, weight, main, tier, troop_id=None):
     """The names of the shared variants (classifier.everyFunctionVariants) a troop gets, sorted.
     Excluded functions (beast) get none. Among matching rules that name tierFrom, only the highest
     tierFrom wins, so tiered variants such as steadfast (7) and unshaken (9) never stack."""
@@ -221,6 +225,10 @@ def shared_variants_of(table, function, weight, main, tier):
             continue
         if rule.get("mainWeapon", main) != main or rule.get("weight", weight) != weight:
             continue
+        if "troops" in rule:
+            listed = rule["troops"]
+            if not isinstance(listed, list) or troop_id is None or troop_id not in listed:
+                continue
         if tier_from is not None:
             if tier_from > best_tier:
                 best_tier, best_tier_name = tier_from, name
@@ -389,9 +397,9 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
             main = _main_class(kit) if any(kit.counts.get(c) for c in tp.WEAPON_CLASSES) else None
         found = []
         if isinstance(rules, dict) and function in rules:
-            found.extend(variants_of(rules, function, weight, main, tier))
+            found.extend(variants_of(rules, function, weight, main, tier, troop_id))
         if isinstance(shared_rules, dict):
-            found.extend(shared_variants_of(shared_rules, function, weight, main, tier))
+            found.extend(shared_variants_of(shared_rules, function, weight, main, tier, troop_id))
         if found:
             row["variants"] = sorted(dict.fromkeys(found))
         roles[troop_id] = row
@@ -417,7 +425,9 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
     for relative, npc in character_files(moduledata):
         troop_id = npc.get("id")
         given = fixed.get(troop_id)
-        if given is None or "weight" in given or troop_id in seen or troop_id in skip or _roleless_entry(relative):
+        if given is not None and "weight" in given:
+            continue
+        if given is None or troop_id in seen or troop_id in skip or _roleless_entry(relative):
             continue
         seen.add(troop_id)
         read_kit(troop_id, npc, given)
@@ -438,7 +448,7 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
             problems.append(sanity)
         row = {"weight": override.get("weight") or given["weight"], "function": override.get("function") or given["function"]}
         # His kit is not read, so a shared rule that asks for a main weapon does not reach him; the veterans' rules ask for the tier alone.
-        found = shared_variants_of(shared_rules, row["function"], row["weight"], None, rl.engine_tier(int(levels.get(troop_id) or 1)))
+        found = shared_variants_of(shared_rules, row["function"], row["weight"], None, rl.engine_tier(int(levels.get(troop_id) or 1)), troop_id)
         if found:
             row["variants"] = found
         roles[troop_id] = row
@@ -923,7 +933,7 @@ def repo_assassin_problems(moduledata, hand, roles) -> list:
     return problems
 
 
-VARIANT_MEMBERS = ("tierFrom", "mainWeapon", "weight")
+VARIANT_MEMBERS = ("tierFrom", "mainWeapon", "weight", "troops")
 
 
 def _variant_names(table):
@@ -936,7 +946,7 @@ def _variant_names(table):
 
 
 def _variant_rule_problem(where, rule):
-    """The problem of one classifier.variants rule, or None: a table of at least one of tierFrom, mainWeapon and weight, each with a legal value."""
+    """The problem of one classifier.variants rule, or None: a table of at least one of tierFrom, mainWeapon, weight and troops, each with a legal value."""
     if not isinstance(rule, dict) or not rule:
         return f"{where}: a rule needs at least one of {', '.join(VARIANT_MEMBERS)}"
     for member, value in rule.items():
@@ -948,6 +958,16 @@ def _variant_rule_problem(where, rule):
             return f"{where}.mainWeapon: {value!r} is not a weapon class ({', '.join(tp.WEAPON_CLASSES)})"
         if member == "weight" and value not in WEIGHTS:
             return f"{where}.weight: {value!r} is not a weight ({', '.join(WEIGHTS)})"
+        if member == "troops":
+            if not isinstance(value, list) or not value:
+                return f"{where}.troops: needs a non-empty list of troop ids"
+            seen = set()
+            for i, troop_id in enumerate(value):
+                if not isinstance(troop_id, str) or not troop_id.strip():
+                    return f"{where}.troops[{i}]: {json.dumps(troop_id)} is not a troop id"
+                if troop_id in seen:
+                    return f"{where}.troops: {troop_id} is named twice"
+                seen.add(troop_id)
     return None
 
 
@@ -1027,6 +1047,29 @@ def variant_problems(hand, roles) -> list:
             seen_tiers[rule["tierFrom"]] = name
     if roles is None:
         return problems
+    for function, table in sorted(rules.items()):
+        if function.startswith("_") or not isinstance(table, dict):
+            continue
+        for name, rule in sorted(table.items()):
+            if name.startswith("_") or not isinstance(rule, dict):
+                continue
+            if isinstance(rule.get("troops"), list):
+                for troop_id in dict.fromkeys(t for t in rule["troops"] if isinstance(t, str) and t.strip()):
+                    if troop_id not in roles:
+                        problems.append(f"classifier.variants.{function}.{name}.troops: {troop_id} has no role in {GENERATED_FILE}")
+                    elif roles[troop_id].get("function") != function or name not in (roles[troop_id].get("variants") or []):
+                        problems.append(f"classifier.variants.{function}.{name}.troops: {troop_id} is listed, but its function or another member of the rule shuts it out")
+    for name, rule in sorted((shared_rules or {}).items()):
+        if name.startswith("_") or not isinstance(rule, dict):
+            continue
+        if isinstance(rule.get("troops"), list):
+            for troop_id in dict.fromkeys(t for t in rule["troops"] if isinstance(t, str) and t.strip()):
+                if troop_id not in roles:
+                    problems.append(f"classifier.everyFunctionVariants.{name}.troops: {troop_id} has no role in {GENERATED_FILE}")
+                elif roles[troop_id].get("function") in SHARED_VARIANT_EXCLUDED:
+                    problems.append(f"classifier.everyFunctionVariants.{name}.troops: {troop_id} has function {roles[troop_id].get('function')}, which gets no shared variant")
+                elif name not in (roles[troop_id].get("variants") or []):
+                    problems.append(f"classifier.everyFunctionVariants.{name}.troops: {troop_id} is listed, but another member of the rule shuts it out")
     named = {}
     for troop_id, row in sorted(roles.items()):
         names = row.get("variants", [])

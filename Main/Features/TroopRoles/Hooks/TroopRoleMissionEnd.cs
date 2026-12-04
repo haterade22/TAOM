@@ -39,12 +39,10 @@ internal static class TroopRoleMissionEnd
         snapshot.AuraSlowestMs = pulse.SlowestFrameMs;
         snapshot.AuraTotalMs = pulse.TotalFrameMs;
         snapshot.AuraRowsDropped = pulse.RowsDropped;
-        snapshot.PoisonHits = runtime.Poison.Hits;
-        snapshot.PoisonVictims = runtime.Poison.Victims;
-        snapshot.PoisonTicks = runtime.Poison.Ticks;
-        snapshot.PoisonHealth = runtime.Poison.HealthRemoved;
-        snapshot.PoisonDropped = runtime.Poison.Dropped;
-        snapshot.PoisonStoodDown = runtime.Poison.StoodDown;
+        snapshot.PoisonVictims = runtime.Effects.PoisonVictims;
+        snapshot.PoisonTicks = runtime.Effects.PoisonTicks;
+        snapshot.PoisonHealth = runtime.Effects.PoisonHealth;
+        snapshot.PoisonMax = runtime.Effects.MaxPoison;
         snapshot.CareerHeroes = runtime.LedHeroes;
         snapshot.CareerTroops = runtime.LedTroops;
         snapshot.EffectsOn = runtime.EffectsLive;

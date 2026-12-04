@@ -160,6 +160,26 @@ public class CareerEffectRulesTests
     }
 
     [TestMethod]
+    public void Add_CarriesOwnPoisonAndPoisonBlade_WhenALedManHasNoOtherEffect()
+    {
+        var missilePoison = new StackTrait(1.5f, 1.5f, 8f);
+        var bladePoison = new StackTrait(2f, 2f, 10f);
+        var share = new TroopTraits { Demoralize = new StackTrait(0.5f, 2f, 6f) };
+
+        var archerSum = CareerEffectRules.Add(new TroopTraits { Poison = missilePoison }, share);
+        var bladeSum = CareerEffectRules.Add(new TroopTraits { PoisonBlade = bladePoison }, share);
+        var bothSum = CareerEffectRules.Add(new TroopTraits { Poison = missilePoison, PoisonBlade = bladePoison }, share);
+
+        Assert.AreSame(missilePoison, archerSum.Poison);
+        Assert.AreSame(share.Demoralize, archerSum.Demoralize);
+        Assert.AreSame(bladePoison, bladeSum.PoisonBlade);
+        Assert.AreSame(share.Demoralize, bladeSum.Demoralize);
+        Assert.AreSame(missilePoison, bothSum.Poison);
+        Assert.AreSame(bladePoison, bothSum.PoisonBlade);
+        Assert.AreSame(share.Demoralize, bothSum.Demoralize);
+    }
+
+    [TestMethod]
     public void Add_CarriesEveryStackEffectOfTheTraits()
     {
         var names = typeof(TroopTraits).GetProperties().Where(p => p.PropertyType == typeof(StackTrait)).Select(p => p.Name).ToList();
@@ -169,9 +189,9 @@ public class CareerEffectRulesTests
             var other = name == "Bleed" ? "Sunder" : "Bleed";
             var property = typeof(TroopTraits).GetProperty(name)!;
 
-            if (name == nameof(TroopTraits.Puncture))
+            if (name is nameof(TroopTraits.Puncture) or nameof(TroopTraits.Poison) or nameof(TroopTraits.PoisonBlade))
                 Assert.IsNull(property.GetValue(CareerEffectRules.Add(With(other), With(name))),
-                    "puncture is refused in a career row: only a soldier with own puncture carries Puncture in the sum");
+                    name + " is refused in a career row: only a soldier with his own carries it in the sum");
             else
                 Assert.IsNotNull(property.GetValue(CareerEffectRules.Add(With(other), With(name))),
                     name + " set on the share only must reach the sum: a new stack effect of TroopTraits goes into CareerEffectRules.Add");

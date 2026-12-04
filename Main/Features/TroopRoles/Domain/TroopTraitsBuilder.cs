@@ -35,6 +35,7 @@ public static class TroopTraitsBuilder
             Resist = BuildResist(set.Resist),
             ShockResist = BuildShockResist(set.Resist),
             Poison = BuildPoison(set.Poison),
+            PoisonBlade = BuildPoison(set.PoisonBlade),
             SetSpear = BuildSetSpear(set.SetSpear),
             Reach = BuildReach(set.Reach),
             Marksman = BuildMarksman(set.Marksman),
@@ -125,10 +126,10 @@ public static class TroopTraitsBuilder
     }
 
     /// <summary>
-    /// The poison of a merged row (#1652 slice 9): the rate held to the top of its range, the seconds to its range; a rate that is not above zero (or not a number)
+    /// The poison of a merged row (#1652 slice 9): a <see cref="StackTrait"/> whose step and cap are both the rate (so it never stacks), held to the top of its range, with the seconds held to its range; a rate that is not above zero (or not a number)
     /// builds no trait. A seconds value that is not a number is the shortest time.
     /// </summary>
-    internal static PoisonTrait? BuildPoison(PoisonRow? row)
+    internal static StackTrait? BuildPoison(PoisonRow? row)
     {
         if (row == null)
             return null;
@@ -136,7 +137,7 @@ public static class TroopTraitsBuilder
         if (!(rate > 0f))
             return null;
         var seconds = float.IsNaN(row.Seconds) ? PoisonLimits.MinSeconds : Math.Max(PoisonLimits.MinSeconds, Math.Min(PoisonLimits.MaxSeconds, row.Seconds));
-        return new PoisonTrait(rate, seconds);
+        return new StackTrait(rate, rate, seconds);
     }
 
     /// <summary>

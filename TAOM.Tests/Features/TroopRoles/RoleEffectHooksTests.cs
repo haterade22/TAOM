@@ -71,6 +71,8 @@ public class RoleEffectHooksTests
 
         public float WoundShareOf(Agent agent) => 1f;
 
+        public float PoisonPercentOf(Agent agent) => 0f;
+
         public float MoraleOf(Agent agent) => 50f;
 
         public float MoraleLossOf(Agent agent, float fear) => fear;
@@ -90,6 +92,10 @@ public class RoleEffectHooksTests
         public bool CanRebuild(Agent mount) => true;
 
         public void RebuildSpeed(Agent mount)
+        {
+        }
+
+        public void CountUse(Agent attacker, EffectMark mark)
         {
         }
     }
@@ -1341,6 +1347,182 @@ public class RoleEffectHooksTests
         Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in kick, 100f), Delta, "kick untouched");
         Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in charge, 100f), Delta, "charge untouched");
         Assert.AreEqual(3L, runtime.Telemetry.Snapshot().ChargedWeaker);
+    }
+
+    // ---- poisoned missiles, poisoned blades and spider bites ----
+
+    private TroopRoleRuntime ArmPoison(TaomSettings? settings = null)
+    {
+        var config = OneTroop("venom_archer", TroopRoleWeight.Medium, TroopRoleFunction.Bowman);
+        config.Functions[TroopRoleFunction.Bowman] = new TraitSet { Poison = new PoisonRow { DamagePerSecond = 2f, Seconds = 8f } };
+        config.Troops["venom_blade"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Line);
+        config.Functions[TroopRoleFunction.Line] = new TraitSet { PoisonBlade = new PoisonRow { DamagePerSecond = 1.5f, Seconds = 8f } };
+        config.Troops["brood_spider"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Beast);
+        config.TraitOverrides["brood_spider"] = new TraitSet { PoisonBlade = new PoisonRow { DamagePerSecond = 1.5f, Seconds = 8f } };
+        config.Troops["plain"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Support);
+        var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(settings ?? new TaomSettings()), Substitute.For<IModLogger>(), new TroopRoleTelemetry());
+        runtime.GoLive();
+        TroopRoleHooks.Runtime = runtime;
+        return runtime;
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_MissilePoison_AppliesOnlyOnUnblockedWoundingNonSiegeMissileToLiveMan()
+    {
+        var runtime = ArmPoison();
+        var archer = Man("venom_archer", 1);
+        var plain = Man("plain", 2);
+        var missile = CollisionDataFixture.With(isMissile: true);
+        var shieldMissile = CollisionDataFixture.With(isMissile: true, attackBlockedWithShield: true);
+
+        var victim = Man("plain", 10);
+        Hit(victim, archer, missile, damage: 12f);
+        Hit(Man("plain", 11), archer, missile, damage: 0.5f);
+        runtime.Effects.Frame(1f, Everyone);
+        Assert.AreEqual(2, runtime.Effects.Poisoned, "unblocked wounding missiles, even 0.5 HP, poison");
+        Assert.AreEqual(2L, runtime.Telemetry.Snapshot().PoisonHits);
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().PoisonBlades);
+
+        var rider = Man("plain", 12);
+        var horse = MountOf(rider, 13);
+        Hit(rider, archer, missile, damage: 12f);
+        Hit(horse, archer, missile, damage: 12f);
+        Hit(Man("plain", 14), archer, default, damage: 12f);
+        Hit(Man("plain", 15), archer, missile, blocked: true, damage: 12f);
+        Hit(Man("plain", 16), archer, shieldMissile, damage: 0f);
+        Hit(Man("plain", 17), archer, missile, damage: 0f);
+        Hit(Man("plain", 18), archer, missile, damage: -3f);
+        Hit(Man("plain", 19), archer, missile, damage: float.NaN);
+        Hit(Man("plain", 20), archer, missile, siege: true, damage: 12f);
+        Hit(Man("plain", 21, health: 0f), archer, missile, damage: 12f);
+        Hit(Man("plain", 22), plain, missile, damage: 12f);
+        runtime.Effects.Frame(1.1f, Everyone);
+
+        Assert.AreEqual(3, runtime.Effects.Poisoned, "only the mounted rider joined; mount, melee, blocked, shield, zero/negative/NaN, siege, dead and plain attacker do not");
+        Assert.AreEqual(3L, runtime.Telemetry.Snapshot().PoisonHits);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_PoisonDoesNothingWhenRoleEffectsAreOff()
+    {
+        var runtime = ArmPoison(new TaomSettings { EnableRoleEffects = false });
+
+        Hit(Man("plain", 10), Man("venom_archer", 1), CollisionDataFixture.With(isMissile: true), damage: 12f);
+        Hit(Man("plain", 11), Man("venom_blade", 2), damage: 12f, dealt: DamageTypes.Cut);
+        TroopRoleHooks.NoteBite(Man("plain", 12), Man("brood_spider", 3));
+
+        Assert.IsFalse(runtime.EffectsLive);
+        Assert.IsFalse(runtime.Effects.HasWork);
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().PoisonHits);
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().PoisonBlades);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_PoisonBlade_PoisonsOnCutAndPierce_RefusesBluntMountBlockedDeadSiegeAndSynthetic()
+    {
+        var runtime = ArmPoison();
+        var attacker = Man("venom_blade", 1);
+        var cutVictim = Man("plain", 10);
+        var pierceVictim = Man("plain", 11);
+        var bluntVictim = Man("plain", 12);
+        var rider = Man("plain", 13);
+        var horse = MountOf(rider, 14);
+
+        Hit(cutVictim, attacker, damage: 10f, dealt: DamageTypes.Cut);
+        Hit(pierceVictim, attacker, damage: 10f, dealt: DamageTypes.Pierce);
+        Hit(bluntVictim, attacker, damage: 10f, dealt: DamageTypes.Blunt);
+        Hit(horse, attacker, damage: 10f, dealt: DamageTypes.Cut);
+        Hit(Man("plain", 15), attacker, blocked: true, damage: 10f, dealt: DamageTypes.Cut);
+        Hit(Man("plain", 16), attacker, siege: true, damage: 10f, dealt: DamageTypes.Cut);
+        Hit(Man("plain", 17), attacker, CollisionDataFixture.With(isAlternativeAttack: true), damage: 10f, dealt: DamageTypes.Cut);
+        Hit(Man("plain", 18, health: 0f), attacker, damage: 10f, dealt: DamageTypes.Cut);
+        Hit(Man("plain", 19), attacker, CollisionDataFixture.With(isMissile: true), damage: 10f, dealt: DamageTypes.Pierce);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(2, runtime.Effects.Poisoned, "only cut and pierce melee hits on men poisoned");
+        Assert.AreEqual(2L, runtime.Telemetry.Snapshot().PoisonBlades);
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().PoisonHits);
+
+        var held = new HeldEffect[HeldEffect.Kinds];
+        Assert.AreEqual(1, runtime.Effects.Held(cutVictim, 10, null, -1, 1f, 1f, held));
+        Assert.AreEqual(HeldEffectKind.Poison, held[0].Kind);
+        Assert.AreEqual(1.5f, held[0].Strength, Delta);
+        Assert.AreEqual(1, runtime.Effects.Held(pierceVictim, 11, null, -1, 1f, 1f, held));
+        Assert.AreEqual(0, runtime.Effects.Held(bluntVictim, 12, null, -1, 1f, 1f, held));
+    }
+
+    [TestMethod]
+    public void NoteBite_PoisonsFromRiderOrBroodSpider_AndRefusesMountDeadSelfFallbackAndPlainAttacker()
+    {
+        var runtime = ArmPoison();
+        var riderBiter = Man("venom_blade", 1);
+        var broodBiter = Man("brood_spider", 2);
+        var plainBiter = Man("plain", 3);
+        var victim1 = Man("plain", 10);
+        var victim2 = Man("plain", 11);
+        var dead = Man("plain", 12, health: 0f);
+        var rider = Man("plain", 13);
+        var horse = MountOf(rider, 14);
+        var looseHorse = (Agent)FormatterServices.GetUninitializedObject(typeof(Agent));
+        Set(looseHorse, "_health", 100f);
+        Set(looseHorse, "<Index>k__BackingField", 15);
+
+        TroopRoleHooks.NoteBite(victim1, riderBiter);
+        TroopRoleHooks.NoteBite(victim2, broodBiter);
+        TroopRoleHooks.NoteBite(victim1, victim1);
+        TroopRoleHooks.NoteBite(dead, broodBiter);
+        TroopRoleHooks.NoteBite(horse, broodBiter);
+        TroopRoleHooks.NoteBite(looseHorse, broodBiter);
+        TroopRoleHooks.NoteBite(Man("plain", 16), plainBiter);
+        TroopRoleHooks.NoteBite(null, broodBiter);
+        TroopRoleHooks.NoteBite(Man("plain", 17), null);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(2, runtime.Effects.Poisoned);
+        Assert.AreEqual(2L, runtime.Telemetry.Snapshot().PoisonBlades);
+        var held = new HeldEffect[HeldEffect.Kinds];
+        Assert.AreEqual(1, runtime.Effects.Held(victim1, 10, null, -1, 1f, 1f, held));
+        Assert.AreEqual(1.5f, held[0].Strength, Delta);
+        Assert.AreEqual(1, runtime.Effects.Held(victim2, 11, null, -1, 1f, 1f, held));
+        Assert.AreEqual(1.5f, held[0].Strength, Delta);
+    }
+
+    [TestMethod]
+    public void LedSoldier_KeepsOwnPoisonAndPoisonBlade_BesideTheCareersShare()
+    {
+        var runtime = ArmPoison();
+        var share = new TroopTraits { Demoralize = new StackTrait(0.5f, 2f, 6f), Suppress = new StackTrait(0.3f, 0.9f, 6f) };
+        runtime.CareerShareOf = _ => share;
+        var archer = Man("venom_archer", 1);
+        var blade = Man("venom_blade", 2);
+        runtime.Warm(archer);
+        runtime.Warm(blade);
+
+        var v1 = Man("plain", 10);
+        var v2 = Man("plain", 11);
+        Hit(v1, archer, CollisionDataFixture.With(isMissile: true), damage: 10f);
+        Hit(v2, blade, damage: 10f, dealt: DamageTypes.Cut);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(2, runtime.Effects.Poisoned, "both led men kept their own poison");
+        Assert.AreEqual(2, runtime.Effects.Shaken, "and both still posted the career share");
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().PoisonHits);
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().PoisonBlades);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_SyntheticBlow_DeclinesPoison()
+    {
+        var runtime = ArmPoison();
+        using (CustomAttacksUtils.EnterSyntheticBlow())
+        {
+            Assert.IsTrue(CustomAttacksUtils.IsRegisteringSyntheticBlow);
+            Hit(Man("plain", 10), Man("venom_blade", 1), damage: 10f, dealt: DamageTypes.Cut);
+            Hit(Man("plain", 11), Man("venom_archer", 2), CollisionDataFixture.With(isMissile: true), damage: 10f);
+        }
+        Assert.IsFalse(runtime.Effects.HasWork, "a blow TAOM wrote leaves nothing");
+        Hit(Man("plain", 12), Man("venom_blade", 1), damage: 10f, dealt: DamageTypes.Cut);
+        Assert.IsTrue(runtime.Effects.HasWork, "the same blow of the engine poisons");
     }
 
     private sealed class RageWorld : IRecklessWorld<Agent>

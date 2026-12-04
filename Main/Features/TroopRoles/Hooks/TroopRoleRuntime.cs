@@ -82,13 +82,7 @@ public sealed class TroopRoleRuntime
     public BaneTable<ItemObject> Banes => _banes ?? BindBanes();
 
     /// <summary>
-    /// The poisoned victims (#1652 slice 9): the hit callback posts into it from any thread, the poison runner moves the hits in and lowers health on the main thread.
-    /// Allocated once per process (about 140 KB: 128 entries, 32,768 index slots, two arrays of 128 hits); <see cref="Clear"/> empties it and lets every agent go.
-    /// </summary>
-    public PoisonStore<Agent> Poison { get; } = new PoisonStore<Agent>();
-
-    /// <summary>
-    /// What the hits of some roles leave on their victims (#1690): the hit callback posts into it from any thread, the effect runner moves the hits in and takes the bleeds and the morale drains on
+    /// What the hits of some roles leave on their victims (#1690, poison included): the hit callback posts into it from any thread, the effect runner moves the hits in and takes the bleeds, poisons and morale drains on
     /// the main thread, and the armour hook reads the dents on any thread. Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.
     /// </summary>
     public RoleEffectStore<Agent> Effects { get; } = new RoleEffectStore<Agent>();
@@ -98,6 +92,9 @@ public sealed class TroopRoleRuntime
 
     /// <summary>Reckless beasts' kill inbox, timers and lock-free active snapshot. Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.</summary>
     public RecklessStore<Agent> Reckless { get; } = new RecklessStore<Agent>();
+
+    /// <summary>Counts of landed role effects by side, role function and effect mark for the battle board report. Allocated once per process; <see cref="GoLive"/> zeroes it, so a stun still on its way at the end of a battle cannot count in the next one.</summary>
+    public RoleUseTable Uses { get; } = new RoleUseTable();
 
     /// <summary>The mission's check counts; the hooks add to it from any thread, and <see cref="Clear"/> resets it.</summary>
     public TroopRoleTelemetry Telemetry { get; }
@@ -179,6 +176,16 @@ public sealed class TroopRoleRuntime
     /// <summary>A hero is a captain or a commander, a soldier has his troop role. A mount has no character, so a null one gets none.</summary>
     public TroopRoleProfile ProfileOf(BasicCharacterObject? character) => _cache.Get(character);
 
+    /// <summary>Counts one landed effect for <paramref name="attacker"/>'s battle side and role function when he has both. Main thread.</summary>
+    internal void CountUse(Agent? attacker, EffectMark mark)
+    {
+        if (attacker?.Team is not { } team || attacker.Character is not { } character)
+            return;
+        var profile = ProfileOf(character);
+        if (profile.HasRole)
+            Uses.Add((int)team.Side, profile.Function, mark);
+    }
+
     /// <summary>
     /// What a career adds to the hits of this agent (#1690 slice 5): the share of his leader's career, or null. The hero's own share for a hero, the troops' share for a soldier of
     /// the player's party. <see cref="TroopRolesModule"/> sets it; none until then. Asked on the main thread, at the agent's spawn.
@@ -232,6 +239,7 @@ public sealed class TroopRoleRuntime
     public void GoLive()
     {
         Epoch++;
+        Uses.Clear();
         EffectsLive = Settings.RoleEffectsEnabled && Resolver.HasAnyEffect;
         Live = true;
     }
@@ -284,7 +292,6 @@ public sealed class TroopRoleRuntime
         _cache.Clear();
         Board.Clear();
         Boosts.Clear();
-        Poison.Clear();
         Effects.Clear();
         Wheels.Clear();
         Reckless.Clear();

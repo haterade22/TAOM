@@ -64,7 +64,7 @@ public static class CareerEffectRules
     /// nothing but the hit hook may read the result. A man with no effect of his own gets the share itself.
     /// </summary>
     public static TroopTraits Add(TroopTraits own, TroopTraits share) =>
-        !own.HasMeleeEffect && own.Suppress == null
+        !own.HasMeleeEffect && own.Suppress == null && own.Poison == null
             ? share
             : new TroopTraits
             {
@@ -75,6 +75,8 @@ public static class CareerEffectRules
                 Demoralize = Sum(own.Demoralize, share.Demoralize, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
                 Slow = Sum(own.Slow, share.Slow, EffectLimits.SlowStepMax, EffectLimits.SlowCapMax),
                 Unsteady = own.Unsteady,
+                Poison = own.Poison,
+                PoisonBlade = own.PoisonBlade,
             };
 
     private static StackTrait? Sum(StackTrait? own, StackTrait? share, float stepMax, float capMax)

@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -180,6 +181,23 @@ class TraitMergePortTests(unittest.TestCase):
     def test_forced_factor_wins_over_tier_and_old_factor(self):
         res = TR.resolve(roles(), "x_rider", "roh", None, forced={"shock_cavalry": 1.0})
         self.assertAlmostEqual(res.traits["chargeImpact"]["damagePercent"], 30.0)
+
+    def test_poison_blade_scales_rate_keeps_longer_seconds_and_bounds(self):
+        data = roles()
+        data.hand["functions"]["shock"]["poisonBlade"] = {"damagePerSecond": 1.5, "seconds": 8}
+        data.hand["everyFunction"] = {"variants": {"venom_blade": {"poisonBlade": {"damagePerSecond": 1.5, "seconds": 10}}}}
+        data.troops["x_shock"]["variants"] = ["venom_blade"]
+        res = TR.resolve(data, "x_shock", "gund", None).traits["poisonBlade"]
+        self.assertAlmostEqual(res["damagePerSecond"], 1.5 * 1.3 + 1.5)
+        self.assertAlmostEqual(res["seconds"], 10.0)
+
+        capped = TR.bounded({"poisonBlade": {"damagePerSecond": 40.0, "seconds": 90.0}})["poisonBlade"]
+        self.assertEqual(capped, {"damagePerSecond": 20.0, "seconds": 60.0})
+
+        data.hand["overrides"]["x_over"]["traits"]["poisonBlade"] = {"damagePerSecond": 3.0, "seconds": 5}
+        over = TR.resolve(data, "x_over", "gund", None).traits["poisonBlade"]
+        self.assertEqual(over["damagePerSecond"], 3.0)
+        self.assertEqual(over["seconds"], 5)
 
 
 class ShippedParityTests(unittest.TestCase):
@@ -1990,6 +2008,58 @@ class UniqueTierTests(unittest.TestCase):
         panel = [tier_entry("m", "line", fighter("m", strikes=[SWORD]))]
         rows, _, _ = tier_rows([unique, legendary] + panel, panel)
         self.assertEqual([r["tier"] for r in rows], ["legendary", "unique"])
+
+
+class PoisonedBladesHaveAnEdge(unittest.TestCase):
+    """A blunt blow never poisons (TroopRoleHooks.Effects.cs), so a troop of the variant venom_blade needs an edge or a point in at least half of its battle sets (#1720:
+    nine troops with maces alone carried the variant and its page line)."""
+
+    @staticmethod
+    def wounds(item):
+        """The damage types of the melee strikes an item permits: a crafted item by its modes, a plain one by its <Weapon> rows."""
+        types = set()
+        if hasattr(item, "usages"):
+            for usage in item.usages:
+                types |= {usage.stats.swing_type} if usage.can_swing and usage.stats.swing_factor else set()
+                types |= {usage.stats.thrust_type} if usage.can_thrust and usage.stats.thrust_factor else set()
+            return types
+        for w in item.weapons if item else ():
+            if w.get("weapon_class", "") in D.MELEE_CLASSES:
+                types |= {w.get("swing_damage_type", "Blunt")} if D._num(w.get("swing_damage")) > 0 else set()
+                types |= {w.get("thrust_damage_type", "Blunt")} if D._num(w.get("thrust_damage")) > 0 else set()
+        return types
+
+    def test_a_strike_the_weapon_does_not_permit_is_no_edge(self):
+        stats = SimpleNamespace(swing_type="Blunt", swing_factor=1.0, thrust_type="Pierce", thrust_factor=1.0)
+        mace = SimpleNamespace(usages=(SimpleNamespace(stats=stats, can_swing=True, can_thrust=False),))
+        self.assertEqual(self.wounds(mace), {"Blunt"})
+        spiked = SimpleNamespace(usages=(SimpleNamespace(stats=stats, can_swing=True, can_thrust=True),))
+        self.assertEqual(self.wounds(spiked), {"Blunt", "Pierce"})
+
+    def test_a_plain_weapon_counts_by_its_rows_and_an_empty_hand_by_nothing(self):
+        sword = SimpleNamespace(weapons=[{"weapon_class": "OneHandedSword", "swing_damage": "60", "swing_damage_type": "Cut", "thrust_damage": "0", "thrust_damage_type": "Pierce"}])
+        self.assertEqual(self.wounds(sword), {"Cut"})
+        arrows = SimpleNamespace(weapons=[{"weapon_class": "Arrow", "thrust_damage": "3", "thrust_damage_type": "Pierce"}])
+        self.assertEqual(self.wounds(arrows), set())
+        self.assertEqual(self.wounds(None), set())
+
+    @unittest.skipUnless(Path(TD.rb.DEFAULT_GAME_MODULES).is_dir(), "the weapons are read from the game install")
+    def test_every_troop_of_the_variant(self):
+        roles = json.loads((SHIPPED / "troop_roles" / "troop_roles_generated.json").read_text(encoding="utf-8-sig"))["troops"]
+        ids = sorted(k for k, row in roles.items() if "venom_blade" in row.get("variants", []))
+        self.assertGreater(len(ids), 20)
+        world = D.load_world(TD.rb.DEFAULT_GAME_MODULES, SHIPPED)
+        troops = D.load_troops(SHIPPED, ids)
+        weak = {}
+        for troop_id in ids:
+            edge = total = 0.0
+            for share, combo in D.weapon_combos(troops[troop_id].rows):
+                total += share
+                types = set().union(*(self.wounds(world.priced.get(combo[slot]) or world.items.get(combo[slot])) for slot in D.WEAPON_SLOTS))
+                edge += share if types & {"Cut", "Pierce"} else 0.0
+            if not total or edge < total / 2:
+                weak[troop_id] = round(edge / total, 2) if total else "no battle set"
+        self.assertEqual(weak, {}, "these troops strike with a mace: take them out of classifier.everyFunctionVariants.venom_blade.troops")
 
 
 if __name__ == "__main__":

@@ -827,7 +827,8 @@ Record each pending feature's module, source file, exact keys and English text, 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_troop_roles_mcm_effects` | Enable Role Effects | Mod options switch label, in the group Troop Roles |
-| `taom_troop_roles_mcm_effects_hint` | Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. Riders can unsteady a man on foot when they charge him or strike him from the saddle: for a few seconds he fears more and hits weaker. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented, your mount is slowed and a charge leaves you unsteadied, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle. | The hint of that switch |
+| `taom_troop_roles_mcm_effects_hint` | Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. The blades of Dol Guldur, the Snow Orcs and the spider riders, the bite of the great spiders, and the arrows of orcs, goblins, Dol Guldur and the Serpent archers poison the men they wound, without stacking and never taking the last point of health. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. Riders can unsteady a man on foot when they charge him or strike him from the saddle: for a few seconds he fears more and hits weaker. Shieldbearers in a shield wall or a square are not ridden down by the weight of a horse that meets them from the front. Beasts know no fear and may become reckless when they kill. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, you are poisoned, your armour is dented, your mount is slowed and a charge leaves you unsteadied, and your screen shows each effect while it lasts. Only your morale is safe. Takes effect in the next battle. | The hint of that switch |
+| `taom_troop_trait_poison_blade` | Poisoned strikes: {DPS} damage a second for {SECONDS} s | Trait line on a troop's page, beside "Poisoned missiles": his melee blows and a spider's bite. `{DPS}` has at most two decimals, `{SECONDS}` is whole |
 | `taom_troop_trait_bleed` | Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second | A trait line under "Role" on a troop's encyclopedia page, for Berserkers. `{STEP}` and `{CAP}` are health a second, `{SECONDS}` is a time |
 | `taom_troop_trait_sunder` | Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it | A trait line as above, for Shock Infantry. `{STEP}` and `{CAP}` are percents of the armour |
 | `taom_troop_trait_stun` | Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down | A trait line as above, for Shock Infantry |
@@ -984,3 +985,28 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_agentcap_breaker_text` | The change to the game engine did not finish last time, so Host Size Limit is off for this launch. The next launch tries again. Set it to Off in the TAOM settings to stop the tries. | Text of that notice; name the setting as translated above |
 | `taom_agentcap_exit_title` | TAOM | Title of the box shown before the game closes |
 | `taom_agentcap_exit_text` | TAOM could not finish a change to the game engine. The game must close now. Start it again; if this repeats, set Host Size Limit to Off and send the TAOM log. | Text of that box; name the setting as translated above |
+
+## Battle Role Report (#1726)
+
+- Status: pending project-lead translation pass. The 12 language files hold English seed rows.
+- Source: [#1726](https://github.com/haterade22/TAOM/issues/1726), [battle-role-report.md](../features/battle-role-report.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders. The short names of the ten effects are not here: the report takes the text before the colon of each trait line (`taom_troop_trait_bleed` and its neighbours), so keep that colon in those rows (a full-width colon counts too). The poison takes `taom_effect_bar_name_poison` in place of a line.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_role_report_roles` | Roles | Button on the battle board that opens the report. The button is 170 units wide: keep it short |
+| `taom_troop_role_report_troops` | Troops | The same button while the report is open: back to the troop lists |
+| `taom_troop_role_report_best_role` | Best role | Small heading of a card; the role's name stands under it |
+| `taom_troop_role_report_best_weight` | Best weight | Small heading of a card; the weight's name (Light to Colossal) stands under it |
+| `taom_troop_role_report_best_troop` | Best troop | Small heading of a card; the troop's name stands under it |
+| `taom_troop_role_report_most_used` | Most used | Small heading of a card; the effect's name and its count stand under it |
+| `taom_troop_role_report_weight` | Weight | Heading above the rows of the weights |
+| `taom_troop_role_report_no_role` | No role | Row of the men whose troop has no role |
+| `taom_troop_role_report_uses` | Uses | Column heading, narrow: how often an effect landed |
+| `taom_troop_role_report_score` | Score | Column heading, narrow |
+| `taom_troop_role_report_uses_hint` | How often the hits of these men left an effect. A hit that renews an effect counts too. | Hover text of the column Uses |
+| `taom_troop_role_report_score_hint` | Kills, and a quarter for each man who still stands, for 100 men of the group. A small group is pulled toward the average of its side. | Hover text of the column Score |
+| `taom_troop_role_report_coop_notice` | Counted on this machine only. | Line under the ten effects in a co-op session |

@@ -10,7 +10,7 @@
 #   shut out by a Shield Wall, or with reason=none-paid victims={n} walled={n}. Each line with walled above 0 proves the Shield Wall suppression gate fired.
 issue = 1719
 title = "Role effects: puncture and the shield wall against suppressing fire"
-fixed_in = "01d0d02ed"
+fixed_in = "33840ed87"
 logs = ["taom"]
 
 [[check]]
@@ -116,3 +116,15 @@ claim = "#1722: in a battle of 1,000 men the kill feed keeps at most ten rows an
 
 [[human]]
 claim = "#1719: co-op session with two players: verify puncture health payments and the Shield Wall suppression gate on each peer's owned soldiers."
+
+[[human]]
+claim = "#1726: in a Custom Battle, the board (Tab, with the mouse free) has the button Roles beside the engine's buttons. A press covers both troop lists with the report, the button reads Troops, and a second press shows the lists again. No text is cut and no row stands over another one, on 1920x1080 and on a wide screen."
+
+[[human]]
+claim = "#1726: while the battle runs, the numbers of the open report grow about once a second and no row jumps. At the result the rows sort by score, and the kills, dead, wounded and routed of all roles of a side add up to the side's line of the engine's board."
+
+[[human]]
+claim = "#1726: the ten effects show a count each, an effect that nobody used is grey, and the hover names the roles that used it most. A battle without shooters counts no Suppressing fire."
+
+[[human]]
+claim = "#1726: after a campaign battle to which the player only sent troops, the report shows roles and weights and no effects; with Enable Troop Roles off there is no Roles button; and while the player is down and the board is closed, no Roles button stands on the screen."

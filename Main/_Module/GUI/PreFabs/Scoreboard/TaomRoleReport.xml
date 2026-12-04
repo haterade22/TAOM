@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="165" MarginBottom="125" MarginLeft="25" MarginRight="25"
+            Sprite="BlankWhiteSquare_9" Color="#15110DFF">
+      <Children>
+        <ScrollablePanel Id="ReportScroll" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="4" MarginRight="14" MarginTop="8" MarginBottom="8"
+                         AutoHideScrollBars="true" ClipRect="ReportClip" InnerPanel="ReportClip\ReportInner" VerticalScrollbar="..\ReportScrollbar">
+          <Children>
+            <Widget Id="ReportClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+              <Children>
+                <ListPanel Id="ReportInner" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="1266" HorizontalAlignment="Center"
+                           StackLayout.LayoutMethod="HorizontalLeftToRight">
+                  <Children>
+                    <TaomRoleReportSide DataSource="{Attackers}" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="6" SuggestedHeight="1" DoNotAcceptEvents="true" />
+                    <TaomRoleReportSide DataSource="{Defenders}" />
+                  </Children>
+                </ListPanel>
+              </Children>
+            </Widget>
+          </Children>
+        </ScrollablePanel>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="1" HorizontalAlignment="Center" MarginTop="8" MarginBottom="8"
+                Sprite="BlankWhiteSquare_9" Color="#8F7A4A66" DoNotAcceptEvents="true" />
+        <ScrollbarWidget Id="ReportScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="10" HorizontalAlignment="Right"
+                         MarginRight="2" MarginTop="8" MarginBottom="8" AlignmentAxis="Vertical" Handle="ReportScrollHandle" MaxValue="100" MinValue="0">
+          <Children>
+            <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="2" HorizontalAlignment="Center" Brush="Encyclopedia.Scrollbar.Flat.Bed" />
+            <BrushWidget Id="ReportScrollHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="60" HorizontalAlignment="Center" Brush="Encyclopedia.Scrollbar.Flat.Handle" />
+          </Children>
+        </ScrollbarWidget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

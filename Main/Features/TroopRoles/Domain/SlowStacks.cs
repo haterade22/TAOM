@@ -42,9 +42,12 @@ internal sealed class SlowStacks<TAgent>
     /// <summary>The percent this mount has lost now and the seconds that still runs. Main thread.</summary>
     public bool TryHeld(int index, TAgent? mount, float now, out float percent, out float left) => _stacks.TryHeld(index, mount, now, out percent, out left);
 
-    public void Add(TAgent mount, int index, StackTrait trait, float now)
+    public EffectStackAddResult Add(TAgent mount, int index, StackTrait trait, float now)
     {
-        if (_stacks.Add(index, mount, trait.Step, trait.Cap, trait.Seconds, now))
+        var result = _stacks.Add(index, mount, trait.Step, trait.Cap, trait.Seconds, now);
+        if (result == EffectStackAddResult.Refused)
+            return result;
+        if (result == EffectStackAddResult.Started)
         {
             Victims++;
             _built[index] = Unbuilt;
@@ -56,6 +59,7 @@ internal sealed class SlowStacks<TAgent>
         }
         Strongest = Math.Max(Strongest, _stacks.Read(index, mount, now));
         _any = true;
+        return result;
     }
 
     /// <summary>One frame: the next mounts whose speed no longer fits their stack get a stat update. One that is gone costs no update.</summary>

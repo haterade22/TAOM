@@ -98,7 +98,7 @@ public class CommandTrialRolesStepsTests
         Run(Step);
 
         var line = Line();
-        StringAssert.Matches(line, new Regex(@"result=PASS live=true calls=\d+ scaled=\d+ charge=\d+ bonus=\d+ weak=0 might=\d+ resist=\d+ dynamic=\d+ bane=\d+ knock=\d+ stagger=\d+ fear=\d+ sway_deaths=\d+ drift_visits=\d+ shaken=\d+ rage_blows=\d+ aura_sources=\d+ aura_melee=\d+ aura_charge=\d+ poison_hits=\d+ poison_health=\d+\.\d set_blows=\d+ rears=\d+ reach_knockbacks=\d+ ward_rolls=\d+ warded=\d+ kd_rolls=\d+ knockdowns=\d+ pierced=\d+ rally_allies=\d+ placed=150 commanders=1 seconds=\d+\.\d "));
+        StringAssert.Matches(line, new Regex(@"result=PASS live=true calls=\d+ scaled=\d+ charge=\d+ bonus=\d+ weak=0 might=\d+ resist=\d+ dynamic=\d+ bane=\d+ knock=\d+ stagger=\d+ fear=\d+ sway_deaths=\d+ drift_visits=\d+ shaken=\d+ rage_blows=\d+ aura_sources=\d+ aura_melee=\d+ aura_charge=\d+ poison_hits=\d+ poison_blades=\d+ poison_health=\d+\.\d set_blows=\d+ rears=\d+ reach_knockbacks=\d+ ward_rolls=\d+ warded=\d+ kd_rolls=\d+ knockdowns=\d+ pierced=\d+ rally_allies=\d+ placed=150 commanders=1 seconds=\d+\.\d "));
         Assert.IsTrue(Number(line, "calls") > 0);
         Assert.IsTrue(Number(line, "scaled") > 0);
         Assert.IsTrue(Number(line, "warded") <= Number(line, "ward_rolls"));

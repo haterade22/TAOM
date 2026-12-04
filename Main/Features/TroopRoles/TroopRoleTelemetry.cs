@@ -100,7 +100,9 @@ public sealed class TroopRoleTelemetry
         TerrorDeaths,
         ChargesHeld,
         RecklessBlows,
-        Last = RecklessBlows,
+        PoisonHits,
+        PoisonBlades,
+        Last = PoisonBlades,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -164,6 +166,9 @@ public sealed class TroopRoleTelemetry
 
     /// <summary>A melee strike on a body whose damage a reckless beast raised. Any thread may call it, so this is one interlocked add.</summary>
     public void CountRecklessBlow() => Count(Counter.RecklessBlows);
+
+    /// <summary>A poisoning hit that the effect inbox took: <paramref name="blade"/> is true for a melee strike or spider bite, false for a missile. Any thread.</summary>
+    public void CountPoison(bool blade) => Count(blade ? Counter.PoisonBlades : Counter.PoisonHits);
 
     /// <summary>
     /// A soldier whose morale the drift changed (#1652 slice 5), and by how much (signed, in morale points). The sum is kept in thousandths of a point.
@@ -414,6 +419,8 @@ public sealed class TroopRoleTelemetry
             SwayDeaths = Read(Counter.SwayDeaths),
             TerrorDeaths = Read(Counter.TerrorDeaths),
             RecklessBlows = Read(Counter.RecklessBlows),
+            PoisonHits = Read(Counter.PoisonHits),
+            PoisonBlades = Read(Counter.PoisonBlades),
             DriftVisits = Read(Counter.DriftVisits),
             DriftSum = Interlocked.Read(ref _driftMilli) / 1000.0,
             LeaderPasses = Read(Counter.LeaderPasses),

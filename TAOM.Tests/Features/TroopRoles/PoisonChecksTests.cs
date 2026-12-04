@@ -24,10 +24,11 @@ public class PoisonChecksTests
     private static TroopRoleSnapshot Poisoned() => new TroopRoleSnapshot
     {
         PoisonHits = 41,
+        PoisonBlades = 19,
         PoisonVictims = 33,
         PoisonTicks = 120,
         PoisonHealth = 355.25,
-        PoisonDropped = 2,
+        PoisonMax = 1.5f,
     };
 
     [TestMethod]
@@ -42,7 +43,24 @@ public class PoisonChecksTests
     {
         TroopRoleChecks.Poison(_log, Key, Poisoned());
 
-        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 victims=33 ticks=120 health=355.3 dropped=2");
+        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 blades=19 victims=33 ticks=120 health=355.3 max=1.5");
+        Assert.AreEqual(1, _log.ReceivedCalls().Count());
+    }
+
+    [TestMethod]
+    public void Poison_OnlyBladeHits_PassesWithZeroMissileHits()
+    {
+        TroopRoleChecks.Poison(_log, Key, new TroopRoleSnapshot { PoisonBlades = 7, PoisonVictims = 5, PoisonTicks = 14, PoisonHealth = 21.0, PoisonMax = 1.5f });
+
+        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=0 blades=7 victims=5 ticks=14 health=21.0 max=1.5");
+    }
+
+    [TestMethod]
+    public void Poison_EffectsStoodDown_FailsEvenWhenCountsAreZero()
+    {
+        TroopRoleChecks.Poison(_log, Key, new TroopRoleSnapshot { EffectsStoodDown = true, PoisonHits = 2, PoisonBlades = 3 });
+
+        _log.Received(1).Fail(TroopRoleChecks.PoisonId, Key, "reason=stood-down hits=2 blades=3");
         Assert.AreEqual(1, _log.ReceivedCalls().Count());
     }
 
@@ -60,7 +78,7 @@ public class PoisonChecksTests
     {
         TroopRoleChecks.Poison(_log, Key, new TroopRoleSnapshot { PoisonHits = 1, PoisonVictims = 1 });
 
-        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=1 victims=1 ticks=0 health=0.0 dropped=0");
+        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=1 blades=0 victims=1 ticks=0 health=0.0 max=0.0");
     }
 
     [TestMethod]
@@ -78,7 +96,7 @@ public class PoisonChecksTests
             System.Threading.Thread.CurrentThread.CurrentCulture = before;
         }
 
-        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 victims=33 ticks=120 health=355.3 dropped=2");
+        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 blades=19 victims=33 ticks=120 health=355.3 max=1.5");
     }
 
     [TestMethod]
@@ -135,11 +153,11 @@ public class PoisonChecksTests
     [TestMethod]
     public void TheTrialFacts_CarryTheBaneAfterDynamic_AndThePoisonAfterAuraCharge()
     {
-        var snapshot = new TroopRoleSnapshot { Calls = 5, Dynamic = 3, Bane = 9, AuraChargeBlows = 4, PoisonHits = 12, PoisonHealth = 61.34 };
+        var snapshot = new TroopRoleSnapshot { Calls = 5, Dynamic = 3, Bane = 9, AuraChargeBlows = 4, PoisonHits = 12, PoisonBlades = 7, PoisonHealth = 61.34 };
 
         var facts = RolesTrialRules.Facts(new RolesReading(true, snapshot), new RolesFight(1f, false, 1, 1, 1, 1, 0));
 
         StringAssert.Contains(facts, " dynamic=3 bane=9 knock=");
-        StringAssert.Contains(facts, " aura_charge=4 poison_hits=12 poison_health=61.3 set_blows=0 rears=0 reach_knockbacks=0 ward_rolls=");
+        StringAssert.Contains(facts, " aura_charge=4 poison_hits=12 poison_blades=7 poison_health=61.3 set_blows=0 rears=0 reach_knockbacks=0 ward_rolls=");
     }
 }

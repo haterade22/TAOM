@@ -206,6 +206,7 @@ public class ShockResistHooksTests
         public float HealthOf(Agent agent) => 100f;
         public void SetHealth(Agent agent, float health) { }
         public float WoundShareOf(Agent agent) => 1f;
+        public float PoisonPercentOf(Agent agent) => 0f;
         public float MoraleOf(Agent agent) => 50f;
         public float MoraleLossOf(Agent agent, float fear) => fear;
         public void LowerMorale(Agent agent, float by) { }
@@ -213,6 +214,7 @@ public class ShockResistHooksTests
         public bool CanSlow(Agent mount) => true;
         public bool CanRebuild(Agent mount) => true;
         public void RebuildSpeed(Agent mount) { }
+        public void CountUse(Agent attacker, EffectMark mark) { }
     }
 
     [TestMethod]

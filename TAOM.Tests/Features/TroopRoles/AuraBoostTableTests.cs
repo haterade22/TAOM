@@ -39,7 +39,6 @@ public class AuraBoostTableTests
 
             Assert.IsTrue(AuraBoostTable<FakeAgent>.Slots >= capacity, "auras at " + capacity);
             Assert.IsTrue(EffectStackTable<FakeAgent>.Slots >= capacity, "role effects at " + capacity);
-            Assert.IsTrue(PoisonStore<FakeAgent>.IndexSlots >= capacity, "poison at " + capacity);
         }
     }
 

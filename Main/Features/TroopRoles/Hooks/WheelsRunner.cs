@@ -132,4 +132,6 @@ public sealed class WheelsRunner : IWheelsWorld<Agent>
     void IWheelsWorld<Agent>.DeliverBlow(Agent driver, Agent victim, int damage, float awayX, float awayY) =>
         CustomAttacksUtils.TakeDirectedDamage(victim, driver, damage, new Vec3(awayX, awayY, 0f), knockDown: true,
             damageType: DamageTypes.Blunt, chargeImpactSound: true);
+
+    void IWheelsWorld<Agent>.CountUse(Agent driver) => _runtime.CountUse(driver, EffectMark.Knockdown);
 }

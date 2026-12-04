@@ -1751,3 +1751,19 @@ A widget that reads a value another layer's widget writes reads it in `OnLateUpd
 **Prevent:** List every sprite name of the category from the manifest and search all module data, code, prefabs and brushes for these names, then follow each `Sprite="@..."` binding back to its value. Read the engine's unload beside its load. For a partial load, compare `SpriteParts[index - 1]` with the sheet number. Give the category holders (`SpriteSheetHolds`) and extend `SpriteSheetWiringTests`.
 
 **Source:** #1712, 2026-12-03. It replaces the v1.4.7 reading in "An unloaded sprite category fails as a SILENT BLANK" that no engine code loads `ui_loading`: v1.5.7 does, in `GauntletDefaultLoadingWindowManager`.
+
+### Every brush widget ignores `AlphaFactor`, TAOM's picture widget too (battle report, 2026-12-03)
+
+**Why missed:** The entry of 2026-09-30 speaks of text. `FactionImageWidget` is an `ImageWidget`, so a `BrushWidget`, and draws through `BrushRenderer`: layer alpha times `Brush.GlobalAlphaFactor`. The binding loaded cleanly and did nothing.
+
+**Prevent:** On a `BrushWidget` (text, image, button, `FactionImageWidget`) bind `Brush.GlobalAlphaFactor`. Only a plain `Widget` with its own sprite reads `AlphaFactor`.
+
+**Source:** `docs/reviews/rca-battle-report-poison-blades-2026-12-03.md` finding 2.
+
+### Ask who patches a method before a mixin hangs its refresh on it (battle report, 2026-12-03)
+
+**Why missed:** `[ViewModelMixin("OnTick")]` puts the refresh inside `SPScoreboardVM.OnTick`. BannerlordCoop has a prefix there that skips the method once a simulated battle is over, so the last refresh never came.
+
+**Prevent:** Grep the Coop checkout for the target type and method (`SPScoreboardVM`, `OnTick`) when the refresh method is chosen. For a state that comes once, subscribe to the property's own change event.
+
+**Source:** `docs/reviews/rca-battle-report-poison-blades-2026-12-03.md` finding 3.

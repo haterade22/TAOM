@@ -221,6 +221,7 @@ public class WheelsKnockdownTests
         public readonly List<(FakeAgent Driver, FakeAgent Victim, int Damage, float AwayX, float AwayY)> Blows =
             new List<(FakeAgent, FakeAgent, int, float, float)>();
         public readonly List<FakeAgent> InspectedCarts = new List<FakeAgent>();
+        public readonly List<FakeAgent> UseDrivers = new List<FakeAgent>();
         public float FixedRoll = 0.1f;
         public int WorldCalls;
 
@@ -282,6 +283,8 @@ public class WheelsKnockdownTests
             victim.Health -= damage;
             Blows.Add((driver, victim, damage, awayX, awayY));
         }
+
+        public void CountUse(FakeAgent driver) => UseDrivers.Add(driver);
     }
 
     [TestMethod]
@@ -598,6 +601,31 @@ public class WheelsKnockdownTests
         Assert.AreEqual(1L, store.Floored);
     }
 
+    [TestMethod]
+    public void Store_UseCounts_CountFloors_AndSkipLostRollsImmuneAndRefusedDeliveries()
+    {
+        var store = new WheelsStore<FakeAgent>();
+        var world = new FakeWorld { FixedRoll = 0.1f };
+        var cart = new FakeAgent { Name = "c" };
+        var floored = new FakeAgent { Name = "floored", X = -1f, Y = 1.2f };
+        var immune = new FakeAgent { Name = "immune", X = -0.8f, Y = 1.2f, Immune = true };
+        var gone = new FakeAgent { Name = "gone", X = -0.6f, Y = 1.2f, CanDeliverTarget = false };
+        world.Enemies.AddRange(new[] { floored, immune, gone });
+        store.Register(cart, ValidTrait(chance: 0.5f));
+
+        Pass(store, world, cart, 1f);
+        Assert.AreEqual(1, world.UseDrivers.Count);
+        Assert.AreSame(cart, world.UseDrivers[0]);
+        Assert.AreEqual(1L, store.Floored);
+
+        world.Enemies.Clear();
+        world.Enemies.Add(new FakeAgent { Name = "missed", X = -1f, Y = 1.2f });
+        world.FixedRoll = 0.99f;
+        Pass(store, world, cart, 5f);
+        Assert.AreEqual(1, world.UseDrivers.Count, "a lost roll does not count");
+        Assert.AreEqual(1L, store.Floored);
+    }
+
     // ---- trait loader, validator, merge and builder ----
 
     [TestMethod]
@@ -722,6 +750,7 @@ public class WheelsKnockdownTests
         StringAssert.Contains(source, "CustomAttacksUtils.TakeDirectedDamage(");
         StringAssert.Contains(source, "DamageTypes.Blunt");
         StringAssert.Contains(source, "knockDown: true");
+        StringAssert.Contains(source, "void IWheelsWorld<Agent>.CountUse(Agent driver) => _runtime.CountUse(driver, EffectMark.Knockdown);");
     }
 
     [TestMethod]

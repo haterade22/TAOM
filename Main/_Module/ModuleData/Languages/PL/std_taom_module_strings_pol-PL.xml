@@ -10534,7 +10534,7 @@
     <string id="taom_siege_rations" text="Siege rations" />
     <string id="taom_siege_forage" text="Siege foraging" />
     <string id="taom_troop_roles_mcm_effects" text="Enable Role Effects" />
-    <string id="taom_troop_roles_mcm_effects_hint" text="Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. Riders can unsteady a man on foot when they charge him or strike him from the saddle: for a few seconds he fears more and hits weaker. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented, your mount is slowed and a charge leaves you unsteadied, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle." />
+    <string id="taom_troop_roles_mcm_effects_hint" text="Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. The blades of Dol Guldur, the Snow Orcs and the spider riders, the bite of the great spiders, and the arrows of orcs, goblins, Dol Guldur and the Serpent archers poison the men they wound, without stacking and never taking the last point of health. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. Riders can unsteady a man on foot when they charge him or strike him from the saddle: for a few seconds he fears more and hits weaker. Shieldbearers in a shield wall or a square are not ridden down by the weight of a horse that meets them from the front. Beasts know no fear and may become reckless when they kill. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, you are poisoned, your armour is dented, your mount is slowed and a charge leaves you unsteadied, and your screen shows each effect while it lasts. Only your morale is safe. Takes effect in the next battle." />
     <string id="taom_troop_trait_bleed" text="Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second" />
     <string id="taom_troop_trait_sunder" text="Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it" />
     <string id="taom_troop_trait_stun" text="Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down" />
@@ -10643,6 +10643,20 @@
     <string id="taom_troop_trait_fearless" text="Fearless: nothing lowers his morale, and he never routs" />
     <string id="taom_troop_trait_reckless" text="Reckless: each kill gives him {MORALE} morale, and the bolder he is, the sooner it makes him reckless for {SECONDS} s: he obeys no order, hits {DAMAGE}% harder and swings {SWING}% faster, and each kill adds {MORE} s, up to {CAP} s in all" />
     <string id="taom_effect_msg_reckless" text="{TROOP} is reckless: he obeys no order until his rage ends" />
+    <string id="taom_troop_role_report_roles" text="Roles" />
+    <string id="taom_troop_role_report_troops" text="Troops" />
+    <string id="taom_troop_role_report_best_role" text="Best role" />
+    <string id="taom_troop_role_report_best_weight" text="Best weight" />
+    <string id="taom_troop_role_report_best_troop" text="Best troop" />
+    <string id="taom_troop_role_report_most_used" text="Most used" />
+    <string id="taom_troop_role_report_weight" text="Weight" />
+    <string id="taom_troop_role_report_no_role" text="No role" />
+    <string id="taom_troop_role_report_uses" text="Uses" />
+    <string id="taom_troop_role_report_score" text="Score" />
+    <string id="taom_troop_role_report_uses_hint" text="How often the hits of these men left an effect. A hit that renews an effect counts too." />
+    <string id="taom_troop_role_report_score_hint" text="Kills, and a quarter for each man who still stands, for 100 men of the group. A small group is pulled toward the average of its side." />
+    <string id="taom_troop_role_report_coop_notice" text="Counted on this machine only." />
+    <string id="taom_troop_trait_poison_blade" text="Poisoned strikes: {DPS} damage a second for {SECONDS} s" />
   </strings>
 
 </base>

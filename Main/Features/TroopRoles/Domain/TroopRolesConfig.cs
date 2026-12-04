@@ -299,6 +299,9 @@ public sealed class TraitSet
     /// <summary>poison (#1652 slice 9): the attacker's poisoned missiles. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public PoisonRow? Poison { get; set; }
 
+    /// <summary>poisonBlade: the attacker's poisoned melee strikes and spider bites. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public PoisonRow? PoisonBlade { get; set; }
+
     /// <summary>setSpear (#1652 slice 10): a still spearman against a charging rider or mount. Baked only: a dynamic entry may not carry it. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public SetSpearRow? SetSpear { get; set; }
 

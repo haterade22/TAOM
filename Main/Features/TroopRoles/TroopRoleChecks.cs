@@ -316,15 +316,15 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// The poisoned missiles of #1652 slice 9: the hits that poisoned (the engine's hit callback accepted them), the victims they started, the entry ticks that
-    /// lowered a health, the total health removed and the hits lost to a full table. A stand-down after a throw fails, whatever else it did; else a hit passes and none skips.
+    /// Poisoning hits (missiles, melee strikes and spider bites): the missile and blade hits the effect inbox accepted, the victims started, the payments that
+    /// lowered a health, the total health removed and the strongest rate. A stand-down of the effect store after a throw fails, whatever else it did; else any hit passes and none skips.
     /// </summary>
     public static void Poison(IOutcomeLog log, string key, TroopRoleSnapshot s)
     {
-        if (s.PoisonStoodDown)
-            log.Fail(PoisonId, key, Text("reason=stood-down hits={0}", s.PoisonHits));
-        else if (s.PoisonHits > 0)
-            log.Pass(PoisonId, key, Text("hits={0} victims={1} ticks={2} health={3:0.0} dropped={4}", s.PoisonHits, s.PoisonVictims, s.PoisonTicks, s.PoisonHealth, s.PoisonDropped));
+        if (s.EffectsStoodDown)
+            log.Fail(PoisonId, key, Text("reason=stood-down hits={0} blades={1}", s.PoisonHits, s.PoisonBlades));
+        else if (s.PoisonHits > 0 || s.PoisonBlades > 0)
+            log.Pass(PoisonId, key, Text("hits={0} blades={1} victims={2} ticks={3} health={4:0.0} max={5:0.0}", s.PoisonHits, s.PoisonBlades, s.PoisonVictims, s.PoisonTicks, s.PoisonHealth, s.PoisonMax));
         else
             log.Skip(PoisonId, key, "reason=none");
     }

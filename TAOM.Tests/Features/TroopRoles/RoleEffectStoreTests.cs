@@ -20,6 +20,7 @@ public class RoleEffectStoreTests
     private static readonly StackTrait Arrows = new StackTrait(1.5f, 4.5f, 6f);
     private static readonly StackTrait Dread = new StackTrait(1f, 4f, 6f);
     private static readonly StackTrait Slow = new StackTrait(30f, 45f, 5f);
+    private static readonly StackTrait Poison = new StackTrait(1.5f, 1.5f, 8f);
     private static readonly UnsteadyTrait Shaken = new UnsteadyTrait(0.25f, 5f, 25f, 10f, 6f);
 
     private static readonly FakeAgent Foe = new FakeAgent();
@@ -59,6 +60,12 @@ public class RoleEffectStoreTests
 
         public int SpeedUpdates { get; private set; }
 
+        public int[] UsesByMark { get; } = new int[RoleUseTable.Marks];
+
+        public int TotalUses { get; private set; }
+
+        public FakeAgent? LastUseAttacker { get; private set; }
+
         public bool AreEnemies(FakeAgent attacker, FakeAgent victim) => ReferenceEquals(attacker, Foe) && !Friends.Contains(victim);
 
         public bool CanAffect(FakeAgent agent) => !Gone.Contains(agent);
@@ -80,6 +87,11 @@ public class RoleEffectStoreTests
         public Dictionary<FakeAgent, float> WoundShare { get; } = new Dictionary<FakeAgent, float>();
 
         public float WoundShareOf(FakeAgent agent) => WoundShare.TryGetValue(agent, out var share) ? share : 1f;
+
+        /// <summary>The victim's poison resistance percent (negative is a weakness).</summary>
+        public Dictionary<FakeAgent, float> PoisonPercent { get; } = new Dictionary<FakeAgent, float>();
+
+        public float PoisonPercentOf(FakeAgent agent) => PoisonPercent.TryGetValue(agent, out var percent) ? percent : 0f;
 
         public float MoraleOf(FakeAgent agent)
         {
@@ -107,6 +119,13 @@ public class RoleEffectStoreTests
         public bool CanRebuild(FakeAgent mount) => true;
 
         public void RebuildSpeed(FakeAgent mount) => SpeedUpdates++;
+
+        public void CountUse(FakeAgent attacker, EffectMark mark)
+        {
+            UsesByMark[(int)mark]++;
+            TotalUses++;
+            LastUseAttacker = attacker;
+        }
     }
 
     private RoleEffectStore<FakeAgent> _store = null!;
@@ -437,15 +456,15 @@ public class RoleEffectStoreTests
         _store.Post(Foe, man, 3, Bleed, null);
         _store.Frame(12f, _world);
 
-        Assert.AreEqual(3, _store.Held(man, 3, horse, 4, 0.5f, held), "a drain on the morale is not shown");
+        Assert.AreEqual(3, _store.Held(man, 3, horse, 4, 0.5f, 0.5f, held), "a drain on the morale is not shown");
         Assert.AreEqual((HeldEffectKind.Bleed, 1f, 6f), (held[0].Kind, held[0].Strength, held[0].SecondsLeft), "two hits of 1, half of it, for 6 s from the second");
         Assert.AreEqual((HeldEffectKind.Sunder, 5f, 6f), (held[1].Kind, held[1].Strength, held[1].SecondsLeft));
         Assert.AreEqual((HeldEffectKind.Slow, 30f, 3f), (held[2].Kind, held[2].Strength, held[2].SecondsLeft));
 
-        Assert.AreEqual(2, _store.Held(man, 3, null, -1, 1f, held), "he left the saddle");
-        Assert.AreEqual(0, _store.Held(new FakeAgent(), 3, new FakeAgent(), 4, 1f, held), "the next tenants of the two indices");
+        Assert.AreEqual(2, _store.Held(man, 3, null, -1, 1f, 1f, held), "he left the saddle");
+        Assert.AreEqual(0, _store.Held(new FakeAgent(), 3, new FakeAgent(), 4, 1f, 1f, held), "the next tenants of the two indices");
         _store.Frame(20f, _world);
-        Assert.AreEqual(0, _store.Held(man, 3, horse, 4, 1f, held), "all ran out");
+        Assert.AreEqual(0, _store.Held(man, 3, horse, 4, 1f, 1f, held), "all ran out");
     }
 
     [TestMethod]
@@ -454,12 +473,12 @@ public class RoleEffectStoreTests
         var man = new FakeAgent();
         var held = new HeldEffect[HeldEffect.Kinds];
         Hit(man, 5, new StackTrait(1f, 5f, 60f), null, 10f);
-        Assert.AreEqual(1, _store.Held(man, 5, null, -1, 1f, held));
+        Assert.AreEqual(1, _store.Held(man, 5, null, -1, 1f, 1f, held));
         _world.Gone.Add(man);
         _store.Frame(11f, _world);
         _world.Gone.Remove(man);
 
-        Assert.AreEqual(0, _store.Held(man, 5, null, -1, 1f, held), "he pays no more, though his stack has time left");
+        Assert.AreEqual(0, _store.Held(man, 5, null, -1, 1f, 1f, held), "he pays no more, though his stack has time left");
     }
 
     [TestMethod]
@@ -1038,14 +1057,14 @@ public class RoleEffectStoreTests
         Assert.IsFalse(_store.CanBeUnsteadied(7, player));
 
         var held = new HeldEffect[HeldEffect.Kinds];
-        var count = _store.Held(player, 7, null, -1, 1f, held);
+        var count = _store.Held(player, 7, null, -1, 1f, 1f, held);
         Assert.AreEqual(1, count);
         Assert.AreEqual(HeldEffectKind.Unsteady, held[0].Kind);
         Assert.AreEqual(10f, held[0].Strength, Delta);
         Assert.AreEqual(6f, held[0].SecondsLeft, Delta);
 
         _store.Frame(16f, _world);
-        Assert.AreEqual(0, _store.Held(player, 7, null, -1, 1f, held), "calm seconds are not shown as shaken");
+        Assert.AreEqual(0, _store.Held(player, 7, null, -1, 1f, 1f, held), "calm seconds are not shown as shaken");
         Assert.IsFalse(_store.CanBeUnsteadied(7, player), "calm seconds still hold for the player");
 
         _store.Frame(20f, _world);
@@ -1091,5 +1110,397 @@ public class RoleEffectStoreTests
         Assert.IsTrue(reads > 1, "the reader read while the writer wrote");
         table.Clear();
         Assert.AreEqual(0f, table.ReadFear(5, a, 12f));
+    }
+
+    // ---- poison: migrated PoisonStoreTests cases and interaction with bleed ----
+
+    private void HitPoison(FakeAgent victim, int index, StackTrait poison, float at)
+    {
+        Assert.IsTrue(_store.Post(Foe, victim, index, null, null, poison: poison));
+        _store.Frame(at, _world);
+    }
+
+    [TestMethod]
+    public void Poison_TakesWholePoints_CarriesTheFraction_RoundsTheLastPayment_AndNeverUnderOneHealth()
+    {
+        var a = new FakeAgent();
+        _world.Health[a] = 100f;
+        HitPoison(a, 5, Poison, 10f);
+
+        _store.Frame(11f, _world);
+        Assert.AreEqual(99f, _world.HealthOf(a), Delta, "1.5 floors to 1 and carries 0.5");
+        _store.Frame(12f, _world);
+        Assert.AreEqual(97f, _world.HealthOf(a), Delta, "1.5 + 0.5 pays 2");
+
+        for (var t = 13f; t <= 18f; t += 1f)
+            _store.Frame(t, _world);
+        Assert.AreEqual(88f, _world.HealthOf(a), Delta, "1.5 x 8 = 12 in all");
+        Assert.AreEqual(0, _store.Poisoned);
+        Assert.AreEqual(1L, _store.PoisonVictims);
+        Assert.AreEqual(12d, _store.PoisonHealth, Delta);
+        Assert.AreEqual(1.5f, _store.MaxPoison, Delta);
+
+        var fractional = new FakeAgent();
+        _world.Health[fractional] = 100f;
+        HitPoison(fractional, 6, new StackTrait(0.6f, 0.6f, 3f), 20f);
+        _store.Frame(21f, _world);
+        Assert.AreEqual(100f, _world.HealthOf(fractional), Delta, "0.6 floors to 0");
+        _store.Frame(22f, _world);
+        Assert.AreEqual(99f, _world.HealthOf(fractional), Delta, "1.2 pays 1 and carries 0.2");
+        _store.Frame(23f, _world);
+        Assert.AreEqual(98f, _world.HealthOf(fractional), Delta, "last payment 0.8 rounds to 1");
+
+        var low = new FakeAgent();
+        _world.Health[low] = 3f;
+        HitPoison(low, 7, new StackTrait(10f, 10f, 4f), 30f);
+        _store.Frame(31f, _world);
+        Assert.AreEqual(1f, _world.HealthOf(low), Delta, "never under 1 health");
+        _store.Frame(32f, _world);
+        Assert.AreEqual(1f, _world.HealthOf(low), Delta, "stays at 1 health");
+    }
+
+    [TestMethod]
+    public void Poison_NeverStacks_RenewsLongerTimeAndStrongerRate_AndWeakPoisonDoesNotRenewStrongOne()
+    {
+        var a = new FakeAgent();
+        _world.Health[a] = 100f;
+        HitPoison(a, 5, new StackTrait(2f, 2f, 5f), 10f);
+
+        HitPoison(a, 5, new StackTrait(2f, 2f, 5f), 12f);
+        Assert.AreEqual(1L, _store.PoisonVictims, "renewal is not a second victim");
+        Assert.AreEqual(2f, _store.MaxPoison, Delta, "rate does not stack");
+        _store.Frame(13f, _world);
+        Assert.AreEqual(94f, _world.HealthOf(a), Delta, "2 a second for 3 s, not 4");
+
+        HitPoison(a, 5, new StackTrait(4f, 4f, 3f), 14f);
+        Assert.AreEqual(4f, _store.MaxPoison, Delta, "stronger rate stands");
+        var held = new HeldEffect[HeldEffect.Kinds];
+        Assert.AreEqual(1, _store.Held(a, 5, null, -1, 1f, 1f, held));
+        Assert.AreEqual(4f, held[0].Strength, Delta);
+        Assert.AreEqual(3f, held[0].SecondsLeft, Delta, "14+3=17 matches existing end 12+5=17");
+
+        HitPoison(a, 5, new StackTrait(1f, 1f, 20f), 15f);
+        _store.Frame(15f, _world);
+        Assert.AreEqual(1, _store.Held(a, 5, null, -1, 1f, 1f, held));
+        Assert.AreEqual(4f, held[0].Strength, Delta, "1 is under 0.75 of 4: refused");
+        Assert.AreEqual(2f, held[0].SecondsLeft, Delta, "weak hit does not extend the strong poison");
+
+        HitPoison(a, 5, new StackTrait(3f, 3f, 10f), 16f);
+        Assert.AreEqual(1, _store.Held(a, 5, null, -1, 1f, 1f, held));
+        Assert.AreEqual(4f, held[0].Strength, Delta, "3 is at 0.75 of 4: keeps stronger rate 4");
+        Assert.AreEqual(10f, held[0].SecondsLeft, Delta, "and extends the duration");
+    }
+
+    [TestMethod]
+    public void Poison_AppliesResistanceWeaknessAndPlayersWoundShare()
+    {
+        var resistant = new FakeAgent();
+        var weak = new FakeAgent();
+        var player = new FakeAgent();
+        _world.Health[resistant] = 100f;
+        _world.Health[weak] = 100f;
+        _world.Health[player] = 100f;
+        _world.PoisonPercent[resistant] = 50f;
+        _world.PoisonPercent[weak] = -100f;
+        _world.WoundShare[player] = 0.5f;
+        _world.PoisonPercent[player] = 50f;
+
+        var trait = new StackTrait(4f, 4f, 4f);
+        HitPoison(resistant, 1, trait, 10f);
+        HitPoison(weak, 2, trait, 10f);
+        HitPoison(player, 3, trait, 10f);
+        for (var t = 11f; t <= 14f; t += 1f)
+            _store.Frame(t, _world);
+
+        Assert.AreEqual(92f, _world.HealthOf(resistant), Delta, "4 x 0.5 x 4 = 8");
+        Assert.AreEqual(68f, _world.HealthOf(weak), Delta, "4 x 2.0 x 4 = 32");
+        Assert.AreEqual(96f, _world.HealthOf(player), Delta, "4 x 0.5 share x 0.5 resist x 4 = 4");
+    }
+
+    [TestMethod]
+    public void Poison_AnotherManAtTheSameIndex_StartsFreshWithNoCarriedFraction()
+    {
+        var first = new FakeAgent();
+        var second = new FakeAgent();
+        _world.Health[first] = 100f;
+        _world.Health[second] = 100f;
+        HitPoison(first, 9, new StackTrait(1.8f, 1.8f, 8f), 10f);
+        _store.Frame(11f, _world);
+        Assert.AreEqual(99f, _world.HealthOf(first), Delta, "carries 0.8");
+
+        HitPoison(second, 9, new StackTrait(1.2f, 1.2f, 4f), 11.5f);
+        _store.Frame(12.5f, _world);
+
+        Assert.AreEqual(99f, _world.HealthOf(second), Delta, "fresh carry 0, so 1.2 floors to 1 instead of 2");
+        Assert.AreEqual(2L, _store.PoisonVictims);
+        Assert.AreEqual(1, _store.Poisoned);
+    }
+
+    [TestMethod]
+    public void Poison_ThreeHundredMenPoisonedAtOnce_EachPaysOnHisOwnSecond()
+    {
+        var victims = new FakeAgent[300];
+        for (var i = 0; i < victims.Length; i++)
+        {
+            victims[i] = new FakeAgent();
+            _world.Health[victims[i]] = 100f;
+        }
+        for (var i = 0; i < 150; i++)
+            Assert.IsTrue(_store.Post(Foe, victims[i], i, null, null, poison: new StackTrait(2f, 2f, 2f)));
+        _store.Frame(10f, _world);
+        for (var i = 150; i < 300; i++)
+            Assert.IsTrue(_store.Post(Foe, victims[i], i, null, null, poison: new StackTrait(2f, 2f, 2f)));
+        _store.Frame(10.5f, _world);
+
+        Assert.AreEqual(300, _store.Poisoned);
+        Assert.AreEqual(300L, _store.PoisonVictims);
+
+        _store.Frame(11f, _world);
+        Assert.AreEqual(98f, _world.HealthOf(victims[0]), Delta, "first cohort paid at t=11");
+        Assert.AreEqual(100f, _world.HealthOf(victims[150]), Delta, "second cohort waits for t=11.5");
+
+        _store.Frame(11.5f, _world);
+        Assert.AreEqual(98f, _world.HealthOf(victims[150]), Delta, "second cohort paid at t=11.5");
+
+        _store.Frame(12f, _world);
+        _store.Frame(12.5f, _world);
+        Assert.AreEqual(0, _store.Poisoned);
+        Assert.AreEqual(600L, _store.PoisonTicks);
+        Assert.AreEqual(1200d, _store.PoisonHealth, Delta);
+    }
+
+    [TestMethod]
+    public void Poison_StandDownAndClear_StopAndResetEverything()
+    {
+        var a = new FakeAgent();
+        _world.Health[a] = 100f;
+        HitPoison(a, 5, Poison, 10f);
+        _store.Frame(11f, _world);
+
+        _store.StandDown();
+        Assert.IsTrue(_store.StoodDown);
+        Assert.AreEqual(0, _store.Poisoned);
+        Assert.IsFalse(_store.HasWork);
+        Assert.IsFalse(_store.Post(Foe, a, 5, null, null, poison: Poison));
+        Assert.AreEqual(1L, _store.PoisonVictims, "counts survive StandDown for the check line");
+        Assert.AreEqual(1L, _store.PoisonTicks);
+
+        _store.Clear();
+        Assert.IsFalse(_store.StoodDown);
+        Assert.AreEqual(0L, _store.PoisonVictims);
+        Assert.AreEqual(0L, _store.PoisonTicks);
+        Assert.AreEqual(0d, _store.PoisonHealth, Delta);
+        Assert.AreEqual(0f, _store.MaxPoison, Delta);
+        Assert.IsTrue(_store.Post(Foe, a, 5, null, null, poison: Poison));
+    }
+
+    [TestMethod]
+    public void BleedAndPoison_Together_BothPayAndKeepOneHealth()
+    {
+        var a = new FakeAgent();
+        _world.Health[a] = 10f;
+        Assert.IsTrue(_store.Post(Foe, a, 5, new StackTrait(3f, 3f, 4f), null, poison: new StackTrait(2f, 2f, 4f)));
+        _store.Frame(10f, _world);
+
+        _store.Frame(11f, _world);
+        Assert.AreEqual(5f, _world.HealthOf(a), Delta, "3 bleed + 2 poison = 5 taken");
+        _store.Frame(12f, _world);
+        Assert.AreEqual(1f, _world.HealthOf(a), Delta, "3 bleed leaves 2, then 2 poison stops at 1");
+        _store.Frame(13f, _world);
+        Assert.AreEqual(1f, _world.HealthOf(a), Delta, "neither takes the last point");
+        Assert.IsTrue(_store.BleedTicks > 0 && _store.PoisonTicks > 0);
+    }
+
+    [TestMethod]
+    public void Held_IncludesPoisonScaledByPoisonShare_AndDropsWhenManLeaves()
+    {
+        var man = new FakeAgent();
+        var held = new HeldEffect[HeldEffect.Kinds];
+        Assert.IsTrue(_store.Post(Foe, man, 5, Bleed, null, poison: new StackTrait(2f, 2f, 8f)));
+        _store.Frame(10f, _world);
+        _store.Frame(12f, _world);
+
+        var count = _store.Held(man, 5, null, -1, woundShare: 0.5f, poisonShare: 0.25f, held);
+        Assert.AreEqual(2, count);
+        Assert.AreEqual((HeldEffectKind.Bleed, 0.5f, 4f), (held[0].Kind, held[0].Strength, held[0].SecondsLeft));
+        Assert.AreEqual((HeldEffectKind.Poison, 0.5f, 6f), (held[1].Kind, held[1].Strength, held[1].SecondsLeft));
+
+        _world.Gone.Add(man);
+        _store.Frame(13f, _world);
+        _world.Gone.Remove(man);
+        Assert.AreEqual(0, _store.Held(man, 5, null, -1, 1f, 1f, held));
+    }
+
+    [TestMethod]
+    public void Poison_RefusesFriendAndGoneAtDrain()
+    {
+        var friend = new FakeAgent();
+        var gone = new FakeAgent();
+        _world.Friends.Add(friend);
+        _world.Gone.Add(gone);
+
+        Assert.IsTrue(_store.Post(Foe, friend, 1, null, null, poison: Poison));
+        Assert.IsTrue(_store.Post(Foe, gone, 2, null, null, poison: Poison));
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual(0, _store.Poisoned);
+        Assert.AreEqual(0L, _store.PoisonVictims);
+    }
+
+    // ---- use counts for the battle board report ----
+
+    [TestMethod]
+    public void UseCounts_BleedSunderSlowMoraleAndUnsteady_CountStartsAndRenewals_NotPayments()
+    {
+        var man = new FakeAgent();
+        var mount = new FakeAgent();
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, Bleed, Sunder, Dread, Slow, mount, 6, EffectHitKind.Melee, Shaken));
+        _store.Frame(10f, _world);
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Bleed]);
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Sunder]);
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Demoralize]);
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Slow]);
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Unsteady]);
+        Assert.AreSame(Foe, _world.LastUseAttacker);
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, Bleed, Sunder, Dread, Slow, mount, 6, EffectHitKind.Melee, Shaken));
+        _store.Frame(11f, _world);
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Bleed], "renewal counts");
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Sunder], "renewal counts");
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Demoralize], "renewal counts");
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Slow], "renewal counts");
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Unsteady], "unsteady refused while busy");
+        Assert.AreEqual((1L, 1L, 1L, 1L, 1L),
+            (_store.BleedVictims, _store.SunderVictims, _store.MoraleVictims, _store.SlowVictims, _store.UnsteadyShaken),
+            "every existing victim count stays started-only");
+
+        for (var t = 12f; t <= 16f; t += 1f)
+            _store.Frame(t, _world);
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Bleed], "bleed payment ticks never count");
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Demoralize], "morale payment ticks never count");
+    }
+
+    [TestMethod]
+    public void UseCounts_PunctureCountsAsPuncture_NeverAsBleed()
+    {
+        var man = new FakeAgent();
+        var puncture = new StackTrait(0.5f, 1f, 6f);
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, puncture, null, kind: EffectHitKind.Missile, isPuncture: true));
+        _store.Frame(10f, _world);
+        Assert.IsTrue(_store.Post(Foe, man, 5, puncture, null, kind: EffectHitKind.Melee, isPuncture: true));
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Puncture]);
+        Assert.AreEqual(0, _world.UsesByMark[(int)EffectMark.Bleed]);
+        Assert.AreEqual(1L, _store.BleedVictims);
+    }
+
+    [TestMethod]
+    public void UseCounts_Poison_CountsTheFirstAndARenewingHit_NotAWeakOneAgainstAStrongPoison()
+    {
+        var man = new FakeAgent();
+        var strong = new StackTrait(3f, 3f, 8f);
+        var weak = new StackTrait(1.5f, 1.5f, 8f);
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, poison: strong));
+        _store.Frame(10f, _world);
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, poison: strong));
+        _store.Frame(10.5f, _world);
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, poison: weak));
+        _store.Frame(10.8f, _world);
+
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Poison]);
+        Assert.AreEqual(2, _world.TotalUses);
+        Assert.AreEqual(1L, _store.PoisonVictims);
+        Assert.AreEqual(3f, _store.MaxPoison);
+    }
+
+    [TestMethod]
+    public void Poison_AManWhoCouldNotBeTouchedForAMoment_PaysHisStrongPoisonAgain_AfterAHitTooWeakToRenewIt()
+    {
+        var man = new FakeAgent();
+        _world.Health[man] = 100f;
+        HitPoison(man, 5, new StackTrait(3f, 3f, 60f), 10f);
+        _world.Gone.Add(man);
+        _store.Frame(11f, _world);
+        Assert.AreEqual(0, _store.Poisoned);
+        _world.Gone.Remove(man);
+
+        HitPoison(man, 5, new StackTrait(1.5f, 1.5f, 8f), 15f);
+        Assert.AreEqual(1, _store.Poisoned, "he is on the pay list again");
+        _store.Frame(16f, _world);
+
+        Assert.AreEqual(97f, _world.Health[man], Delta, "one second of the strong poison, nothing for the gap");
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Poison], "the weak hit is no use");
+        Assert.AreEqual(1L, _store.PoisonVictims);
+    }
+
+    [TestMethod]
+    public void UseCounts_RefusedWeakerCap_DoesNotCountForAnyStackEffect()
+    {
+        var man = new FakeAgent();
+        var mount = new FakeAgent();
+        var strong = new StackTrait(20f, 25f, 8f);
+        var weak = new StackTrait(1f, 5f, 8f);
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, strong, strong, strong, strong, mount, 6, EffectHitKind.Melee));
+        _store.Frame(10f, _world);
+        Assert.IsTrue(_store.Post(Foe, man, 5, weak, weak, weak, weak, mount, 6, EffectHitKind.Melee));
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Bleed]);
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Sunder]);
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Demoralize]);
+        Assert.AreEqual(1, _world.UsesByMark[(int)EffectMark.Slow]);
+        Assert.AreEqual(4, _world.TotalUses);
+    }
+
+    [TestMethod]
+    public void UseCounts_SuppressCountsMissilesAndShieldHits_NotShieldWall_AndNotMelee()
+    {
+        var open = new FakeAgent();
+        var walled = new FakeAgent();
+        _world.Walled.Add(walled);
+
+        _store.Post(Foe, open, 5, null, null, Arrows, kind: EffectHitKind.Missile);
+        _store.Post(Foe, open, 5, null, null, Arrows, kind: EffectHitKind.MissileOnShield);
+        _store.Post(Foe, walled, 6, null, null, Arrows, kind: EffectHitKind.Missile);
+        _store.Post(Foe, walled, 6, null, null, Arrows, kind: EffectHitKind.MissileOnShield);
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Suppress]);
+        Assert.AreEqual(0, _world.UsesByMark[(int)EffectMark.Demoralize]);
+        Assert.AreEqual(2L, _store.Walled);
+    }
+
+    [TestMethod]
+    public void UseCounts_FriendGonePanickedIneligibleAndFullInbox_CountNothing()
+    {
+        var friend = new FakeAgent();
+        var gone = new FakeAgent();
+        var panicked = new FakeAgent();
+        var noUnsteady = new FakeAgent();
+        _world.Friends.Add(friend);
+        _world.Gone.Add(gone);
+        _world.Morale[panicked] = -1f;
+        _world.NotUnsteady.Add(noUnsteady);
+
+        _store.Post(Foe, friend, 1, Bleed, Sunder, Dread, Slow, new FakeAgent(), 2, EffectHitKind.Melee, Shaken);
+        _store.Post(Foe, gone, 3, Bleed, Sunder, Dread, Slow, new FakeAgent(), 4, EffectHitKind.Melee, Shaken);
+        _store.Post(Foe, panicked, 5, null, null, Arrows, kind: EffectHitKind.Missile, unsteady: Shaken);
+        _store.Post(Foe, noUnsteady, 6, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken);
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual(0, _world.TotalUses);
+
+        var victim = new FakeAgent();
+        for (var i = 0; i < RoleEffectStore<FakeAgent>.InboxSize; i++)
+            Assert.IsTrue(_store.Post(Foe, victim, 7, Bleed, null));
+        Assert.IsFalse(_store.Post(Foe, victim, 7, Bleed, null), "full inbox drops");
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(RoleEffectStore<FakeAgent>.InboxSize, _world.UsesByMark[(int)EffectMark.Bleed]);
     }
 }

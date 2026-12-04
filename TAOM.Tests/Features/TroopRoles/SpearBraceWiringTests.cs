@@ -123,9 +123,9 @@ public class SpearBraceWiringTests
     {
         var log = Substitute.For<IOutcomeLog>();
 
-        TroopRoleChecks.Poison(log, "m1", new TroopRoleSnapshot { PoisonHits = 4, PoisonStoodDown = true });
+        TroopRoleChecks.Poison(log, "m1", new TroopRoleSnapshot { PoisonHits = 4, PoisonBlades = 2, EffectsStoodDown = true });
 
-        log.Received(1).Fail(TroopRoleChecks.PoisonId, "m1", "reason=stood-down hits=4");
+        log.Received(1).Fail(TroopRoleChecks.PoisonId, "m1", "reason=stood-down hits=4 blades=2");
         log.DidNotReceiveWithAnyArgs().Pass(default!, default!, default!);
     }
 

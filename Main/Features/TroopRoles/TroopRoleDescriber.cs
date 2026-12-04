@@ -22,6 +22,19 @@ public class TroopRoleDescriber
 {
     private const float MaxShown = 100000f;
 
+    private static readonly string[] EffectMarkTemplates =
+    {
+        "{=taom_troop_trait_bleed}Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second",
+        "{=taom_troop_trait_puncture}Puncture: each wound by a point, a thrust, an arrow or a bolt, costs the man {STEP} health a second for {SECONDS} s, and more raise it to {CAP} a second",
+        "{=taom_effect_bar_name_poison}Poisoned",
+        "{=taom_troop_trait_sunder}Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it",
+        "{=taom_troop_trait_stun}Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down",
+        "{=taom_troop_trait_slow}Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away",
+        "{=taom_troop_trait_suppress}Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less. A shield wall shuts it out",
+        "{=taom_troop_trait_demoralize}Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less",
+        "{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart",
+        "{=taom_troop_trait_unsteady}Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker",
+    };
     private static readonly ulong MissileMask = Bit(WeaponClass.Bow) | Bit(WeaponClass.Crossbow) | Bit(WeaponClass.Sling) | Bit(WeaponClass.Stone) | Bit(WeaponClass.ThrowingAxe)
         | Bit(WeaponClass.ThrowingKnife) | Bit(WeaponClass.Javelin);
 
@@ -90,7 +103,6 @@ public class TroopRoleDescriber
                 .SetTextVariable("PERCENT", Whole(traits.ShieldBreakPercent)));
         AddBonus(lines, traits.BonusVs);
         AddMight(lines, traits.Might);
-        AddPoison(lines, (troop.WeaponClasses & MissileMask) != 0UL ? traits.Poison : null);
         if (_settings.RoleEffectsEnabled)
         {
             AddEffects(lines, traits, troop.WeaponClasses);
@@ -150,14 +162,10 @@ public class TroopRoleDescriber
     public IReadOnlyList<KeyValuePair<EffectMark, TextObject>> Marks(TroopRoleSubject troop)
     {
         var profile = ProfileOf(troop);
-        if (profile == null)
+        if (profile == null || !_settings.RoleEffectsEnabled)
             return Array.Empty<KeyValuePair<EffectMark, TextObject>>();
         var marks = new List<KeyValuePair<EffectMark, TextObject>>();
-        var poison = PoisonLine((troop.WeaponClasses & MissileMask) != 0UL ? profile.Traits.Poison : null);
-        if (poison != null)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Poison, poison));
-        if (_settings.RoleEffectsEnabled)
-            AddEffects(marks, profile.Traits, troop.WeaponClasses);
+        AddEffects(marks, profile.Traits, troop.WeaponClasses);
         marks.Sort((a, b) => a.Key.CompareTo(b.Key));
         return marks;
     }
@@ -249,6 +257,15 @@ public class TroopRoleDescriber
     public TextObject RoleCodeText(TroopRoleFunction function) => new TextObject(FunctionTextsOf(function).Code);
 
     private static (string Name, string Code) FunctionTextsOf(TroopRoleFunction function) => FunctionTexts.TryGetValue(function, out var texts) ? texts : FunctionTexts[TroopRoleFunction.Line];
+
+    /// <summary>The short name of an effect: the label before the colon of its trait line, so a screen that counts effects needs no second key.</summary>
+    public string EffectMarkName(EffectMark mark)
+    {
+        var index = (int)mark;
+        var line = new TextObject(EffectMarkTemplates[(uint)index < (uint)EffectMarkTemplates.Length ? index : 0]).ToString();
+        var colon = line.IndexOfAny(new[] { ':', '：' });
+        return (colon > 0 ? line.Substring(0, colon) : line).Trim();
+    }
 
     /// <summary>The code of the assassin mark on a card (#1671 B6).</summary>
     public TextObject AssassinCodeText() => new TextObject("{=taom_troop_role_code_assassin}A");
@@ -505,21 +522,19 @@ public class TroopRoleDescriber
             lines.Add(new TextObject("{=taom_troop_trait_might_missile_less}Might: {PERCENT}% less missile damage").SetTextVariable("PERCENT", -missile));
     }
 
-    /// <summary>The attacker's poisoned missiles (#1652 slice 9): the rate with at most two decimals, written with a point whatever the culture, and the whole seconds.</summary>
-    private static void AddPoison(List<TextObject> lines, PoisonTrait? poison)
-    {
-        var line = PoisonLine(poison);
-        if (line != null)
-            lines.Add(line);
-    }
+    /// <summary>The attacker's poisoned strikes or missiles: the rate with at most two decimals, written with a point whatever the culture, and the whole seconds.</summary>
+    private static TextObject? PoisonBladeLine(StackTrait? poison) =>
+        PoisonLine(poison, "{=taom_troop_trait_poison_blade}Poisoned strikes: {DPS} damage a second for {SECONDS} s");
 
-    private static TextObject? PoisonLine(PoisonTrait? poison)
+    private static TextObject? PoisonMissileLine(StackTrait? poison) =>
+        PoisonLine(poison, "{=taom_troop_trait_poison}Poisoned missiles: {DPS} damage a second for {SECONDS} s");
+
+    private static TextObject? PoisonLine(StackTrait? poison, string text)
     {
         var seconds = Whole(poison?.Seconds ?? 0f);
-        if (poison == null || seconds <= 0 || poison.DamagePerSecond <= 0f)
+        if (poison == null || seconds <= 0 || poison.Step <= 0f)
             return null;
-        return new TextObject("{=taom_troop_trait_poison}Poisoned missiles: {DPS} damage a second for {SECONDS} s")
-            .SetTextVariable("DPS", Decimal(poison.DamagePerSecond)).SetTextVariable("SECONDS", seconds);
+        return new TextObject(text).SetTextVariable("DPS", Decimal(poison.Step)).SetTextVariable("SECONDS", seconds);
     }
 
     /// <summary>
@@ -528,10 +543,17 @@ public class TroopRoleDescriber
     /// </summary>
     private static void AddEffects(List<TextObject> lines, TroopTraits traits, ulong weaponClasses)
     {
+        var blade = PoisonBladeLine(traits.PoisonBlade);
+        if (blade != null)
+            lines.Add(blade);
+        var missile = PoisonMissileLine((weaponClasses & MissileMask) != 0UL ? traits.Poison : null);
+        if (missile != null)
+            lines.Add(missile);
         var marks = new List<KeyValuePair<EffectMark, TextObject>>();
         AddEffects(marks, traits, weaponClasses);
         foreach (var mark in marks)
-            lines.Add(mark.Value);
+            if (mark.Key != EffectMark.Poison)
+                lines.Add(mark.Value);
         if (traits.Fearless)
             lines.Add(new TextObject("{=taom_troop_trait_fearless}Fearless: nothing lowers his morale, and he never routs"));
         if (traits.Reckless != null && weaponClasses != 0UL)
@@ -547,31 +569,34 @@ public class TroopRoleDescriber
     private static void AddEffects(List<KeyValuePair<EffectMark, TextObject>> marks, TroopTraits traits, ulong weaponClasses)
     {
         if (traits.Bleed != null)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Bleed, new TextObject("{=taom_troop_trait_bleed}Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second")
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Bleed, new TextObject(EffectMarkTemplates[(int)EffectMark.Bleed])
                 .SetTextVariable("STEP", Decimal(traits.Bleed.Step)).SetTextVariable("CAP", Decimal(traits.Bleed.Cap)).SetTextVariable("SECONDS", Whole(traits.Bleed.Seconds))));
         if (traits.Puncture != null)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Puncture, new TextObject("{=taom_troop_trait_puncture}Puncture: each wound by a point, a thrust, an arrow or a bolt, costs the man {STEP} health a second for {SECONDS} s, and more raise it to {CAP} a second")
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Puncture, new TextObject(EffectMarkTemplates[(int)EffectMark.Puncture])
                 .SetTextVariable("STEP", Decimal(traits.Puncture.Step)).SetTextVariable("CAP", Decimal(traits.Puncture.Cap)).SetTextVariable("SECONDS", Whole(traits.Puncture.Seconds))));
+        var poison = PoisonBladeLine(traits.PoisonBlade) ?? PoisonMissileLine((weaponClasses & MissileMask) != 0UL ? traits.Poison : null);
+        if (poison != null)
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Poison, poison));
         if (traits.Sunder != null)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Sunder, new TextObject("{=taom_troop_trait_sunder}Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it")
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Sunder, new TextObject(EffectMarkTemplates[(int)EffectMark.Sunder])
                 .SetTextVariable("STEP", Decimal(traits.Sunder.Step)).SetTextVariable("CAP", Decimal(traits.Sunder.Cap)).SetTextVariable("SECONDS", Whole(traits.Sunder.Seconds))));
         if (((traits.Stun?.WeaponClassMask ?? 0UL) & weaponClasses) != 0UL && Whole(traits.Stun!.Chance * 100f) > 0)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Stun, new TextObject("{=taom_troop_trait_stun}Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down")
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Stun, new TextObject(EffectMarkTemplates[(int)EffectMark.Stun])
                 .SetTextVariable("PERCENT", Whole(traits.Stun!.Chance * 100f))));
         if (traits.Suppress != null && (weaponClasses & MissileMask) != 0UL)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Suppress, new TextObject("{=taom_troop_trait_suppress}Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less. A shield wall shuts it out")
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Suppress, new TextObject(EffectMarkTemplates[(int)EffectMark.Suppress])
                 .SetTextVariable("STEP", Decimal(traits.Suppress.Step)).SetTextVariable("CAP", Decimal(traits.Suppress.Cap)).SetTextVariable("SECONDS", Whole(traits.Suppress.Seconds))));
         if (traits.Demoralize != null)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Demoralize, new TextObject("{=taom_troop_trait_demoralize}Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less")
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Demoralize, new TextObject(EffectMarkTemplates[(int)EffectMark.Demoralize])
                 .SetTextVariable("STEP", Decimal(traits.Demoralize.Step)).SetTextVariable("CAP", Decimal(traits.Demoralize.Cap)).SetTextVariable("SECONDS", Whole(traits.Demoralize.Seconds))));
         if (traits.Slow != null)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Slow, new TextObject("{=taom_troop_trait_slow}Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away")
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Slow, new TextObject(EffectMarkTemplates[(int)EffectMark.Slow])
                 .SetTextVariable("STEP", Decimal(traits.Slow.Step)).SetTextVariable("CAP", Decimal(traits.Slow.Cap)).SetTextVariable("SECONDS", Whole(traits.Slow.Seconds))));
         if (traits.Wheels != null && Whole(traits.Wheels.Chance * 100f) > 0)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Knockdown, new TextObject("{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart")
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Knockdown, new TextObject(EffectMarkTemplates[(int)EffectMark.Knockdown])
                 .SetTextVariable("CHANCE", Whole(traits.Wheels.Chance * 100f))));
         if (traits.Unsteady != null)
-            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Unsteady, new TextObject("{=taom_troop_trait_unsteady}Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker")
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Unsteady, new TextObject(EffectMarkTemplates[(int)EffectMark.Unsteady])
                 .SetTextVariable("CHANCE", Decimal(traits.Unsteady.Chance * 100f)).SetTextVariable("MORALE", Decimal(traits.Unsteady.Morale)).SetTextVariable("SECONDS", Whole(traits.Unsteady.Seconds))
                 .SetTextVariable("FEAR", Decimal(traits.Unsteady.FearPercent)).SetTextVariable("MELEE", Decimal(traits.Unsteady.MeleePercent))));
     }
