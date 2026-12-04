@@ -8,6 +8,8 @@
 # sunder: ends with bolts={n}, the wounding missiles of men who dent. Crossbowmen with no Shock Infantry on either side prove the dent of a bolt.
 # morale: ends with walled={n} on pass, or skips with reason=walled walled={n} when every suppressing missile was
 #   shut out by a Shield Wall, or with reason=none-paid victims={n} walled={n}. Each line with walled above 0 proves the Shield Wall suppression gate fired.
+# reckless: ends with landed={n}, the landed melee strikes (CombatCollisionResult.StrikeAgent) that the rage raised. Lines from builds
+#   before 2026-12-04 name the field blows= and also counted damage-model calls that landed no blow, so they cannot pass.
 issue = 1719
 title = "Role effects: puncture and the shield wall against suppressing fire"
 fixed_in = "62dfee4ab"
@@ -63,9 +65,9 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.reckless"
-needs = "a battle in which trolls or Bear Wardens kill enemy soldiers"
+needs = "a battle in which a raging troll or Bear-warden (anduinvale_bear_warden) lands a plain melee strike on an enemy (outside a Fords of War match, Brute Force, slams and follow-throughs write their own damage and do not count; a troll battle often ends with landed=0)"
 reached = ['\[Check\] id=taom\.troop-roles\.reckless result=(pass|fail)']
-pass = ['\[Check\] id=taom\.troop-roles\.reckless result=pass kills=[1-9][0-9]* rolls=[1-9][0-9]* started=[1-9][0-9]* extended=[0-9]+ ended=[0-9]+ kept_orders=[0-9]+ blows=[1-9][0-9]*$']
+pass = ['\[Check\] id=taom\.troop-roles\.reckless result=pass kills=[1-9][0-9]* rolls=[1-9][0-9]* started=[1-9][0-9]* extended=[0-9]+ ended=[0-9]+ kept_orders=[0-9]+ landed=[1-9][0-9]*$']
 fail = ['\[Check\] id=taom\.troop-roles\.reckless result=fail']
 absence = "not-reached"
 

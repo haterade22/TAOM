@@ -1583,11 +1583,18 @@ public class RoleEffectHooksTests
             return info;
         }
 
-        var melee = CollisionDataFixture.With(isColliderAgent: true);
-        var missile = CollisionDataFixture.With(isColliderAgent: true, isMissile: true);
+        var melee = CollisionDataFixture.With(isColliderAgent: true, collisionResult: CombatCollisionResult.StrikeAgent);
+        var missile = CollisionDataFixture.With(isColliderAgent: true, isMissile: true, collisionResult: CombatCollisionResult.StrikeAgent);
+        var noBlow = CollisionDataFixture.With(isColliderAgent: true);
 
+        runtime.EffectsLive = false;
+        Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(Attack(troll), in melee, 100f), Delta, "effects off: the raging troll's strike is not raised");
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().RecklessBlows, "effects off: not counted");
+        runtime.EffectsLive = true;
         Assert.AreEqual(105f, TroopRoleHooks.RecklessDamage(Attack(troll), in melee, 100f), Delta);
         Assert.AreEqual(1L, runtime.Telemetry.Snapshot().RecklessBlows);
+        Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(Attack(troll), in noBlow, 100f), Delta, "a crush-through call that lands no blow");
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().RecklessBlows, "a call that lands no blow is not counted");
         Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(Attack(other), in melee, 100f), Delta, "a calm troll");
         Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(Attack(troll), in missile, 100f), Delta, "a missile");
         Assert.AreEqual(0f, TroopRoleHooks.RecklessDamage(Attack(troll), in melee, 0f), Delta);

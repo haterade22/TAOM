@@ -42,8 +42,14 @@ public static partial class TroopRoleHooks
         return damage * (1f + percent / 100f);
     }
 
+    /// <summary>
+    /// A melee strike that lands on a body. <c>StrikeAgent</c> is required: <c>Mission.MeleeHitCallback</c> asks the damage model (v1.5.7 Mission.cs:5387) before
+    /// it decides whether a blow follows, and makes none for a crush-through without an agent collision (5422). In the logs every call with
+    /// <c>CombatCollisionResult.None</c> came in a troll's crush-through, and no blow followed one (#1719).
+    /// </summary>
     internal static bool IsMeleeBodyStrike(in AttackInformation attackInformation, in AttackCollisionData collisionData) =>
-        collisionData.IsColliderAgent
+        collisionData.CollisionResult == CombatCollisionResult.StrikeAgent
+        && collisionData.IsColliderAgent
         && !collisionData.AttackBlockedWithShield
         && !collisionData.IsMissile
         && !collisionData.IsHorseCharge

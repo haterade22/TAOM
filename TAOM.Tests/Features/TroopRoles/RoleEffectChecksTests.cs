@@ -88,7 +88,7 @@ public class RoleEffectChecksTests
         _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=38 hits=77");
         _log.Received(1).Pass(TroopRoleChecks.SlowId, Key, "victims=14 refreshes=37 strongest=45.0");
         _log.Received(1).Pass(TroopRoleChecks.ChargedId, Key, "rolls=30 won=8 shaken=6 morale=22.4 weaker=11");
-        _log.Received(1).Pass(TroopRoleChecks.RecklessId, Key, "kills=10 rolls=6 started=2 extended=1 ended=1 kept_orders=0 blows=7");
+        _log.Received(1).Pass(TroopRoleChecks.RecklessId, Key, "kills=10 rolls=6 started=2 extended=1 ended=1 kept_orders=0 landed=7");
     }
 
     [TestMethod]

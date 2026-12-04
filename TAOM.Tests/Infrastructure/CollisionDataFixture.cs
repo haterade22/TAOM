@@ -15,9 +15,12 @@ namespace TAOM.Tests.Infrastructure;
 internal static class CollisionDataFixture
 {
     public static AttackCollisionData With(float chargeVelocity = 0f, int inflictedDamage = 0, int weaponSlot = 0, bool isColliderAgent = false, bool isAlternativeAttack = false, float fallSpeed = 0f, bool isMissile = false, bool attackBlockedWithShield = false,
-        int strikeType = 0, bool thrustTipHit = false, BoneBodyPartType bodyPart = BoneBodyPartType.Head, sbyte attackBoneIndex = 0, int damageType = 0)
+        int strikeType = 0, bool thrustTipHit = false, BoneBodyPartType bodyPart = BoneBodyPartType.Head, sbyte attackBoneIndex = 0, int damageType = 0,
+        CombatCollisionResult collisionResult = CombatCollisionResult.None)
     {
         object boxed = default(AttackCollisionData);
+        // v1.5.7 AttackCollisionData.cs:49, 106: CollisionResult reads _collisionResult.
+        SetField(boxed, "_collisionResult", (int)collisionResult);
         // v1.5.7 AttackCollisionData.cs:38, 110, 116, 118: ThrustTipHit reads _thrustTipHit, the other three are get-only auto-properties.
         SetField(boxed, BackingField(nameof(AttackCollisionData.StrikeType)), strikeType);
         SetField(boxed, BackingField(nameof(AttackCollisionData.DamageType)), damageType);

@@ -718,7 +718,7 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.WheelsId, Key, "carts=3 rolls=18 floored=7 resisted=11");
         _log.Received(1).Pass(TroopRoleChecks.ChargedId, Key, "rolls=20 won=5 shaken=4 morale=14.5 weaker=9");
         _log.Received(1).Pass(TroopRoleChecks.TerrorId, Key, "deaths=4");
-        _log.Received(1).Pass(TroopRoleChecks.RecklessId, Key, "kills=12 rolls=8 started=3 extended=2 ended=2 kept_orders=1 blows=9");
+        _log.Received(1).Pass(TroopRoleChecks.RecklessId, Key, "kills=12 rolls=8 started=3 extended=2 ended=2 kept_orders=1 landed=9");
         Assert.AreEqual(28, _log.ReceivedCalls().Count());
     }
 

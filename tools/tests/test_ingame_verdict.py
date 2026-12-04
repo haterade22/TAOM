@@ -3345,5 +3345,37 @@ class MapWarmupVerdictTests(unittest.TestCase):
         self.assertNotIn("reached, but", out)
 
 
+class Reckless1719Tests(unittest.TestCase):
+    """The real #1719 reckless check against the detail TroopRoleChecks.Reckless writes, so a field renamed in either file fails
+    here, not as a check that stays NOT REACHED. A line from before the rename (blows=) must not pass (#1719, 2026-12-04)."""
+
+    CHECK_ID = "taom.troop-roles.reckless"
+
+    def setUp(self):
+        manifest = iv.load_manifest(TOOLS / "ingame_checks" / "1719.toml", 1719)
+        self.check = next(c for c in manifest.checks if c.id == self.CHECK_ID)
+        source = (REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs").read_text(encoding="utf-8")
+        found = re.search(r'void Reckless\(.*?Text\("([^"]*)"', source, re.S)
+        self.assertIsNotNone(found, "TroopRoleChecks.Reckless writes no Text(...) detail")
+        self.detail = found.group(1)
+
+    def verdict(self, tail):
+        line = f"[2026-12-04 10:00:00] [INFO] [Check] id={self.CHECK_ID} {tail}"
+        return iv.judge_segment(self.check, [(None, 1, line)], []).verdict
+
+    def test_a_battle_with_a_landed_strike_passes(self):
+        self.assertEqual(self.verdict("result=pass " + self.detail.format(23, 11, 3, 8, 1, 0, 1)), iv.PASS)
+
+    def test_a_battle_with_no_landed_strike_is_not_reached(self):
+        self.assertEqual(self.verdict("result=pass " + self.detail.format(23, 11, 3, 8, 1, 0, 0)), iv.NOT_REACHED)
+
+    def test_a_line_from_before_the_rename_does_not_pass(self):
+        old = "result=pass kills=10 rolls=6 started=3 extended=1 ended=1 kept_orders=0 blows=38"
+        self.assertEqual(self.verdict(old), iv.NOT_REACHED)
+
+    def test_a_stand_down_fails(self):
+        self.assertEqual(self.verdict("result=fail reason=stood-down " + self.detail.format(2, 0, 0, 0, 0, 0, 0)), iv.FAIL)
+
+
 if __name__ == "__main__":
     unittest.main()

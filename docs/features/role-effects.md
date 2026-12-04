@@ -354,8 +354,14 @@ replaced at each start and end. A throw stands the rule down for the mission, wi
 **Cost (estimated, not measured):** a melee blow of a man who is no beast asks one profile read more. A beast's blow walks the list of raging beasts, seldom more than
 five. Without a kill by a beast the frame costs one flag test.
 
-**The check line** `taom.troop-roles.reckless` says `kills= rolls= started= extended= ended= kept_orders= blows=`. `reason=none` is a battle without a kill by a beast, `reason=no-roll-won` one
-in which no roll won. It fails on a stand-down and on more starts than rolls.
+**The check line** `taom.troop-roles.reckless` says `kills= rolls= started= extended= ended= kept_orders= landed=`. `reason=none` is a battle without a kill by a beast, `reason=no-roll-won` one
+in which no roll won. It fails on a stand-down and on more starts than rolls. `landed=` counts the landed melee strikes that the rage raised (`CombatCollisionResult.StrikeAgent`).
+During a crush-through the engine also asks the damage model for each contact without an agent collision (result `None`), and lands no blow after those calls
+(Mission.cs:5422). A crush-through that reaches the body lands a `StrikeAgent` blow, which counts. Lines from builds before this fix name the field `blows=` and
+counted the `None` calls too (38 in a battle with no landed strike). Such a line cannot pass the check, though a fail line from one still fails it. A troll lands few
+strikes through the damage model: in five battles of 4 hill trolls against 30 Gondor spearmen on 2026-12-04, at most 3 of the 85 to 98 blows on the spearmen in a
+battle came that way. The rest were Brute Force, slams and follow-throughs, which write their own damage outside a Fords of War match; in a match they go through the
+damage model, so the rage raises and counts them. So `landed=` is often 0 after a troll battle, and the verdict needs a battle where it is not.
 
 **Undo:** delete `fearless` and `reckless` from the `beast` row of `troop_roles.json`.
 
@@ -861,7 +867,7 @@ the default). No new campaign is needed.
    | `taom.troop-roles.effects` | `hits= dropped= slowest_ms= total_ms=` | `reason=effects-off`, `reason=no-hits` |
    | `taom.troop-roles.bleed` | `victims= ticks= health= strongest= punctures= bolts=` | `reason=none`, `reason=none-paid victims=` |
    | `taom.troop-roles.charged` | `rolls= won= shaken= morale= weaker=` | `reason=no-rolls`, `reason=none-shaken` |
-   | `taom.troop-roles.reckless` | `kills= rolls= started= extended= ended= kept_orders= blows=` | `reason=none`, `reason=no-roll-won kills= ...` |
+   | `taom.troop-roles.reckless` | `kills= rolls= started= extended= ended= kept_orders= landed=` | `reason=none`, `reason=no-roll-won kills= ...` |
    | `taom.troop-roles.wheels` | `carts= rolls= floored= resisted=` (and `refused=` with more than 64 carts) | `reason=effects-off`, `reason=no-carts`, `reason=no-rolls`, `reason=none-floored` |
    | `taom.troop-roles.sunder` | `victims= blows= strongest= bolts=` | `reason=none`, `reason=none-used victims=` |
    | `taom.troop-roles.stun` | `rolls= won= stuns=` | `reason=no-rolls`, `reason=none-stunned rolls= won= stuns=` |
@@ -926,7 +932,8 @@ the default). No new campaign is needed.
       arbalests and shieldbearers; spear swings and blocked bolts leaving no puncture; detached or unshielded men in a Shield
       Wall still taking suppressing fire; melee demoralize unaffected by Shield Wall; and a co-op session.
 
-   d. Trolls against infantry in a Custom Battle: `taom.troop-roles.reckless` passes with `started=` above 0. A person must see that a troll which the message line names
+   d. Trolls or Bear-wardens (`anduinvale_bear_warden`) against infantry in a Custom Battle: `taom.troop-roles.reckless` passes with `started=` and `landed=` above 0
+      (a troll battle often ends with `landed=0`). A person must see that a troll which the message line names
       leaves its formation, obeys no order, and comes back; and that no troll flees. A siege with gate breakers: `kept_orders=` counts and the breakers go on with the gate.
 
 ## How to give a role an effect

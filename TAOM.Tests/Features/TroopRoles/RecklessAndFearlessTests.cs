@@ -571,11 +571,11 @@ public class RecklessAndFearlessTests
         TroopRoleChecks.Reckless(log, "m4", new TroopRoleSnapshot { RecklessStoodDown = true, RecklessKills = 2 });
         TroopRoleChecks.Reckless(log, "m5", new TroopRoleSnapshot { RecklessKills = 2, RecklessRolls = 1, RecklessStarted = 2 });
 
-        log.Received(1).Pass(TroopRoleChecks.RecklessId, "m1", "kills=10 rolls=6 started=2 extended=1 ended=1 kept_orders=1 blows=7");
+        log.Received(1).Pass(TroopRoleChecks.RecklessId, "m1", "kills=10 rolls=6 started=2 extended=1 ended=1 kept_orders=1 landed=7");
         log.Received(1).Skip(TroopRoleChecks.RecklessId, "m2", "reason=none");
-        log.Received(1).Skip(TroopRoleChecks.RecklessId, "m3", "reason=no-roll-won kills=4 rolls=4 started=0 extended=0 ended=0 kept_orders=0 blows=0");
-        log.Received(1).Fail(TroopRoleChecks.RecklessId, "m4", "reason=stood-down kills=2 rolls=0 started=0 extended=0 ended=0 kept_orders=0 blows=0");
-        log.Received(1).Fail(TroopRoleChecks.RecklessId, "m5", "kills=2 rolls=1 started=2 extended=0 ended=0 kept_orders=0 blows=0");
+        log.Received(1).Skip(TroopRoleChecks.RecklessId, "m3", "reason=no-roll-won kills=4 rolls=4 started=0 extended=0 ended=0 kept_orders=0 landed=0");
+        log.Received(1).Fail(TroopRoleChecks.RecklessId, "m4", "reason=stood-down kills=2 rolls=0 started=0 extended=0 ended=0 kept_orders=0 landed=0");
+        log.Received(1).Fail(TroopRoleChecks.RecklessId, "m5", "kills=2 rolls=1 started=2 extended=0 ended=0 kept_orders=0 landed=0");
 
         var telemetry = new TroopRoleTelemetry();
         telemetry.CountRecklessBlow();
@@ -774,7 +774,7 @@ public class RecklessAndFearlessGameTests
         TroopRoleHooks.Runtime = runtime;
 
         Assert.IsFalse(TroopRoleHooks.IsFearlessOf(Troop("troll")), "effects off: fearless does not act");
-        var meleeBody = CollisionDataFixture.With(isColliderAgent: true);
+        var meleeBody = CollisionDataFixture.With(isColliderAgent: true, collisionResult: CombatCollisionResult.StrikeAgent);
         var attack = new AttackInformation { AttackerAgentCharacter = Troop("troll") };
         Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(in attack, in meleeBody, 100f), Delta, "effects off: reckless damage does not act");
         Assert.AreEqual(0L, runtime.Telemetry.Snapshot().RecklessBlows);
@@ -787,12 +787,15 @@ public class RecklessAndFearlessGameTests
         Assert.IsTrue(TroopRoleHooks.IsMeleeBodyStrike(in attack, in meleeBody));
         var mountBody = new AttackInformation { IsVictimAgentMount = true };
         Assert.IsTrue(TroopRoleHooks.IsMeleeBodyStrike(in mountBody, in meleeBody), "a melee strike on a mount body counts");
-        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: false)), "object");
-        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, attackBlockedWithShield: true)), "shield");
-        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, isMissile: true)), "missile");
-        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, chargeVelocity: 3f)), "horse charge");
-        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, isAlternativeAttack: true)), "kick");
-        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, fallSpeed: 10f)), "fall");
+        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true)),
+            "a crush-through call with no collision result: the engine registers no blow after it");
+        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: false, collisionResult: CombatCollisionResult.StrikeAgent)), "object");
+        const CombatCollisionResult Struck = CombatCollisionResult.StrikeAgent;
+        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, attackBlockedWithShield: true, collisionResult: Struck)), "shield");
+        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, isMissile: true, collisionResult: Struck)), "missile");
+        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, chargeVelocity: 3f, collisionResult: Struck)), "horse charge");
+        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, isAlternativeAttack: true, collisionResult: Struck)), "kick");
+        Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in attack, CollisionDataFixture.With(isColliderAgent: true, fallSpeed: 10f, collisionResult: Struck)), "fall");
         var noVictim = new AttackInformation { IsVictimAgentNull = true };
         Assert.IsFalse(TroopRoleHooks.IsMeleeBodyStrike(in noVictim, in meleeBody), "no victim");
 

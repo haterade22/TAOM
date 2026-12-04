@@ -481,10 +481,10 @@ public static class TroopRoleChecks
             log.Skip(TerrorId, key, "reason=none");
     }
 
-    /// <summary>Reckless beasts: kills, rolls, starts, extensions, ends, wall-battle starts that kept orders and raised blows. Fails on a stand-down or impossible count.</summary>
+    /// <summary>Reckless beasts: kills, rolls, starts, extensions, ends, wall-battle starts that kept orders, and the landed strikes the rage raised. Fails on a stand-down or impossible count.</summary>
     public static void Reckless(IOutcomeLog log, string key, TroopRoleSnapshot s)
     {
-        var detail = Text("kills={0} rolls={1} started={2} extended={3} ended={4} kept_orders={5} blows={6}",
+        var detail = Text("kills={0} rolls={1} started={2} extended={3} ended={4} kept_orders={5} landed={6}",
             s.RecklessKills, s.RecklessRolls, s.RecklessStarted, s.RecklessExtended, s.RecklessEnded, s.RecklessKeptOrders, s.RecklessBlows);
         if (s.RecklessStoodDown)
             log.Fail(RecklessId, key, "reason=stood-down " + detail);
