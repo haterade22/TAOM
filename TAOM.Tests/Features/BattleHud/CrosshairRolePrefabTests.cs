@@ -39,6 +39,10 @@ public class CrosshairRolePrefabTests
 
     private static XmlElement Plate() => All().Single(e => e.GetAttribute("Id") == "TaomTargetRolePlate");
 
+    private static XmlElement RoleRow() => All().Single(e => e.GetAttribute("Id") == "TaomTargetRoleRow");
+
+    private static XmlElement EffectsRow() => All().Single(e => e.GetAttribute("Id") == "TaomTargetEffectsRow");
+
     [TestMethod]
     public void EveryBinding_ResolvesOnTheEnginesViewModelOrTheMixin()
     {
@@ -46,7 +50,8 @@ public class CrosshairRolePrefabTests
             Markup(), typeof(AgentInteractionInterfaceVM), null, typeof(MissionAgentStatusVM), typeof(MissionAgentStatusBattleHudMixin));
 
         Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
-        Assert.AreEqual(4 + 4 + TroopMarkLook.Marks, count, "three conditions, the step back, four values and the marks");
+        Assert.AreEqual(4 + 4 + TroopMarkLook.Marks + 1 + HeldEffect.Kinds * 2, count,
+            "three conditions, the step back, four values, the marks, the effects row and five held-effect slots");
     }
 
     [TestMethod]
@@ -56,7 +61,8 @@ public class CrosshairRolePrefabTests
             .Select(e => e.GetAttribute("IsVisible") + e.GetAttribute("IsHidden")).ToArray();
 
         CollectionAssert.AreEquivalent(new[] { "@DisplayInteractionText", "@HasForcedMessages", "@IsActive" }, conditions);
-        Assert.AreEqual(CrosshairRoleLine.PlateHeight, float.Parse(Plate().GetAttribute("SuggestedHeight"), CultureInfo.InvariantCulture));
+        Assert.AreEqual("CoverChildren", Plate().GetAttribute("HeightSizePolicy"));
+        Assert.AreEqual(CrosshairRoleLine.PlateHeight, float.Parse(RoleRow().GetAttribute("SuggestedHeight"), CultureInfo.InvariantCulture));
     }
 
     [TestMethod]
@@ -69,12 +75,53 @@ public class CrosshairRolePrefabTests
     [TestMethod]
     public void EachMark_HasItsOwnWidget_InTheOrderOfTheMarks_WithAFixedPicture()
     {
-        var widgets = All().Where(e => e.Name == nameof(FactionImageWidget)).ToArray();
+        var widgets = RoleRow().SelectNodes("descendant::FactionImageWidget")!.OfType<XmlElement>().ToArray();
         var marks = Enum.GetValues(typeof(EffectMark)).Cast<EffectMark>().ToArray();
 
         CollectionAssert.AreEqual(marks.Select(TroopMarkLook.IconOf).ToArray(), widgets.Select(w => w.GetAttribute("ImageId")).ToArray());
         CollectionAssert.AreEqual(marks.Select(m => "@HudTarget" + m).ToArray(), widgets.Select(w => w.GetAttribute("IsVisible")).ToArray());
         Assert.IsTrue(widgets.All(w => w.GetAttribute("SuggestedWidth") == "24" && w.GetAttribute("SuggestedHeight") == "24" && w.GetAttribute("MarginLeft") == "4"));
+    }
+
+    [TestMethod]
+    public void ActiveEffectsRow_HasFiveSlotsInHeldEffectOrder_WithEffectBarIconsAndColours()
+    {
+        var frame = Plate().SelectNodes("Children/Widget[@Sprite='WhiteFrame_9']")!.OfType<XmlElement>().Single();
+        var stack = frame.SelectNodes("Children/ListPanel")!.OfType<XmlElement>().Single();
+        var rows = stack.SelectNodes("Children/ListPanel")!.OfType<XmlElement>().ToArray();
+
+        Assert.AreEqual("CoverChildren", frame.GetAttribute("HeightSizePolicy"));
+        Assert.AreEqual("VerticalTopToBottom", stack.GetAttribute("StackLayout.LayoutMethod"));
+        CollectionAssert.AreEqual(new[] { "TaomTargetRoleRow", "TaomTargetEffectsRow" }, rows.Select(r => r.GetAttribute("Id")).ToArray());
+
+        var effectsRow = EffectsRow();
+        Assert.AreEqual("Fixed", effectsRow.GetAttribute("HeightSizePolicy"));
+        Assert.AreEqual(CrosshairRoleLine.EffectsRowHeight, float.Parse(effectsRow.GetAttribute("SuggestedHeight"), CultureInfo.InvariantCulture));
+        Assert.AreEqual("@HudTargetHasEffects", effectsRow.GetAttribute("IsVisible"));
+
+        var slots = effectsRow.SelectNodes("Children/ListPanel")!.OfType<XmlElement>().ToArray();
+        var kinds = Enum.GetValues(typeof(HeldEffectKind)).Cast<HeldEffectKind>().ToArray();
+        Assert.AreEqual(kinds.Length, slots.Length);
+
+        for (var i = 0; i < kinds.Length; i++)
+        {
+            var kind = kinds[i];
+            var slot = slots[i];
+            Assert.AreEqual("@HudTargetHeld" + kind, slot.GetAttribute("IsVisible"));
+            Assert.AreEqual("true", slot.GetAttribute("DoNotAcceptEvents"));
+
+            var icon = slot.SelectNodes("Children/FactionImageWidget")!.OfType<XmlElement>().Single();
+            Assert.AreEqual(EffectBarModel.ImageIdOf(kind), icon.GetAttribute("ImageId"));
+            Assert.AreEqual("", icon.GetAttribute("Color"), "held effect icons draw untinted");
+            Assert.AreEqual("true", icon.GetAttribute("DoNotAcceptEvents"));
+
+            var seconds = slot.SelectNodes("Children/TextWidget")!.OfType<XmlElement>().Single();
+            Assert.AreEqual($"@HudTargetHeld{kind}Seconds", seconds.GetAttribute("Text"));
+            Assert.AreEqual("Mission.MainAgentHUD.TakenDamageFeed.Text", seconds.GetAttribute("Brush"));
+            Assert.AreEqual("18", seconds.GetAttribute("Brush.FontSize"));
+            Assert.AreEqual(EffectBarModel.NameColorOf(kind), seconds.GetAttribute("Brush.FontColor"));
+            Assert.AreEqual("true", seconds.GetAttribute("DoNotAcceptEvents"));
+        }
     }
 
     [TestMethod]
@@ -116,6 +163,49 @@ public class CrosshairRolePrefabTests
         StringAssert.Contains(Crosshair(), "focus.IsActive && !SeatPresence.IsSeated && Mission.Current?.MainAgent != null");
         StringAssert.Contains(Crosshair(), "if (_targetLine.IsNewTarget(target)) ShowTarget(target as Agent);");
         StringAssert.Contains(Crosshair(), "agent != null && agent.IsHuman ? agent.Character : null");
+    }
+
+    [TestMethod]
+    public void TheMixin_RefreshesTargetEffectsThroughEffectBarModel_AndResetsOnNewTarget()
+    {
+        StringAssert.Contains(Crosshair(), "private readonly EffectBarModel _targetEffects = new EffectBarModel();");
+        StringAssert.StartsWith(Method("ShowTarget"), "private void ShowTarget(Agent? agent) { _targetEffects.Reset();");
+
+        var refresh = Method("RefreshTarget");
+        StringAssert.Contains(refresh, "if (_targetLine.Shown) { RefreshTargetEffects(target as Agent); "
+            + "HudTargetOffset = CrosshairRoleLine.OffsetFor(focus!.PrimaryInteractionMessages[1].Message, _targetEffects.AnyVisible); }");
+        StringAssert.Contains(refresh, "else if (_hudTargetHasEffects) { HudTargetHasEffects = false; }");
+
+        var effects = Method("RefreshTargetEffects");
+        StringAssert.Contains(effects, "if (mission == null) { _targetEffects.Reset(); if (_hudTargetHasEffects) HudTargetHasEffects = false; return; }");
+        var read = effects.IndexOf("TroopRoleHooks.EffectsOn(agent, _targetEffectBuffer)", StringComparison.Ordinal);
+        var idle = effects.IndexOf("if (count == 0 && !_targetEffects.AnyVisible) { if (_hudTargetHasEffects) HudTargetHasEffects = false; return; }", StringComparison.Ordinal);
+        var refreshRows = effects.IndexOf("_targetEffects.Refresh(_targetEffectBuffer, count, mission.CurrentTime); HudTargetHasEffects = _targetEffects.AnyVisible;", StringComparison.Ordinal);
+        Assert.IsTrue(read >= 0 && idle > read && refreshRows > idle, "read the effects, return while none is held or shown, then refresh the rows: " + effects);
+    }
+
+    [DataTestMethod]
+    [DynamicData(nameof(HeldKinds), DynamicDataSourceType.Method)]
+    public void TheMixin_SetsEachHeldKindsIconAndSeconds_FromItsOwnRow(string kind)
+    {
+        var local = char.ToLowerInvariant(kind[0]) + kind.Substring(1);
+        StringAssert.Contains(Method("RefreshTargetEffects"),
+            $"var {local} = _targetEffects.Row(HeldEffectKind.{kind}); HudTargetHeld{kind} = {local}.IsVisible; HudTargetHeld{kind}Seconds = {local}.SecondsText;");
+        StringAssert.Contains(Crosshair(), $"public bool HudTargetHeld{kind} {{ get => _hudTargetHeld{kind}; set => SetField(ref _hudTargetHeld{kind}, value, nameof(HudTargetHeld{kind})); }}");
+        StringAssert.Contains(Crosshair(), $"public string HudTargetHeld{kind}Seconds {{ get => _hudTargetHeld{kind}Seconds; set => SetField(ref _hudTargetHeld{kind}Seconds, value, nameof(HudTargetHeld{kind}Seconds)); }}");
+    }
+
+    private static System.Collections.Generic.IEnumerable<object[]> HeldKinds() =>
+        Enum.GetNames(typeof(HeldEffectKind)).Select(name => new object[] { name });
+
+    /// <summary>One method of the crosshair part, squeezed, from its signature to the next member.</summary>
+    private static string Method(string name)
+    {
+        var src = Crosshair();
+        var start = src.IndexOf("private void " + name + "(", StringComparison.Ordinal);
+        Assert.IsTrue(start >= 0, name + " not found");
+        var next = Regex.Match(src.Substring(start + 1), @" (?:(?:private|public|internal)\b|\[DataSourceProperty\])");
+        return next.Success ? src.Substring(start, next.Index + 1) : src.Substring(start);
     }
 
     [TestMethod]

@@ -66,6 +66,12 @@ public class RoleEffectStoreTests
 
         public FakeAgent? LastUseAttacker { get; private set; }
 
+        public int[] StartsByMark { get; } = new int[RoleUseTable.Marks];
+
+        public int TotalStarts { get; private set; }
+
+        public FakeAgent? LastStartAttacker { get; private set; }
+
         public bool AreEnemies(FakeAgent attacker, FakeAgent victim) => ReferenceEquals(attacker, Foe) && !Friends.Contains(victim);
 
         public bool CanAffect(FakeAgent agent) => !Gone.Contains(agent);
@@ -126,9 +132,17 @@ public class RoleEffectStoreTests
             TotalUses++;
             LastUseAttacker = attacker;
         }
+
+        public void EffectStarted(FakeAgent attacker, EffectMark mark)
+        {
+            StartsByMark[(int)mark]++;
+            TotalStarts++;
+            LastStartAttacker = attacker;
+        }
     }
 
     private RoleEffectStore<FakeAgent> _store = null!;
+    private readonly HeldEffect[] _heldBuffer = new HeldEffect[HeldEffect.Kinds];
     private FakeWorld _world = null!;
 
     [TestInitialize]
@@ -899,7 +913,7 @@ public class RoleEffectStoreTests
             allocated = System.Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
         }
 
-        Assert.AreEqual(0, allocated, "bytes for 2000 hits, 1000 frames and 4000 reads");
+        Assert.AreEqual(0, allocated, "bytes for 2000 hits, 1000 frames, 4000 reads and 2000 effect lists");
         Assert.IsTrue(_world.SpeedUpdates > 0, "the frames built the speed of slowed mounts too");
     }
 
@@ -914,7 +928,8 @@ public class RoleEffectStoreTests
                 var mount = (i + 1) % agents.Length;
                 _store.Post(Foe, agents[i], i, Bleed, Sunder, Arrows, Slow, agents[mount], mount, EffectHitKind.Melee, Shaken);
                 read += _store.SunderOf(i, agents[i]) + _store.SlowOf(mount, agents[mount])
-                    + _store.UnsteadyFearOf(i, agents[i]) + _store.UnsteadyMeleeOf(i, agents[i]);
+                    + _store.UnsteadyFearOf(i, agents[i]) + _store.UnsteadyMeleeOf(i, agents[i])
+                    + _store.Held(agents[i], i, agents[mount], mount, 1f, 1f, _heldBuffer);
             }
             _store.Frame(from + frame * 0.016f, _world);
         }
@@ -1502,5 +1517,95 @@ public class RoleEffectStoreTests
         _store.Frame(11f, _world);
 
         Assert.AreEqual(RoleEffectStore<FakeAgent>.InboxSize, _world.UsesByMark[(int)EffectMark.Bleed]);
+    }
+
+    [TestMethod]
+    public void EffectStarted_FiresOncePerMarkOnFirstHit_NeverOnRenewalOrBusyUnsteady()
+    {
+        var man = new FakeAgent();
+        var mount = new FakeAgent();
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, Bleed, Sunder, Dread, Slow, mount, 6, EffectHitKind.Melee, Shaken, poison: Poison));
+        _store.Frame(10f, _world);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Bleed]);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Poison]);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Sunder]);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Demoralize]);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Slow]);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Unsteady]);
+        Assert.AreEqual(6, _world.TotalStarts);
+        Assert.AreSame(Foe, _world.LastStartAttacker);
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, Bleed, Sunder, Dread, Slow, mount, 6, EffectHitKind.Melee, Shaken, poison: Poison));
+        _store.Frame(11f, _world);
+        Assert.AreEqual(6, _world.TotalStarts, "renewals and busy Unsteady never fire EffectStarted");
+        Assert.AreEqual(2, _world.UsesByMark[(int)EffectMark.Bleed], "CountUse still counts renewals");
+
+        var pierced = new FakeAgent();
+        var puncture = new StackTrait(0.5f, 1f, 6f);
+        Assert.IsTrue(_store.Post(Foe, pierced, 7, puncture, null, kind: EffectHitKind.Missile, isPuncture: true));
+        _store.Frame(12f, _world);
+        Assert.IsTrue(_store.Post(Foe, pierced, 7, puncture, null, kind: EffectHitKind.Melee, isPuncture: true));
+        _store.Frame(13f, _world);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Puncture]);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Bleed]);
+
+        var suppressed = new FakeAgent();
+        Assert.IsTrue(_store.Post(Foe, suppressed, 8, null, null, Arrows, kind: EffectHitKind.Missile));
+        _store.Frame(14f, _world);
+        Assert.IsTrue(_store.Post(Foe, suppressed, 8, null, null, Arrows, kind: EffectHitKind.MissileOnShield));
+        _store.Frame(15f, _world);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Suppress]);
+        Assert.AreEqual(1, _world.StartsByMark[(int)EffectMark.Demoralize]);
+        Assert.AreEqual(8, _world.TotalStarts);
+    }
+
+    [TestMethod]
+    public void EffectStarted_NeverFiresOnWeakerCapFriendGoneOrShieldWall()
+    {
+        var man = new FakeAgent();
+        var mount = new FakeAgent();
+        var strong = new StackTrait(20f, 25f, 8f);
+        var weak = new StackTrait(1f, 5f, 8f);
+        Assert.IsTrue(_store.Post(Foe, man, 5, strong, strong, strong, strong, mount, 6, EffectHitKind.Melee, poison: strong));
+        _store.Frame(10f, _world);
+        Assert.AreEqual(5, _world.TotalStarts);
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, weak, weak, weak, weak, mount, 6, EffectHitKind.Melee, poison: weak));
+        var friend = new FakeAgent();
+        var gone = new FakeAgent();
+        var walled = new FakeAgent();
+        _world.Friends.Add(friend);
+        _world.Gone.Add(gone);
+        _world.Walled.Add(walled);
+        _store.Post(Foe, friend, 1, Bleed, Sunder, Dread, Slow, new FakeAgent(), 2, EffectHitKind.Melee, Shaken, poison: Poison);
+        _store.Post(Foe, gone, 3, Bleed, Sunder, Dread, Slow, new FakeAgent(), 4, EffectHitKind.Melee, Shaken, poison: Poison);
+        _store.Post(Foe, walled, 7, null, null, Arrows, kind: EffectHitKind.Missile);
+        _store.Post(Foe, walled, 7, null, null, Arrows, kind: EffectHitKind.MissileOnShield);
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(5, _world.TotalStarts);
+        Assert.AreEqual(0, _world.StartsByMark[(int)EffectMark.Suppress]);
+    }
+
+    [TestMethod]
+    public void EffectStarted_FiresAgainAfterStackExpires()
+    {
+        var man = new FakeAgent();
+        var mount = new FakeAgent();
+        Assert.IsTrue(_store.Post(Foe, man, 5, Bleed, Sunder, Dread, Slow, mount, 6, EffectHitKind.Melee, Shaken, poison: Poison));
+        _store.Frame(10f, _world);
+        Assert.AreEqual(6, _world.TotalStarts);
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, Bleed, Sunder, Dread, Slow, mount, 6, EffectHitKind.Melee, Shaken, poison: Poison));
+        _store.Frame(25f, _world);
+
+        Assert.AreEqual(2, _world.StartsByMark[(int)EffectMark.Bleed]);
+        Assert.AreEqual(2, _world.StartsByMark[(int)EffectMark.Poison]);
+        Assert.AreEqual(2, _world.StartsByMark[(int)EffectMark.Sunder]);
+        Assert.AreEqual(2, _world.StartsByMark[(int)EffectMark.Demoralize]);
+        Assert.AreEqual(2, _world.StartsByMark[(int)EffectMark.Slow]);
+        Assert.AreEqual(2, _world.StartsByMark[(int)EffectMark.Unsteady]);
+        Assert.AreEqual(12, _world.TotalStarts);
     }
 }

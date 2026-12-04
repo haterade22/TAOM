@@ -76,6 +76,10 @@ public class RoleEffectSlowTests
         public void CountUse(FakeAgent attacker, EffectMark mark)
         {
         }
+
+        public void EffectStarted(FakeAgent attacker, EffectMark mark)
+        {
+        }
     }
 
     private RoleEffectStore<FakeAgent> _store = null!;

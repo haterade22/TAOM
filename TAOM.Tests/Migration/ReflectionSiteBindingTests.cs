@@ -121,6 +121,8 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaUnitVM", "EncyclopediaUnitVM", "_character", "Field", "EncyclopediaUnitRoleCodeMixin.cs:35")]
     // --- BattleHud crosshair plate: the soldier whose name the engine shows (MissionAgentStatusBattleHudMixin.Crosshair.cs, #1722) ---
     [DataRow("TaleWorlds.MountAndBlade.ViewModelCollection.Missions.Interaction.AgentInteractionInterfaceVM", "AgentInteractionInterfaceVM", "_currentFocusedObject", "Field", "MissionAgentStatusBattleHudMixin.Crosshair.cs:42")]
+    // --- Battle HUD effect feed (#1746): the kill feed handler's view model, for the line when the player starts an effect ---
+    [DataRow("TaleWorlds.MountAndBlade.GauntletUI.Mission.Singleplayer.MissionGauntletKillNotificationSingleplayerUIHandler", "MissionGauntletKillNotificationSingleplayerUIHandler", "_dataSource", "Field", "EffectFeedAdapter.cs:30")]
     // --- EditorCacheRebuild distance-cache reflection web (NavigationCacheAdapter.cs) ---
     [DataRow("TaleWorlds.CampaignSystem.Map.DistanceCache.NavigationCache`1", "NavigationCache`1", "_settlementToSettlementDistanceWithLandRatio", "Field", "NavigationCacheAdapter.cs:71")]
     [DataRow("TaleWorlds.CampaignSystem.Map.DistanceCache.NavigationCache`1", "NavigationCache`1", "_fortificationNeighbors", "Field", "NavigationCacheAdapter.cs:73")]
@@ -349,6 +351,10 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "GetEffectiveTroopCountToRecover", "Method", "WreckageRecoveryAccess.cs:42")]
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "AddLootedTroop", "Method", "WreckageRecoveryAccess.cs:46")]
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "AddConsequenceExplanation", "Method", "WreckageRecoveryAccess.cs:50")]
+    // --- Adapters with no row before the adapter gate (#1746): remote fief management and the stale character repair ---
+    [DataRow("TaleWorlds.CampaignSystem.Party.MobileParty", "MobileParty", "_currentSettlement", "Field", "RemoteFiefSettlementSwapper.cs:25")]
+    [DataRow("TaleWorlds.Core.BasicCharacterObject", "BasicCharacterObject", "DefaultCharacterSkills", "Field", "StaleCharacterAdapter.cs:49")]
+    [DataRow("TaleWorlds.Core.BasicCharacterObject", "BasicCharacterObject", "_basicName", "Field", "StaleCharacterAdapter.cs:51")]
     public void ReflectionSite_ResolvesAgainstInstalledEngine(string fullName, string simpleName, string member, string kind, string source)
     {
         if (!_gameLoaded)
@@ -455,6 +461,55 @@ public class ReflectionSiteBindingTests
         Assert.AreEqual(0, failures.Count,
             $"{failures.Count} DataRow(s) missing from reflection-sites.md Category B:\n" + string.Join("\n", failures));
     }
+
+    /// <summary>
+    /// The other direction: every member that an adapter or an access helper reaches by a literal name on a <c>typeof</c>
+    /// type has a DataRow above that names the member and the file. #646, #1685 and #1746 each wrote an adapter that reached
+    /// an engine member by name with no row, and only a review found it. It reads Main/Adapters/ and every <c>*Adapter.cs</c>
+    /// and <c>*Access.cs</c> under Main/ and Client/. A Harmony target stays with <see cref="HarmonyPatchBindingTests"/>, and
+    /// a lookup on a runtime type (<c>obj.GetType().GetField</c>) is Category C. Source only, no game needed.
+    /// </summary>
+    [TestMethod]
+    public void EveryAdapterLookupByLiteralName_HasADataRow()
+    {
+        var lookup = new Regex(
+            @"(?:AccessTools\.(?:Field|FieldRefAccess|StaticFieldRefAccess|Method|DeclaredMethod|Property|DeclaredProperty|PropertyGetter|PropertySetter"
+            + @"|DeclaredField|DeclaredPropertyGetter|DeclaredPropertySetter)(?:<[^>()]*>)?\(\s*(?:typeof\([\w.]+\)\s*,\s*)?"
+            + @"|typeof\([\w.]+\)\.Get(?:Field|Method|Property)\(\s*)""(?<name>[^""]+)""");
+        var rows = CatalogueRows().ToList();
+        var failures = new List<string>();
+        var sites = 0;
+
+        foreach (var path in RepoPaths.CSharpFiles("Main", "Client").Where(IsAdapterOrAccessFile))
+        {
+            var fileName = Path.GetFileName(path);
+            var text = RepoPaths.StripComments(File.ReadAllText(path));
+            foreach (Match m in lookup.Matches(text))
+            {
+                sites++;
+                var name = m.Groups["name"].Value;
+                if (rows.Any(r => (r.Member == name || r.Member == "get_" + name || r.Member == "set_" + name) && NamesFile(r.Source, fileName)))
+                    continue;
+                var line = text.Take(m.Index).Count(c => c == '\n') + 1;
+                failures.Add($"{fileName}:{line} reaches '{name}' by name");
+            }
+        }
+
+        Assert.IsTrue(sites > 0, "No lookups were found; the pattern or the file scope changed.");
+        Assert.AreEqual(0, failures.Count,
+            $"{failures.Count} lookup(s) by literal name with no DataRow. Add the row to ReflectionSite_ResolvesAgainstInstalledEngine "
+            + "and to reflection-sites.md Category B (.claude/rules/adapters.md item 5):\n" + string.Join("\n", failures));
+    }
+
+    private static bool IsAdapterOrAccessFile(string path)
+    {
+        var name = Path.GetFileName(path);
+        return name.EndsWith("Adapter.cs", StringComparison.Ordinal) || name.EndsWith("Access.cs", StringComparison.Ordinal)
+            || path.Replace('\\', '/').Contains("/Main/Adapters/");
+    }
+
+    private static bool NamesFile(string source, string fileName) =>
+        Regex.IsMatch(source, @"(?<![\w.])" + Regex.Escape(fileName) + @"(?![\w.])");
 
     // A label token matches only whole: "File.cs:23" must not match "File.cs:230" or "File.cs:23,30", and
     // "File.cs" must not match "OtherFile.cs" (Codex pass 2, 2026-10-09).
