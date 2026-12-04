@@ -170,7 +170,7 @@
 	<string id="taom_ability_rivendell_knight" text="{=taom_ability_rivendell_knight}Last Alliance" />
 	<string id="taom_ability_rivendell_knight_tt" text="{=taom_ability_rivendell_knight_tt}Ride with the valor of the Last Alliance — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
 	<string id="taom_ability_warden" text="{=taom_ability_warden}Nimrodel's Blessing" />
-	<string id="taom_ability_warden_tt" text="{=taom_ability_warden_tt}Invoke the waters of Nimrodel — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_warden_tt" text="{=taom_ability_warden_tt}Invoke the waters of Nimrodel: heal 15% of your maximum health, and you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_galadhrim_archer" text="{=taom_ability_galadhrim_archer}Silver Rain" />
 	<string id="taom_ability_galadhrim_archer_tt" text="{=taom_ability_galadhrim_archer_tt}Loose a volley of silver-tipped arrows — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
 	<string id="taom_ability_sentinel" text="{=taom_ability_sentinel}Elanor's Swiftness" />
@@ -1407,7 +1407,7 @@
 	<string id="taom_rvk_t3_b_p2" text="{=taom_rvk_t3_b_p2}-15% troop wages." />
 	<string id="taom_rvk_t3_b_p3" text="{=taom_rvk_t3_b_p3}+15% party movement speed." />
 	<string id="taom_rvk_t3_b_p4" text="{=taom_rvk_t3_b_p4}+9 max health." />
-	<string id="taom_warden_root_desc" text="{=taom_warden_root_desc}Nimrodel Blessing grants +5% resistance and the waters heal you." />
+	<string id="taom_warden_root_desc" text="{=taom_warden_root_desc}+5% resistance. When you invoke Nimrodel's Blessing, its waters heal you for 15% of your maximum health." />
 	<string id="taom_wdn_t1_a_key" text="{=taom_wdn_t1_a_key}Nimrodel Blessing radius increased, empowering more warriors." />
 	<string id="taom_wdn_t1_a_p1" text="{=taom_wdn_t1_a_p1}+8% melee damage." />
 	<string id="taom_wdn_t1_a_p2" text="{=taom_wdn_t1_a_p2}+3% troop damage." />
@@ -1423,7 +1423,7 @@
 	<string id="taom_wdn_t2_a_p2" text="{=taom_wdn_t2_a_p2}+2 party size." />
 	<string id="taom_wdn_t2_a_p3" text="{=taom_wdn_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_wdn_t2_a_p4" text="{=taom_wdn_t2_a_p4}-10% troop wages." />
-	<string id="taom_wdn_t2_b_key" text="{=taom_wdn_t2_b_key}Nimrodel Blessing grants additional defensive buffs while active." />
+	<string id="taom_wdn_t2_b_key" text="{=taom_wdn_t2_b_key}Nimrodel's Blessing lasts 2 seconds longer." />
 	<string id="taom_wdn_t2_b_p1" text="{=taom_wdn_t2_b_p1}+12% resistance." />
 	<string id="taom_wdn_t2_b_p2" text="{=taom_wdn_t2_b_p2}+8 max health." />
 	<string id="taom_wdn_t2_b_p3" text="{=taom_wdn_t2_b_p3}+13% troop resistance." />

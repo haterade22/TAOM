@@ -3744,5 +3744,36 @@ class BoardIsSetManifestTests(unittest.TestCase):
         self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
 
 
+class Claims1747Tests(unittest.TestCase):
+    """The real #1747 manifest against the lines HealCaster writes through AbilitySelfHeal (#1747, 2026-12-04)."""
+
+    CHECK_ID = "taom.career.self-heal"
+
+    def setUp(self):
+        self.check = iv.load_manifest(TOOLS / "ingame_checks" / "1747.toml", 1747).checks[0]
+        source = (REPO / "Main" / "Features" / "CareerSystem" / "Abilities" / "AbilitySelfHeal.cs").read_text(encoding="utf-8")
+        found = re.search(r'\$"(before=\{before:0\.#\} after=\{after:0\.#\} limit=\{limit:0\.#\})"', source)
+        self.assertIsNotNone(found, "AbilitySelfHeal.PassDetail writes no before=... detail")
+        self.assertIn(f'CheckId = "{self.CHECK_ID}"', source)
+
+    def line(self, result, detail):
+        return f"[2026-12-04 10:00:00] [INFO] [Check] id={self.CHECK_ID} result={result} {detail}"
+
+    def verdict(self, rows):
+        return iv.judge_segment(self.check, [(None, i + 1, self.line(*row)) for i, row in enumerate(rows)], []).verdict
+
+    def test_a_heal_line_passes(self):
+        self.assertEqual(self.verdict([("pass", "before=60 after=75 limit=100")]), iv.PASS)
+
+    def test_a_heal_line_with_decimals_passes(self):
+        self.assertEqual(self.verdict([("pass", "before=99.6 after=100 limit=100")]), iv.PASS)
+
+    def test_a_write_that_did_not_raise_health_fails(self):
+        self.assertEqual(self.verdict([("fail", "before=60 after=60 limit=100")]), iv.FAIL)
+
+    def test_a_full_health_skip_alone_is_not_reached(self):
+        self.assertEqual(self.verdict([("skip", "reason=full-health")]), iv.NOT_REACHED)
+
+
 if __name__ == "__main__":
     unittest.main()
