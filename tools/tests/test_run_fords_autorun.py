@@ -645,6 +645,16 @@ class WatchTests(unittest.TestCase):
         with mock.patch.object(r.time, "time", side_effect=lambda: float(next(clock))):
             result = r.watch(self.proc(), self.folder, 10**6, self.said.append)
         self.assertTrue(result.startswith("stall"))
+        self.assertIn("10 minutes", result)
+
+    def test_stall_text_uses_the_configured_stall_seconds(self):
+        (self.folder / r.STATUS_FILE).write_text("phase=Live\n", encoding="utf-8")
+        for limit, expected in ((900, "15 minutes"), (60, "1 minute"), (90, "90 seconds")):
+            with self.subTest(limit=limit):
+                clock = iter(range(0, 10**6, 30))
+                with mock.patch.object(r, "STALL_SECONDS", limit), mock.patch.object(r.time, "time", side_effect=lambda: float(next(clock))):
+                    result = r.watch(self.proc(), self.folder, 10**6, self.said.append)
+                self.assertEqual(result, f"stall: the status heartbeat did not change for {expected}")
 
 
 class CollectTests(unittest.TestCase):

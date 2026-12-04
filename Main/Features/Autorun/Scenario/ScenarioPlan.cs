@@ -16,6 +16,7 @@ internal sealed class ScenarioPlan
 {
     internal const string EnvVar = "TAOM_AUTORUN";
     internal const string KindCampaignNew = "campaign-new";
+    internal const string KindCampaignLoad = "campaign-load";
     internal const string KindStoryMission = "story-mission";
     internal const string KindStoryOffer = "story-offer";
     internal const string ChoiceDefend = "defend";
@@ -65,6 +66,9 @@ internal sealed class ScenarioPlan
 
     /// <summary>The culture StringId; the game judges it at start, not the plan.</summary>
     public string Culture { get; internal init; } = DefaultCulture;
+
+    /// <summary>The save name (without path or .sav) the <see cref="KindCampaignLoad"/> kind loads; "-" for any other kind.</summary>
+    public string SaveName { get; internal init; } = "-";
 
     public int Days { get; internal init; } = DefaultDays;
 
@@ -129,7 +133,7 @@ internal sealed class ScenarioPlan
 
     /// <summary>One line for the log: every value the run will use.</summary>
     internal string Describe() =>
-        "kind=" + Kind + " scenario=" + Scenario + " mission=" + MissionId + " mission_limit_seconds=" + Num(MissionLimitSeconds) + " culture=" + Culture + " days=" + Days + " speed=" + Num(Speed)
+        "kind=" + Kind + " scenario=" + Scenario + " mission=" + MissionId + " mission_limit_seconds=" + Num(MissionLimitSeconds) + " culture=" + Culture + " save=" + SaveName + " days=" + Days + " speed=" + Num(Speed)
         + " stall_seconds=" + Num(StallSeconds) + " wall_limit_seconds=" + Num(WallLimitSeconds) + " quit=" + (Quit ? 1 : 0) + " commands=" + Commands.Count
         + " event=" + EventId + " choice=" + Choice + " open_by_date=" + (OpenByDate ? 1 : 0) + " after=" + AfterCommands.Count + " life_death=" + LifeDeath + " map_tour=" + (MapTour == null ? 0 : 1) + " out=" + OutFolder + " arm=" + ArmPath;
 

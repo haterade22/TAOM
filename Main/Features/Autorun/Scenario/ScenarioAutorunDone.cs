@@ -14,6 +14,11 @@ internal sealed record ScenarioRunFacts(string Reason, int DayStart, int DayEnd,
 
     /// <summary>Why the map tour ended, or "-" when the run ended before the tour did (it never started, or the wall limit came first); only a plan with a map tour reads it.</summary>
     public string MapTour { get; init; } = "-";
+
+    /// <summary>Exact elapsed campaign days when the map settled and at finish; <c>campaign-load</c> counts real days from these.</summary>
+    public double ElapsedStart { get; init; } = double.NaN;
+
+    public double ElapsedEnd { get; init; } = double.NaN;
 }
 
 /// <summary>
@@ -30,6 +35,11 @@ internal static class ScenarioAutorunDone
         "phase=" + phase + "\nwall=" + F1(wall) + "\nday=" + day.ToString(CultureInfo.InvariantCulture) + "\nscreen=" + screen
         + "\ntime_locked=" + (timeLocked ? 1 : 0) + "\n";
 
+    internal static int DaysRun(ScenarioPlan plan, ScenarioRunFacts facts) =>
+        plan.Kind == ScenarioPlan.KindCampaignLoad
+            ? ScenarioRules.RealDaysRun(facts.ElapsedStart, facts.ElapsedEnd)
+            : ScenarioRules.DaysRun(facts.DayStart, facts.DayEnd);
+
     internal static string Text(ScenarioPlan plan, ScenarioRunFacts facts)
     {
         var text = new StringBuilder();
@@ -37,14 +47,15 @@ internal static class ScenarioAutorunDone
         Line(text, "kind", plan.Kind);
         Line(text, "scenario", plan.Scenario);
         Line(text, "culture", plan.Culture);
-        Line(text, "creation", "skipped");
+        var load = plan.Kind == ScenarioPlan.KindCampaignLoad;
+        Line(text, "creation", load ? "none" : "skipped");
         Line(text, "day_start", Int(facts.DayStart));
         Line(text, "day_end", Int(facts.DayEnd));
         var story = plan.Kind == ScenarioPlan.KindStoryMission;
         var offer = plan.Kind == ScenarioPlan.KindStoryOffer;
         if (!story && !offer)
         {
-            Line(text, "days_run", Int(ScenarioRules.DaysRun(facts.DayStart, facts.DayEnd)));
+            Line(text, "days_run", Int(DaysRun(plan, facts)));
             Line(text, "days_wanted", Int(plan.Days));
             if (plan.MapTour != null)
                 Line(text, "map_tour", facts.MapTour);
@@ -58,6 +69,8 @@ internal static class ScenarioAutorunDone
         Line(text, "wall_seconds", F1(facts.WallSeconds));
         Line(text, "started", facts.Started);
         Line(text, "ended", facts.Ended);
+        if (load)
+            Line(text, "save", plan.SaveName);
         if (story || offer)
         {
             if (story)

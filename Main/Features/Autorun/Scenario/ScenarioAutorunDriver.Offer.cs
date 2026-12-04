@@ -142,6 +142,7 @@ internal sealed partial class ScenarioAutorunDriver
     {
         ScenarioPlan.KindStoryMission => " mission=" + _plan.MissionId + " verdict=" + facts.Verdict,
         ScenarioPlan.KindStoryOffer => " event=" + _plan.EventId + " choice=" + _plan.Choice + " verdict=" + facts.Verdict,
+        ScenarioPlan.KindCampaignLoad => " save=" + _plan.SaveName + " days_run=" + ScenarioAutorunDone.DaysRun(_plan, facts) + " days_wanted=" + _plan.Days,
         _ => " days_run=" + ScenarioRules.DaysRun(_dayStart, _lastDay) + " days_wanted=" + _plan.Days,
     };
 

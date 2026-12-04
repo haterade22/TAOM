@@ -6,6 +6,11 @@ crash scan and log collection, and swaps in this feature's names, arm file, judg
 under E:\\Temp\\scenario-runs\\<yyyyMMdd-HHmmss>\\. The game starts a new campaign, runs the wanted days at the wanted speed, writes
 autorun_done.txt and quits.
 
+The kind campaign-load (#1075) prints any leftover TAOMAutorun_load_*.sav files at start without deleting them, copies an existing .sav
+read-only into Game Saves under a staged name, loads it directly from the main menu without comparing modules, runs the wanted real days
+from when the map is ready, quits, and deletes only that copy (retrying up to 10 s if held). A copy that could not be deleted fails the
+run. It refuses new-campaign options (--culture, --life-death, --map-tour) and --days 0.
+
 The kind story-mission starts a new campaign, opens one story mission through the dev menu's own click path, waits for the mission to end and
 the map to come back, and quits. It runs no campaign days of its own, so --days, --speed and --stall-seconds are refused with it.
 
@@ -17,12 +22,14 @@ With --by-date it arms no open command: the campaign runs on fast forward until 
 waits for the popup as long as the wall limit. A siege window (hornburg) opens only in the Full War, day 44 by default, so it needs this.
 
 Own arguments (everything else goes to the Fords runner, for example --dry-run, --runs, --wall-limit, --require-idle-minutes):
-  --kind campaign-new|story-mission|story-offer   --days N (campaign-new only: 1 to 1000, default 3; 0 with --map-tour)   --culture ID (default gondor)
-  --speed X (campaign-new, and story-offer with --by-date: above 0, at most 30, default 15)   --scenario LABEL (default the kind)
-  --stall-seconds N (campaign-new only, default 600)
+  --kind campaign-new|campaign-load|story-mission|story-offer   --days N (campaign-new and campaign-load: 1 to 1000, default 3; 0 for campaign-new with --map-tour only)
+  --save FILE.sav (campaign-load only, required: existing .sav copied read-only into Game Saves and removed after the game ends)
+  --culture ID (new-campaign kinds only, default gondor)
+  --speed X (campaign-new, campaign-load, and story-offer with --by-date: above 0, at most 30, default 15)   --scenario LABEL (default the kind)
+  --stall-seconds N (campaign-new and campaign-load, default 600)
   --map-tour PLAN.json (campaign-new only: a tour of the map camera after the days, for example tools/map_tours/icons.json. --days is then
   1 by default and may be 0)
-  --command LINE (repeatable, both kinds: a console command run once the map is ready; output in the TAOM log and commands.txt.
+  --command LINE (repeatable: a console command run once the map is ready; output in the TAOM log and commands.txt.
   A taom.* command needs cheat_mode = 1 in engine_config.txt, or its output says cheat mode is disabled)
   --mission ID (story-mission only, required: a story mission id of Main/_Module/ModuleData/story_missions/story_missions.json, for
   example helms_deep_defend or helms_deep_attack; an unknown id is refused)
@@ -48,6 +55,9 @@ launch (autorun_build.stale_build: the sha is HEAD, no MISMATCH, the .dirty mark
 than the build), and a game that left by itself. The PASS line names that build. Then the war ledger of the run is saved as ledger.txt in
 the run folder.
 
+Exit 0 for campaign-load needs the same conditions with campaign-load.done, real days_run at least days_wanted, no [SaveLoad] failure
+for this load, and the staged save copy removed.
+
 Exit 0 for story-mission needs reason=ok, a Won or Lost verdict echoed by the done file for the armed mission, the story done [Check] pass
 line, the hosted.boot and ended pass lines of the story mission (a reason=Abandoned end is not one), exactly one [StoryMissions] launching
 line (the armed id, autoplay True) and no other launching line, and the same log, crash, unload, arm warning and build conditions. The ended
@@ -64,6 +74,7 @@ the offer.result pass line and exactly one launching line (the chosen mission, a
 the decline lands (a hero story resolves Occurred at once; a fortress window logs the decline) and no launching line at all.
 
 Run:  python tools/run_scenario.py --days 30 --dry-run
+      python tools/run_scenario.py --kind campaign-load --save path/to/save.sav --days 3 --dry-run
       python tools/run_scenario.py --map-tour tools/map_tours/icons.json --dry-run
       python tools/run_scenario.py --kind story-offer --event breaking --choice defend --dry-run
       python tools/run_scenario.py --kind story-offer --event breaking --choice attack --culture isengard --dry-run
@@ -77,8 +88,11 @@ import collections
 import json
 import math
 import re
+import shutil
 import subprocess
 import sys
+import time
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -94,13 +108,25 @@ STATUS_FILE = "autorun_status.txt"
 COMMANDS_FILE = "commands.txt"  # ScenarioAutorunDriver.CommandsFile
 RUNS_ROOT = r"E:\Temp\scenario-runs"
 KIND_CAMPAIGN = "campaign-new"
+KIND_LOAD = "campaign-load"
 KIND_STORY = "story-mission"
 KIND_OFFER = "story-offer"
-KINDS = (KIND_CAMPAIGN, KIND_STORY, KIND_OFFER)
+KINDS = (KIND_CAMPAIGN, KIND_LOAD, KIND_STORY, KIND_OFFER)
 CHECK_ID = "taom.autorun.campaign-new.done"
+LOAD_CHECK_ID = "taom.autorun.campaign-load.done"
 STORY_CHECK_ID = "taom.autorun.story-mission.done"
 OFFER_CHECK_ID = "taom.autorun.story-offer.done"  # ScenarioOutcomes.StoryOfferDoneId
 PASS_LINE = re.compile(r"\[Check\] id=" + re.escape(CHECK_ID) + r"\s+result=pass\b")
+LOAD_PASS_LINE = re.compile(r"\[Check\] id=" + re.escape(LOAD_CHECK_ID) + r"\s+result=pass\b")
+SAVE_COPY_PREFIX = "TAOMAutorun_load_"
+SAVE_DELETE_RETRY_SECONDS = 10.0
+SAVE_DELETE_POLL_SECONDS = 0.5
+LOAD_ALLOWANCE_SECONDS = 600
+LOAD_STALL_SECONDS = 900
+SAVELOAD_LINE = re.compile(r"\[SaveLoad\] seq=\d+ t=\+\d+ms phase=(\w+)\b(.*)")
+SAVELOAD_NAME = re.compile(r"\bname='([^']+)'")
+DRIVER_LOADING = re.compile(r"\[Autorun\]\[Scenario\] loading save='([^']+)'")
+SAVELOAD_FAILURE_PHASES = frozenset({"LoadFailed", "LoadFault", "GraphFault"})
 # The same patterns as tools/ingame_checks/1105.toml (a test holds them equal): the boot line, and the end line that names only the three
 # ways a run ends by itself, so a reason=Abandoned retreat is not a pass. Matched line by line.
 STORY_BOOT_PASS = r"\[Check\] id=taom\.story-missions\.hosted\.boot result=pass deployment_finished=true siege_ai=true main=true friendly=false"
@@ -241,8 +267,8 @@ LEDGER_TIMEOUT_SECONDS = 300
 # ScenarioAutorunDriver.cs logs every arm file warning with this text (Prefix + "arm file: "); the game then ran a default instead.
 ARM_WARNING = "[Autorun][Scenario] arm file: "
 RUNNER_OPTIONS = ("Fords runner options this tool passes on: --wall-limit SECONDS (default max(1800, 600 + days * 20), plus 1200 for "
-                  "story-mission and story-offer, and with --map-tour the tour's share: for each stop and height the camera's "
-                  f"{MAP_TOUR_CAMERA_SECONDS} s, two windows and three waits), --runs N, "
+                  "story-mission and story-offer, plus 600 for campaign-load, and with --map-tour the tour's share: for each stop and "
+                  f"height the camera's {MAP_TOUR_CAMERA_SECONDS} s, two windows and three waits), --runs N, "
                   "--runs-root DIR, --require-idle-minutes N, --keep-on-crash MINUTES, --dry-run. The Fords match options (factions, maps, "
                   "AI profile) are parsed and ignored; --speed is this tool's campaign speed.")
 
@@ -312,8 +338,113 @@ def map_tour_seconds(plan):
     return map_tour_places(plan) * (MAP_TOUR_CAMERA_SECONDS + 2 * plan["measure_seconds"] + 3 * plan["settle_seconds"])
 
 
+def save_folder(docs=None):
+    """The player's Bannerlord single-player save folder."""
+    base = runner.my_documents() if docs is None else Path(docs)
+    return base / "Mount and Blade II Bannerlord" / "Game Saves"
+
+
+def staged_save_name(now=None):
+    stamp = (datetime.now() if now is None else now).strftime("%Y%m%d-%H%M%S")
+    return f"{SAVE_COPY_PREFIX}{stamp}"
+
+
+def validate_save_source(path_text):
+    """Checks --save before anything runs: must be an existing .sav file. Returns the resolved Path or raises ValueError."""
+    raw = (path_text or "").strip()
+    if not raw:
+        raise ValueError("--kind campaign-load needs --save <path.sav>")
+    path = Path(raw)
+    if not path.is_file():
+        raise ValueError(f"--save '{raw}' does not exist or is not a file")
+    if path.suffix.lower() != ".sav":
+        raise ValueError(f"--save '{raw}' is not a .sav file")
+    return path.resolve()
+
+
+def stage_save(source, folder, name):
+    """Copies source read-only into folder/<name>.sav without overwriting an existing file. Returns the copy Path."""
+    src = validate_save_source(str(source))
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f"{name}.sav"
+    if target.exists():
+        raise FileExistsError(f"staged save already exists: {target}")
+    created = False
+    try:
+        with open(src, "rb") as reader, open(target, "xb") as writer:
+            created = True
+            shutil.copyfileobj(reader, writer)
+    except BaseException:
+        if created:
+            try:
+                target.unlink()
+            except OSError:
+                pass
+        raise
+    return target
+
+
+def leftover_staged_saves(folder):
+    """Sorted paths of any TAOMAutorun_load_*.sav files already in folder from an older, killed run; deletes none."""
+    path = Path(folder)
+    try:
+        if not path.is_dir():
+            return []
+        return sorted(p for p in path.glob(f"{SAVE_COPY_PREFIX}*.sav") if p.is_file())
+    except OSError:
+        return []
+
+
+def report_leftover_staged_saves(folder, say=print):
+    """Prints every leftover TAOMAutorun_load_*.sav from an older, killed run with the note that they can be deleted by hand; deletes none."""
+    found = leftover_staged_saves(folder)
+    if not found:
+        return found
+    for path in found:
+        say(f"leftover staged save from an older run: {path}")
+    say("these copies can be deleted by hand; this runner deletes none of them")
+    return found
+
+
+def remove_staged_save(target, timeout=None, poll=SAVE_DELETE_POLL_SECONDS, now=None, sleep=None):
+    """Deletes only the exact staged copy this runner created, retrying up to timeout seconds while OneDrive or Steam holds the file.
+    Returns None on success (or if already absent), else a failure reason with the full path."""
+    if target is None:
+        return None
+    if timeout is None:
+        timeout = SAVE_DELETE_RETRY_SECONDS
+    if now is None:
+        now = time.monotonic
+    if sleep is None:
+        sleep = time.sleep
+    path = Path(target)
+    full = path if path.is_absolute() else path.resolve()
+    deadline = now() + timeout
+    while True:
+        try:
+            path.unlink()
+            return None
+        except FileNotFoundError:
+            return None
+        except OSError as error:
+            remaining = deadline - now()
+            if remaining <= 0:
+                return f"could not remove staged save {full}: {error}"
+            sleep(min(poll, remaining))
+
+
+def attach_cleanup_problem(code, why, cleanup_problem):
+    """Attach a staged-save removal failure to the run verdict; a passing run becomes FAIL, and a failing run keeps its first reason first."""
+    if cleanup_problem is None:
+        return code, why
+    if code == 0:
+        return 1, cleanup_problem
+    return code, f"{why}; {cleanup_problem}"
+
+
 def build_own_parser():
-    parser = argparse.ArgumentParser(description="Run one unattended scenario in the real game: a new campaign, or a new campaign and one story mission.",
+    parser = argparse.ArgumentParser(description="Run one unattended scenario in the real game: a new campaign, a loaded save, a story mission or a story offer.",
                                      epilog=RUNNER_OPTIONS)
     parser.add_argument("--kind", choices=KINDS, default=KIND_CAMPAIGN, help="the scenario kind (default campaign-new)")
     parser.add_argument("--event", default=None,
@@ -325,13 +456,15 @@ def build_own_parser():
                         help="story-offer only: arm no open command; run the campaign on fast forward (--speed, default "
                              f"{DEFAULT_SPEED:g}) until the event's window opens on its own day. A siege window such as hornburg opens only in the "
                              "Full War, so it needs this")
+    parser.add_argument("--save", default=None, metavar="FILE.sav",
+                        help="campaign-load only, required: path to an existing .sav file to copy and load")
     parser.add_argument("--days", type=days_arg, default=None,
-                        help=f"campaign-new only: campaign days to run, 1 to {MAX_DAYS} (default {DEFAULT_DAYS}); with --map-tour also 0 (default 1)")
+                        help=f"campaign-new and campaign-load: campaign days to run, 1 to {MAX_DAYS} (default {DEFAULT_DAYS}); 0 is for campaign-new with --map-tour only (default 1 with --map-tour)")
     parser.add_argument("--mission", default=None, help="story-mission only, required: the story mission id, for example helms_deep_defend")
-    parser.add_argument("--culture", default=DEFAULT_CULTURE,
-                        help=f"the player's culture id (default {DEFAULT_CULTURE}, a free people; story-offer attack needs an evil one such as {OFFER_EVIL_CULTURE})")
+    parser.add_argument("--culture", default=None,
+                        help=f"new-campaign kinds only: the player's culture id (default {DEFAULT_CULTURE}, a free people; story-offer attack needs an evil one such as {OFFER_EVIL_CULTURE})")
     parser.add_argument("--speed", type=speed_arg, default=None,
-                        help=f"campaign-new, and story-offer with --by-date: campaign speed, above 0 and at most {MAX_SPEED:g} (default {DEFAULT_SPEED:g})")
+                        help=f"campaign-new, campaign-load, and story-offer with --by-date: campaign speed, above 0 and at most {MAX_SPEED:g} (default {DEFAULT_SPEED:g})")
     parser.add_argument("--scenario", default=None, help="label written to the arm and done files (default the kind)")
     parser.add_argument("--command", action="append", default=[], type=command_arg,
                         help="a console command line to run once the map is ready, repeatable; the output goes to the TAOM log and "
@@ -344,7 +477,7 @@ def build_own_parser():
                              "the settlements' models shown and hidden, for example tools/map_tours/icons.json (#1709). --days is then 1 by "
                              "default and may be 0")
     parser.add_argument("--stall-seconds", type=stall_arg, default=None,
-                        help=f"campaign-new only: seconds without campaign progress before the game ends the run (default {DEFAULT_STALL_SECONDS})")
+                        help=f"campaign-new and campaign-load: seconds without campaign progress before the game ends the run (default {DEFAULT_STALL_SECONDS})")
     return parser
 
 
@@ -352,6 +485,12 @@ def parse_own(argv):
     """(own arguments, the rest for the Fords runner). A bad value exits through argparse with a message that names it."""
     parser = build_own_parser()
     known, rest = parser.parse_known_args(argv)
+    if known.kind != KIND_LOAD and known.save is not None:
+        parser.error("--save is only for --kind campaign-load")
+    if known.kind == KIND_LOAD and known.culture is not None:
+        parser.error("--culture is only for a new campaign; --kind campaign-load uses the save's own culture")
+    if known.kind != KIND_LOAD and known.culture is None:
+        known.culture = DEFAULT_CULTURE
     if known.kind != KIND_OFFER and (known.event is not None or known.choice is not None):
         parser.error("--event and --choice are only for --kind story-offer")
     if known.kind != KIND_OFFER and known.by_date:
@@ -364,12 +503,12 @@ def parse_own(argv):
         parse_offer(parser, known)
     elif known.kind == KIND_STORY:
         if known.days is not None:
-            parser.error("--days is only for --kind campaign-new; a story-mission run ends when the map is back")
+            parser.error("--days is only for --kind campaign-new or --kind campaign-load; a story-mission run ends when the map is back")
         if known.mission is None or not known.mission.strip():
             parser.error("--kind story-mission needs --mission <story mission id>")
         for flag, value in (("--speed", known.speed), ("--stall-seconds", known.stall_seconds)):
             if value is not None:
-                parser.error(f"{flag} is only for --kind campaign-new; a story-mission run reads neither")
+                parser.error(f"{flag} is only for --kind campaign-new or --kind campaign-load; a story-mission run reads neither")
         # The game takes the id in any case and logs the catalog's lowercase id, which the judge and tools/ingame_checks/1368.toml match.
         known.mission = known.mission.strip().lower()
         # The side and the two traits below are read once, here, at launch: the judge uses these values, so an edit of the JSON while the
@@ -380,6 +519,22 @@ def parse_own(argv):
         if known.side is None:
             parser.error(f"--mission '{known.mission}' is not a story mission of this checkout"
                          + (f" (known: {', '.join(sorted(rows))})" if rows else f" ({STORY_MISSIONS_FILE} could not be read or holds no row with side Defend or Attack)"))
+    elif known.kind == KIND_LOAD:
+        if known.mission is not None:
+            parser.error("--mission is only for --kind story-mission")
+        try:
+            known.save = validate_save_source(known.save)
+        except ValueError as error:
+            parser.error(str(error))
+        known.save_name = staged_save_name()
+        if known.days is None:
+            known.days = DEFAULT_DAYS
+        if known.days == 0:
+            parser.error("--days 0 is only for --kind campaign-new with --map-tour")
+        if known.speed is None:
+            known.speed = DEFAULT_SPEED
+        if known.stall_seconds is None:
+            known.stall_seconds = DEFAULT_STALL_SECONDS
     else:
         if known.mission is not None:
             parser.error("--mission is only for --kind story-mission")
@@ -401,7 +556,7 @@ def parse_offer(parser, known):
     None for fate), shown_mission (the one the offer.shown line names) and side. All of it is read once here, at launch."""
     for flag, value in (("--days", known.days), ("--stall-seconds", known.stall_seconds)):
         if value is not None:
-            parser.error(f"{flag} is only for --kind campaign-new; a story-offer run reads neither")
+            parser.error(f"{flag} is only for --kind campaign-new or --kind campaign-load; a story-offer run reads neither")
     if known.speed is not None and not known.by_date:
         parser.error("--speed with --kind story-offer needs --by-date; without it the run holds speed 1 while it waits for the popup")
     if known.mission is not None:
@@ -475,6 +630,12 @@ def arm_text_for(out, known, args):
         wall_limit = args.wall_limit if args.wall_limit else default_wall_limit(DEFAULT_DAYS, DEFAULT_MISSION_LIMIT_SECONDS)
         pairs = [("kind", known.kind), ("out", out), ("scenario", known.scenario), ("mission", known.mission),
                  ("mission_limit_seconds", DEFAULT_MISSION_LIMIT_SECONDS), ("culture", known.culture),
+                 ("wall_limit_seconds", number_text(wall_limit)), ("quit", 1)] + [("command", c) for c in known.command]
+        return "".join(f"{key}={value}\n" for key, value in pairs), wall_limit
+    if known.kind == KIND_LOAD:
+        wall_limit = args.wall_limit if args.wall_limit else default_wall_limit(known.days, LOAD_ALLOWANCE_SECONDS)
+        pairs = [("kind", known.kind), ("out", out), ("scenario", known.scenario), ("save", known.save_name), ("days", known.days),
+                 ("speed", number_text(known.speed)), ("stall_seconds", known.stall_seconds),
                  ("wall_limit_seconds", number_text(wall_limit)), ("quit", 1)] + [("command", c) for c in known.command]
         return "".join(f"{key}={value}\n" for key, value in pairs), wall_limit
     tour = getattr(known, "map_tour", None)
@@ -639,6 +800,77 @@ def map_tour_half_key(stop, height, models):
     return f"{stop} {height} {models}"
 
 
+def save_load_problems(log_text, save_name):
+    """#1075: any [SaveLoad] failure line belonging to THIS load (LoadFailed, LoadFault, GraphFault, or BehaviorSyncFault dir=load).
+    Lines naming another save, nameless lines under another attempt, and save-side faults are ignored."""
+    problems = []
+    wanted = (save_name or "").lower()
+    current = None
+    in_save = False
+    for line in log_text.splitlines():
+        loading = DRIVER_LOADING.search(line)
+        if loading:
+            current = loading.group(1).lower()
+            in_save = False
+            continue
+        match = SAVELOAD_LINE.search(line)
+        if match is None:
+            continue
+        phase, detail = match.group(1), match.group(2)
+        named = SAVELOAD_NAME.search(detail)
+        line_name = named.group(1).lower() if named else None
+        if phase == "LoadRequested":
+            current = line_name
+            in_save = False
+            continue
+        if phase == "LoadDataOk" and line_name:
+            current = line_name
+            in_save = False
+            continue
+        if phase == "SaveBegin":
+            in_save = True
+            continue
+        is_load_fault = phase in SAVELOAD_FAILURE_PHASES or (phase == "BehaviorSyncFault" and re.search(r"\bdir=load\b", detail) is not None)
+        if not is_load_fault:
+            continue
+        if line_name is not None:
+            belongs = not wanted or line_name == wanted
+        else:
+            belongs = not in_save and (current is None or not wanted or current == wanted)
+        if belongs:
+            problems.append("the TAOM log holds a [SaveLoad] failure for this load: " + line.strip()[:200])
+    return problems
+
+
+def save_version_from_log(log_text):
+    """The version that wrote the loaded save, from [SaveLoad] phase=ModuleCheck or the driver's loaded/load_failed line, else None."""
+    app_version = taom_version = taom_build = None
+    for line in (log_text or "").splitlines():
+        if "phase=ModuleCheck" in line or "[Autorun][Scenario] loaded " in line or "[Autorun][Scenario] load_failed:" in line:
+            m = re.search(r"appVersion='([^']*)'", line)
+            if m and m.group(1):
+                app_version = m.group(1)
+            m = re.search(r"taom='([^']*)'", line)
+            if m and m.group(1):
+                taom_version = m.group(1)
+            m = re.search(r"taomBuild='([^']*)'", line)
+            if m and m.group(1):
+                taom_build = m.group(1)
+            m = re.search(r"modules=\[([^\]]*)\]", line)
+            if m:
+                tm = re.search(r"\bTAOM:([^;\s]+)", m.group(1))
+                if tm:
+                    taom_version = tm.group(1)
+    parts = []
+    if app_version:
+        parts.append(f"appVersion={app_version}")
+    if taom_version:
+        parts.append(f"TAOM={taom_version}")
+    if taom_build:
+        parts.append(f"taomBuild={taom_build}")
+    return " ".join(parts) if parts else None
+
+
 def judge(done, report_json, log_text=None, armed=None, checkout=None):
     """(exit code, why). Every failed condition adds one reason; the reasons are joined with '; '. armed is the parsed plan the done file
     must echo; checkout is (HEAD sha, {path: mtime}) as main read it with autorun_build.checkout_state() before the game started, which the
@@ -648,14 +880,18 @@ def judge(done, report_json, log_text=None, armed=None, checkout=None):
     kind = armed.kind if armed is not None else done.get("kind")
     offer = kind == KIND_OFFER
     story = kind == KIND_STORY
+    load = kind == KIND_LOAD
     mission = armed.mission if armed is not None and story else done.get("mission", "")
     problems = []
     if armed is not None:
-        echoed = [("kind", armed.kind), ("scenario", armed.scenario), ("culture", armed.culture)]
-        if offer:
-            echoed += [("event", armed.event), ("choice", armed.choice)]
+        if load:
+            echoed = [("kind", armed.kind), ("scenario", armed.scenario), ("save", armed.save_name), ("days_wanted", str(armed.days))]
         else:
-            echoed.append(("mission", armed.mission) if story else ("days_wanted", str(armed.days)))
+            echoed = [("kind", armed.kind), ("scenario", armed.scenario), ("culture", armed.culture)]
+            if offer:
+                echoed += [("event", armed.event), ("choice", armed.choice)]
+            else:
+                echoed.append(("mission", armed.mission) if story else ("days_wanted", str(armed.days)))
         for key, want in echoed:
             if done.get(key) != want:
                 problems.append(f"{key}={done.get(key, '?')} in the done file, but the arm file asked for {want}")
@@ -692,9 +928,14 @@ def judge(done, report_json, log_text=None, armed=None, checkout=None):
                 problems.append(f"'{mission}' is not a story mission of this checkout, so its side is unknown")
             else:
                 problems.extend(story_log_problems(log_text, mission, side, getattr(armed, "field", None), getattr(armed, "must_live", None)))
+        elif load:
+            if not LOAD_PASS_LINE.search(log_text):
+                problems.append(f"the TAOM log has no [Check] id={LOAD_CHECK_ID} result=pass line")
+            save_name = armed.save_name if armed is not None else done.get("save")
+            problems.extend(save_load_problems(log_text, save_name))
         elif not PASS_LINE.search(log_text):
             problems.append(f"the TAOM log has no [Check] id={CHECK_ID} result=pass line")
-        problems.extend(life_death_problems(log_text, armed) + map_tour_problems(done, log_text, armed) if not (story or offer) else [])
+        problems.extend(life_death_problems(log_text, armed) + map_tour_problems(done, log_text, armed) if kind == KIND_CAMPAIGN else [])
         # The whole log is this session's (the runner takes the newest log created after launch), and TAOM's load comes before the driver.
         block = runner.crash_report_line(log_text, None)
         if block is not None:
@@ -722,6 +963,10 @@ def judge(done, report_json, log_text=None, armed=None, checkout=None):
     if story:
         return 0, (f"{proved}reason=ok, mission {mission} verdict {done['verdict']}, back on the map, pass line present, "
                    "no CrashReport block, clean unload")
+    if load:
+        version = save_version_from_log(log_text) if log_text else None
+        wrote = f"save version ({version}), " if version else ""
+        return 0, f"{proved}{wrote}reason=ok, {days_run} of {days_wanted} days, pass line present, no SaveLoad failure, no CrashReport block, clean unload"
     return 0, f"{proved}reason=ok, {days_run} of {days_wanted} days, pass line present, no CrashReport block, clean unload"
 
 
@@ -767,6 +1012,9 @@ def show_results(done_text, log_copy, report_json, say):
     stamp = [line for line in text.splitlines() if "[BuildStamp]" in line]
     print(stamp[0] if stamp else "no [BuildStamp] line")
     say("clean module unload line: " + ("present" if UNLOAD_LINE in text else "ABSENT"))
+    version = save_version_from_log(text)
+    if version:
+        say("save version: " + version)
     show_commands(Path(log_copy).parent, say)
     show_map_tour(text, Path(log_copy).parent, say)
     run_ledger(log_copy, say)
@@ -883,7 +1131,57 @@ def main(argv=None):
         runner.show_results = show_story_results if known.kind == KIND_STORY else show_offer_results
     else:
         runner.show_results = show_results
-    return runner.main(rest)
+    if known.kind != KIND_LOAD:
+        return runner.main(rest)
+
+    report_leftover_staged_saves(save_folder())
+    orig_run_once = runner.run_once
+    orig_stall = runner.STALL_SECONDS
+    orig_final_verdict = runner.final_verdict
+    runner.STALL_SECONDS = max(orig_stall, LOAD_STALL_SECONDS)
+    cleanup_state = {"staged": None, "handled": False, "problem": None}
+
+    def cleanup_staged():
+        if cleanup_state["handled"]:
+            return cleanup_state["problem"]
+        cleanup_state["handled"] = True
+        cleanup_state["problem"] = remove_staged_save(cleanup_state["staged"])
+        return cleanup_state["problem"]
+
+    def load_final_verdict(judged, crash, game_alive, exit_code=None):
+        code, why = orig_final_verdict(judged, crash, game_alive, exit_code)
+        return attach_cleanup_problem(code, why, cleanup_staged())
+
+    def load_run_once(args, game, modules):
+        folder = save_folder()
+        try:
+            staged = stage_save(known.save, folder, known.save_name)
+        except (OSError, ValueError) as error:
+            print(f"cannot stage save: {error}")
+            return 1
+        cleanup_state["staged"] = staged
+        cleanup_state["handled"] = False
+        cleanup_state["problem"] = None
+        try:
+            code = orig_run_once(args, game, modules)
+        finally:
+            if not cleanup_state["handled"]:
+                problem = cleanup_staged()
+                if problem:
+                    print(f"FAIL: {problem}")
+            known.save_name = staged_save_name()
+        if cleanup_state["problem"] and code == 0:
+            return 1
+        return code
+
+    runner.run_once = load_run_once
+    runner.final_verdict = load_final_verdict
+    try:
+        return runner.main(rest)
+    finally:
+        runner.run_once = orig_run_once
+        runner.final_verdict = orig_final_verdict
+        runner.STALL_SECONDS = orig_stall
 
 
 if __name__ == "__main__":

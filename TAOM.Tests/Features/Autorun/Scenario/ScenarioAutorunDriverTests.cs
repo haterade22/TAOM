@@ -144,15 +144,16 @@ public class ScenarioAutorunDriverTests
     [TestMethod]
     public void Tick_InquiryAtTheMenu_IsHiddenCountedAndItsTitleLoggedAtMostTwentyTimes()
     {
-        _host.InquiryTitle = "Boot notice";
         var driver = Driver();
         _host.OnStart = () => _host.ScreenValue = AutorunScreen.Other;
 
-        Run(driver, 3);
-        _host.InquiryTitle = "Boot notice";
-        Run(driver, 40);
+        for (var i = 0; i < 25; i++)
+        {
+            _host.InquiryTitle = "Boot notice";
+            driver.Tick(1f);
+        }
 
-        Assert.IsTrue(_host.InquiriesHidden > 20);
+        Assert.AreEqual(25, _host.InquiriesHidden);
         Assert.AreEqual(20, InfoLogs("inquiry hidden"));
         Assert.AreEqual(1, InfoLogs("n=1 phase=WaitMenu title=Boot notice"));
     }
@@ -374,17 +375,21 @@ public class ScenarioAutorunDriverTests
     public void Tick_Running_HidesInquiriesAndNoticesCountsThemAndKeepsTheSpeed()
     {
         var driver = ToRunning("speed=12\ndays=50\n");
-        _host.InquiryTitle = "Event";
         _host.NoticeOpen = true;
         _host.FastForwardChanged = true;
 
-        Run(driver, 3);
+        for (var i = 0; i < 3; i++)
+        {
+            _host.InquiryTitle = "Event";
+            driver.Tick(1f);
+        }
 
         Assert.AreEqual(12f, _host.LastSpeed);
+        _host.InquiryTitle = "Event";
         _host.Days = 60;
         driver.Tick(1f);
         var done = Done();
-        Assert.IsTrue(int.Parse(Value(done, "inquiries_hidden")) >= 4);
+        Assert.AreEqual("4", Value(done, "inquiries_hidden"));
         Assert.AreEqual("1", Value(done, "notices_hidden"));
         Assert.AreEqual("4", Value(done, "time_resets"));
     }
@@ -487,6 +492,59 @@ public class ScenarioAutorunDriverTests
         Run(driver, 3);
         Assert.AreEqual("stalled", Value(Done(), "reason"));
         _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("stalled") && s.Contains("screen=MapMenu") && s.Contains("time_locked=1")));
+    }
+
+    [TestMethod]
+    public void Tick_NewCampaignMenuOpensOnDayFive_EndsStalledDespiteFastForward()
+    {
+        var driver = Driver("days=10\nstall_seconds=20\n");
+        _host.OnStart = () => _host.ScreenValue = AutorunScreen.CharacterCreation;
+        Run(driver, 5);
+        _host.ScreenValue = AutorunScreen.Map;
+        _host.Days = 0.4;
+        Run(driver, 6);
+        Assert.AreEqual("Running", driver.PhaseName);
+
+        _host.DaysPerFastForwardTick = 1.0;
+        Run(driver, 5);
+        Assert.AreEqual(5.4, _host.Days, 1e-9);
+
+        _host.ScreenValue = AutorunScreen.MapMenu;
+        _host.WaitMenuActive = false;
+        Run(driver, 19);
+        Assert.IsFalse(_host.Files.ContainsKey(ScenarioAutorunDone.DoneFile));
+
+        driver.Tick(1f);
+        Assert.AreEqual("stalled", Value(Done(), "reason"));
+        Assert.AreEqual("5", Value(Done(), "day_end"));
+        Assert.IsTrue(_host.FastForwardCalls >= 25);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("stalled on day 5") && s.Contains("screen=MapMenu")));
+    }
+
+    [TestMethod]
+    public void Tick_StalledOnOtherScreen_NamesActiveStateInReasonAndWarning()
+    {
+        var driver = ToRunning("stall_seconds=30\ndays=50\n");
+        _host.ScreenValue = AutorunScreen.Other;
+        _host.ActiveStateNameValue = "KingdomState";
+
+        Run(driver, 30);
+
+        Assert.AreEqual("stalled: KingdomState", Value(Done(), "reason"));
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("stalled") && s.Contains("screen=Other") && s.Contains("state=KingdomState")));
+    }
+
+    [TestMethod]
+    public void Tick_StalledOnOtherScreenWithoutStateName_FinishesStalledAndLogsNone()
+    {
+        var driver = ToRunning("stall_seconds=30\ndays=50\n");
+        _host.ScreenValue = AutorunScreen.Other;
+        _host.ActiveStateNameValue = null;
+
+        Run(driver, 30);
+
+        Assert.AreEqual("stalled", Value(Done(), "reason"));
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("stalled") && s.Contains("screen=Other") && s.Contains("state=none")));
     }
 
     [TestMethod]
@@ -1020,12 +1078,15 @@ public class ScenarioAutorunDriverTests
         _host.FastForwardChanged = true;
         var driver = ToInMission("mission_limit_seconds=500\n");
         _host.ScreenValue = AutorunScreen.Mission;
-        _host.InquiryTitle = "Take over?";
         _host.EventWindowOpen = true;
 
-        Run(driver, 5);
+        for (var i = 0; i < 5; i++)
+        {
+            _host.InquiryTitle = "Take over?";
+            driver.Tick(1f);
+        }
 
-        Assert.IsTrue(_host.InquiriesHidden >= 5);
+        Assert.AreEqual(5, _host.InquiriesHidden);
         Assert.AreEqual(1, _host.EventWindowsClosed);
         Assert.AreEqual(1, InfoLogs("event window closed n=1 phase=InMission"));
         Assert.AreEqual(0f, _host.LastSpeed);

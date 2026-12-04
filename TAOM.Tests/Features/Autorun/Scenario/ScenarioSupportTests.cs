@@ -235,11 +235,14 @@ public class ScenarioSupportTests
         var host = new NullCampaignAutorunHost();
 
         Assert.AreEqual(AutorunScreen.Other, host.Screen);
+        Assert.IsNull(host.ActiveStateName);
         Assert.IsNull(host.HideInquiry());
         Assert.IsFalse(host.SceneNotificationActive);
         host.HideSceneNotification();
         Assert.IsFalse(host.CloseEventWindow());
         Assert.IsFalse(host.StartNewCampaign());
+        Assert.IsFalse(host.LoadCampaign("save_a", out var loadMessage));
+        Assert.AreEqual("no game", loadMessage);
         Assert.IsFalse(host.FinishVideo());
         Assert.IsFalse(host.TryFinishCreation("gondor", out var problem));
         Assert.IsNull(problem);
@@ -296,5 +299,60 @@ public class ScenarioSupportTests
         Assert.IsInstanceOfType(container.Resolve<ICampaignAutorunHost>(), typeof(NullCampaignAutorunHost));
         Assert.AreSame(container.Resolve<ScenarioAutorunDriver>(), container.Resolve<ScenarioAutorunDriver>());
         Assert.AreSame(container.Resolve<ScenarioPlan>(), container.Resolve<ScenarioPlan>());
+    }
+
+    private static ScenarioPlan LoadPlan() =>
+        ScenarioPlan.Resolve(n => n == ScenarioPlan.EnvVar ? @"E:\arm.txt" : null, _ => true,
+            _ => "kind=campaign-load\nout=E:\\o\nsave=TAOMAutorun_load_1\ndays=3\n");
+
+    private static ScenarioRunFacts LoadFacts(string reason = "ok", int start = 150, int end = 153, double elapsedStart = 150.5, double elapsedEnd = 153.5) =>
+        Facts(reason) with { DayStart = start, DayEnd = end, ElapsedStart = elapsedStart, ElapsedEnd = elapsedEnd };
+
+    [TestMethod]
+    public void Text_CampaignLoadKind_WritesCreationNoneDaysAndSaveKey()
+    {
+        var text = ScenarioAutorunDone.Text(LoadPlan(), LoadFacts());
+        var keys = text.TrimEnd('\n').Split('\n').Select(l => l.Split('=')[0]).ToArray();
+
+        CollectionAssert.AreEqual(new[]
+        {
+            "reason", "kind", "scenario", "culture", "creation", "day_start", "day_end", "days_run", "days_wanted", "inquiries_hidden",
+            "notices_hidden", "event_windows_closed", "time_resets", "prepared", "wall_seconds", "started", "ended", "save",
+        }, keys);
+        StringAssert.Contains(text, "kind=campaign-load\n");
+        StringAssert.Contains(text, "creation=none\n");
+        StringAssert.Contains(text, "save=TAOMAutorun_load_1\n");
+        StringAssert.Contains(text, "days_run=3\n");
+    }
+
+    [TestMethod]
+    public void Text_And_Detail_CampaignLoadKind_ReportRealDaysRunNotWholeDayDifference()
+    {
+        var partial = LoadFacts("stalled", start: 150, end: 151, elapsedStart: 150.99, elapsedEnd: 151.50);
+
+        var loadText = ScenarioAutorunDone.Text(LoadPlan(), partial);
+        StringAssert.Contains(loadText, "day_start=150\nday_end=151\ndays_run=0\n");
+        Assert.AreEqual("reason=stalled days_run=0 days_wanted=3 save=TAOMAutorun_load_1", ScenarioOutcomes.Detail(LoadPlan(), partial));
+
+        StringAssert.Contains(ScenarioAutorunDone.Text(Plan(), partial), "day_start=150\nday_end=151\ndays_run=1\n");
+    }
+
+    [TestMethod]
+    public void Detail_CampaignLoadKind_NamesReasonDaysAndSave()
+    {
+        Assert.AreEqual("reason=ok days_run=3 days_wanted=3 save=TAOMAutorun_load_1", ScenarioOutcomes.Detail(LoadPlan(), LoadFacts("ok")));
+    }
+
+    [TestMethod]
+    public void Report_CampaignLoadKind_UsesTheLoadDoneId()
+    {
+        var log = Substitute.For<IOutcomeLog>();
+
+        ScenarioOutcomes.Report(log, LoadPlan(), LoadFacts("ok"));
+        ScenarioOutcomes.Report(log, LoadPlan(), LoadFacts("load_failed: missing"));
+
+        Assert.AreEqual("taom.autorun.campaign-load.done", ScenarioOutcomes.LoadDoneId);
+        log.Received(1).Pass(ScenarioOutcomes.LoadDoneId, "", NSubstitute.Arg.Any<string>());
+        log.Received(1).Fail(ScenarioOutcomes.LoadDoneId, "", NSubstitute.Arg.Is<string>(s => s.StartsWith("reason=load_failed:")));
     }
 }

@@ -15,17 +15,24 @@ internal sealed class FakeCampaignAutorunHost : ICampaignAutorunHost
     /// <summary>Another notice follows each one that is hidden.</summary>
     public bool NoticeStays;
     public bool StartResult = true;
+    public bool LoadResult = true;
+    public string LoadMessage = "save='TAOMAutorun_load_1' appVersion='v1.5.7' taom='v2.0.43' taomBuild='2.0.43.0'";
     public bool CreationReady = true;
     public string? CreationProblem;
     public bool FastForwardChanged;
+    public bool WaitMenuActive;
+    public double DaysPerFastForwardTick;
     public bool TimeLockedValue;
     public double Days = double.NaN;
+    public string? ActiveStateNameValue;
     public string Prepared = "autosave off, holding";
     public bool RestoreThrows;
     public bool WriteThrows;
     public bool ScreenThrows;
 
     public int Starts;
+    public int Loads;
+    public string? LastSaveName;
     public int VideoFinishes;
     public int CreationCalls;
     public int PrepareCalls;
@@ -36,11 +43,15 @@ internal sealed class FakeCampaignAutorunHost : ICampaignAutorunHost
     public int NoticesHidden;
     public string? CreationCulture;
     public float LastSpeed;
+    public int FastForwardCalls;
     public Action? OnStart;
+    public Action? OnLoad;
     public readonly Dictionary<string, string> Files = new();
     public readonly List<string> Order = new();
 
     public AutorunScreen Screen => ScreenThrows ? throw new InvalidOperationException("screen") : ScreenValue;
+
+    public string? ActiveStateName => ActiveStateNameValue;
 
     public bool TimeLocked => TimeLockedValue;
 
@@ -51,8 +62,11 @@ internal sealed class FakeCampaignAutorunHost : ICampaignAutorunHost
         if (InquiryTitle == null)
             return null;
 
+        var title = InquiryTitle;
+        InquiryTitle = null;
+        InquiryActiveValue = false;
         InquiriesHidden++;
-        return InquiryTitle;
+        return title;
     }
 
     public bool SceneNotificationActive => NoticeOpen;
@@ -84,6 +98,15 @@ internal sealed class FakeCampaignAutorunHost : ICampaignAutorunHost
         return StartResult;
     }
 
+    public bool LoadCampaign(string saveName, out string message)
+    {
+        Loads++;
+        LastSaveName = saveName;
+        message = LoadMessage;
+        OnLoad?.Invoke();
+        return LoadResult;
+    }
+
     public bool FinishVideo()
     {
         VideoFinishes++;
@@ -106,7 +129,15 @@ internal sealed class FakeCampaignAutorunHost : ICampaignAutorunHost
 
     public bool KeepFastForward(float speedUpMultiplier)
     {
+        FastForwardCalls++;
         LastSpeed = speedUpMultiplier;
+        if (ScreenValue == AutorunScreen.MapMenu && !WaitMenuActive)
+            return false;
+
+        if (DaysPerFastForwardTick > 0.0 && !TimeLockedValue && !double.IsNaN(Days)
+            && (ScreenValue == AutorunScreen.Map || (ScreenValue == AutorunScreen.MapMenu && WaitMenuActive)))
+            Days += DaysPerFastForwardTick;
+
         return FastForwardChanged;
     }
 

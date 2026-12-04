@@ -1312,3 +1312,13 @@ The settlement entrance audit gained a path check from each entrance's three nea
 - **Why missed:** the author listed the features that read the changed seams and stopped there. A diff review reads the lines that moved, and the cap did not move. The report that found it had one question: who reads or assumes a value that this change moves, and what happens one and two steps later.
 - **Prevent:** when a change moves how long a thing lasts, or how large a count grows, search for every feature that waits for it, pays at its end or closes on its old length (`Days`, `Hours`, `Window`, `Cap` in the features around it). Pin the wait against the new length in the gate of the feature that moved the length (`check_chronicle`), and let the gate run when either side's file changes.
 - **Source:** [rca-siege-storm-2026-12-03.md](../rca-siege-storm-2026-12-03.md) F3.
+
+### A menu does not stop the campaign clock, the code that opens it does (2026-12-03)
+
+**What happened:** the unattended driver (#1075) writes `UnstoppableFastForward` on each tick. With a town menu open the engine then moved the clock, raised the daily events and skipped the step in which parties choose goals. A run of some days would have passed with a world that did not think.
+
+**Why missed:** "a standard menu stops campaign time" is true for a player, because opening a menu writes `TimeControlMode = Stop`. `Campaign.TickMapTime` itself looks at no menu.
+
+**Prevent:** Code that writes the time mode leaves it alone while `MapState.AtMenu` is true and the menu is not waiting. A test fake moves its clock by the engine's rule, not by the rule that the test wants.
+
+**Source:** [rca-campaign-load-menu-clock-2026-12-03.md](../rca-campaign-load-menu-clock-2026-12-03.md), #1075.

@@ -36,6 +36,9 @@ internal interface ICampaignAutorunHost
     /// <summary>The screen the game shows now.</summary>
     AutorunScreen Screen { get; }
 
+    /// <summary>The type name of the active <c>GameState</c> (for example <c>KingdomState</c>), or null when none is active.</summary>
+    string? ActiveStateName { get; }
+
     /// <summary>Hides an open inquiry without running either of its buttons. Its title ("" when it has none), or null when none was open.</summary>
     string? HideInquiry();
 
@@ -51,9 +54,16 @@ internal interface ICampaignAutorunHost
     bool CloseEventWindow();
 
     /// <summary>
-    /// Starts a new sandbox campaign with the default start options, as the start options screen's Confirm does when nothing changed, and stops focus loss from pausing the game (in memory, remembering the old value). False when it could not start.
+    /// Starts a new sandbox campaign with the default start options, as the start options screen's Confirm does when nothing changed, suppressing focus-loss pause and mid-run playthrough config saves in memory (remembering the old values). False when it could not start.
     /// </summary>
     bool StartNewCampaign();
+
+    /// <summary>
+    /// Loads the named save directly through <c>MBSaveLoad.LoadSaveGameData</c> and <c>SandBoxGameManager</c>, bypassing
+    /// <c>SandBoxSaveHelper.TryLoadSave</c>, suppressing focus-loss pause and mid-run playthrough config saves in memory and remembering <c>LatestSaveGameName</c>. Sets <paramref name="message"/>
+    /// to the save's version metadata on success or why the load failed.
+    /// </summary>
+    bool LoadCampaign(string saveName, out string message);
 
     /// <summary>Ends the intro video as its own end does. False when no video plays.</summary>
     bool FinishVideo();
@@ -66,12 +76,12 @@ internal interface ICampaignAutorunHost
     bool TryFinishCreation(string cultureId, out string? problem);
 
     /// <summary>
-    /// Once, on the map: turns autosave off for this campaign, makes every other party ignore the main party and holds it in place.
+    /// Once, on the map: turns autosave and ironman mode off for this campaign, makes every other party ignore the main party and holds it in place.
     /// Returns what it did, for the log.
     /// </summary>
     string PrepareMap();
 
-    /// <summary>Puts time on unstoppable fast forward at this multiplier. True when the mode or the multiplier had to be set again.</summary>
+    /// <summary>Puts time on unstoppable fast forward at this multiplier, leaving the time mode alone while a non-wait game menu is open. True when the mode or the multiplier had to be set again.</summary>
     bool KeepFastForward(float speedUpMultiplier);
 
     /// <summary>The time mode is locked (a popup or panel holds it).</summary>
@@ -80,7 +90,7 @@ internal interface ICampaignAutorunHost
     /// <summary>Whole and part days since the campaign started; NaN when no campaign runs.</summary>
     double ElapsedDays { get; }
 
-    /// <summary>Puts back the focus-loss setting <see cref="StartNewCampaign"/> changed. Does nothing when it changed nothing.</summary>
+    /// <summary>Puts back the focus-loss, playthrough unlock and Continue settings <see cref="StartNewCampaign"/> or <see cref="LoadCampaign"/> changed. Does nothing when neither changed anything.</summary>
     void RestoreFocusSetting();
 
     /// <summary>Ends the running campaign and shows the main menu; does nothing when no campaign runs.</summary>

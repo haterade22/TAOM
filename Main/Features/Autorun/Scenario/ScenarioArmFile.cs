@@ -13,7 +13,7 @@ internal static class ScenarioArmFile
     {
         var warnings = new List<string>();
         string? kind = null, outFolder = null;
-        string scenario = "-", mission = "-";
+        string scenario = "-", mission = "-", save = "-";
         var culture = ScenarioPlan.DefaultCulture;
         string? daysText = null, mapTour = null;
         var speed = ScenarioPlan.DefaultSpeed;
@@ -45,6 +45,7 @@ internal static class ScenarioArmFile
                 case "out": outFolder = value; break;
                 case "scenario": scenario = value.Length == 0 ? "-" : value; break;
                 case "mission": mission = value.Length == 0 ? "-" : value; break;
+                case "save": save = value.Length == 0 ? "-" : value; break;
                 case "mission_limit_seconds": missionLimit = Seconds(key, value, missionLimit, warnings); break;
                 case "culture": culture = value.Length == 0 ? culture : value; break;
                 case "days": daysText = value; break;
@@ -67,13 +68,20 @@ internal static class ScenarioArmFile
             }
         }
 
-        var days = Days(daysText, mapTour == null ? 1 : 0, warnings);
-        if (kind != ScenarioPlan.KindCampaignNew && kind != ScenarioPlan.KindStoryMission && kind != ScenarioPlan.KindStoryOffer)
-            return ScenarioPlan.Unarmed("the arm file " + path + " needs kind=" + ScenarioPlan.KindCampaignNew + ", kind=" + ScenarioPlan.KindStoryMission + " or kind="
-                + ScenarioPlan.KindStoryOffer + " (got '" + (kind ?? "") + "')");
+        var days = Days(daysText, kind == ScenarioPlan.KindCampaignNew && mapTour != null ? 0 : 1, warnings);
+        if (kind != ScenarioPlan.KindCampaignNew && kind != ScenarioPlan.KindCampaignLoad && kind != ScenarioPlan.KindStoryMission && kind != ScenarioPlan.KindStoryOffer)
+            return ScenarioPlan.Unarmed("the arm file " + path + " needs kind=" + ScenarioPlan.KindCampaignNew + ", kind=" + ScenarioPlan.KindCampaignLoad
+                + ", kind=" + ScenarioPlan.KindStoryMission + " or kind=" + ScenarioPlan.KindStoryOffer + " (got '" + (kind ?? "") + "')");
 
         if (string.IsNullOrEmpty(outFolder) || !IsAbsolute(outFolder!))
             return ScenarioPlan.Unarmed("the arm file " + path + " needs an absolute out=<folder> for the done file");
+
+        var load = kind == ScenarioPlan.KindCampaignLoad;
+        if (load && save == "-")
+            return ScenarioPlan.Unarmed("the arm file " + path + " needs save=<save name> for kind=" + ScenarioPlan.KindCampaignLoad);
+        if (load && !IsValidSaveName(save))
+            return ScenarioPlan.Unarmed("the arm file " + path + " has an unusable save name '" + save + "' for kind=" + ScenarioPlan.KindCampaignLoad
+                + " (give a save name without path or .sav, and no single quote)");
 
         var story = kind == ScenarioPlan.KindStoryMission;
         if (story && mission == "-")
@@ -88,14 +96,17 @@ internal static class ScenarioArmFile
 
         return new ScenarioPlan
         {
-            Armed = true, Warnings = warnings, ArmPath = path, Kind = kind, OutFolder = outFolder!, Scenario = scenario, Culture = culture,
-            Days = days, Speed = speed, StallSeconds = stall, WallLimitSeconds = wallLimit, Quit = quit,
+            Armed = true, Warnings = warnings, ArmPath = path, Kind = kind, OutFolder = outFolder!, Scenario = scenario, Culture = load ? "-" : culture,
+            SaveName = load ? save : "-", Days = days, Speed = speed, StallSeconds = stall, WallLimitSeconds = wallLimit, Quit = quit,
             MissionId = story ? mission : "-", MissionLimitSeconds = missionLimit, Commands = commands,
             EventId = offer ? offerEvent : "-", Choice = offer ? choice : "-", AfterCommands = offer ? after : new List<string>(),
             MapTour = kind == ScenarioPlan.KindCampaignNew ? mapTour : null,
             OpenByDate = offer && openByDate, LifeDeath = kind == ScenarioPlan.KindCampaignNew ? lifeDeath : ScenarioPlan.LifeDeathUnset,
         };
     }
+
+    private static bool IsValidSaveName(string name) =>
+        name.IndexOf('/') < 0 && name.IndexOf('\\') < 0 && name.IndexOf('\'') < 0 && !name.EndsWith(".sav", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>.NET Framework's <c>Path.IsPathRooted</c> throws on a quote, <c>&lt;</c>, <c>&gt;</c> or <c>|</c>; such a value is no folder.</summary>
     private static bool IsAbsolute(string folder)

@@ -6269,3 +6269,12 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Codex, Gemini and Grok:** the missing closing window, the 30 m cut, the restore off the mission tick, the neighbour windows. None could see the HIGH, because they do not read the engine.
 - **RCA:** [rca-far-cost-options-file-2026-12-03.md](rca-far-cost-options-file-2026-12-03.md).
 - **In-game owed:** `tools/ingame_checks/1718.toml`.
+
+## Review (number assigned at merge): the unattended campaign loads a save (#1075), deep review, Codex and Grok blind (2026-12-03)
+
+- **Scope:** the kind `campaign-load` in `Main/Features/Autorun/Scenario/`, its member in `CampaignAutorunHost`, `tools/run_scenario.py`, tests and documents. A developer's tool.
+- **Lenses:** 5, 2 and Tooling in one agent with the engine's source. One HIGH: our fast forward let the clock run in a menu in which no party thinks, so a save from a town would have passed. One MEDIUM: the engine saves the player's config during such a load. No route to a save of the player in a normal campaign.
+- **Codex and Grok:** no serious fault. A run could end some hours early, a copy that stays was no failure, a fake that kept a closed dialog, texts.
+- **Built and repaired by Gemini** in three rounds, tested here. Found here: the new tests left the shared runner changed for the next test file.
+- **RCA:** [rca-campaign-load-menu-clock-2026-12-03.md](rca-campaign-load-menu-clock-2026-12-03.md).
+- **In-game owed:** `tools/ingame_checks/1075.toml`, and one load of a save from a town menu that must end `menu_stuck`.

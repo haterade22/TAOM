@@ -67,7 +67,7 @@ public class ScenarioClientWiringTests
         var src = RepoPaths.ReadSource("Client/Features/Autorun/CampaignAutorunHost.cs", stripComments: true);
 
         Assert.IsFalse(src.Contains("IoC."), "the host takes its plan by constructor");
-        StringAssert.Contains(src, "public CampaignAutorunHost(ScenarioPlan plan, MapTourControl mapTour)");
+        StringAssert.Contains(src, "public CampaignAutorunHost(ScenarioPlan plan, MapTourControl mapTour, ISaveLoadDiagnosticsService saveLoadDiagnostics)");
     }
 
     // #1368: the driver opens the dev menu through its own Open (the same refusals), then picks an option on the path a person's click
@@ -132,5 +132,82 @@ public class ScenarioClientWiringTests
         var src = RepoPaths.ReadSource("Client/Features/Autorun/CampaignAutorunHost.cs", stripComments: true);
 
         StringAssert.Contains(src, "public bool EventWindowOpenOrWaiting => EventWindows.IsOpen;");
+    }
+
+    [TestMethod]
+    public void HostSource_LoadsDirectlyWithoutTryLoadSave_AndRestoresLatestSaveGameName()
+    {
+        var src = RepoPaths.ReadSource("Client/Features/Autorun/CampaignAutorunHost.cs", stripComments: true);
+
+        StringAssert.Contains(src, "MBSaveLoad.GetSaveFileWithName(saveName)");
+        StringAssert.Contains(src, "MBSaveLoad.LoadSaveGameData(saveName)");
+        var begin = src.IndexOf("_saveLoadDiagnostics.BeginLoadAttempt(saveName);", System.StringComparison.Ordinal);
+        var load = src.IndexOf("MBSaveLoad.LoadSaveGameData(saveName)", System.StringComparison.Ordinal);
+        Assert.IsTrue(begin > 0 && load > begin, "BeginLoadAttempt runs before LoadSaveGameData so [SaveLoad] lines have a running clock and LoadRequested");
+        StringAssert.Contains(src, "new SandBoxGameManager(loadResult)");
+        Assert.IsFalse(src.Contains("TryLoadSave"), "TryLoadSave opens a blocking module-mismatch inquiry");
+        StringAssert.Contains(src, "_latestSaveBefore ??= BannerlordConfig.LatestSaveGameName ?? string.Empty;");
+        var from = src.IndexOf("public void RestoreFocusSetting()", System.StringComparison.Ordinal);
+        var end = src.IndexOf("public void EndCampaign()", from, System.StringComparison.Ordinal);
+        var restore = src.Substring(from, end - from);
+        StringAssert.Contains(restore, "BannerlordConfig.LatestSaveGameName = _latestSaveBefore;");
+        StringAssert.Contains(restore, "_latestSaveBefore = null;");
+        var suppressStart = src.IndexOf("private void SuppressConfigWrites()", System.StringComparison.Ordinal);
+        var newStart = suppressStart >= 0 ? src.IndexOf("public bool StartNewCampaign()", suppressStart, System.StringComparison.Ordinal) : -1;
+        var loadStart = newStart >= 0 ? src.IndexOf("public bool LoadCampaign(", newStart, System.StringComparison.Ordinal) : -1;
+        var loadEnd = loadStart >= 0 ? src.IndexOf("private static string FormatSaveVersion(", loadStart, System.StringComparison.Ordinal) : -1;
+        Assert.IsTrue(suppressStart > 0 && newStart > suppressStart && loadStart > newStart && loadEnd > loadStart);
+        var suppress = src.Substring(suppressStart, newStart - suppressStart);
+        var startNew = src.Substring(newStart, loadStart - newStart);
+        var loadBody = src.Substring(loadStart, loadEnd - loadStart);
+        Assert.IsTrue(startNew.IndexOf("SuppressConfigWrites();", System.StringComparison.Ordinal) > 0 && startNew.IndexOf("SuppressConfigWrites();", System.StringComparison.Ordinal) < startNew.IndexOf("MBGameManager.StartNewGame(", System.StringComparison.Ordinal));
+        Assert.IsTrue(loadBody.IndexOf("SuppressConfigWrites();", System.StringComparison.Ordinal) > 0 && loadBody.IndexOf("SuppressConfigWrites();", System.StringComparison.Ordinal) < loadBody.IndexOf("MBSaveLoad.LoadSaveGameData(saveName)", System.StringComparison.Ordinal));
+        StringAssert.Contains(suppress, "_completedKingBefore ??= BannerlordConfig.CompletedKingPlaythrough;");
+        StringAssert.Contains(suppress, "_completedVassalBefore ??= BannerlordConfig.CompletedVassalPlaythrough;");
+        StringAssert.Contains(suppress, "_completedMercenaryBefore ??= BannerlordConfig.CompletedMercenaryPlaythrough;");
+        StringAssert.Contains(suppress, "BannerlordConfig.CompletedKingPlaythrough = true;");
+        StringAssert.Contains(suppress, "BannerlordConfig.CompletedVassalPlaythrough = true;");
+        StringAssert.Contains(suppress, "BannerlordConfig.CompletedMercenaryPlaythrough = true;");
+        StringAssert.Contains(restore, "BannerlordConfig.CompletedKingPlaythrough = kingBefore;");
+        StringAssert.Contains(restore, "_completedKingBefore = null;");
+        StringAssert.Contains(restore, "BannerlordConfig.CompletedVassalPlaythrough = vassalBefore;");
+        StringAssert.Contains(restore, "_completedVassalBefore = null;");
+        StringAssert.Contains(restore, "BannerlordConfig.CompletedMercenaryPlaythrough = mercenaryBefore;");
+        StringAssert.Contains(restore, "_completedMercenaryBefore = null;");
+    }
+
+    [TestMethod]
+    public void HostSource_KeepFastForward_ChecksNonWaitMenuBeforeWritingTimeControlMode()
+    {
+        var src = RepoPaths.ReadSource("Client/Features/Autorun/CampaignAutorunHost.cs", stripComments: true);
+        var from = src.IndexOf("public bool KeepFastForward(", System.StringComparison.Ordinal);
+        var end = src.IndexOf("public bool TimeLocked", from, System.StringComparison.Ordinal);
+        var body = src.Substring(from, end - from);
+
+        var menu = body.IndexOf("AtMenu", System.StringComparison.Ordinal);
+        var wait = menu >= 0 ? body.IndexOf("IsWaitActive", menu, System.StringComparison.Ordinal) : -1;
+        var earlyReturn = wait >= 0 ? body.IndexOf("return reset;", wait, System.StringComparison.Ordinal) : -1;
+        var write = body.IndexOf("campaign.TimeControlMode = CampaignTimeControlMode.UnstoppableFastForward;", System.StringComparison.Ordinal);
+        Assert.IsTrue(menu > 0 && wait > menu && earlyReturn > wait && write > earlyReturn, "non-wait menu check must exit before writing TimeControlMode");
+    }
+
+    [TestMethod]
+    public void HostSource_PrepareMap_TurnsIronmanModeOffAndReportsIt()
+    {
+        var src = RepoPaths.ReadSource("Client/Features/Autorun/CampaignAutorunHost.cs", stripComments: true);
+        var from = src.IndexOf("public string PrepareMap()", System.StringComparison.Ordinal);
+        var end = src.IndexOf("public bool KeepFastForward(", from, System.StringComparison.Ordinal);
+        var body = src.Substring(from, end - from);
+
+        StringAssert.Contains(body, "CampaignOptions.IsIronmanMode = false;");
+        StringAssert.Contains(body, "ironman=off");
+    }
+
+    [TestMethod]
+    public void HostSource_ActiveStateName_ReadsActiveStatesTypeName()
+    {
+        var src = RepoPaths.ReadSource("Client/Features/Autorun/CampaignAutorunHost.cs", stripComments: true);
+
+        StringAssert.Contains(src, "public string? ActiveStateName => GameStateManager.Current?.ActiveState?.GetType().Name;");
     }
 }

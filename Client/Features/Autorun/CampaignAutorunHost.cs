@@ -12,9 +12,11 @@ using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+using TaleWorlds.SaveSystem.Load;
 using TAOM.Client.Features.EventWindow;
 using TAOM.Client.Features.MapTour;
 using TAOM.Features.Autorun.Scenario;
+using TAOM.Features.SaveLoadDiagnostics;
 using TAOM.Features.StoryMissions.Domain;
 using TAOM.Features.StoryMissions.Hooks;
 
@@ -37,17 +39,23 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
 {
     private readonly string _outFolder;
     private readonly MapTourControl _mapTour;
+    private readonly ISaveLoadDiagnosticsService _saveLoadDiagnostics;
     private string? _lastInquiryTitle;
     private InquiryData? _lastInquiry;
     private InquiryData? _offerInquiry;
     private bool? _focusSettingBefore;
+    private bool? _completedKingBefore;
+    private bool? _completedVassalBefore;
+    private bool? _completedMercenaryBefore;
+    private string? _latestSaveBefore;
     private StoryOutcome? _storyVerdict;
     private int _births, _oldAgeDeaths;
 
-    public CampaignAutorunHost(ScenarioPlan plan, MapTourControl mapTour)
+    public CampaignAutorunHost(ScenarioPlan plan, MapTourControl mapTour, ISaveLoadDiagnosticsService saveLoadDiagnostics)
     {
         _outFolder = plan.OutFolder;
         _mapTour = mapTour;
+        _saveLoadDiagnostics = saveLoadDiagnostics;
         // The engine does not expose the open inquiry, so the title is taken when one is shown. Only an armed run builds this host.
         InformationManager.OnShowInquiry += (data, _, _) =>
         {
@@ -69,6 +77,8 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
             MissionState => AutorunScreen.Mission,
             _ => AutorunScreen.Other,
         };
+
+    public string? ActiveStateName => GameStateManager.Current?.ActiveState?.GetType().Name;
 
     public string? HideInquiry()
     {
@@ -100,17 +110,76 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
         return true;
     }
 
+    private void SuppressConfigWrites()
+    {
+        // Focus loss opens the map's escape menu, which stops the campaign tick. Holding the three playthrough flags true prevents the
+        // engine from calling BannerlordConfig.Save during a load or kingdom change; RestoreFocusSetting restores all of them in memory.
+        _focusSettingBefore ??= BannerlordConfig.StopGameOnFocusLost;
+        BannerlordConfig.StopGameOnFocusLost = false;
+        _completedKingBefore ??= BannerlordConfig.CompletedKingPlaythrough;
+        _completedVassalBefore ??= BannerlordConfig.CompletedVassalPlaythrough;
+        _completedMercenaryBefore ??= BannerlordConfig.CompletedMercenaryPlaythrough;
+        BannerlordConfig.CompletedKingPlaythrough = true;
+        BannerlordConfig.CompletedVassalPlaythrough = true;
+        BannerlordConfig.CompletedMercenaryPlaythrough = true;
+    }
+
     // What the start options screen's Confirm does when nothing changed (GauntletCampaignStartingOptionsView.OnConfirm): the menu
     // button opens that screen whenever the options list is not empty (SandBoxViewSubModule.StartGame), and vanilla's provider fills it.
     public bool StartNewCampaign()
     {
-        // Focus loss opens the map's escape menu, which stops the campaign tick. Off from the start, so no focus loss before the map
-        // settles can stop the run. In memory only: the driver restores it at every game end, before the engine saves the config.
-        _focusSettingBefore ??= BannerlordConfig.StopGameOnFocusLost;
-        BannerlordConfig.StopGameOnFocusLost = false;
+        SuppressConfigWrites();
         var options = AdvancedStartOptionsManager.CreateCampaignStartOptions();
         MBGameManager.StartNewGame(new SandBoxGameManager(() => new Campaign(CampaignGameMode.Campaign, options.GetChangedOptions())));
         return true;
+    }
+
+    /// <summary>
+    /// Loads a save directly without SandBoxSaveHelper.TryLoadSave (which opens a blocking module-mismatch inquiry),
+    /// suppressing BannerlordConfig writes in memory and remembering LatestSaveGameName so RestoreFocusSetting restores them before config save.
+    /// </summary>
+    public bool LoadCampaign(string saveName, out string message)
+    {
+        SuppressConfigWrites();
+        _latestSaveBefore ??= BannerlordConfig.LatestSaveGameName ?? string.Empty;
+
+        var saveInfo = MBSaveLoad.GetSaveFileWithName(saveName);
+        if (saveInfo == null)
+        {
+            message = "save '" + saveName + "' was not found";
+            return false;
+        }
+
+        var version = FormatSaveVersion(saveInfo);
+        _saveLoadDiagnostics.BeginLoadAttempt(saveName);
+        var loadResult = MBSaveLoad.LoadSaveGameData(saveName);
+        if (loadResult == null)
+        {
+            message = "MBSaveLoad.LoadSaveGameData returned null for '" + saveName + "' (" + version + ")";
+            return false;
+        }
+
+        if (!loadResult.Successful)
+        {
+            var errors = loadResult.Errors != null && loadResult.Errors.Length > 0
+                ? string.Join(" | ", loadResult.Errors.Select(e => e?.Message ?? ""))
+                : "no error message";
+            message = "LoadResult.Successful is false for '" + saveName + "': " + errors + " (" + version + ")";
+            return false;
+        }
+
+        MBGameManager.StartNewGame(new SandBoxGameManager(loadResult));
+        message = "save='" + saveName + "' " + version;
+        return true;
+    }
+
+    private static string FormatSaveVersion(TaleWorlds.SaveSystem.SaveGameFileInfo saveInfo)
+    {
+        var meta = saveInfo.MetaData;
+        return meta == null
+            ? "metadata=none"
+            : "appVersion='" + (meta["ApplicationVersion"] ?? "?") + "' taom='" + (meta["Module_TAOM"] ?? "?")
+                + "' taomBuild='" + (meta["TAOM_Build"] ?? "<pre-diagnostics>") + "'";
     }
 
     public bool FinishVideo()
@@ -163,6 +232,7 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
 
         // Process-local: the player's autosave setting in the config file is not touched.
         campaign.SandBoxManager.SandBoxSaveManager = new NoAutoSaveManager();
+        CampaignOptions.IsIronmanMode = false;
         // As the set_main_party_attackable 0 cheat does: an ignored party refuses interaction and no encounter forms around it. The
         // cheat also holds the parties already chasing it; the refusal covers those, and the hold here is the main party's own.
         var main = MobileParty.MainParty;
@@ -174,7 +244,7 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
             if (detail == KillCharacterAction.KillCharacterActionDetail.DiedOfOldAge)
                 _oldAgeDeaths++;
         });
-        return "autosave=off main_party=ignored,hold";
+        return "autosave=off ironman=off main_party=ignored,hold";
     }
 
     public bool KeepFastForward(float speedUpMultiplier)
@@ -189,6 +259,10 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
             campaign.SpeedUpMultiplier = speedUpMultiplier;
             reset = true;
         }
+
+        if (GameStateManager.Current?.ActiveState is MapState { AtMenu: true } map
+            && map.MenuContext?.GameMenu?.IsWaitActive != true)
+            return reset;
 
         if (!campaign.TimeControlModeLock && campaign.TimeControlMode != CampaignTimeControlMode.UnstoppableFastForward)
         {
@@ -206,11 +280,35 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
 
     public void RestoreFocusSetting()
     {
-        if (_focusSettingBefore is not { } before)
-            return;
+        if (_focusSettingBefore is { } before)
+        {
+            BannerlordConfig.StopGameOnFocusLost = before;
+            _focusSettingBefore = null;
+        }
 
-        BannerlordConfig.StopGameOnFocusLost = before;
-        _focusSettingBefore = null;
+        if (_completedKingBefore is { } kingBefore)
+        {
+            BannerlordConfig.CompletedKingPlaythrough = kingBefore;
+            _completedKingBefore = null;
+        }
+
+        if (_completedVassalBefore is { } vassalBefore)
+        {
+            BannerlordConfig.CompletedVassalPlaythrough = vassalBefore;
+            _completedVassalBefore = null;
+        }
+
+        if (_completedMercenaryBefore is { } mercenaryBefore)
+        {
+            BannerlordConfig.CompletedMercenaryPlaythrough = mercenaryBefore;
+            _completedMercenaryBefore = null;
+        }
+
+        if (_latestSaveBefore != null)
+        {
+            BannerlordConfig.LatestSaveGameName = _latestSaveBefore;
+            _latestSaveBefore = null;
+        }
     }
 
     public void EndCampaign()

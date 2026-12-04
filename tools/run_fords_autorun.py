@@ -616,6 +616,13 @@ def stop_own_tree(proc, say):
     return killed
 
 
+def stall_duration_text(seconds):
+    if seconds >= 60 and seconds % 60 == 0:
+        minutes = int(seconds // 60)
+        return f"{minutes} minute" if minutes == 1 else f"{minutes} minutes"
+    return "1 second" if seconds == 1 else f"{seconds:g} seconds"
+
+
 def watch(proc, folder, wall_limit, say):
     """Waits for the done file. Returns 'done' or the text of the failure (crash, stall, timeout, early exit)."""
     deadline = time.time() + wall_limit + OVERTIME_SECONDS
@@ -646,7 +653,7 @@ def watch(proc, folder, wall_limit, say):
                 last_text, last_change = text, now
                 say("status " + " ".join(text.split()))
             elif now - last_change >= STALL_SECONDS:
-                return "stall: the status heartbeat did not change for 10 minutes"
+                return f"stall: the status heartbeat did not change for {stall_duration_text(STALL_SECONDS)}"
         time.sleep(POLL_SECONDS)
 
 

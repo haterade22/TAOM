@@ -14,6 +14,10 @@ internal static class ScenarioRules
     internal const double MapSettleSeconds = 5.0;
     internal const double CreationWaitSeconds = 600.0;
     internal const double MapWaitSeconds = 600.0;
+    /// <summary>How long a loaded save may take to reach the map after LoadCampaign started the game.</summary>
+    internal const double LoadWaitSeconds = 600.0;
+    /// <summary>How long a loaded save may stay in a game menu with the campaign clock stopped before ending as menu_stuck.</summary>
+    internal const double LoadMenuStuckSeconds = 15.0;
     /// <summary>Under the launcher's 120 s exit grace (run_fords_autorun.py EXIT_GRACE_SECONDS), so the game quits before it is killed.</summary>
     internal const double ExitWaitSeconds = 60.0;
     /// <summary>One wait for every story step: the menu free, the option chosen, the mission open, the map back.</summary>
@@ -82,12 +86,32 @@ internal static class ScenarioRules
 
     internal static bool OnMap(AutorunScreen screen) => screen == AutorunScreen.Map || screen == AutorunScreen.MapMenu;
 
+    private static bool IsRealDay(double elapsedDays) => elapsedDays >= 0.0 && elapsedDays < LastDay;
+
     /// <summary>The whole day of the campaign clock, or <see cref="UnknownDay"/> when it is NaN, infinite, negative or absurd.</summary>
     internal static int WholeDay(double elapsedDays) =>
-        elapsedDays >= 0.0 && elapsedDays < LastDay ? (int)Math.Floor(elapsedDays) : UnknownDay;
+        IsRealDay(elapsedDays) ? (int)Math.Floor(elapsedDays) : UnknownDay;
+
+    /// <summary>True when <paramref name="now"/> is a real campaign day strictly past <paramref name="before"/>; a NaN on either side is false.</summary>
+    internal static bool ClockAdvanced(double now, double before) =>
+        IsRealDay(now) && IsRealDay(before) && now > before;
+
+    /// <summary>The wait before a loaded save gives up on a menu where time does not run: never longer than the run's stall limit; NaN expires.</summary>
+    internal static double LoadMenuLimit(double stallSeconds) =>
+        stallSeconds > 0.0 ? Math.Min(LoadMenuStuckSeconds, stallSeconds) : double.NaN;
 
     internal static bool DaysDone(int day, int dayStart, int wanted) =>
         dayStart >= 0 && day >= 0 && day - dayStart >= wanted;
+
+    /// <summary>Whole real days passed from <paramref name="elapsedStart"/> to <paramref name="elapsedEnd"/>; 0 when either is not a real day or time did not advance.</summary>
+    internal static int RealDaysRun(double elapsedStart, double elapsedEnd) =>
+        IsRealDay(elapsedStart) && IsRealDay(elapsedEnd) && elapsedEnd >= elapsedStart
+            ? (int)Math.Floor(elapsedEnd - elapsedStart)
+            : 0;
+
+    /// <summary>True when at least <paramref name="wanted"/> real days have passed since <paramref name="elapsedStart"/>; NaN or negative fails.</summary>
+    internal static bool RealDaysDone(double elapsedEnd, double elapsedStart, int wanted) =>
+        IsRealDay(elapsedStart) && IsRealDay(elapsedEnd) && wanted >= 0 && elapsedEnd - elapsedStart >= wanted;
 
     internal static bool TitleLogged(int hiddenCount) => hiddenCount <= TitleLogCap;
 

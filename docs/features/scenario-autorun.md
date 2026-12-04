@@ -15,6 +15,10 @@ the mission with the bot (or lets fate decide), clicks Continue and reads the ch
 Breaking as defence, hunt and fate, and the Hornburg by date); they are listed in
 [story-missions.md](story-missions.md#how-to-verify-in-game).
 
+A fourth kind, `campaign-load` (#1075), loads an existing `.sav` file by copying it into the player's save folder under a staged name,
+waits for the map, prepares the map and runs `days` real campaign days counted from the exact elapsed time when the map is ready, quits,
+and deletes only the copy it made (a copy that could not be deleted fails the run).
+
 ## Why This Exists
 
 - **Vanilla behavior:** a campaign needs a person at every step: the menu, character creation, the map, every popup.
@@ -29,8 +33,9 @@ only: ArmorySim stays a standalone tool (the 2026-10-18 rule in `.claude/skills/
 
 ### Design Challenge
 
-The run crosses four game states (main menu, intro video, character creation, map), each with its own screen code, and the engine stops
-time for popups, focus loss and some menus. The driver must also never arm in a player's session and never run on a dedicated server.
+The run crosses four game states (main menu, intro video, character creation, map), each with its own screen code, and popups, focus loss
+and opening a game menu pause the campaign (a non-wait menu also skips party AI decisions, so the driver leaves time stopped there). The
+driver must also never arm in a player's session and never run on a dedicated server.
 
 ### Solution Approach
 
@@ -39,7 +44,7 @@ time for popups, focus loss and some menus. The driver must also never arm in a 
 - After the done file, the driver waits up to 60 s for the main menu and then quits; a wait that runs out logs `exit_stalled`. The
   launcher kills the game 120 s after it sees the done file, so the game quits first.
 - `ScenarioAutorunDriver` is a pure state machine ticked with wall seconds from the client's application tick. Phases: `WaitMenu`,
-  `Creation`, `WaitMap`, `Running`, `Exiting`, `Done`; a run with a map tour adds `MapTour` after `Running`; the story kind adds `MissionMenu`, `MissionOpen`, `InMission` and
+  `Creation`, `Loading` (for `campaign-load`), `WaitMap`, `Running`, `Exiting`, `Done`; a run with a map tour adds `MapTour` after `Running`; the story kind adds `MissionMenu`, `MissionOpen`, `InMission` and
   `MissionReturn` and has no `Running`; the offer kind adds `OfferWait`, `OfferMenu` and `OfferReturn` (it shares `InMission`) and has no `Running`. The decisions are in `ScenarioRules`; every wall and day gate fails on NaN.
 - `ICampaignAutorunHost` holds every engine call. Core registers `NullCampaignAutorunHost`; TAOM.Client replaces it with
   `CampaignAutorunHost` (ADR-013), so a dedicated server never runs the driver.
@@ -69,7 +74,8 @@ UTF-8 `key=value` lines. An unknown key or a bad value is a warning and keeps th
 
 | Key | Type | Description |
 |-----|------|-------------|
-| `kind` | string | Must be `campaign-new`, `story-mission` or `story-offer`, or the plan is unarmed |
+| `kind` | string | Must be `campaign-new`, `campaign-load`, `story-mission` or `story-offer`, or the plan is unarmed |
+| `save` | string | `campaign-load` only, required: the save name in the player's save folder without path, single quote or `.sav` (missing, `-`, a path, a single quote or `.sav` leaves the plan unarmed). Ignored under the other kinds |
 | `out` | path | Absolute folder for the done and status files; required |
 | `scenario` | string | A free label, echoed in the log and the done file (default `-`) |
 | `mission` | string | `story-mission` only, required: the story mission id. A story kind with no mission, or `-`, is unarmed. Ignored under `campaign-new` |
@@ -78,8 +84,8 @@ UTF-8 `key=value` lines. An unknown key or a bad value is a warning and keeps th
 | `choice` | string | `story-offer` only, required: `defend`, `attack` or `fate` (any case; another value is unarmed) |
 | `open_by_date` | 0 or 1 | `story-offer` only (default 0): the run arms no open command and waits, on fast forward at `speed`, for the event's window to open on its own day; the wait for the popup is then the whole `wall_limit_seconds`, not 120 s |
 | `after` | string, repeatable | `story-offer` only: a console command line run once when the offer ended, like `command=` and appended to `commands.txt` |
-| `culture` | string | The player's culture id (default `gondor`; a kingdom id such as `empire_w` fails); checked at the culture stage |
-| `days` | int | Campaign days to run, 1 to 1000 (default 3); 0 is taken when `map_tour` is set |
+| `culture` | string | New-campaign kinds only: the player's culture id (default `gondor`; a kingdom id such as `empire_w` fails); checked at the culture stage. Ignored under `campaign-load` |
+| `days` | int | Campaign days to run, 1 to 1000 (default 3); 0 is taken for `campaign-new` when `map_tour` is set |
 | `map_tour` | JSON, one line | `campaign-new` only (`--map-tour`): the plan of a [map tour](map-tour.md) the run makes after its days (#1709). The driver waits at most 60 s for a free map (no menu, popup or notice open, and nobody holding the time lock), starts it and waits for its end, under `wall_limit_seconds` |
 | `speed` | float | Fast forward multiplier, above 0, at most 30 (default 15). `story-offer` holds this speed only while it waits for the popup |
 | `stall_seconds` | number | Wall seconds with no new day before the run stops as `stalled` (default 600) |
@@ -90,7 +96,11 @@ UTF-8 `key=value` lines. An unknown key or a bad value is a warning and keeps th
 
 ### Done reasons
 
-`ok`, `start_refused`, `creation_failed`, `creation_timeout`, `map_timeout`, `stalled`, `wall_limit`, `driver_error`.
+`ok`, `start_refused`, `creation_failed`, `creation_timeout`, `map_timeout`, `stalled` (or `stalled: <GameState>` when `screen` is `Other`), `wall_limit`, `driver_error`.
+
+The load kind adds `load_failed: <detail>` (missing save, null or unsuccessful `LoadResult`, or return to the main menu), `load_inquiry`
+or `load_inquiry: <title>` (the engine opened a question or error box during the load; the driver closes it without pressing a button and
+ends), `load_timeout` (no map in 600 s), and `menu_stuck` or `menu_stuck: <menu id>` (a non-wait game menu kept the clock stopped).
 
 A run with a map tour adds `map_tour_refused` (a plan the game does not take, or no free map in 60 s; one warning says which) and
 `map_tour_<reason>` for a tour that ended in another way than `done` ([the reasons](map-tour.md#log-lines)). Its done file has the line
@@ -191,6 +201,39 @@ has at the start.
 Not covered: the popup's look, a save between the popup and the result, co-op (the offer is single player only), the text after the Continue
 click beyond the closing of its event window, and any event with no story block.
 
+### The campaign-load kind
+
+`python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 3 [--speed 15] [--command ...]` (#1075).
+
+- **Staging and cleanup:** at startup, the runner prints any leftover `TAOMAutorun_load_*.sav` files left by an older, killed run, notes
+  that they can be deleted by hand, and deletes none. Before the game starts, it copies the source `.sav` read-only into
+  `<MyDocuments>/Mount and Blade II Bannerlord/Game Saves/TAOMAutorun_load_<timestamp>.sav` and arms `save=TAOMAutorun_load_<timestamp>`.
+  The original file is never opened for writing, renamed or deleted. When the run finishes (or unwinds on Ctrl+C, where cleanup runs while
+  the game may still be running), the runner deletes only that exact copy, retrying for up to 10 s if OneDrive or Steam holds the file,
+  and touches no other save. A hard-killed runner leaves its copy behind until deleted by hand. A copy that could not be deleted fails the
+  run (exit code 1, printed verdict and `runner_status.txt`, with the full path of the file left behind; a run that already failed keeps
+  its first reason and gets this one after it). A missing file, a non-`.sav` path, or a target name that already exists is refused before
+  launch.
+- **Refused options:** `--culture`, `--life-death`, `--map-tour`, `--mission`, `--event`, `--choice`, `--by-date`, and `--days 0` are
+  refused with `--kind campaign-load`; `--save` is refused without it.
+- **Phases:** `WaitMenu -> Loading -> WaitMap -> Running -> Exiting -> Done`. There is no intro video and no character creation. Once
+  `WaitMap` settles, the exact `ElapsedDays` at that moment is recorded, so the day goal, stall progress and reported `days_run` all count
+  real days from when the map was ready (for example, a save at day 150.99 with `--days 1` ends at 151.99 or later, not at 151.0). While
+  `Screen` is `MapMenu`, if the campaign clock does not advance for 15 s after the map settled (or `stall_seconds` if smaller), the driver
+  ends as `menu_stuck` with the open menu id.
+- **Done file and judge:** the done file adds `save=<name>` with `creation=none`, and the check id is `taom.autorun.campaign-load.done`.
+  The judge requires `reason=ok`, `days_run >= days_wanted`, the pass line, no `[CrashReport]` block, no `[SaveLoad]` load failure
+  (`LoadFailed`, `LoadFault`, `GraphFault`, or `BehaviorSyncFault dir=load`) for this load, a clean unload, a matching `[BuildStamp]`, and
+  a clean exit, and the staged save copy must be removed. When the log holds the save's version metadata, the runner prints it.
+- **Limits:**
+  - The save's modules are not compared against the active module list: `SandBoxSaveHelper.TryLoadSave` is bypassed so no module-mismatch
+    inquiry waits for a click.
+  - A save in a mission is not possible (the engine does not allow saving during a mission).
+  - A save made inside a non-wait game menu (such as a town or encounter menu) opens paused while parties skip AI decisions; the driver
+    leaves `TimeControlMode` alone there, so the run ends as `menu_stuck`. A wait menu (`IsWaitActive == true`) runs normally.
+  - A save whose player rules a kingdom can open the kingdom screen for a decision; the map stops ticking and the run ends as `stalled`
+    (`stalled: KingdomState`).
+
 ## Engine facts
 
 All from the v1.5.7 decompile (`pwsh tools/taom-src.ps1 path <Type>`).
@@ -209,14 +252,22 @@ All from the v1.5.7 decompile (`pwsh tools/taom-src.ps1 path <Type>`).
   comes from the hero's culture. The hero's name is never set (the view's `NextStage`, which sets it, is bypassed).
 - **Scene notifications:** the engine marks one active a layer tick before its scene exists, and closing it then throws on the null
   scene (`GauntletSceneNotification.CloseNotification`). So the driver hides a notification only on its second sighting in a row.
-- **Non-wait game menus:** an open game menu that is not a wait menu stops time (`Campaign` sets `_dt = 0`). The driver closes no
-  menu, so one shows as `stalled screen=MapMenu`.
+- **Non-wait game menus:** opening a game menu writes `TimeControlMode = Stop`, while the campaign clock itself moves from
+  `TimeControlMode` and `SpeedUpMultiplier` alone and a non-wait menu (`MapState.AtMenu` with `MenuContext.GameMenu.IsWaitActive == false`)
+  only skips the step where parties choose their goals. So `CampaignAutorunHost.KeepFastForward` leaves `TimeControlMode` alone while a
+  non-wait menu is open (allowing only wait menus, `IsWaitActive == true`, to fast forward). The driver closes no menu: for `campaign-load`
+  it ends as `menu_stuck` (or `menu_stuck: <menu id>`) 15 seconds after the map settled (or `stall_seconds` if smaller) while the clock
+  does not advance, and for the other kinds it shows as `stalled screen=MapMenu`.
 - **Time:** `CampaignTimeControlMode.UnstoppableFastForward` (the stoppable mode stops on Hold). `SpeedUpMultiplier` has no setter cap.
-- **What stops time:** `TimeControlModeLock`, and the escape menu that focus loss opens (`MapScreen` asks its map views on focus
-  loss). The host sets `BannerlordConfig.StopGameOnFocusLost = false` in memory when it starts the campaign. The engine saves that
-  config on shutdown: `Module.FinalizeModule` calls `Game.Current.OnFinalize()` (which ends in `Game.Destroy` and every submodule's
-  `OnGameEnd`) and then `BannerlordConfig.Save()` (Module.cs lines 1348 to 1362). So `ClientSubModule.OnGameEnd` puts the player's
-  value back at every game end, before that save, whoever ended the game. A crash or a kill does not save. MCM is never written.
+- **What stops time and config writes:** `TimeControlModeLock`, and the escape menu that focus loss opens (`MapScreen` asks its map views
+  on focus loss). Before starting or loading a campaign, the host remembers `BannerlordConfig.StopGameOnFocusLost` (setting it to `false`)
+  and the three playthrough unlock flags (`CompletedKingPlaythrough`, `CompletedVassalPlaythrough`, `CompletedMercenaryPlaythrough`, setting
+  all three to `true`). Holding those three flags `true` stops the engine from calling `BannerlordConfig.Save()` during a load or kingdom
+  change when a flag was still `false`, which would otherwise save both the unlock change and `StopGameOnFocusLost = false` to disk even if
+  the game later crashed or was killed. On a normal exit `Module.FinalizeModule` calls `Game.Current.OnFinalize()` (ending in `Game.Destroy`
+  and every submodule's `OnGameEnd`) and then `BannerlordConfig.Save()` (Module.cs lines 1348 to 1362), so `Finish` and
+  `ClientSubModule.OnGameEnd` restore all remembered values before that save. A crash or a kill skips that shutdown save, and holding the
+  playthrough flags prevents the mid-run save. MCM is never written.
 - **Autosave:** the host replaces `SandBoxManager.SandBoxSaveManager` with an `ISaveManager` that disables autosave.
 - **Popups:** `InformationManager.HideInquiry()` and `MBInformationManager.HideSceneNotification()`. No API gives an open inquiry's title,
   so the host listens to `OnShowInquiry` and `OnShowTextInquiry` and logs, for the first 20 hides, the newest title shown. With two
@@ -284,6 +335,24 @@ The story-offer kind (#1105 slices 3 to 5) relies on these, read in the v1.5.7 s
 - **The hero window:** `ChronicleService.HeroStoryCanOpen` needs the setting `StoryOffersEnabled` (default true: `TaomSettings.WarChronicleStoryMissions`),
   a single-player authority, a hero that is not the player and is alive, and the event's kingdoms.
 
+The campaign-load kind (#1075) relies on these v1.5.7 facts:
+
+- **Direct load:** `MBSaveLoad.GetSaveFileWithName(string)` takes the save name with no extension and returns `SaveGameFileInfo` (or null).
+  `MBSaveLoad.LoadSaveGameData(string)` returns `LoadResult` (or null) with `Successful` and `Errors` (`TaleWorlds.SaveSystem.Load`).
+  The host hands a successful result straight to `MBGameManager.StartNewGame(new SandBoxGameManager(loadResult))`, bypassing
+  `SandBoxSaveHelper.TryLoadSave` so no module-mismatch inquiry opens. Because `TryLoadSave` is bypassed, Patch61's `TryLoadSave` prefix
+  does not emit `ModuleCheck` or `LoadRequested`: the host calls `ISaveLoadDiagnosticsService.BeginLoadAttempt(saveName)` before
+  `MBSaveLoad.LoadSaveGameData` so the `[SaveLoad]` clock runs and `LoadRequested` is stamped, and it reads `saveInfo.MetaData` so the
+  driver logs the save version itself.
+- **Synchronous load time:** `MBSaveLoad.LoadSaveGameData` runs on the calling thread and can block for a minute or more on a late save.
+  The driver skips the blocking frame's `dt`, and `run_scenario.py` adds 600 s to the wall limit and raises the heartbeat stall wait to 900 s.
+- **Continue slot:** loading a save sets `MBSaveLoad.ActiveSaveSlotName` only; `BannerlordConfig.LatestSaveGameName` is written by a
+  finished save or the save list's delete button, not by a load. The host still remembers and restores `LatestSaveGameName` in
+  `RestoreFocusSetting` as a safeguard.
+- **Ironman saves:** in an ironman campaign every save writes to a file named from the campaign's own id (which is inside our copy, so it
+  is the player's real file). `PrepareMap` sets `CampaignOptions.IsIronmanMode = false` and logs `ironman=off`. That value lives on the
+  campaign instance, which is never saved back to the player's file, and does not outlive the campaign.
+
 The first run (`E:\Temp\scenario-runs\20261115-142426`, build cb470ab4e) settled three points. The native quit runs the managed
 shutdown (`[Shutdown] clean module unload`). The driver ticks while an inquiry pauses the game (`inquiry hidden n=2 phase=Running`).
 At speed 15 a campaign day took about 6 wall seconds, between 5 and 7 (day 1 at 14:26:16, day 2 at 14:26:22; the log has 1-second resolution). The War Chronicle's `breaking`
@@ -302,7 +371,7 @@ UNVERIFIED: that a layer tick runs between two application ticks, which the seco
 |------|---------|
 | `Main/Features/Autorun/AutorunModule.cs` | Feature module: registers the plan, the null host and the driver |
 | `Main/Features/Autorun/Scenario/ScenarioPlan.cs`, `ScenarioArmFile.cs` | Arm variable and arm file parse |
-| `Main/Features/Autorun/Scenario/ScenarioAutorunDriver.cs`, `ScenarioAutorunDriver.Offer.cs` | The state machine; the partial file holds the story-offer phases |
+| `Main/Features/Autorun/Scenario/ScenarioAutorunDriver.cs`, `ScenarioAutorunDriver.Load.cs`, `ScenarioAutorunDriver.Offer.cs` | The state machine; partial files hold campaign-load and story-offer phases |
 | `Main/Features/Autorun/Scenario/ScenarioAutorunDriver.MapTour.cs` | The phase `MapTour` after the days (#1709) |
 | `Main/Features/Autorun/Scenario/ScenarioRules.cs` | Pure decisions and limits |
 | `Main/Features/Autorun/Scenario/ScenarioAutorunDone.cs`, `ScenarioOutcomes.cs` | Done and status file text, the `[Check]` line |
@@ -310,7 +379,7 @@ UNVERIFIED: that a layer tick runs between two application ticks, which the seco
 | `Client/Features/Autorun/CampaignAutorunHost.cs` | The engine calls (TAOM.Client) |
 | `Client/ClientSubModule.cs`, `Client/TaomClientComposition.cs` | Tick and registration |
 | `tools/run_scenario.py` | Launcher and judge |
-| `tools/ingame_checks/1075.toml` | Manifest for `taom.autorun.campaign-new.done` |
+| `tools/ingame_checks/1075.toml` | Manifest for `taom.autorun.campaign-new.done` and `taom.autorun.campaign-load.done` |
 | `tools/ingame_checks/1368.toml` | Manifest for the story kind: the done line, `hosted.boot` and the strict `ended` line |
 | `Main/Features/StoryMissions/Hooks/StoryDevMenuBehavior.cs` | The dev menu the story kind opens; `Open` has an optional verdict callback (the console path passes none) |
 | `Main/Features/StoryMissions/Hooks/StoryOfferBehavior.cs` | The real offer the offer kind drives; the internal `Pending`, `Verdict` and `BotPlaysNextMission` are the driver's seams |
@@ -319,6 +388,7 @@ UNVERIFIED: that a layer tick runs between two application ticks, which the seco
 
 - `TAOM.Tests/Features/Autorun/Scenario/`: the plan and arm file, the rules, the driver against `FakeCampaignAutorunHost`, the done
   text and outcomes, and the client wiring (`ScenarioClientWiringTests`, `RequiresGame`).
+- `TAOM.Tests/Features/Autorun/Scenario/ScenarioLoadDriverTests.cs`: the `campaign-load` phase, load failures, inquiries, late-save day count, and stuck menus.
 - `TAOM.Tests/Features/Autorun/Scenario/ScenarioOfferDriverTests.cs`: the story-offer phases against the fake host.
 - `TAOM.Tests/Features/Autorun/Scenario/ScenarioMapTourTests.cs`: the map tour's arm key, phase and done line.
 - `tools/tests/test_run_scenario.py`: the launcher's arguments, arm file and judge, the story-offer kind included.
@@ -351,6 +421,10 @@ so it needs Mike's word.
    in the Full War"), so `hornburg` needs `--by-date`: the run then arms no open command, holds fast forward (speed 15 by default) and
    waits for the popup as long as the wall limit (4200 s by default).
 
+6. Campaign-load kind (owed, not yet run in the game): `python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 3`.
+   The TAOM log shows `[Check] id=taom.autorun.campaign-load.done result=pass reason=ok`, no `[SaveLoad]` load failure, the staged copy
+   is deleted after exit, and `BannerlordConfig.txt` keeps its prior `StopGameOnFocusLost`, playthrough unlock flags and `LatestSaveGameName`.
+
 The first story run (`E:\Temp\scenario-runs\20261116-075342`, build 4baa2f53a) settled what only a game can prove. The click opened
 the scene: `phase MissionOpen -> InMission` came 32 s after the game started, with `[StoryMissions] launching ... for
 'helms_deep_defend' (story1, autoplay True)`. The autoplayed lord and the hosted run ended the mission with no input in a campaign:
@@ -366,6 +440,7 @@ run took 432 s of game time, hid three inquiries, closed no event window, and un
 - 2026-11-21: the `story-offer` kind (#1105 slices 3 to 5) and its `--by-date` mode. Proved by four unattended runs the same day. The
   first Hornburg run without `--by-date` ended `offer_refused` in 22 s with the chronicle's own reason, as designed (`20261121-221235`).
 - 2026-12-03: a `campaign-new` run can end with a map tour (`--map-tour`, #1709). Not run in the game yet.
+- 2026-12-03: the `campaign-load` kind (#1075) to load an existing `.sav` and run days unattended. Not run in the game yet.
 
 ## GitHub Issue
 

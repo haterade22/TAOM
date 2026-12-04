@@ -119,11 +119,11 @@ public class ScenarioPlanTests
     [TestMethod]
     public void Resolve_KindOtherThanCampaignNew_IsUnarmedNeverAFallback()
     {
-        var plan = Resolve("kind=campaign-load\nout=E:\\x\n");
+        var plan = Resolve("kind=campaign-other\nout=E:\\x\n");
 
         Assert.IsFalse(plan.Armed);
-        StringAssert.Contains(plan.Problem, "campaign-load");
-        StringAssert.Contains(plan.Problem, "kind=campaign-new, kind=story-mission or kind=story-offer");
+        StringAssert.Contains(plan.Problem, "campaign-other");
+        StringAssert.Contains(plan.Problem, "kind=campaign-new, kind=campaign-load, kind=story-mission or kind=story-offer");
     }
 
     [TestMethod]
@@ -401,5 +401,71 @@ public class ScenarioPlanTests
         Assert.IsTrue(Plan(head + "open_by_date=1\n").OpenByDate);
         StringAssert.Contains(Plan(head + "open_by_date=1\n").Describe(), " open_by_date=1 ");
         Assert.IsFalse(Plan("kind=campaign-new\nout=E:\\x\\out\nopen_by_date=1\n").OpenByDate, "only the story-offer kind reads it");
+    }
+
+    private const string LoadHead = "kind=campaign-load\nout=E:\\x\\out\nsave=TAOMAutorun_load_20261203-160000\n";
+
+    [TestMethod]
+    public void Resolve_CampaignLoadKind_ReadsSaveDaysSpeedAndCommands()
+    {
+        var plan = Resolve(LoadHead + "days=5\nspeed=10\nstall_seconds=120\ncommand=taom.war_effects\n");
+
+        Assert.IsTrue(plan.Armed, plan.Problem);
+        Assert.AreEqual("campaign-load", plan.Kind);
+        Assert.AreEqual("TAOMAutorun_load_20261203-160000", plan.SaveName);
+        Assert.AreEqual("-", plan.Culture);
+        Assert.AreEqual(5, plan.Days);
+        Assert.AreEqual(10f, plan.Speed);
+        Assert.AreEqual(120.0, plan.StallSeconds);
+        CollectionAssert.AreEqual(new[] { "taom.war_effects" }, plan.Commands.ToArray());
+        StringAssert.Contains(plan.Describe(), "save=TAOMAutorun_load_20261203-160000");
+        Assert.AreEqual(0, plan.Warnings.Count);
+    }
+
+    [DataTestMethod]
+    [DataRow("")]
+    [DataRow("save=\n")]
+    [DataRow("save=-\n")]
+    public void Resolve_CampaignLoadWithoutSave_IsUnarmed(string extra)
+    {
+        var plan = Resolve("kind=campaign-load\nout=E:\\x\\out\n" + extra);
+
+        Assert.IsFalse(plan.Armed);
+        StringAssert.Contains(plan.Problem, "needs save=<save name> for kind=campaign-load");
+    }
+
+    [DataTestMethod]
+    [DataRow("save=a/b\n")]
+    [DataRow("save=a\\b\n")]
+    [DataRow("save=foo.sav\n")]
+    [DataRow("save=foo.SAV\n")]
+    public void Resolve_CampaignLoadWithPathOrSavExtension_IsUnarmed(string extra)
+    {
+        var plan = Resolve("kind=campaign-load\nout=E:\\x\\out\n" + extra);
+
+        Assert.IsFalse(plan.Armed);
+        StringAssert.Contains(plan.Problem, "without path or .sav");
+    }
+
+    [TestMethod]
+    public void Resolve_CampaignLoadWithSingleQuoteInSaveName_IsUnarmed()
+    {
+        var plan = Resolve("kind=campaign-load\nout=E:\\x\\out\nsave=foo'bar\n");
+
+        Assert.IsFalse(plan.Armed);
+        StringAssert.Contains(plan.Problem, "unusable save name");
+    }
+
+    [TestMethod]
+    public void Resolve_CampaignLoad_IgnoresNewCampaignKeysAndRefusesZeroDays()
+    {
+        var plan = Resolve(LoadHead + "culture=rohan\nlife_death=0\nmap_tour={}\ndays=0\n");
+
+        Assert.IsTrue(plan.Armed, plan.Problem);
+        Assert.AreEqual("-", plan.Culture);
+        Assert.AreEqual(ScenarioPlan.LifeDeathUnset, plan.LifeDeath);
+        Assert.IsNull(plan.MapTour);
+        Assert.AreEqual(ScenarioPlan.DefaultDays, plan.Days);
+        Assert.AreEqual(1, plan.Warnings.Count);
     }
 }

@@ -228,10 +228,13 @@ public class ScenarioOfferDriverTests
     public void Tick_OfferWait_HidesAnInquiryWhileNoOfferIsPending()
     {
         var driver = ToOfferWait();
-        _host.InquiryTitle = "Some other popup";
-        _host.InquiryActiveValue = true;
 
-        Run(driver, 3);
+        for (var i = 0; i < 3; i++)
+        {
+            _host.InquiryTitle = "Some other popup";
+            _host.InquiryActiveValue = true;
+            driver.Tick(1f);
+        }
 
         Assert.AreEqual(3, _host.InquiriesHidden);
         Assert.AreEqual(0, _host.Accepts);
@@ -248,7 +251,7 @@ public class ScenarioOfferDriverTests
         Run(driver, 4);
 
         Assert.AreEqual(0, _host.Accepts);
-        Assert.IsTrue(_host.InquiriesHidden >= 1);
+        Assert.AreEqual(1, _host.InquiriesHidden);
     }
 
     [TestMethod]

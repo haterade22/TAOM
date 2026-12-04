@@ -7,10 +7,11 @@ using TAOM.Features.StoryMissions.Domain;
 namespace TAOM.Features.Autorun.Scenario;
 
 /// <summary>
-/// Starts a new campaign and lets it run with nobody at the keyboard (#1075): waits for the main menu, starts, finishes character
-/// creation, waits for the map, fast forwards until the wanted days passed, then writes <c>autorun_done.txt</c>, ends the campaign
-/// and quits when asked. A pure state machine ticked with wall seconds; the decisions are in <see cref="ScenarioRules"/>. An unarmed
-/// driver does nothing.
+/// Runs an unattended campaign scenario with nobody at the keyboard (#1075): waits for the main menu, starts a new campaign (finishing
+/// character creation) or loads an existing save (<c>campaign-load</c>), waits for the map, runs the armed kind (fast-forwarding the
+/// wanted days, a map tour, a story mission or a story offer), then writes <c>autorun_done.txt</c>, ends the campaign and quits when
+/// asked. A pure state machine ticked with wall seconds; the decisions are in <see cref="ScenarioRules"/>. An unarmed driver does
+/// nothing.
 /// </summary>
 internal sealed partial class ScenarioAutorunDriver
 {
@@ -18,7 +19,7 @@ internal sealed partial class ScenarioAutorunDriver
     internal const string CommandsFile = "commands.txt";
 
     // The story phases stay before Exiting: Tick and Finish test _phase < Phase.Exiting.
-    private enum Phase { Off, WaitMenu, Creation, WaitMap, MissionMenu, MissionOpen, OfferWait, OfferMenu, InMission, MissionReturn, OfferReturn, Running, MapTour, Exiting, Done }
+    private enum Phase { Off, WaitMenu, Creation, Loading, WaitMap, MissionMenu, MissionOpen, OfferWait, OfferMenu, InMission, MissionReturn, OfferReturn, Running, MapTour, Exiting, Done }
 
     private readonly ScenarioPlan _plan;
     private readonly ICampaignAutorunHost _host;
@@ -105,6 +106,7 @@ internal sealed partial class ScenarioAutorunDriver
         {
             case Phase.WaitMenu: WaitMenu(); break;
             case Phase.Creation: Creation(); break;
+            case Phase.Loading: Loading(); break;
             case Phase.WaitMap: WaitMap(); break;
             case Phase.MissionMenu: MissionMenu(); break;
             case Phase.MissionOpen: MissionOpen(); break;
@@ -135,7 +137,9 @@ internal sealed partial class ScenarioAutorunDriver
             return;
 
         _startWall = _wall;
-        if (_host.StartNewCampaign())
+        if (_plan.Kind == ScenarioPlan.KindCampaignLoad)
+            StartLoad();
+        else if (_host.StartNewCampaign())
             Enter(Phase.Creation);
         else
             Finish("start_refused");
@@ -180,7 +184,8 @@ internal sealed partial class ScenarioAutorunDriver
 
         _prepared = _host.PrepareMap();
         _logger.LogInfo(Prefix + "prepared map: " + _prepared);
-        _dayStart = _lastDay = ScenarioRules.WholeDay(_host.ElapsedDays);
+        var elapsed = _host.ElapsedDays;
+        _dayStart = _lastDay = ScenarioRules.WholeDay(elapsed);
         if (_dayStart == ScenarioRules.UnknownDay)
         {
             _logger.LogWarning(Prefix + "the campaign clock is not a day count on the map");
@@ -188,6 +193,7 @@ internal sealed partial class ScenarioAutorunDriver
             return;
         }
 
+        StartLoadClock(elapsed);
         RunCommands(_plan.Commands);
         _dayChanged = _wall;
         if (_plan.Kind == ScenarioPlan.KindStoryOffer && !OfferWindowOpened())
@@ -339,19 +345,34 @@ internal sealed partial class ScenarioAutorunDriver
         if (_host.KeepFastForward(_plan.Speed))
             _resets++;
 
-        var day = ScenarioRules.WholeDay(_host.ElapsedDays);
-        if (day != ScenarioRules.UnknownDay && day != _lastDay)
+        var elapsed = _host.ElapsedDays;
+        var day = ScenarioRules.WholeDay(elapsed);
+        var load = _plan.Kind == ScenarioPlan.KindCampaignLoad;
+        if (day != ScenarioRules.UnknownDay)
         {
-            _lastDay = day;
-            _dayChanged = _wall;
+            if (load)
+                RecordLoadDay(elapsed, day);
+            else if (day != _lastDay)
+            {
+                _lastDay = day;
+                _dayChanged = _wall;
+            }
         }
 
-        if (ScenarioRules.DaysDone(_lastDay, _dayStart, _plan.Days))
+        var done = load
+            ? ScenarioRules.RealDaysDone(_elapsedEnd, _elapsedStart, _plan.Days)
+            : ScenarioRules.DaysDone(_lastDay, _dayStart, _plan.Days);
+        if (done)
             DaysRan();
+        else if (CheckLoadedMenuStuck(elapsed))
+            return;
         else if (!ScenarioRules.Waiting(_wall - _dayChanged, _plan.StallSeconds))
         {
-            _logger.LogWarning(Prefix + "stalled on day " + _lastDay + " screen=" + _host.Screen + " time_locked=" + (_host.TimeLocked ? 1 : 0));
-            Finish("stalled");
+            var screen = _host.Screen;
+            var state = screen == AutorunScreen.Other ? _host.ActiveStateName : null;
+            var stateTag = screen == AutorunScreen.Other ? " state=" + (string.IsNullOrWhiteSpace(state) ? "none" : OneLine(state!)) : "";
+            _logger.LogWarning(Prefix + "stalled on day " + _lastDay + " screen=" + screen + stateTag + " time_locked=" + (_host.TimeLocked ? 1 : 0));
+            Finish(string.IsNullOrWhiteSpace(state) ? "stalled" : "stalled: " + OneLine(state!));
         }
         else if (!ScenarioRules.WithinWallLimit(_wall - _startWall, _plan.WallLimitSeconds))
             Finish("wall_limit");
@@ -386,6 +407,8 @@ internal sealed partial class ScenarioAutorunDriver
             Verdict = _verdict?.ToString() ?? "-",
             MapTour = _mapTourEnd,
             MissionSeconds = _missionSeen ? (_missionEnd >= 0.0 ? _missionEnd : _wall) - _missionStart : 0.0,
+            ElapsedStart = _elapsedStart,
+            ElapsedEnd = _elapsedEnd,
         };
         Guarded("restore the focus setting", _host.RestoreFocusSetting);
         // The text is built inside the guard, so a throw while building it still lets the outcome and the campaign end run.

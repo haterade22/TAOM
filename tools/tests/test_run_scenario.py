@@ -399,7 +399,7 @@ class JudgeTests(unittest.TestCase):
         self.assertIn("result=pass", why)
 
 
-NAMES = ("ENV_VAR", "DONE_FILE", "STATUS_FILE", "RUNS_ROOT", "arm_text_for", "judge", "show_results", "handle_dialogs", "STALL_SECONDS", "main")
+NAMES = ("ENV_VAR", "DONE_FILE", "STATUS_FILE", "RUNS_ROOT", "arm_text_for", "judge", "show_results", "handle_dialogs", "STALL_SECONDS", "main", "run_once", "final_verdict")
 
 
 class MainWiringTests(unittest.TestCase):
@@ -1971,6 +1971,433 @@ class VerdictConsistencyTests(unittest.TestCase):
         for good in ("verdict=Won result=Averted hero=lord_1_75", "verdict=Lost result=DeathOwed hero=lord_1_75",
                      "side=Attacking verdict=Won result=Occurred hero=lord_1_75", "side=Attacking verdict=Lost result=Averted hero=lord_1_75"):
             self.assertTrue(any(re.search(p, self.result(good)) for p in breaking), good)
+
+
+LOAD_SAVE_NAME = "TAOMAutorun_load_20261203-160000"
+LOAD_PASS = f"[2026-12-03 16:05:00] [INFO] [Check] id=taom.autorun.campaign-load.done result=pass reason=ok days_run=3 days_wanted=3 save={LOAD_SAVE_NAME}"
+LOAD_LOADING = f"[2026-12-03 16:01:00] [INFO] [Autorun][Scenario] loading save='{LOAD_SAVE_NAME}'"
+LOAD_LOADED = (f"[2026-12-03 16:02:00] [INFO] [Autorun][Scenario] loaded save='{LOAD_SAVE_NAME}' "
+               "appVersion='v1.5.7.12345' taom='v2.0.43.0' taomBuild='2.0.43.0 (build.20261201-120000Z+abc)'")
+LOAD_DATA_OK = f"[2026-12-03 16:02:00] [INFO] [SaveLoad] seq=1 t=+45000ms phase=LoadDataOk name='{LOAD_SAVE_NAME}'"
+LOAD_LOG = "\n".join([LOAD_LOADING, LOAD_DATA_OK, LOAD_LOADED, LOAD_PASS, UNLOAD_LINE, STAMP_LINE.format(HEAD)])
+
+
+def load_armed(**overrides):
+    values = {"kind": "campaign-load", "scenario": "campaign-load", "culture": None, "days": 3, "save_name": LOAD_SAVE_NAME,
+              "life_death": None, "map_tour": None}
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def good_load_done(**overrides):
+    done = {"reason": "ok", "kind": "campaign-load", "scenario": "campaign-load", "culture": "-", "creation": "none",
+            "day_start": "150", "day_end": "153", "days_run": "3", "days_wanted": "3", "save": LOAD_SAVE_NAME,
+            "started": "2026-12-03T16:00:00-06:00"}
+    done.update(overrides)
+    return done
+
+
+def load_judge(done, log_text, armed=None):
+    return rs.judge(done, None, log_text, armed=armed or load_armed(), checkout=(HEAD, {}))
+
+
+class CampaignLoadTests(unittest.TestCase):
+    def setUp(self):
+        saved = {name: getattr(runner, name) for name in NAMES}
+        self.addCleanup(lambda: [setattr(runner, name, value) for name, value in saved.items()])
+
+    def make_sav(self, name="player.sav", data=b"SAVEDATA"):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / name
+        path.write_bytes(data)
+        return path, Path(folder.name)
+
+    def test_campaign_load_arguments_and_arm_text(self):
+        sav, _ = self.make_sav()
+        known, rest = parse(["--kind", "campaign-load", "--save", str(sav), "--days", "5", "--speed", "10", "--command", "taom.war_effects", "--dry-run"])
+        self.assertEqual((known.kind, known.days, known.speed, known.scenario, rest), ("campaign-load", 5, 10.0, "campaign-load", ["--dry-run"]))
+        self.assertTrue(known.save_name.startswith(rs.SAVE_COPY_PREFIX))
+        text, wall = rs.arm_text_for(Path(r"E:\x\run"), known, SimpleNamespace(wall_limit=None))
+        keys = arm_dict(text)
+        self.assertEqual(keys["kind"], "campaign-load")
+        self.assertEqual(keys["save"], known.save_name)
+        self.assertEqual(keys["days"], "5")
+        self.assertEqual(keys["speed"], "10")
+        self.assertEqual(keys["command"], "taom.war_effects")
+        self.assertNotIn("culture", keys)
+        self.assertNotIn("life_death", keys)
+        self.assertNotIn("map_tour", keys)
+        self.assertEqual(wall, rs.default_wall_limit(5, rs.LOAD_ALLOWANCE_SECONDS))
+
+    def test_save_flag_and_new_campaign_flags_refusals(self):
+        sav, tmp = self.make_sav()
+        txt = tmp / "not_a_save.txt"
+        txt.write_bytes(b"hi")
+        self.assertIn("--save", parse_fails(["--kind", "campaign-load"]))
+        self.assertIn("--save", parse_fails(["--save", str(sav)]))
+        self.assertIn("--save", parse_fails(STORY_ARGS + ["--save", str(sav)]))
+        self.assertIn("does not exist", parse_fails(["--kind", "campaign-load", "--save", str(tmp / "missing.sav")]))
+        self.assertIn("does not exist", parse_fails(["--kind", "campaign-load", "--save", str(tmp)]))
+        self.assertIn(".sav", parse_fails(["--kind", "campaign-load", "--save", str(txt)]))
+        for extra in (["--culture", "gondor"], ["--life-death", "0"], ["--map-tour", str(ROOT / "tools/map_tours/icons.json")],
+                      ["--mission", "helms_deep_defend"], ["--event", "breaking", "--choice", "defend"], ["--by-date"], ["--days", "0"]):
+            with self.subTest(extra=extra):
+                self.assertTrue(parse_fails(["--kind", "campaign-load", "--save", str(sav)] + extra))
+
+    def test_stage_and_cleanup_copies_read_only_and_deletes_only_the_copy(self):
+        sav, _ = self.make_sav("source.sav", b"ORIGINAL_BYTES")
+        os.chmod(sav, 0o444)
+        self.addCleanup(lambda: os.chmod(sav, 0o666) if sav.exists() else None)
+        with tempfile.TemporaryDirectory() as saves_dir:
+            other = Path(saves_dir) / "player_other.sav"
+            other.write_bytes(b"KEEP_ME")
+            staged = rs.stage_save(sav, Path(saves_dir), LOAD_SAVE_NAME)
+            self.assertEqual(staged, Path(saves_dir) / f"{LOAD_SAVE_NAME}.sav")
+            self.assertEqual(staged.read_bytes(), b"ORIGINAL_BYTES")
+            with self.assertRaises(FileExistsError):
+                rs.stage_save(sav, Path(saves_dir), LOAD_SAVE_NAME)
+            self.assertIsNone(rs.remove_staged_save(staged))
+            self.assertIsNone(rs.remove_staged_save(staged))
+            self.assertFalse(staged.exists())
+            self.assertEqual(sav.read_bytes(), b"ORIGINAL_BYTES")
+            self.assertEqual(other.read_bytes(), b"KEEP_ME")
+
+    def test_main_stages_and_cleans_up_on_success_failure_and_exception_and_refuses_collision(self):
+        sav, _ = self.make_sav("player.sav", b"CONTENT")
+        for outcome in ("ok", "fail", "raise"):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as saves_dir:
+                other = Path(saves_dir) / "untouched.sav"
+                other.write_bytes(b"OTHER")
+                seen = {}
+
+                def fake_run_once(args, game, modules):
+                    staged = Path(saves_dir) / f"{LOAD_SAVE_NAME}.sav"
+                    seen["present_during_run"] = staged.is_file()
+                    seen["stall"] = runner.STALL_SECONDS
+                    if outcome == "raise":
+                        raise RuntimeError("boom")
+                    return 0 if outcome == "ok" else 1
+
+                def fake_main(rest):
+                    return runner.run_once(SimpleNamespace(wall_limit=None), "game", [])
+
+                saved_main, saved_run_once, saved_stall = runner.main, runner.run_once, runner.STALL_SECONDS
+                try:
+                    runner.main = fake_main
+                    runner.run_once = fake_run_once
+                    with mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})), \
+                            mock.patch.object(rs, "save_folder", return_value=Path(saves_dir)), \
+                            mock.patch.object(rs, "staged_save_name", return_value=LOAD_SAVE_NAME), \
+                            contextlib.redirect_stdout(io.StringIO()):
+                        if outcome == "raise":
+                            with self.assertRaises(RuntimeError):
+                                rs.main(["--kind", "campaign-load", "--save", str(sav)])
+                        else:
+                            code = rs.main(["--kind", "campaign-load", "--save", str(sav)])
+                            self.assertEqual(code, 0 if outcome == "ok" else 1)
+                finally:
+                    runner.main, runner.run_once, runner.STALL_SECONDS = saved_main, saved_run_once, saved_stall
+
+                self.assertTrue(seen["present_during_run"])
+                self.assertGreaterEqual(seen["stall"], rs.LOAD_STALL_SECONDS)
+                self.assertFalse((Path(saves_dir) / f"{LOAD_SAVE_NAME}.sav").exists())
+                self.assertEqual(other.read_bytes(), b"OTHER")
+                self.assertEqual(sav.read_bytes(), b"CONTENT")
+
+        with tempfile.TemporaryDirectory() as saves_dir:
+            existing = Path(saves_dir) / f"{LOAD_SAVE_NAME}.sav"
+            existing.write_bytes(b"DO_NOT_OVERWRITE")
+            called = []
+            saved_main, saved_run_once = runner.main, runner.run_once
+            try:
+                runner.main = lambda rest: runner.run_once(SimpleNamespace(wall_limit=None), "game", [])
+                runner.run_once = lambda *a: called.append(a) or 0
+                out = io.StringIO()
+                with mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})), \
+                        mock.patch.object(rs, "save_folder", return_value=Path(saves_dir)), \
+                        mock.patch.object(rs, "staged_save_name", return_value=LOAD_SAVE_NAME), \
+                        contextlib.redirect_stdout(out):
+                    code = rs.main(["--kind", "campaign-load", "--save", str(sav)])
+            finally:
+                runner.main, runner.run_once = saved_main, saved_run_once
+            self.assertEqual(code, 1)
+            self.assertEqual(called, [])
+            self.assertEqual(existing.read_bytes(), b"DO_NOT_OVERWRITE")
+            self.assertIn("already exists", out.getvalue())
+
+    @staticmethod
+    def make_fake_clock():
+        now = [0.0]
+        sleeps = []
+
+        def fake_now():
+            return now[0]
+
+        def fake_sleep(seconds):
+            sleeps.append(seconds)
+            now[0] += seconds
+
+        return fake_now, fake_sleep, sleeps
+
+    def test_remove_staged_save_permission_error_fails_verdict_and_runner_status(self):
+        sav, _ = self.make_sav("player.sav", b"CONTENT")
+        with tempfile.TemporaryDirectory() as saves_dir:
+            staged = rs.stage_save(sav, Path(saves_dir), LOAD_SAVE_NAME)
+            orig_unlink = Path.unlink
+
+            def locked_unlink(path_self, *args, **kwargs):
+                if path_self == staged:
+                    raise PermissionError("file in use")
+                return orig_unlink(path_self, *args, **kwargs)
+
+            with mock.patch.object(Path, "unlink", locked_unlink):
+                fake_now, fake_sleep, _ = self.make_fake_clock()
+                problem = rs.remove_staged_save(staged, now=fake_now, sleep=fake_sleep)
+            self.assertIsNotNone(problem)
+            self.assertIn(str(staged), problem)
+            self.assertIn("file in use", problem)
+            self.assertEqual(rs.attach_cleanup_problem(0, "ok", problem), (1, problem))
+            self.assertEqual(rs.attach_cleanup_problem(1, "first reason", problem), (1, f"first reason; {problem}"))
+            self.assertEqual(rs.attach_cleanup_problem(0, "ok", None), (0, "ok"))
+
+        for run_ok in (True, False):
+            with self.subTest(run_ok=run_ok), tempfile.TemporaryDirectory() as root_dir:
+                saves_dir = Path(root_dir) / "saves"
+                runs_dir = Path(root_dir) / "runs"
+                game_dir = Path(root_dir) / "game"
+                docs_dir = Path(root_dir) / "docs"
+                expected_staged = saves_dir / f"{LOAD_SAVE_NAME}.sav"
+                orig_unlink = Path.unlink
+
+                def locked_unlink(path_self, *args, **kwargs):
+                    if path_self == expected_staged:
+                        raise PermissionError("file in use")
+                    return orig_unlink(path_self, *args, **kwargs)
+
+                fake_proc = SimpleNamespace(pid=4242, returncode=0, poll=lambda: 0, wait=lambda t=None: 0)
+
+                def fake_watch(proc, folder, wall_limit, say):
+                    reason = "ok" if run_ok else "stalled"
+                    done_lines = (f"reason={reason}\nkind=campaign-load\nscenario=campaign-load\nculture=-\ncreation=none\n"
+                                  f"day_start=150\nday_end=153\ndays_run=3\ndays_wanted=3\nsave={LOAD_SAVE_NAME}\n"
+                                  "started=2026-12-03T16:00:00-06:00\n")
+                    (Path(folder) / rs.DONE_FILE).write_text(done_lines, encoding="utf-8")
+                    return "done"
+
+                def fake_collect(folder, bin_dir, done, started, pid, say):
+                    log_copy = Path(folder) / "taom_debug_test.log"
+                    log_copy.write_text(LOAD_LOG, encoding="utf-8")
+                    return log_copy, None
+
+                saved = {name: getattr(runner, name) for name in NAMES + ("final_verdict", "run_once")}
+                out = io.StringIO()
+                fake_now, fake_sleep, _ = self.make_fake_clock()
+                try:
+                    with mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})), \
+                            mock.patch.object(rs, "save_folder", return_value=saves_dir), \
+                            mock.patch.object(rs, "staged_save_name", return_value=LOAD_SAVE_NAME), \
+                            mock.patch.object(rs, "show_results", lambda *a: None), \
+                            mock.patch.object(runner, "launch_modules", return_value=["Native", "TAOM"]), \
+                            mock.patch.object(runner, "game_dir", return_value=game_dir), \
+                            mock.patch.object(runner, "my_documents", return_value=docs_dir), \
+                            mock.patch.object(runner, "inspect_environment", return_value=(docs_dir / "engine_config.txt", game_dir)), \
+                            mock.patch.object(runner, "preflight", return_value=[]), \
+                            mock.patch.object(runner, "reset_safely_exited", lambda *a: None), \
+                            mock.patch.object(runner.subprocess, "Popen", return_value=fake_proc), \
+                            mock.patch.object(runner, "safe_watch", fake_watch), \
+                            mock.patch.object(runner, "scan_crash", return_value=None), \
+                            mock.patch.object(runner, "collect", fake_collect), \
+                            mock.patch.object(runner, "convert_screenshots", lambda *a: 0), \
+                            mock.patch.object(Path, "unlink", locked_unlink), \
+                            mock.patch.object(rs.time, "monotonic", fake_now), \
+                            mock.patch.object(rs.time, "sleep", fake_sleep), \
+                            contextlib.redirect_stdout(out):
+                        code = rs.main(["--kind", "campaign-load", "--save", str(sav), "--runs-root", str(runs_dir), "--require-idle-minutes", "0"])
+                finally:
+                    for name, value in saved.items():
+                        setattr(runner, name, value)
+
+                self.assertEqual(code, 1)
+                status_files = list(runs_dir.glob("*/runner_status.txt"))
+                self.assertEqual(len(status_files), 1)
+                status_text = status_files[0].read_text(encoding="utf-8")
+                self.assertIn("exit_code=1\n", status_text)
+                self.assertIn(str(expected_staged), status_text)
+                self.assertIn("FAIL: ", out.getvalue())
+                self.assertIn(str(expected_staged), out.getvalue())
+                if run_ok:
+                    self.assertIn(f"stop_reason=could not remove staged save {expected_staged}:", status_text)
+                else:
+                    self.assertIn(f"stop_reason=reason=stalled (wanted ok); could not remove staged save {expected_staged}:", status_text)
+                    self.assertIn(f"FAIL: reason=stalled (wanted ok); could not remove staged save {expected_staged}:", out.getvalue())
+
+    def test_remove_staged_save_retries_up_to_ten_seconds_with_fake_clock(self):
+        sav, _ = self.make_sav("player.sav", b"CONTENT")
+        with tempfile.TemporaryDirectory() as saves_dir:
+            staged = rs.stage_save(sav, Path(saves_dir), LOAD_SAVE_NAME)
+            orig_unlink = Path.unlink
+            attempts = [0]
+
+            def transient_lock(path_self, *args, **kwargs):
+                if path_self == staged:
+                    attempts[0] += 1
+                    if attempts[0] <= 3:
+                        raise PermissionError("OneDrive lock")
+                return orig_unlink(path_self, *args, **kwargs)
+
+            fake_now, fake_sleep, sleeps = self.make_fake_clock()
+            with mock.patch.object(Path, "unlink", transient_lock):
+                problem = rs.remove_staged_save(staged, now=fake_now, sleep=fake_sleep)
+            self.assertIsNone(problem)
+            self.assertFalse(staged.exists())
+            self.assertEqual(attempts[0], 4)
+            self.assertEqual(len(sleeps), 3)
+            self.assertLess(sum(sleeps), rs.SAVE_DELETE_RETRY_SECONDS)
+
+            staged_locked = rs.stage_save(sav, Path(saves_dir), LOAD_SAVE_NAME)
+            locked_attempts = [0]
+
+            def permanent_lock(path_self, *args, **kwargs):
+                if path_self == staged_locked:
+                    locked_attempts[0] += 1
+                    raise PermissionError("held by Steam")
+                return orig_unlink(path_self, *args, **kwargs)
+
+            fake_now2, fake_sleep2, sleeps2 = self.make_fake_clock()
+            with mock.patch.object(Path, "unlink", permanent_lock):
+                problem = rs.remove_staged_save(staged_locked, now=fake_now2, sleep=fake_sleep2)
+            self.assertIsNotNone(problem)
+            self.assertIn(str(staged_locked), problem)
+            self.assertIn("held by Steam", problem)
+            self.assertTrue(staged_locked.exists())
+            self.assertAlmostEqual(sum(sleeps2), rs.SAVE_DELETE_RETRY_SECONDS)
+            self.assertGreater(locked_attempts[0], 1)
+
+    def test_leftover_staged_saves_are_printed_at_start_and_never_deleted(self):
+        sav, _ = self.make_sav("player.sav", b"CONTENT")
+        with tempfile.TemporaryDirectory() as saves_dir:
+            old1 = Path(saves_dir) / f"{rs.SAVE_COPY_PREFIX}20261201-100000.sav"
+            old2 = Path(saves_dir) / f"{rs.SAVE_COPY_PREFIX}20261202-110000.sav"
+            other = Path(saves_dir) / "player_real.sav"
+            old1.write_bytes(b"OLD1")
+            old2.write_bytes(b"OLD2")
+            other.write_bytes(b"REAL")
+            saved_main = runner.main
+            out = io.StringIO()
+            try:
+                runner.main = lambda rest: 0
+                with mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})), \
+                        mock.patch.object(rs, "save_folder", return_value=Path(saves_dir)), \
+                        contextlib.redirect_stdout(out):
+                    code = rs.main(["--kind", "campaign-load", "--save", str(sav)])
+            finally:
+                runner.main = saved_main
+            self.assertEqual(code, 0)
+            text = out.getvalue()
+            self.assertIn(str(old1), text)
+            self.assertIn(str(old2), text)
+            self.assertNotIn("player_real.sav", text)
+            self.assertIn("deleted by hand", text)
+            self.assertEqual(old1.read_bytes(), b"OLD1")
+            self.assertEqual(old2.read_bytes(), b"OLD2")
+            self.assertEqual(other.read_bytes(), b"REAL")
+
+    def test_judge_passes_clean_load_and_prints_save_version(self):
+        code, why = load_judge(good_load_done(), LOAD_LOG)
+        self.assertEqual(code, 0, why)
+        self.assertIn("appVersion=v1.5.7.12345", why)
+        self.assertIn("TAOM=v2.0.43.0", why)
+        self.assertIn("2.0.43.0", why)
+
+    def test_judge_rejects_load_failures_short_days_wrong_save_and_saveload_errors_for_this_load(self):
+        for reason in ("load_failed: null", "load_inquiry: Module Mismatch", "menu_stuck: town", "load_timeout"):
+            code, why = load_judge(good_load_done(reason=reason), LOAD_LOG)
+            self.assertEqual(code, 1)
+            self.assertIn(reason, why)
+        self.assertEqual(load_judge(good_load_done(days_run="2"), LOAD_LOG)[0], 1)
+        self.assertEqual(load_judge(good_load_done(save="other"), LOAD_LOG)[0], 1)
+        self.assertEqual(load_judge(good_load_done(), without(LOAD_LOG, "campaign-load.done"))[0], 1)
+        self.assertEqual(load_judge(good_load_done(), LOAD_LOG + "\n" + CRASH_LINE)[0], 1)
+        self.assertEqual(load_judge(good_load_done(), without(LOAD_LOG, "clean module unload"))[0], 1)
+        faults = (
+            f"[2026-12-03 16:02:00] [ERROR] [SaveLoad] seq=2 t=+10ms phase=LoadFailed name='{LOAD_SAVE_NAME}' null",
+            f"[2026-12-03 16:02:00] [ERROR] [SaveLoad] seq=2 t=+10ms phase=LoadFault name='{LOAD_SAVE_NAME}' LoadResult.Successful=false",
+            "[2026-12-03 16:02:01] [ERROR] [SaveLoad] seq=3 t=+20ms phase=LoadFault step=InitializeObjects threw",
+            "[2026-12-03 16:02:01] [ERROR] [SaveLoad] seq=4 t=+25ms phase=GraphFault kind=object idx=1 saveId='1'",
+            "[2026-12-03 16:02:02] [ERROR] [SaveLoad] seq=5 t=+30ms phase=BehaviorSyncFault dir=load behavior='TAOM.X'",
+        )
+        for line in faults:
+            with self.subTest(line=line):
+                code, why = load_judge(good_load_done(), LOAD_LOG + "\n" + line)
+                self.assertEqual(code, 1)
+                self.assertIn("[SaveLoad]", why)
+
+    def test_judge_ignores_other_saves_and_save_side_saveload_lines(self):
+        other_before = ("\n".join([
+            "[2026-12-03 16:00:10] [INFO] [SaveLoad] seq=1 t=+0ms phase=LoadRequested name='unrelated_save'",
+            "[2026-12-03 16:00:11] [ERROR] [SaveLoad] seq=2 t=+10ms phase=GraphFault kind=object idx=1",
+            "[2026-12-03 16:00:12] [ERROR] [SaveLoad] seq=3 t=+20ms phase=LoadFailed name='unrelated_save' null",
+        ]) + "\n" + LOAD_LOG + "\n" + "\n".join([
+            "[2026-12-03 16:03:00] [ERROR] [SaveLoad] seq=4 t=+5000ms phase=BehaviorSyncFault dir=save behavior='TAOM.Y'",
+            "[2026-12-03 16:03:01] [INFO] [SaveLoad] seq=1 t=+0ms phase=SaveBegin name='taom_probe'",
+            "[2026-12-03 16:03:02] [ERROR] [SaveLoad] seq=2 t=+10ms phase=SaveWriteFault name='taom_probe' disk full",
+        ]))
+        code, why = load_judge(good_load_done(), other_before)
+        self.assertEqual(code, 0, why)
+
+    def test_judge_scopes_saveload_faults_using_load_requested_line(self):
+        log = "\n".join([
+            "[2026-12-03 16:00:10] [INFO] [SaveLoad] seq=1 t=+0ms phase=LoadRequested name='unrelated_save'",
+            "[2026-12-03 16:00:11] [ERROR] [SaveLoad] seq=2 t=+10ms phase=GraphFault kind=object idx=1",
+            f"[2026-12-03 16:01:00] [INFO] [SaveLoad] seq=1 t=+0ms phase=LoadRequested name='{LOAD_SAVE_NAME}'",
+            "[2026-12-03 16:01:05] [ERROR] [SaveLoad] seq=2 t=+5000ms phase=GraphFault kind=object idx=2",
+            LOAD_DATA_OK, LOAD_LOADED, LOAD_PASS, UNLOAD_LINE, STAMP_LINE.format(HEAD),
+        ])
+        code, why = load_judge(good_load_done(), log)
+        self.assertEqual(code, 1)
+        self.assertIn("idx=2", why)
+        self.assertNotIn("idx=1", why)
+
+    def test_help_names_campaign_load_and_restricts_zero_days_to_campaign_new_map_tour(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+            rs.parse_own(["--help"])
+        help_text = " ".join(out.getvalue().split())
+        self.assertIn("a loaded save", help_text)
+        self.assertIn("0 is for campaign-new with --map-tour only", help_text)
+
+    def test_save_version_from_log_reads_module_check_and_driver_line_and_show_results_prints_it(self):
+        module_check = ("\n".join([
+            "[2026-12-03 16:01:00] [INFO] [SaveLoad] seq=2 t=+5ms phase=ModuleCheck appVersion='v1.5.7' created='x' character='A' taomBuild='2.0.42.0'",
+            "[2026-12-03 16:01:00] [INFO] [SaveLoad] seq=3 t=+6ms phase=ModuleCheck modules=[Native:v1.5.7; TAOM:v2.0.42.0]",
+        ]))
+        self.assertEqual(rs.save_version_from_log(module_check), "appVersion=v1.5.7 TAOM=v2.0.42.0 taomBuild=2.0.42.0")
+        self.assertIsNone(rs.save_version_from_log(GOOD_LOG))
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "taom_debug_x.log"
+            log.write_text(LOAD_LOG, encoding="utf-8")
+            messages = []
+            with mock.patch.object(rs.subprocess, "run", return_value=SimpleNamespace(returncode=1, stdout="", stderr="")), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                rs.show_results("reason=ok\n", log, None, messages.append)
+            self.assertTrue(any("save version: appVersion=v1.5.7.12345" in m for m in messages), messages)
+
+    def test_1075_manifest_and_driver_source_match_campaign_load(self):
+        import tomllib
+        manifest = tomllib.loads((ROOT / "tools/ingame_checks/1075.toml").read_text(encoding="utf-8"))
+        rows = {c["id"]: c for c in manifest["check"]}
+        self.assertIn("taom.autorun.campaign-new.done", rows)
+        self.assertIn("taom.autorun.campaign-load.done", rows)
+        load_row = rows["taom.autorun.campaign-load.done"]
+        self.assertTrue(hits(load_row["pass"], LOAD_PASS))
+        self.assertFalse(hits(load_row["pass"], LOAD_PASS.replace("reason=ok", "reason=load_failed")))
+        self.assertTrue(hits(load_row["fail"], LOAD_PASS.replace("result=pass", "result=fail")))
+        scenario = ROOT / "Main/Features/Autorun/Scenario"
+        self.assertIn('KindCampaignLoad = "campaign-load"', (scenario / "ScenarioPlan.cs").read_text(encoding="utf-8"))
+        self.assertIn(f'LoadDoneId = "{rs.LOAD_CHECK_ID}"', (scenario / "ScenarioOutcomes.cs").read_text(encoding="utf-8"))
+        self.assertIn('case "save":', (scenario / "ScenarioArmFile.cs").read_text(encoding="utf-8"))
+        self.assertIn("loading save='", (scenario / "ScenarioAutorunDriver.Load.cs").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

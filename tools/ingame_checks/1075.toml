@@ -15,3 +15,10 @@ needs = "an armed campaign run: python tools/run_scenario.py --days 3"
 pass = ['\[Check\] id=taom\.autorun\.campaign-new\.done result=pass reason=ok days_run=\d+ days_wanted=\d+ culture=\S+']
 fail = ['\[Check\] id=taom\.autorun\.campaign-new\.done result=fail']
 absence = "not-reached"
+
+[[check]]
+id = "taom.autorun.campaign-load.done"
+needs = "an armed save-load run: python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 3"
+pass = ['\[Check\] id=taom\.autorun\.campaign-load\.done result=pass reason=ok days_run=\d+ days_wanted=\d+ save=\S+']
+fail = ['\[Check\] id=taom\.autorun\.campaign-load\.done result=fail']
+absence = "not-reached"

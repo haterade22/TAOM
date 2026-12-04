@@ -11,6 +11,8 @@ internal sealed class NullCampaignAutorunHost : ICampaignAutorunHost
 {
     public AutorunScreen Screen => AutorunScreen.Other;
 
+    public string? ActiveStateName => null;
+
     public bool TimeLocked => false;
 
     public double ElapsedDays => double.NaN;
@@ -26,6 +28,12 @@ internal sealed class NullCampaignAutorunHost : ICampaignAutorunHost
     public bool CloseEventWindow() => false;
 
     public bool StartNewCampaign() => false;
+
+    public bool LoadCampaign(string saveName, out string message)
+    {
+        message = "no game";
+        return false;
+    }
 
     public bool FinishVideo() => false;
 
