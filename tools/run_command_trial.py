@@ -93,8 +93,8 @@ were asked to, held the bracing usage, met the passive usage conditions and play
 (end_usage_is_brace). It is an experiment: it passes when the probe ran, whatever the counts are (docs/features/troop-roles.md, "The brace probe (#1652 slice 10, an experiment)").
 --steps brace_probe_spear is the same experiment with 40 Gundabad spearmen, whose bracing usage is an alternative one, and it too runs alone or beside enter and never beside another roles step.
 
-The duel step (#1670, alone, or with enter, and never beside another step) fights troop A against troop B for the balance runs: --steps roles_duel --duel <a>,<count>,<b>,<count>[,player|enemy].
-The last word is the side A stands on (default player). Repeat --duel for more battles: they run one after the other in one game (#1678), each in a mission of its own, and the arm file has one duel
+The duel step (#1670, alone, or with enter, and never beside another step) fights troop A against troop B for the balance runs: --steps roles_duel --duel <a>,<count>,<b>,<count>[,player|enemy[,charge|wall]].
+The fifth word is the side A stands on (default player); a sixth word wall puts A in Shield Wall at its own place while B charges (#1738, #1740; default charge). Repeat --duel for more battles: they run one after the other in one game (#1678), each in a mission of its own, and the arm file has one duel
 line for each. Each count is a whole number from 1 to 99. The game fields the two troops alone, moves the hero behind his own side and out of every count, orders both sides to charge, watches until
 a side has no fighting man left or 150 mission seconds, and writes one line with both sides' numbers for each battle. --fixed-step-ms N makes every frame add N mission milliseconds, so the battle runs
 as fast as the PC draws frames, and --no-draw leaves the scene out of the frames. The wrapper refuses the step without a battle, and these flags without the step; the game refuses an id it does not
@@ -265,10 +265,12 @@ KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + R
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")
 
-# The duel's counts, ids and sides, the game's rules (Main/Features/TroopRoles/DuelTrialRules.cs MaxCount, IdProblem and Row), so the wrapper refuses what the game would.
+# The duel's counts, ids, sides and orders, the game's rules (Main/Features/TroopRoles/DuelTrialRules.cs MaxCount, IdProblem and Row), so the wrapper refuses what the game would.
 MAX_DUEL_COUNT = 99
 DUEL_ID = re.compile(r"[A-Za-z0-9_.-]+")
 DUEL_SIDES = ("player", "enemy")
+# The order of A (#1738, #1740): charge, the default, which the arm line leaves out, or wall, A in Shield Wall at its own place while B charges.
+DUEL_ORDERS = ("charge", "wall")
 # The range of the fixed step, the game's (CommandTrialOptions.cs MinFixedStepMs and MaxFixedStepMs).
 MIN_STEP_MS, MAX_STEP_MS = 1, 50
 
@@ -846,20 +848,24 @@ EPILOG = (
 
 
 def duel_row(text):
-    """One battle, a,count_a,b,count_b[,player|enemy], as the arm file writes it: trimmed, with its side. Refuses what the game would."""
+    """One battle, a,count_a,b,count_b[,player|enemy[,charge|wall]], as the arm file writes it: trimmed, with its side, and with the order of A only when it is wall.
+    An empty side is the player's and an empty order is charge, as the game reads them. Refuses what the game would."""
     parts = [part.strip() for part in text.split(",")]
-    if len(parts) not in (4, 5):
-        raise argparse.ArgumentTypeError(f"{text!r} is not a,count_a,b,count_b[,player|enemy]")
+    if len(parts) not in (4, 5, 6):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a,count_a,b,count_b[,player|enemy[,charge|wall]]")
     for troop in parts[0], parts[2]:
         if not DUEL_ID.fullmatch(troop):
             raise argparse.ArgumentTypeError(f"{troop!r} is not a troop id")
     for count in parts[1], parts[3]:
         if not re.fullmatch(r"[0-9]+", count) or not 1 <= int(count) <= MAX_DUEL_COUNT:
             raise argparse.ArgumentTypeError(f"a duel count is a whole number from 1 to {MAX_DUEL_COUNT}, not {count!r}")
-    side = parts[4] if len(parts) == 5 else DUEL_SIDES[0]
+    side = parts[4].lower() if len(parts) >= 5 and parts[4] else DUEL_SIDES[0]
     if side not in DUEL_SIDES:
-        raise argparse.ArgumentTypeError(f"the side of A is {' or '.join(DUEL_SIDES)}, not {side!r}")
-    return ",".join((parts[0], str(int(parts[1])), parts[2], str(int(parts[3])), side))
+        raise argparse.ArgumentTypeError(f"the side of A is {' or '.join(DUEL_SIDES)}, not {parts[4]!r}")
+    order = parts[5].lower() if len(parts) == 6 and parts[5] else DUEL_ORDERS[0]
+    if order not in DUEL_ORDERS:
+        raise argparse.ArgumentTypeError(f"the order of A is {' or '.join(DUEL_ORDERS)}, not {parts[5]!r}")
+    return ",".join((parts[0], str(int(parts[1])), parts[2], str(int(parts[3])), side) + ((order,) if order != DUEL_ORDERS[0] else ()))
 
 
 def step_ms(text):
@@ -876,7 +882,7 @@ def step_ms(text):
 def duel_problem(known, steps):
     """Why the duel flags cannot run, or None: the duel step needs a battle, and the flags need the duel step."""
     if "roles_duel" in steps:
-        return None if known.duel else "roles_duel needs --duel a,count_a,b,count_b[,player|enemy], once for each battle"
+        return None if known.duel else "roles_duel needs --duel a,count_a,b,count_b[,player|enemy[,charge|wall]], once for each battle"
     given = [flag for flag, value in (("--duel", known.duel), ("--fixed-step-ms", known.fixed_step_ms), ("--no-draw", known.no_draw)) if value]
     return ", ".join(given) + " are read only by the roles_duel step; name it in --steps" if given else None
 
@@ -958,9 +964,9 @@ def build_parser():
                         + ". The mesh probe step runs only when named, with enter and --mesh-probe: " + ", ".join(MESH_PROBE_STEPS)
                         + ". The far_cost step runs only when named, alone or with enter and no other step: " + ", ".join(FAR_COST_STEPS)
                         + ". The helmets steps run only when named, alone, beside each other, or with enter only: " + ", ".join(HELMETS_STEPS))
-    parser.add_argument("--duel", type=duel_row, action="append", metavar="A,COUNT,B,COUNT[,SIDE]",
-                        help=f"roles_duel: one battle, two troop ids with their counts (1 to {MAX_DUEL_COUNT}) and the side A stands on, player (the defenders, the default) or enemy (the attackers); "
-                             "repeat it for more battles in the same game")
+    parser.add_argument("--duel", type=duel_row, action="append", metavar="A,COUNT,B,COUNT[,SIDE[,ORDER]]",
+                        help=f"roles_duel: one battle, two troop ids with their counts (1 to {MAX_DUEL_COUNT}) and the side A stands on, player (the defenders, the default) or enemy (the attackers), "
+                             "and the order of A, charge (the default) or wall (Shield Wall at its own place while B charges); repeat it for more battles in the same game")
     parser.add_argument("--fixed-step-ms", type=step_ms, help=f"roles_duel: the mission milliseconds each frame adds ({MIN_STEP_MS} to {MAX_STEP_MS}); default: real time")
     parser.add_argument("--no-draw", action="store_true", help="roles_duel: do not draw the scene")
     parser.add_argument("--mesh-probe", help="mesh_probe: a comma list of metamesh names that must exist; the picture shows whether they draw")

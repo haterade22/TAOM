@@ -3111,3 +3111,19 @@ The far_cost step compared each arm window with the mean of the baseline windows
 - **Why missed:** the design assumed a still field (AI paused, camera fixed), and every test used a flat or alternating baseline, so both noise terms gave the same answer. No test had a baseline that moved.
 - **Prevent:** when a delta is paired to cancel drift, compute its noise with the same pairing and the same lookup by position, so a gap drops the pair instead of widening it, and test it with a baseline that rises.
 - **Source:** #1745; far_cost run 20261204-134350 (#1718); the Codex blind review of the Gemini diff, finding 1.
+
+### A game run for an owed check counts only on a committed build (#1738, 2026-12-04)
+
+**Why missed:** five duel battles ran to settle #1738, #1739 and #1740 on a tree with an uncommitted driver change (the Shield Wall order of `roles_duel`). The log held all three pass lines, but `ingame_verdict.py` read the `[BuildStamp]` `296ceab65.dirty` and reported each check NOT REACHED, because no manifest sets `allow_dirty`. The run took the whole PC and a place in a game queue that three sessions shared, and it must run again on the committed tree.
+
+**Prevent:** when a run must settle a manifest, commit the change under test first (after its review gate), build from that commit, and only then claim the game. Run a dirty tree only for evidence a person reads, and say so in the report.
+
+**Source:** command-trial run `20261204-140230`; `tools/ingame_verdict.py`, the `allow_dirty` key.
+
+### A test run in one checkout blocks the deploy of another (#1743, 2026-12-04)
+
+**Why missed:** a full C# suite ran from one worktree while the next session in the game queue started its `build.ps1`. The deploy failed: the suite's test host (`testhost.net472.exe`) held `Bannerlord.ButterLib.dll` in `Modules/TAOM.Dependencies`, a folder that every checkout's build writes. One loader is `MapWarmupListGateTests`, which calls `Assembly.LoadFrom` on the DLLs there, and a loaded file stays locked until the test host ends. The known note named only a running Bannerlord as the holder of that lock.
+
+**Prevent:** a session that hands the game to the next one in a queue says whether a test run of its own is still in work and when it ends. A session about to deploy checks for a test host first, and waits for it.
+
+**Source:** the deploy failure that the #1743 session reported on 2026-12-04 at about 20:09 UTC (the test host of the duel-wall verify).

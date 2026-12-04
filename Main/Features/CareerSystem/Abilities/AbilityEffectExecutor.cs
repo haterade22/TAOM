@@ -73,6 +73,7 @@ public class AbilityEffectExecutor : IAbilityEffectExecutor
 
         var executor = _effectRegistry.GetExecutor(careerId);
         executor.Execute(context);
+        AbilitySelfHeal.Apply(template, context);
 
         // Issue #377 — start the ability's active window with the SAME duration that just
         // scheduled the buff restores, so CareerAbility.IsActive/ActiveProgress01 and the

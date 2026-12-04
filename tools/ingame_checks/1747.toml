@@ -1,0 +1,22 @@
+# In-game checks for #1747, read by tools/ingame_verdict.py. The taom.career.self-heal [Check] lines come from
+# HealCaster in Main/Features/CareerSystem/Abilities/MissionAbilityExecutionContext.cs, which runs when a cast's
+# template has a positive self_heal (only Nimrodel's Blessing, warden_ability, ships one). The id and the skip
+# reasons are consts in Main/Features/CareerSystem/Abilities/AbilitySelfHeal.cs. Pass: health rose. Skip: the
+# caster was at full health, dead, or owned by another co-op peer. Fail: the health write did not raise health.
+issue = 1747
+title = "Nimrodel's Blessing heals the caster"
+fixed_in = "487078ea5"   # the base on origin: the emitter ships with this manifest, so a build between them writes no line
+logs = ["taom"]
+
+[[check]]
+id = "taom.career.self-heal"
+needs = "as a Warden of Lorien hero, take damage in any battle or the arena, then cast Nimrodel's Blessing (V)"
+pass = ['\[Check\] id=taom\.career\.self-heal result=pass before=[\d.]+ after=[\d.]+ limit=[\d.]+']
+fail = ['\[Check\] id=taom\.career\.self-heal result=fail']
+absence = "not-reached"   # a session where nobody casts the Blessing while hurt proves nothing
+
+[[human]]
+claim = "the health bar rises by about 15% of maximum on the cast"
+
+[[human]]
+claim = "a hero of another Infantry career (for example Captain of Osgiliath) gains no health on the cast"

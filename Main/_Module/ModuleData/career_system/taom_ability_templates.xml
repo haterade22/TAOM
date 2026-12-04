@@ -316,11 +316,11 @@
   <AbilityTemplate id="warden_ability"
                    display_name="{=taom_ability_warden}Nimrodel's Blessing"
                    sprite="ability_warden_icon"
-                   cooldown="0" duration="8" radius="50"
+                   cooldown="0" duration="8" radius="50" self_heal="0.15"
                    cast_type="Instant" target_type="Self" crosshair_type="Self"
                    particle_effect="warden_particle"
                    sound_effect="warden_activate"
-                   tooltip="{=taom_ability_warden_tt}Invoke the waters of Nimrodel: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
+                   tooltip="{=taom_ability_warden_tt}Invoke the waters of Nimrodel: heal 15% of your maximum health, and you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 
   <AbilityTemplate id="galadhrim_archer_ability"
                    display_name="{=taom_ability_galadhrim_archer}Silver Rain"

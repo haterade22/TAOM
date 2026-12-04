@@ -6,6 +6,7 @@ using System.Linq;
 using System.Xml.Linq;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
+using TAOM.Core.Validation;
 using TAOM.Features.CareerSystem.Domain;
 
 namespace TAOM.Features.CareerSystem;
@@ -486,6 +487,7 @@ public class CareerConfigProvider : ICareerConfigProvider
                         ParticleEffect = el.Attribute("particle_effect")?.Value ?? "",
                         SoundEffect = el.Attribute("sound_effect")?.Value ?? "",
                         TooltipDescription = el.Attribute("tooltip")?.Value ?? "",
+                        SelfHeal = ParseSelfHeal(el, id),
                     };
 
                     _abilityTemplates[id] = template;
@@ -670,6 +672,17 @@ public class CareerConfigProvider : ICareerConfigProvider
         if (val == null) return defaultValue;
         return int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result)
             ? result : defaultValue;
+    }
+
+    private float ParseSelfHeal(XElement el, string templateId)
+    {
+        var raw = el.Attribute("self_heal")?.Value;
+        if (raw == null) return 0f;
+        if (float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+            && FiniteFloatValidator.IsFiniteInRange(value, 0f, 1f))
+            return value;
+        _logger.LogWarning($"CareerConfig: ability template '{templateId}' has self_heal='{raw}', which is not a share of maximum health from 0 to 1; it heals nothing");
+        return 0f;
     }
 
     private static float ParseFloat(XElement el, string attrName, float defaultValue)

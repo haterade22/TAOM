@@ -22,6 +22,8 @@ public sealed class AbilityTemplateData
     // and the entire feature was a no-op. Effective cooldown is floored at MinCooldownSeconds.
     public float CooldownReduction { get; set; }
 
+    public float SelfHeal { get; set; }
+
     public AbilityTemplateData() { }
 
     public AbilityTemplateData(AbilityTemplateData source)
@@ -35,5 +37,6 @@ public sealed class AbilityTemplateData
         SoundEffect = source.SoundEffect;
         TooltipDescription = source.TooltipDescription;
         CooldownReduction = source.CooldownReduction;
+        SelfHeal = source.SelfHeal;
     }
 }

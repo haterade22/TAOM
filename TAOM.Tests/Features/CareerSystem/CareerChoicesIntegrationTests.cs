@@ -51,6 +51,22 @@ public class CareerChoicesIntegrationTests
     // (activation blocked while the window is live, covered by its unit tests) is the real
     // protection; a data invariant here would either miss the case or fail on valid data.
 
+    // #1747: the Infantry executor is shared by many careers, so the heal rides on the template. Only
+    // Nimrodel's Blessing promises one ("the waters heal you"); a self_heal on another template is a
+    // balance change that needs its own text.
+    [TestMethod]
+    public void RealAbilityTemplates_OnlyWardenBlessingHealsTheCaster()
+    {
+        var doc = XDocument.Load(Path.Combine(ModuleDataPath, "career_system", "taom_ability_templates.xml"));
+        var healers = doc.Descendants("AbilityTemplate")
+            .Where(t => t.Attribute("self_heal") != null)
+            .Select(t => t.Attribute("id")!.Value)
+            .ToList();
+
+        CollectionAssert.AreEqual(new[] { "warden_ability" }, healers);
+        Assert.AreEqual(0.15f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+    }
+
     [TestMethod]
     public void RealChoicesXml_NoPassiveMagnitudeExceedsTheLoaderBound()
     {
