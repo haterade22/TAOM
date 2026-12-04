@@ -672,6 +672,28 @@ The other claims need a person in the game, a console command, a co-op session o
 
 **Castles, decided the same day** (decision `d-20261204161700-c992`): the castle part of "Siege length" now asks for a median of 14 days or more, not 26 to 32. The castles begin a siege with part of their store, so they starve before the simulator's full store would; castles that fall before towns match the order town above castle. **Edoras:** no change unless another AI camp breaks standing walls of level 2 or 3 before day 30; then the ledger needs a wall line between the start and the storm to find the cause.
 
+## Campaign B5: the decision tested (2026-12-04)
+
+Run 0 of PERF's slot 9: build `146599b5e` (it holds `print_clan_income` and `print_garrison`), new Gondor campaign, nobody plays, 201 days, saves on days 50, 57, 65, 80 and 200 (`taom.save_probe`). Folder `E:/Temp/scenario-runs/20261204-132223`. Another session's tests shared the CPU from about day 7 to 90; that changes the wall-clock time, not the campaign.
+
+| | B4 | B5 |
+|---|---|---|
+| Forts taken in 200 days (goal 40 to 70); first 100 days | 61; 32 | 52; 33 |
+| Town sieges lifted under half a day with no battle | 0 of 49 | 0 of 50 |
+| Town sieges ended by relief, no battle, sally, capture | 27, 12, 4, 6 | 24, 14, 6, 6 |
+| Longest town siege | 29.5 days | 38.9 days |
+| Castles taken after their food ran out, median (n) | 15.5 (37) | 18.1 (32) |
+| Small realms' homeland forts lost at least once, the rest | 12 against 15 percent | 12 against 14 percent |
+| Small realms' homeland forts held on day 200 | 52 of 58 | 51 of 58 |
+| Camps that left with no battle, of them during a home siege | 95, 84 | 82, 79 |
+| First capital lost; kingdoms destroyed | day 143; none | day 171; none |
+
+Decision `d-20261204160552-59b6` expected 40 to 70 captures and no town quick lift: both hold. The 38.9-day siege was Dunland at Grimslade (Rohan): the camp waited while the store fell from 1,300 to 420 and stormed on siege day 34.0 with 3.62 times the defence. One fed town fell to a storm before day 10 (Mordor at Aldburg, Rohan, day 7.9, 9.08 times); a town has no earliest storm day by design.
+
+**Walls, the second case.** Vorgavuld (level 2), full when Erebor's camp of 2,749 arrived, had walls 0.00 at the storm on siege day 16.8, after the camp grew to 5,557. With Edoras in B4 (19.7 days) that is two level-2 towns broken in about half the simulator's 31 days. Not the cause: more than four ranged engines (`SiegeEvent.MaximumAttackerRangedSiegeEngineCount` is 4), other damage values (only the base game's `siegeengines.xml` loads), or the ledger's wall value (the mean of all sections, as the simulator's both sections). The likely cause is the engineer's perks, which the simulator leaves out: reload +25 percent (Architectural Commissions), accuracy +10 percent (Foreman), fire engines +20 percent damage (Stonecutters or Siege Engineer), 1.65 times together and more with Masterwork. Which perks these two camps had is not in the log. No wall line is added to the ledger: it would show only which camp had which perk, and the perks are the game's own rule. The claim "no AI camp breaks standing walls of level 2 or 3 before about day 30" in `1688.toml` does not hold for a camp with a skilled engineer; changing it waits for the maintainer.
+
+**Claims B5 answers** (same method as B4): second army at a castle PASS (9 of 55 above 1.5 times); weak town siege PASS (52 town sieges, 3 towns in the first 100 days, no siege of a small realm's homeland town; how weak camps end UNVERIFIED); ledger order PASS (0 out of order; 35 of 35 captures and 173 of 173 lifts consistent); siege length PASS (castles 18.1 days; town storms at 3.62 to 9.08 times); storm caution and walls FAIL (Vorgavuld, above); Last Stronghold PASS (12 against 14 percent; storms on median day 18.9 against 12.4); no frozen map PASS (52 captures; fief changes in 16 of 21 ten-day buckets); after a sally NOT REACHED (all 20 sieges with a sally ended that day).
+
 ## Open
 
 - How the engine picks the winning behaviour (`AiPartyThinkBehavior.cs`): the highest score wins and
