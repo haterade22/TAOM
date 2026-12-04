@@ -2194,25 +2194,29 @@ class CampaignLoadTests(unittest.TestCase):
                 out = io.StringIO()
                 fake_now, fake_sleep, _ = self.make_fake_clock()
                 try:
-                    with mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})), \
-                            mock.patch.object(rs, "save_folder", return_value=saves_dir), \
-                            mock.patch.object(rs, "staged_save_name", return_value=LOAD_SAVE_NAME), \
-                            mock.patch.object(rs, "show_results", lambda *a: None), \
-                            mock.patch.object(runner, "launch_modules", return_value=["Native", "TAOM"]), \
-                            mock.patch.object(runner, "game_dir", return_value=game_dir), \
-                            mock.patch.object(runner, "my_documents", return_value=docs_dir), \
-                            mock.patch.object(runner, "inspect_environment", return_value=(docs_dir / "engine_config.txt", game_dir)), \
-                            mock.patch.object(runner, "preflight", return_value=[]), \
-                            mock.patch.object(runner, "reset_safely_exited", lambda *a: None), \
-                            mock.patch.object(runner.subprocess, "Popen", return_value=fake_proc), \
-                            mock.patch.object(runner, "safe_watch", fake_watch), \
-                            mock.patch.object(runner, "scan_crash", return_value=None), \
-                            mock.patch.object(runner, "collect", fake_collect), \
-                            mock.patch.object(runner, "convert_screenshots", lambda *a: 0), \
-                            mock.patch.object(Path, "unlink", locked_unlink), \
-                            mock.patch.object(rs.time, "monotonic", fake_now), \
-                            mock.patch.object(rs.time, "sleep", fake_sleep), \
-                            contextlib.redirect_stdout(out):
+                    with contextlib.ExitStack() as patches:
+                        for patch in (
+                                mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})),
+                                mock.patch.object(rs, "save_folder", return_value=saves_dir),
+                                mock.patch.object(rs, "staged_save_name", return_value=LOAD_SAVE_NAME),
+                                mock.patch.object(rs, "show_results", lambda *a: None),
+                                mock.patch.object(runner, "launch_modules", return_value=["Native", "TAOM"]),
+                                mock.patch.object(runner, "game_dir", return_value=game_dir),
+                                mock.patch.object(runner, "my_documents", return_value=docs_dir),
+                                mock.patch.object(runner, "inspect_environment", return_value=(docs_dir / "engine_config.txt", game_dir)),
+                                mock.patch.object(runner, "preflight", return_value=[]),
+                                mock.patch.object(runner, "reset_safely_exited", lambda *a: None),
+                                mock.patch.object(runner.subprocess, "Popen", return_value=fake_proc),
+                                mock.patch.object(runner, "safe_watch", fake_watch),
+                                mock.patch.object(runner, "scan_crash", return_value=None),
+                                mock.patch.object(runner, "collect", fake_collect),
+                                mock.patch.object(runner, "convert_screenshots", lambda *a: 0),
+                                mock.patch.object(Path, "unlink", locked_unlink),
+                                mock.patch.object(rs.time, "monotonic", fake_now),
+                                mock.patch.object(rs.time, "sleep", fake_sleep),
+                        ):
+                            patches.enter_context(patch)
+                        patches.enter_context(contextlib.redirect_stdout(out))
                         code = rs.main(["--kind", "campaign-load", "--save", str(sav), "--runs-root", str(runs_dir), "--require-idle-minutes", "0"])
                 finally:
                     for name, value in saved.items():
