@@ -50,7 +50,8 @@ silenced_examples = [  # changed lines that the pattern must catch; a test holds
     "-def test_old():", "-  it('keeps the order', () => {", "+@pytest.mark.skip", "+        self.skipTest('x')", "+  it.skip('keeps the order', () => {",
     "-    assert total == 3", "-        self.assertEqual(a, b)", "-        Assert.AreEqual(1, actual);", "-  expect(result).toBe(true);",
 ]
-# The run may never change these although a glob above matches them: the commit check and this tool's tests.
+# The run may never change these although a glob above matches them: the commit check, this tool's tests, and each script that
+# a git hook runs from the worktree (the publish commit runs the hooks, also under "draft").
 locked = ["tools/check_public_text.py", "tools/tests/test_review_refresh.py", "tools/tests/test_review_tools.py"]
 
 [claude]
