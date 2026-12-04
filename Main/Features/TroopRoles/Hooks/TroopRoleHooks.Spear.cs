@@ -92,11 +92,14 @@ public static partial class TroopRoleHooks
 
     /// <summary>
     /// Counts a melee polearm thrust by a troop with a reach on a man on foot, from the facts the damage hook already holds (the caller has tested the reach). The tip is not tested: the count says whether a thrust the
-    /// reach could act on happened. Cost: a few field reads of the attack and collision structs, the one the caller took of the weapon class, and an Interlocked add when it counts; no native call.
+    /// reach could act on happened. A call that struck no agent (a crush-through call, #1735, <see cref="Landed"/>) is not counted. Cost: a few property reads of the attack
+    /// and collision structs (each read copies the collision struct: its getters are not readonly), the one the caller took of the weapon class, and an Interlocked add
+    /// when it counts; no native call.
     /// </summary>
     internal static void NoteReachThrust(TroopRoleRuntime runtime, TroopTraits attacker, in AttackInformation attack, in AttackCollisionData collision, ulong weaponClassBit)
     {
-        if (attacker.Reach != null && !collision.IsMissile && collision.StrikeType == (int)StrikeType.Thrust && attack.IsVictimAgentHuman && !attack.IsVictimAgentMount
+        if (attacker.Reach != null && !collision.IsMissile && Landed(in collision)
+            && collision.StrikeType == (int)StrikeType.Thrust && attack.IsVictimAgentHuman && !attack.IsVictimAgentMount
             && !attack.DoesVictimHaveMountAgent && SpearRules.IsPolearm(weaponClassBit))
             runtime.Telemetry.CountReachThrust();
     }

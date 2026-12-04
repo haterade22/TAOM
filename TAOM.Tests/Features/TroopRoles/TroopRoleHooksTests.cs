@@ -242,7 +242,7 @@ public class TroopRoleHooksTests
         var runtime = NewRuntime(Config(), live: true);
         TroopRoleHooks.Runtime = runtime;
         var attack = ChargerAttack(speed: 6f);
-        var collision = CollisionDataFixture.With(isColliderAgent: true);
+        var collision = CollisionDataFixture.With(isColliderAgent: true, collisionResult: CombatCollisionResult.StrikeAgent);
 
         TroopRoleHooks.ScaleDamage(in attack, in collision, 100f);
 
@@ -255,12 +255,28 @@ public class TroopRoleHooksTests
     }
 
     [TestMethod]
+    public void ScaleDamage_AMeleeCallThatLandsNoStrike_ScalesAsBefore_ButCountsOnlyTheCall()
+    {
+        // #1735: a crush-through contact that touches no agent asks the model (v1.5.7 Mission.cs:5387) and makes no blow (5422); in the troll battles
+        // of 2026-12-04 every such call carried CombatCollisionResult.None, the fixture's default.
+        var runtime = NewRuntime(Config(), live: true);
+        TroopRoleHooks.Runtime = runtime;
+        var attack = ChargerAttack(speed: 6f);
+        var unlanded = CollisionDataFixture.With(isColliderAgent: true);
+
+        Assert.AreEqual(140f, TroopRoleHooks.ScaleDamage(in attack, in unlanded, 100f), Delta, "the arithmetic is unchanged; the engine throws the result away");
+
+        var s = runtime.Telemetry.Snapshot();
+        Assert.AreEqual((1L, 0L, 0L), (s.Calls, s.Scaled, s.Charge));
+    }
+
+    [TestMethod]
     public void ScaleDamage_BlockedBlow_CountsTheCallAndNothingElse()
     {
         var runtime = NewRuntime(Config(), live: true);
         TroopRoleHooks.Runtime = runtime;
         var attack = ChargerAttack();
-        var blocked = CollisionDataFixture.With(isColliderAgent: true, attackBlockedWithShield: true);
+        var blocked = CollisionDataFixture.With(isColliderAgent: true, attackBlockedWithShield: true, collisionResult: CombatCollisionResult.StrikeAgent);
 
         TroopRoleHooks.ScaleDamage(in attack, in blocked, 100f);
 

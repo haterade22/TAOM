@@ -41,7 +41,7 @@ internal static class OutnumberedTrialRules
     /// <summary>The ratio from which a team is outnumbered, as Last Stand's entry names it: the player's side must have been read at this or more.</summary>
     internal const float RequiredRatio = 2f;
 
-    /// <summary>Blows that reached the damage hook: with this many the melee is on, and its picture is taken.</summary>
+    /// <summary>Damage-model calls that reached the damage hook, a crush-through contact with no blow included: with this many the melee is on, and its picture is taken.</summary>
     internal const long PictureCalls = 40;
 
     /// <summary>Real seconds after the charge at which the picture is taken whatever the counts say.</summary>

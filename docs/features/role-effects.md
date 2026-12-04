@@ -297,6 +297,7 @@ number), and the damage and fear hooks read it without a lock. Until the first m
 **Cost (estimated, not measured):** a melee blow asks one more table read, about 10 nanoseconds. A hit from the saddle that wounds draws at most one number.
 
 **The check line** `taom.troop-roles.charged` says `rolls= won= shaken= morale= weaker=`. Fewer shaken than won is normal: the man died, or two riders won in the same frame.
+`weaker` counts only a melee call that struck an agent (#1735): a crush-through call is weakened too, but no blow follows it.
 
 **Undo:** delete the `unsteady` rows in `troop_roles.json`. The one place for every fear stays.
 
@@ -978,6 +979,8 @@ the default). No new campaign is needed.
 
 ## Changelog
 
+- 2026-12-04 (#1735): `weaker=` on `taom.troop-roles.charged` counts only a melee call that struck an agent, as the damage line does
+  ([troop-roles.md](troop-roles.md)).
 - 2026-12-04 (#1737 to #1740): #1690, #1719 and #1727 closed. Their four checks that no battle had reached moved to one issue each, with its own manifest:
   `1737.toml` (`career`), `1738.toml` (`morale-walled`), `1739.toml` (`reckless`) and `1740.toml` (`shield.held`, [troop-roles.md](troop-roles.md)). Four lines at a
   battle's end say why each was not reached: `walls`, `holds`, `rage` and `career-lead` ("How to verify in game", step 1). 32 check lines at a mission's end now.

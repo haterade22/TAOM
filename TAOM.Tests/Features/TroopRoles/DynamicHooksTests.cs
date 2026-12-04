@@ -86,7 +86,7 @@ public class DynamicHooksTests
     {
         var runtime = NewRuntime(Config());
         TroopRoleHooks.Runtime = runtime;
-        var collision = CollisionDataFixture.With(isColliderAgent: true);
+        var collision = CollisionDataFixture.With(isColliderAgent: true, collisionResult: CombatCollisionResult.StrikeAgent);
         var hurt = Attack("hurt", "plain", attackerHealth: 0.3f);
         var healthy = Attack("hurt", "plain", attackerHealth: 0.9f);
 
@@ -148,7 +148,7 @@ public class DynamicHooksTests
     {
         var runtime = NewRuntime(Config());
         TroopRoleHooks.Runtime = runtime;
-        var collision = CollisionDataFixture.With(isColliderAgent: true);
+        var collision = CollisionDataFixture.With(isColliderAgent: true, collisionResult: CombatCollisionResult.StrikeAgent);
         var attack = Attack("mighty", "plain");
 
         Assert.AreEqual(110f, TroopRoleHooks.ScaleDamage(in attack, in collision, 100f), Delta);

@@ -987,7 +987,9 @@ charge are declined as for the other damage traits. The knockdown, knock-back, d
 "Might: +25% melee damage", "Might: 30% less melee damage", "Resists cutting blows: 20% less damage" and "Weak to missiles: takes 50%
 more damage".
 
-**Check lines.** `taom.troop-roles.damage` ends `... weak=<n> might=<n> resist=<n> dynamic=<n> bane=<n> ram=<n> mountweak=<n>` (blows whose damage might or resist changed, since slice 3 the blows a dynamic rule changed, since slice 8 the blows a bane changed, and since #1670 slice 3 the horse charges a ram raised and the missiles at a mount a weakness raised). The
+**Check lines.** `taom.troop-roles.damage` ends `... weak=<n> might=<n> resist=<n> dynamic=<n> bane=<n> ram=<n> mountweak=<n>` (blows whose damage might or resist changed, since slice 3 the blows a dynamic rule changed, since slice 8 the blows a bane changed, and since #1670 slice 3 the horse charges a ram raised and the missiles at a mount a weakness raised). Since 2026-12-04 (#1735) a melee call that struck no agent counts
+as a call only: a crush-through contact that touches no agent asks the damage model (v1.5.7 Mission.cs:5387) and makes no blow
+(5422); in the troll battles of 2026-12-04 each such call carried `CombatCollisionResult.None`. Its damage is still scaled, and thrown away. A missile is counted as before. The
 command trial's verdict line has `might=<n> resist=<n> dynamic=<n>` after `weak=<n>`.
 
 **Rally sources spread over frames.** `RallyPulseScheduler` gives the n-th source added an offset of `n mod 10` tenths of a second off
@@ -1595,7 +1597,7 @@ A 0.08 penetration means a man of 100 health whose resistance is 0.15 (Custom Ba
 
 A skip carries the counts too: `[Check] id=taom.troop-roles.spear result=skip reason=<no-spear-blows|none-fired> set_blows=<n> ... nontip_blows=<n>`. `none-fired` means a reach troop thrust or the engine asked for his penetration (`reach_thrusts` or `reach_asks` above 0) and nothing fired; `no-spear-blows` means neither. A pass is `[Check] id=taom.troop-roles.spear result=pass set_blows=<n> ... nontip_blows=<n>`. Rear rolls and non-tip blows alone no longer pass the line.
 
-`set_blows` is the blows a set spear raised, `rear_rolls` the rolls drawn once every condition held, `rears` the rolls that reared, `reach_thrusts` the melee polearm thrusts of a troop with a reach on a human on foot (counted in the damage hook, so a shield-blocked thrust, a fall and a horse charge are left out, and a thrust that missed with the tip counts), `reach_asks` the times the engine asked `GetKnockBackPenetration` for a troop with a reach and a polearm, before the thrust and tip tests, `reach_knockbacks` the knock-back decisions in which a reach raised the penetration, and `nontip_blows` the non-tip thrusts a reach raised. `reach_knockbacks` counts decisions the seam entered, not men pushed: nothing at the seam sees the engine's answer, and a count of pushes would need the same decision made twice. The roles battle's verdict line carries `set_blows=<n> rears=<n> reach_knockbacks=<n>` right after `poison_health=<x.x>`. The damage line is unchanged.
+`set_blows` is the blows a set spear raised, `rear_rolls` the rolls drawn once every condition held, `rears` the rolls that reared, `reach_thrusts` the melee polearm thrusts of a troop with a reach on a human on foot (counted in the damage hook, so a shield-blocked thrust, a fall, a horse charge and, since #1735, a call that struck no agent are left out, and a thrust that missed with the tip counts), `reach_asks` the times the engine asked `GetKnockBackPenetration` for a troop with a reach and a polearm, before the thrust and tip tests, `reach_knockbacks` the knock-back decisions in which a reach raised the penetration, and `nontip_blows` the non-tip thrusts a reach raised. `reach_knockbacks` counts decisions the seam entered, not men pushed: nothing at the seam sees the engine's answer, and a count of pushes would need the same decision made twice. The roles battle's verdict line carries `set_blows=<n> rears=<n> reach_knockbacks=<n>` right after `poison_health=<x.x>`. The damage line is unchanged.
 
 Encyclopedia lines (the English text of each key):
 
@@ -2181,7 +2183,7 @@ the encyclopedia line, and gets neither morale by tier nor the vanguard until th
 | Fact | Meaning |
 |---|---|
 | `live` | The gate of the mission was open |
-| `calls` | Blows that reached the damage hook |
+| `calls` | Damage-model calls that reached the damage hook, a crush-through contact with no blow included |
 | `scaled` | Blows whose damage a trait changed; `charge`, `bonus`, `weak`, `might`, `resist` and `dynamic` count the rule that did it |
 | `ward_rolls`, `warded` | Missile hits on a soldier with a ward chance and a shield in hand, and the ones the ward stopped |
 | `kd_rolls`, `knockdowns` | Charge knockdown rolls and the ones that knocked a soldier down |
@@ -2215,7 +2217,7 @@ The feature writes the `taom.troop-roles.*` check lines itself when the mission 
 | Fact | Meaning |
 |---|---|
 | `live` | The gate of the mission was open |
-| `calls` | Blows that reached the damage hook |
+| `calls` | Damage-model calls that reached the damage hook, a crush-through contact with no blow included |
 | `dynamic` | Blows whose damage a dynamic rule changed; `might` and `resist` count the blows each factor changed |
 | `player_ratio` | The highest ratio of enemy soldiers to own that the board gave the player's team in the reads of the watch; the reads that are not a number are left out, and `nan` means every read was one. It comes from `TeamBattleBoard.RatioOf`, a read of the board the ticker fills twice a second |
 | `board_ticks` | Runs of the board's ticker |
@@ -2267,8 +2269,8 @@ The slowest rally frame came 4.4 s after the gate in four runs with different ro
 | Fact | Meaning |
 |---|---|
 | `live` | The gate of the mission was open |
-| `calls` | Blows that reached the damage hook |
-| `reach_thrusts` | Melee polearm thrusts by a troop whose profile has a reach, on a human on foot, counted in the damage hook after its shield and fall tests; a thrust that missed with the tip counts too |
+| `calls` | Damage-model calls that reached the damage hook, a crush-through contact with no blow included |
+| `reach_thrusts` | Melee polearm thrusts by a troop whose profile has a reach, on a human on foot, counted in the damage hook after its shield and fall tests; a thrust that missed with the tip counts too, a call that struck no agent does not (#1735) |
 | `reach_asks` | Times the engine asked `GetKnockBackPenetration` for a troop with a reach and a polearm, counted before the thrust and tip tests |
 | `reach_knockbacks` | The asks in which the reach raised the penetration (decisions, not men pushed) |
 | `nontip_blows` | Thrusts that missed with the tip and whose damage the reach raised |
@@ -2512,6 +2514,7 @@ Two traits on the crush-through seam (`DecideCrushedThrough` in both damage mode
 - 2026-12-04 (#1680): the range check line reads a longbowman built after the gate (`RangeProbeQueue`, one waiting soldier of each troop, `RangeProbeRunner`, `TroopRoleHooks.ProbeRangeAfterGate`). Before it, the line could only read a soldier on the field at the gate's first tick, and a battle has none then, so every line skipped.
 - 2026-12-04 (#1730, the maintainer's word): the override of `urukhai_berserker` names no weight, so his kit gives it. His fixed look (the berserker skirt, light leather gloves and light shoes, 50 armour by `troop_roles.py --report isengard`) reads light; the override made him heavy. He loses the heavy row (stamina pool and regen 0.9, missile ward 0.1, knockdown resist 20% and stagger resist 15%, which Isengard's legendary tier for heavy scales by 1.5, the stamina penalty excepted) and takes the light row (stamina pool 1.15 and regen 1.25, which Isengard's uncommon tier for light scales by 1.15). His function, his demoralize and frenzy rows and his Unique tier stay. The Fords of War twin `fow_urukhai_berserker` takes the same look; it has no row in `troop_roles_generated.json`.
 - 2026-12-04 (#1740): the `shield.held` check moved from `tools/ingame_checks/1727.toml` to `1740.toml` when #1727 closed, and the line `taom.troop-roles.holds` counts every crushing verdict and why `holdBlock` did not hold one on a man who can hold his block.
+- 2026-12-04 (#1735): the blow counts of `ScaleDamage` (the damage line from `scaled` to `bane` and `mountweak`, the spear line's `set_blows`, `nontip_blows` and `reach_thrusts`, and the aura and rage blows) count only a missile or a melee call that struck an agent (`TroopRoleHooks.Landed`); `calls` and the horse charge's `ram` are as before. In the five troll battles of 2026-12-04, 197 of 202 `might` counts came from crush-through calls that hurt nobody.
 
 ## GitHub Issue
 

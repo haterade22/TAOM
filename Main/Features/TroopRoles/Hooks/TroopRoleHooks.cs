@@ -75,7 +75,7 @@ public static partial class TroopRoleHooks
         var bane = BaneOf(runtime, in attack);
         var unsteady = UnsteadyMeleeOf(runtime, in attack, in collision);
         if (!attacker.HasAttackerTraits && !victim.HasVictimTraits && rage == 0f && auraMelee == 0f && bane == 0f && mountWeak == 0f)
-            return ApplyUnsteadyDamage(runtime, damage, unsteady);
+            return ApplyUnsteadyDamage(runtime, damage, unsteady, Landed(in collision));
         if (attack.IsVictimAgentMount && !collision.IsMissile)
             beastProfile = runtime.ProfileOf(attack.VictimRiderAgentCharacter);
         var blow = BlowOf(in attack, in collision, WeaponBitOf(in attack), beastProfile.Function == TroopRoleFunction.Beast);
@@ -91,8 +91,10 @@ public static partial class TroopRoleHooks
         {
             scaled = runtime.Service.ScaleDamage(attacker, victim, in blow, damage, out applied, rage, auraMelee, auraCharge, bane, mountWeak);
         }
-        runtime.Telemetry.CountBlow(applied, scaled != damage);
-        return ApplyUnsteadyDamage(runtime, scaled, unsteady);
+        var landed = Landed(in collision);
+        if (landed)
+            runtime.Telemetry.CountBlow(applied, scaled != damage);
+        return ApplyUnsteadyDamage(runtime, scaled, unsteady, landed);
     }
 
     /// <summary>
@@ -225,6 +227,14 @@ public static partial class TroopRoleHooks
 
     private static bool Declined(in AttackCollisionData collision) =>
         collision.AttackBlockedWithShield || collision.IsFallDamage || collision.IsHorseCharge;
+
+    /// <summary>
+    /// Whether a damage call is one the counts take (#1735): a missile, or a melee call that struck an agent. A crush-through contact that touches no agent
+    /// asks the damage model (v1.5.7 Mission.cs:5387) and makes no blow (5422); in the troll battles of 2026-12-04 each such call carried
+    /// <c>CombatCollisionResult.None</c>. Such a call still scales but is not counted. The collision result of a missile is not read: it is counted as before.
+    /// </summary>
+    internal static bool Landed(in AttackCollisionData collision) =>
+        collision.IsMissile || collision.CollisionResult == CombatCollisionResult.StrikeAgent;
 
     /// <summary>The engine's own pairing, as CustomAgentApplyDamageModel reads it: a mount's blow is its rider's.</summary>
     private static BasicCharacterObject? AttackerCharacter(in AttackInformation attack) =>
