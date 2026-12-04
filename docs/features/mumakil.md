@@ -198,6 +198,14 @@ Nothing about the mumakil reintroduces the old failure. The deadband correction 
 is authored at ELEPHANT scale (basemesh x +-0.83, z to 3.00, the same as the elephant's); the 3.0x comes from the
 Horse item's `BodyLength=300` at runtime.
 
+**Distance levels (2026-12-04, #1676).** In the live package `Assets/creature/mumakil/sk_mumakil_harad_01_geo.tpac` the
+tower draws 221,119 triangles at level 0 instead of 442,242: `tools/tpac_mesh_levels.py` renumbered the Kit's old
+level 1 to level 0 ([kitless-mesh-export.md](kitless-mesh-export.md), "Fewer triangles by renumbering levels"). Levels
+1 to 5 are the same meshes as before. The crew battle on the new package passed (run `20261204-170908`, trunk
+`cb2b5ae1b`): eight seats, every archer shot, no rescue, 206 m walked, and the tower complete in all three pictures. A
+Kit import of the old FBX brings the heavy level back, and the `mesh-levels` gate of `tools/data_gates.py` then fails.
+The look inside 15 m is the maintainer's.
+
 | Deck | z authored | z in game (3.0x) | Standable area inside the walls, in game | Capacity at the 0.74 m rule |
 |---|---|---|---|---|
 | Main | 3.00 m | 9.00 m | 15.0 m2 | 47 |
