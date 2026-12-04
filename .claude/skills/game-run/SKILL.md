@@ -46,9 +46,15 @@ next step of your task depend on this result?
 - **No:** do not run yet. Write the owed check down where the run will find it (its manifest under `tools/ingame_checks/`, or a line
   in your task list), go on with your tasks and sub-tasks, and do one run at the end that covers every check you collected.
 
-Either way, one run proves as much as it can. Before Phase 4, list what else is owed with
-`python tools/ingame_verdict.py --owed`, and choose the driver, scene and arguments that reach the most of those checks beside your
-own. A longer run that settles five checks beats five runs.
+Either way, one run proves as much as it can (Mike, 2026-12-03: "Why do 10 runs, if I can get what I need from 1? I always want
+to use the least amount of resources to accomplish my task."). This holds for every Bannerlord run, also a film, perf or
+campaign run that skips this skill. Before Phase 4:
+
+1. List what else is owed with `python tools/ingame_verdict.py --owed`, and the questions your own task will ask next.
+2. For each one that no driver step, self-check or recorder answers yet, add that step, check or recorder now. A check added
+   before the launch costs minutes; a second run costs the whole PC.
+3. Choose the driver, scene and arguments that reach the most of those checks beside your own. A longer run that settles five
+   checks beats five runs.
 
 **A series is few runs that each record everything** (Mike, 2026-12-02, about a plan of 38 runs that became 6). List the questions
 first. Turn on every profiler and recorder that one run can carry, and put two subjects in one battle (`roles_duel` takes two troops).

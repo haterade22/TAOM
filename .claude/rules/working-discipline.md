@@ -5,7 +5,7 @@
 With no fresh user prompt, continue established work; don't start new work.
 
 - Continue what is already in motion: failing CI, open review threads, a feature with a clear next
-  step, a flagged cleanup. Save new ideas ("we could also refactor X") for the next interactive turn.
+  step, a flagged cleanup. Save new ideas for the next interactive turn.
 - Reversible local actions (edits, tests, builds) are fine. Irreversible or shared ones (push, PR,
   branch delete, posting a comment) need authorization given for this run.
 - A `/manage` run the maintainer started (ADR-015) is the exception to both lines above: selecting
@@ -14,8 +14,8 @@ With no fresh user prompt, continue established work; don't start new work.
 - Write the record after each result, not at the end: the job's doc, the lessons file, the resume card and
   the loop's state file. A run can stop at any moment (Mike, 2026-11-24).
 - Once the run is established, never stop to ask "should I keep going?"; the user may be away. End
-  only when the work is done, blocked, or the no-progress breaker below trips. Out of obvious
-  steps, re-read the transcript and recombine near-misses.
+  only when the work is done or the no-progress breaker below trips; while all is blocked, watch the
+  blockers. Out of obvious steps, re-read the transcript and recombine near-misses.
 - A trivial failure (typo, missing import, a flake): fix and retry. The same failure twice: consult
   `architect` once. A broken approach: record the outcome (commit body, log) and move on.
 - No-progress breaker: a work-driving `/loop` or wakeup ends each work tick with

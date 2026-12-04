@@ -55,7 +55,8 @@ any other step. What no description carries:
 
 - **Reflex gates:** `/investigate` on any crash, exception or "why is this broken" (never debug ad
   hoc); `/deep-review` before every commit touching C# or XML/XSLT; `/verify` before claiming done;
-  `/localize` for new player-facing text.
+  `/localize` for new player-facing text; before any Bannerlord run, `/game-run` Phase 1 (one run
+  carries every check it can).
 - **Build error** (`error CS####`): fix it within the retry budget in
   `docs/ai-includes/agent-operating-manual.md`. Missing TaleWorlds type: `taom-src`. Budget spent:
   `/investigate`.
