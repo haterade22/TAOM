@@ -3058,3 +3058,9 @@ Ride to Ruin and Keep Watch kept a target that had gone out of reach as long as 
 - **Why missed:** the assertion described the result that the old rule gave, and not the state in which it applies. A second rule with the same result then satisfies it.
 - **Prevent:** a rule that the shared cases must hold gets a fixed case next to the random ones (`weak_relief` in `build_case`), and its assertion names the inputs of the rule (the move, the strength against the limit) as well as the result. After a change of the draws, set each weight to another value once: the fixture must change for each of them.
 - **Source:** tooling lens of the review "who may join a castle siege", [review log](../REVIEW-LOG.md), 2026-12-03.
+
+### A re-run of the worst cases takes its "before" numbers from every earlier row of those cases, never from the list that picked them (#1678, 2026-12-04)
+Four Uruk-hai pairs of the duel simulator were picked from a list of the worst residuals, and the comparison took its "before" column from that same list. It gave 20.6 men RMS before #1727 and 15.0 after, and the first #1678 comment of 2026-12-04 read that as a fall. With every role set of the four pairs the "before" figure is 15.8 men: no change.
+- **Why missed:** the list that chose the pairs was also the source of their old numbers, so the old numbers were the extreme ones (regression to the mean), and its top-N cut dropped the milder rows of the same pairs.
+- **Prevent:** when a re-run checks cases chosen for being extreme, take the "before" numbers from an uncut query of those cases (all rows, no top-N), and say in the result that the cases were chosen as the worst.
+- **Source:** the #1678 comment of 2026-12-04, corrected within the hour; `band_worst.py` in the band scripts that `docs/features/troop-duel-calculator.md` names.
