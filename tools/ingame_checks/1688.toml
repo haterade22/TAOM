@@ -235,4 +235,4 @@ claim = "#1689: the villages of a castle under siege make the base amount until 
 claim = "#1689: the culture page shows Granaries of the South, Horse Herds of the Mark, Forges of Isengard, and Forges and Farmlands under their cultures"
 
 [[human]]
-claim = "#1689: after 200 to 250 campaign days the median daily income of AI clans with castles only is 50 to 90 percent of that of clans with a town"
+claim = "#1689: after 200 to 250 campaign days the median daily income of AI clans with castles only is 50 to 90 percent of that of clans with a town ('ratio' of the [ClanIncome] line that taom.print_clan_income prints on a day-200 save; read 'fief_ratio' beside it, docs/features/fort-production.md step 4)"

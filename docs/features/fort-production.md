@@ -91,6 +91,7 @@ The Gondor, Isengard and Mordor feats are listed in `taom_spcultures.xml`. Rohan
 | `Main/Features/CulturalFeats/VillageProductionClassifier.cs` | Category id to item class |
 | `Main/Features/CulturalFeats/CulturalFeatsService.cs` | `ApplyVillageProductionFeats` |
 | `Main/_Module/ModuleData/configs/fort_production.json` | Config |
+| `Main/Features/FortProduction/Cheats/ClanIncomeCheats.cs`, `ClanIncomeReport.cs` | `taom.print_clan_income` (read-only): the engine reads and the report |
 
 ## Dependencies
 
@@ -105,6 +106,7 @@ The Gondor, Isengard and Mordor feats are listed in `taom_spcultures.xml`. Rohan
 - `TAOM.Tests/Features/FortProduction/ProductionFeatDataTests.cs`: the feat ids in `taom_spcultures.xml`, Nurn Farmlands gone, and an XSLT transform check that Rohan gets its feat while Khuzait keeps its vanilla animal feat.
 - `TAOM.Tests/Features/CulturalFeats/VillageProductionClassifierTests.cs`: category id to class.
 - `TAOM.Tests/Features/CulturalFeats/CulturalFeatsServiceTests.cs`: each kingdom feat applies to its classes only, Mordor grain gets the food factor once, factors add.
+- `TAOM.Tests/Features/FortProduction/ClanIncomeReportTests.cs`: the group of a clan, medians of odd, even and empty groups, the ratio and its guards, the `[ClanIncome]` line as a whole string in another culture, and the command's binding.
 
 ## How to verify in game
 
@@ -113,7 +115,7 @@ The Gondor, Isengard and Mordor feats are listed in `taom_spcultures.xml`. Rohan
 1. `taom.print_town_ledger` on a town bound to a garrisoned castle village: the `VillagerDelivery` line should show larger deliveries than a town with only town villages of the same type. Pass: higher per-village output. UNVERIFIED in game.
 2. Besiege the castle: its villages' output returns to the base rate while the siege lasts. A person has to look.
 3. Culture page: the four feat names show under their cultures (`Granaries of the South`, `Horse Herds of the Mark`, `Forges of Isengard`, `Forges and Farmlands`). UNVERIFIED that the page lists feats.
-4. Owed: an unattended campaign of 200 to 250 days. Signals: castle-only AI clans' median daily income against town-owning clans (healthy: 50 to 90 percent; overshoot: above 110), towns at zero gold, castle villages with no trade bound (overshoot: above 5 percent of castle villages). No tool counts these yet.
+4. Owed: an unattended campaign of 200 to 250 days. Signals: castle-only AI clans' median daily income against town-owning clans (healthy: 50 to 90 percent; overshoot: above 110), towns at zero gold, castle villages with no trade bound (overshoot: above 5 percent of castle villages). `taom.print_clan_income` prints all three, read-only. On a save of day 200: `python tools/run_scenario.py --kind campaign-load --save <file.sav> --days 1 --command "taom.print_clan_income"` (a `taom.*` command needs `cheat_mode = 1` in `engine_config.txt`), then read the `[ClanIncome]` line in the run's log. It counts the AI clans of a realm, not mercenaries in service or a player's clan. `ratio` uses the clan screen's income (`ClanFinanceModel.CalculateClanIncome` without withdrawals, so no expenses), which also holds the realm's support for a clan under 30,000 gold and the Realms tribute; both follow the clan's gold, not its fiefs. `fief_ratio` uses the fief income alone (tax, tariffs, projects and villages, `RealmsCampaign.FiefIncome`), which is what the castle bonus moves; read both.
 
 ## How to change a feat magnitude
 
@@ -130,6 +132,7 @@ Undo of a feat: remove its `<feat>` line from the culture in `taom_spcultures.xm
 ## Changelog
 
 - 2026-12-02: castle village bonus and the four kingdom production feats added; Nurn Farmlands removed.
+- 2026-12-04: `taom.print_clan_income`, which counts the signals of step 4 of "How to verify in game".
 
 ## GitHub Issue
 
