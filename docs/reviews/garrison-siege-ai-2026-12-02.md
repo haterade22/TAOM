@@ -473,6 +473,28 @@ finishes (camps that leave without a battle over 70).
 
 **Undo.** `CastleJoinOdds` 6 in the `Ladder` object of `army_targeting.json` and `stormEarliestDayCastle` 0 in `siege_clock.json`; restart the game.
 
+## Campaign B1: 200 days without the castle rules (2026-12-03)
+
+Build `d18f57577`: the tester build plus the relief rule of "When does a relief march?" and the key `rel`, without the two rules of the section above. New campaign, Gondor, nobody plays. Read with `tools/analyze_war_ledger.py`.
+
+| | Tester build, 100 days | B1, 200 days |
+|---|---|---|
+| Sieges started (towns) | 108 (9) | 265 (27) |
+| Forts taken (towns) | 30 (3) | 100 (6) |
+| Storms, before day 10 | 38, 16 | 116, 58 |
+| Early storms at a castle with food and men inside | 13 | 48 |
+| Castle storms whose camp grew above 1.5 times its start | 26 of 35 | 77 of 110 |
+| Median siege day of a taken castle | 13.1 | 12.4 |
+| Homeland forts of the small realms, taken of besieged | 5 of 20 | 9 of 15 |
+| Armies ended, of them with no goal left | 150, 59 | 363, 189 |
+
+In its first 100 days B1 took 51 forts (2 towns) with 56 storms, 22 of them before day 10. The model of the section above expected 44.5 captures and 35 early storms for this build. In the second hundred days the early storms rose to 36: a fort that changed hands has few men, and two or three armies storm it again. 49 of the 58 early storms had a second or third army in the camp, and 48 were at castles that still had food and men inside. These are the storms that the two castle rules stop. Campaign B2 runs on the trunk that has them.
+
+- **Relief:** 1 of 116 storms had a relief of 1.0 to 1.2 times the camp beside it. The defenders won 67 of 82 relief battles.
+- **Small realms:** 9 of 15 besieged homeland forts fell, each after 12 to 24 days. That share is higher than on the rest of the map (91 of 250), so the trait buys time but not the outcome while several armies can join one camp. B2 shows whether the join limit closes that gap.
+- **Towns:** 27 sieges, 6 taken. Three fell after the camp won a relief battle, two after 27 and 37 days, one on day 22 to a camp that other armies had joined.
+- **Armies:** 189 of 363 armies ended because they had no goal left. The join limit sends more armies away from a castle, so B2 watches that number.
+
 ## Too few town sieges? (2026-12-03, not built)
 
 Before the run a model without joined armies said that the AI would start 2 town sieges in 100 days. Four outside models debated two cures (`TownAttackOdds` 1.0; `ArmyShareOfWarParties` 0.5). The run then had 9 town
