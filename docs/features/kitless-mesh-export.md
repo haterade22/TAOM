@@ -417,8 +417,9 @@ and 221,119 at level 1. With `1:0,2,3,4,5` the package goes from 48,662,800 to 2
 gives the live files byte for byte (xxh64 `0f15bd80bcf892bc` and `eaa479ceaed1b460`). The old pair is in
 `E:/TAOM_backups/kitfree-lods/mumak`; to undo, close the game and the Kit and copy it back, the cache file first and the
 package second. `tpac_rdc.py check --module` on the live Armory found 0 problems before and after the copy. A copy of
-this package under a new name drew all five levels in the first probe run above. Whether the platform looks the same
-inside 15 m is the maintainer's look.
+this package under a new name drew all five levels in the first probe run above, and the crew battle on the live pair
+passed ([mumakil.md](mumakil.md), "Distance levels"). Whether the platform looks the same inside 15 m is the
+maintainer's look.
 
 A Kit import of the old FBX, or a reinstall of the module, brings the heavy level back, and nothing in the log says so.
 `check` finds it. `tools/data/mesh_levels.json` has one row for each model: module, package, metamesh, levels, and the
