@@ -59,7 +59,7 @@ The setting is new, so the default reaches every install. **Never flip the defau
 
 ## Re-sync note
 
-Both tuple copies carry the comment `<!-- TAOM #902 prisoner banners (TaomPrisonerBanners.xml): reapply after a re-sync to vanilla -->` and the line `<TaomPrisonerBanners />` right after the `TypeIconData` widget inside the `BrushWidget Brush="Party.TroopBack"`. After replacing either file with a fresh vanilla copy, reapply both lines. `PrisonerBannersUiWiringTests` fails when an include is missing, duplicated or misplaced.
+Both tuple copies carry the comment `<!-- TAOM #902 prisoner banners (TaomPrisonerBanners.xml): reapply after a re-sync to vanilla -->` and the line `<TaomPrisonerBanners />` right after the `TypeIconData` widget inside the `BrushWidget Brush="Party.TroopBack"`. After replacing either file with a fresh vanilla copy, reapply both lines. `PrisonerBannersUiWiringTests` fails when an include is missing, duplicated or misplaced. The next two lines of the same box are the include of the troop role letters (#1722, [troop-roles.md](troop-roles.md)); `PartyTroopRoleRowTests` pins those.
 
 ## Co-op
 

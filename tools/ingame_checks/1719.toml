@@ -95,6 +95,12 @@ claim = "#1722: the marker above a company, its order card and the Seat of Seein
 claim = "#1722: the troop page names each mark in its hover text, and a click on the marks of a troop tree card opens that troop, as a click beside them does."
 
 [[human]]
+claim = "#1722: on the party screen each soldier's row, on both sides, for troops and prisoners, shows the role letters at the top left in place of the weapon icon and up to four marks at the lower left; so do the rows of the popups upgrade all and recruit all. The letters have the role hover; a click, a right click and a drag on a mark act on the portrait. Heroes, captive lords and troops without a role look as before, and so does every row with Enable Troop Roles off. The letters can be read over a bright portrait."
+
+[[human]]
+claim = "#1722: on a troop tree card the marks stand in the lower left corner, and on a bandit that becomes a regular soldier the upgrade icon stands above them with its own hover."
+
+[[human]]
 claim = "#1722: in a battle of 1,000 men the kill feed keeps at most ten rows and ends in the top third of the screen."
 
 [[human]]

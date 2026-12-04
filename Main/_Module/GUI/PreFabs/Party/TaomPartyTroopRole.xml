@@ -1,0 +1,34 @@
+<Prefab>
+  <Window>
+    <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+      <Children>
+        <!-- TAOM #1722: role code and assassin mark at top left (hover over letters only), inert effect marks at lower left -->
+        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="20" HorizontalAlignment="Left" VerticalAlignment="Top" PositionXOffset="6" PositionYOffset="2" DoNotAcceptEvents="true" StackLayout.LayoutMethod="HorizontalLeftToRight">
+          <Children>
+            <Widget IsVisible="@HasRoleCode" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@RoleCodeWidth" SuggestedHeight="20">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Text="@RoleCode" Brush="TAOM.Encyclopedia.ListMutedCentered" Brush.FontSize="16" Brush.FontColor="@RoleCodeColor" DoNotAcceptEvents="true" />
+                <HintWidget DataSource="{RoleCodeHint}" DoNotAcceptEvents="true" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" />
+              </Children>
+            </Widget>
+            <Widget IsVisible="@HasAssassinCode" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@AssassinCodeWidth" SuggestedHeight="20" MarginLeft="4">
+              <Children>
+                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Text="@AssassinCode" Brush="TAOM.Encyclopedia.ListMutedCentered" Brush.FontSize="16" Brush.FontColor="@AssassinCodeColor" DoNotAcceptEvents="true" />
+                <HintWidget DataSource="{RoleCodeHint}" DoNotAcceptEvents="true" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" />
+              </Children>
+            </Widget>
+          </Children>
+        </ListPanel>
+        <Widget IsVisible="@HasRoleMarks" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@RoleMarksSmallWidth" SuggestedHeight="18" HorizontalAlignment="Left" VerticalAlignment="Bottom" PositionXOffset="6" PositionYOffset="-3">
+          <Children>
+            <ListPanel DataSource="{RoleMarks}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <ItemTemplate>
+                <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="18" SuggestedHeight="18" MarginRight="2" ImageId="@ImageId" DoNotAcceptEvents="true" />
+              </ItemTemplate>
+            </ListPanel>
+          </Children>
+        </Widget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>
