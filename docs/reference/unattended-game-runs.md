@@ -267,11 +267,13 @@ or after 150 s of mission time (`ended=limit`, `winner=none`). The step passes w
 
 **The line.** `a= b= a_side= a_culture= b_culture= winner=a|b|draw|none ended= real_s= mission_s= step_ms= drawn= gap=`, then for `a` and then
 `b`: `_count _start _moved _left _fleeing _mounted _hp _hp_full _hp_start _kills _dead _wounded _routed _hits _blocked _dmg _taken
-_mount_hits _mount_dmg _mhits _shots _ff`, then `hero_gave hero_took hero_kills hero_moved` and the troop roles counters of the
+_mount_hits _mount_dmg _mhits _shots _walk_shots _ff`, then `hero_gave hero_took hero_kills hero_moved` and the troop roles counters of the
 battle. `step_ms` is the fixed step (0.0 in real time) and `drawn` is `true` or `false`. `gap` is the distance in metres between the two sides' centres at the charge, and `_moved` how far a side's centre moved
 from the battle's first tick to the charge (`nan` for a side with nobody); a large `_moved` says a side was not held. `_left`, `_hp`
 and `_hp_full` count the live men on the field, running ones included: their number, their health and their health limits;
-`_hp_start` is the health limit of the side at the start. Damage is the engine's health loss of each blow
+`_hp_start` is the health limit of the side at the start. `_shots` counts the missiles a side loosed, and `_walk_shots` those that a man on foot
+loosed while his own movement speed (`Agent.MovementVelocity`) was over 1 m/s. That is the speed of his gait: a man who pushes
+against the rank before him may count too, and so does a thrown weapon. A record from before 2026-12-03 has no such key, which is not the same as 0. Damage is the engine's health loss of each blow
 (`OnScoreHit`), so a blocked blow adds 0 and counts as `_blocked`. The troop roles check lines of the battle still print, and a
 failed one fails the run as in every roles step.
 

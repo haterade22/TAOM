@@ -4,7 +4,7 @@
 # Main/Features/TroopRoles/TroopRoleChecks.cs (Shield): blocks_held={n} frenzy_swings={n}.
 issue = 1727
 title = "Troop roles: steady block in Shield Wall and berserker frenzy"
-fixed_in = "b1da0ae5e"
+fixed_in = "e28bc815a"
 logs = ["taom"]
 
 [[check]]

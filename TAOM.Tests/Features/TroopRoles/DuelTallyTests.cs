@@ -141,13 +141,29 @@ public class DuelTallyTests
     {
         var tally = new DuelTally();
 
-        tally.NoteShot(DuelParty.B);
-        tally.NoteShot(DuelParty.B);
-        tally.NoteShot(DuelParty.Hero);
-        tally.NoteShot(DuelParty.None);
+        tally.NoteShot(DuelParty.B, 0f);
+        tally.NoteShot(DuelParty.B, 0f);
+        tally.NoteShot(DuelParty.Hero, 3f);
+        tally.NoteShot(DuelParty.None, 3f);
 
         Assert.AreEqual(2, tally.Read().B.Shots);
         Assert.AreEqual(0, tally.Read().A.Shots);
+        Assert.AreEqual(0, tally.Read().A.WalkShots + tally.Read().B.WalkShots);
+    }
+
+    [TestMethod]
+    public void NoteShot_CountsAShotOnTheMove_OnlyAboveOneMetreASecond()
+    {
+        var tally = new DuelTally();
+
+        tally.NoteShot(DuelParty.A, 1f);
+        tally.NoteShot(DuelParty.A, 1.01f);
+        tally.NoteShot(DuelParty.B, float.NaN);
+        tally.NoteShot(DuelParty.B, 4f);
+        tally.NoteShot(DuelParty.B, 4f);
+
+        Assert.AreEqual((2L, 1L), (tally.Read().A.Shots, tally.Read().A.WalkShots));
+        Assert.AreEqual((3L, 2L), (tally.Read().B.Shots, tally.Read().B.WalkShots));
     }
 
     // ---- losses ----
@@ -225,7 +241,7 @@ public class DuelTallyTests
         tally.NoteHit(DuelParty.A, DuelParty.B, false, false, false, 10f);
         tally.NoteHit(DuelParty.Hero, DuelParty.B, false, false, false, 10f);
         tally.NoteHit(DuelParty.B, DuelParty.Hero, false, false, false, 10f);
-        tally.NoteShot(DuelParty.B);
+        tally.NoteShot(DuelParty.B, 2f);
         tally.NoteRemoved(DuelParty.B, DuelParty.Hero, DuelLoss.Killed);
 
         tally.Reset();
