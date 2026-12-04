@@ -670,6 +670,8 @@ In B4 they had 0.52 sieges per fort against 1.21 elsewhere, and their storms cam
 
 The other claims need a person in the game, a console command, a co-op session or the tick time with a part on and off.
 
+**Castles, decided the same day** (decision `d-20261204161700-c992`): the castle part of "Siege length" now asks for a median of 14 days or more, not 26 to 32. The castles begin a siege with part of their store, so they starve before the simulator's full store would; castles that fall before towns match the order town above castle. **Edoras:** no change unless another AI camp breaks standing walls of level 2 or 3 before day 30; then the ledger needs a wall line between the start and the storm to find the cause.
+
 ## Open
 
 - How the engine picks the winning behaviour (`AiPartyThinkBehavior.cs`): the highest score wins and

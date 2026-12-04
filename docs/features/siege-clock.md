@@ -151,6 +151,8 @@ Four campaigns of 200 days with nobody playing (B1 to B4, 2026-12-03 and 12-04) 
 
 **Kept on 2026-12-04** (decision `d-20261204160552-59b6`): a camp of about 4 times a town's strength or more can take it in 2 to 4 weeks; against a weaker camp the town holds until hunger (2 to 3 months) or a relief army ends the siege first. A rule against the storm of a fed town would ask a camp to stand about twice as long as any AI camp did, through the relief battles, so the AI would take almost no towns while the player's own sieges keep the old rules. If players find town sieges too short, simulate a join limit at towns first, the lever that `CastleJoinOdds` is at castles ([target-ladder](target-ladder.md)).
 
+**Castles, kept the same day** (decision `d-20261204161700-c992`): the castles taken after their food ran out began the siege with a median of 348 food, against 518 for all castle sieges (none began empty), so they starve before the simulator's 26 to 32 days for a full store. The check now asks for a median of 14 days or more. A castle falls before a town, and no AI camp storms a fed castle before day 10.
+
 ## Configuration
 
 ### Config File: `Main/_Module/ModuleData/configs/siege_clock.json`
@@ -235,7 +237,7 @@ Steps 1 (without co-op) to 4 passed in the B4 session (`python tools/ingame_verd
 - 2026-12-02: `Patch184_CoopSiegeClock`, so the starve clock also runs in a BannerlordCoop campaign; the rationed starvation test now uses the same meal as the refund.
 - 2026-12-03: the storm caution that falls with the siege's age, the AI wall hits, forage 0.7 and the trait Last Stronghold, after a campaign of 100 days in which 202 sieges ended after a median of 5 to 7 days with the food hardly touched; the simulator got the walls, the ranged engines, the AI's three building plans and the trait.
 - 2026-12-03: no AI storm at a castle that still has food before siege day 10 (`stormEarliestDayCastle`), after the first run with the storm caution had 16 of 38 storms before that day.
-- 2026-12-04: no value change after four campaigns of 200 days; the targets are now the simulator's, beside what the campaigns measured ("Measured in campaigns"), and the small realms are judged per fort.
+- 2026-12-04: no value change after four campaigns of 200 days; the targets are now the simulator's, beside what the campaigns measured ("Measured in campaigns"), the small realms are judged per fort, and a castle taken after its food ran out falls after a median of 14 days or more.
 
 ## GitHub Issue
 
