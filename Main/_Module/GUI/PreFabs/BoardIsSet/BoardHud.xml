@@ -311,6 +311,7 @@
 </ButtonWidget>
   </Children>
 </ListPanel>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="900" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="40" Brush="TAOM.Board.Hint" IsVisible="@IsChooseHintVisible" Text="@HintText" DoNotAcceptEvents="true" />
         <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="300" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="14" MarginBottom="22" IsVisible="@AreOrdersVisible" StackLayout.LayoutMethod="VerticalTopToBottom" DoNotAcceptEvents="true">
   <Children>
     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="290" SuggestedHeight="52" MarginBottom="10" Sprite="BlankWhiteSquare_9" Color="@CallColor" IsVisible="@HasCall" DoNotAcceptEvents="true">

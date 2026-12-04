@@ -44,6 +44,9 @@ internal sealed class BoardFigure
 
     public Vec3 Position => _agent.Position;
 
+    /// <summary>The horse under him while he stands; null on foot and after he falls.</summary>
+    public Agent? Mount => IsStanding ? _agent.MountAgent : null;
+
     public void Ready()
     {
         _agent.SetMortalityState(Agent.MortalityState.Invulnerable);
@@ -162,6 +165,20 @@ internal sealed class BoardFigure
     {
         if (IsStanding)
             _agent.FadeOut(atOnce, true);
+    }
+
+    /// <summary>
+    /// Takes the horse of a fallen rider off the field; true when it went. Ready made it invulnerable, so without this it stays and the engine's AI drives it.
+    /// The engine clears the horse's rider at his death, so a horse that still has one carries a rider the blow did not kill: it stays, as does a horse whose
+    /// slot holds another agent. The dead rider still holds the horse, but the engine reads no inactive holder. Fords' RiderlessMountRule waits 20 s for a
+    /// living soldier who mounts or dismounts; no board soldier mounts, dismounts or claims a horse, so 3 s is safe here. Change that, and wait as Fords does.
+    /// </summary>
+    public static bool SendAway(Agent horse)
+    {
+        if (!AgentSlotIdentity.IsCurrentOccupant(horse) || !horse.IsActive() || horse.RiderAgent != null)
+            return false;
+        horse.FadeOut(false, false);
+        return true;
     }
 
     internal static WeaponFamily FamilyOf(in MissionWeapon weapon) =>

@@ -27,6 +27,7 @@ internal sealed class BoardStageAdapter : IBoardStageAdapter
     private const float MissMetres = 1.1f;
     private const float FleeMetres = 35f;
     private const float FleeSeconds = 4f;
+    private const float RiderlessSeconds = 3f;
     private const float CrowdAngle = 0.6f;
 
     private readonly Mission _mission;
@@ -37,6 +38,9 @@ internal sealed class BoardStageAdapter : IBoardStageAdapter
     private readonly Random _variety = new(1721);
     private float _now;
     private int _faults;
+    private int _horsesDue;
+    private int _horsesSent;
+    private int _horsesKept;
 
     public BoardStageAdapter(Mission mission, BoardGeometry geometry, IModLogger logger)
     {
@@ -246,6 +250,8 @@ internal sealed class BoardStageAdapter : IBoardStageAdapter
 
     public void Clear()
     {
+        if (_horsesDue > 0)
+            _logger.LogInfo($"[BoardIsSet] riderless horses: due={_horsesDue} sent={_horsesSent} kept={_horsesKept} (the rest fell in the last {RiderlessSeconds} s)");
         _acts.Clear();
         _squads.Clear();
     }
@@ -300,8 +306,19 @@ internal sealed class BoardStageAdapter : IBoardStageAdapter
 
     private void Fell(Agent? from, BoardFigure figure, DamageTypes kind)
     {
+        var horse = figure.Mount;
         figure.TakeBlow(from, kind, true);
         Felled++;
+        if (horse == null)
+            return;
+        _horsesDue++;
+        In(RiderlessSeconds, () =>
+        {
+            if (BoardFigure.SendAway(horse))
+                _horsesSent++;
+            else
+                _horsesKept++;
+        });
     }
 
     /// <summary>Sends the arrow off and returns the seconds it flies. The engine's own hit does nothing: shooter and victim are neutral.</summary>
