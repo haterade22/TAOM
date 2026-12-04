@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Helpers;
 using TAOM.Core.Logging;
+using TAOM.Core.Validation;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.SiegeClock;
 using TaleWorlds.CampaignSystem;
@@ -14,11 +15,13 @@ public interface ISiegeSituation
 {
     bool NeedsReliefArmy(Kingdom kingdom);
 
-    bool HasReachableHomeSiege(MobileParty party);
+    float NearestHomeSiegeDays(MobileParty party);
 
     bool IsUnderHostileSiege(Settlement? fort, IFaction? defender);
 
     bool IsOwnAiSiegeOfOthers(Settlement fort, MobileParty party);
+
+    bool IsAiLedSiege(Settlement fort);
 
     float NearestReliefThreatInTownGaps(Settlement target, MobileParty attacker, float attackerStrength);
 
@@ -56,20 +59,25 @@ public class SiegeSituation : ISiegeSituation
     public bool NeedsReliefArmy(Kingdom kingdom) =>
         _settings.EnableArmyStrategicIntelligence && HasHomeSiege(kingdom) && !HasGatheringDefenders(kingdom);
 
-    public bool HasReachableHomeSiege(MobileParty party)
+    public float NearestHomeSiegeDays(MobileParty party)
     {
         var sieges = ActiveSieges;
-        if (sieges == null || party.MapFaction is not Kingdom kingdom)
-            return false;
+        if (sieges == null || party?.MapFaction is not Kingdom kingdom)
+            return float.PositiveInfinity;
 
+        float nearest = float.PositiveInfinity;
         for (int i = 0; i < sieges.Count; i++)
         {
             var fort = sieges[i]?.BesiegedSettlement;
-            if (IsHomeSiege(fort, kingdom) && _service.IsWithinDefenderSiegeReach(TravelDays(party, fort!)))
-                return true;
+            if (!IsHomeSiege(fort, kingdom))
+                continue;
+
+            float days = TravelDays(party, fort!);
+            if (days >= 0f && days < nearest)
+                nearest = days;
         }
 
-        return false;
+        return nearest;
     }
 
     public bool IsUnderHostileSiege(Settlement? fort, IFaction? defender)
@@ -90,6 +98,12 @@ public class SiegeSituation : ISiegeSituation
         var camp = siege.BesiegerCamp;
         var faction = party.MapFaction;
         return camp != null && faction != null && camp.MapFaction == faction && AiBesieger.Is(camp.LeaderParty, _players);
+    }
+
+    public bool IsAiLedSiege(Settlement fort)
+    {
+        var camp = fort?.SiegeEvent?.BesiegerCamp;
+        return camp != null && AiBesieger.Is(camp.LeaderParty, _players);
     }
 
     public float NearestReliefThreatInTownGaps(Settlement target, MobileParty attacker, float attackerStrength)
@@ -137,8 +151,14 @@ public class SiegeSituation : ISiegeSituation
         return strength;
     }
 
-    public float DefenceEstimate(Settlement fort, float garrisonStrength) =>
-        garrisonStrength * (1f + 0.33f * WallLevel(fort));
+    public float DefenceEstimate(Settlement fort, float garrisonStrength)
+    {
+        float walls = 1f + 0.33f * WallLevel(fort);
+        float food = FoodStocks(fort);
+        if (FiniteFloatValidator.IsFinite(food) && food < 100f)
+            walls -= 0.5f * (walls - 1f) * (100f - food) / 100f;
+        return garrisonStrength * walls;
+    }
 
     public float ReliefOnTheWay(Settlement fort, MobileParty party)
     {
@@ -178,6 +198,8 @@ public class SiegeSituation : ISiegeSituation
     protected virtual float StrengthOf(PartyBase party) => party.EstimatedStrength;
 
     protected virtual int WallLevel(Settlement fort) => fort.Town?.GetWallLevel() ?? 0;
+
+    protected virtual float FoodStocks(Settlement fort) => fort.Town?.FoodStocks ?? 100f;
 
     public virtual float TravelDays(MobileParty party, Settlement fort) =>
         LandDistance(party, fort) / (Campaign.Current.EstimatedAverageLordPartySpeed * CampaignTime.HoursInDay);

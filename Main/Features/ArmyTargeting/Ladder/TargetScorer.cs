@@ -21,9 +21,11 @@ public sealed class TargetScorer : ITargetScorer
     internal const string SiegeId = "taom.army-targeting.ladder-siege";
     internal const string ReliefId = "taom.army-targeting.ladder-relief";
     internal const string CampFullId = "taom.army-targeting.camp-full";
+    internal const string WeakHomeId = "taom.army-targeting.weak-home";
     private static readonly OutcomeCounter Sieges = Outcomes.Counter(SiegeId);
     private static readonly OutcomeCounter Reliefs = Outcomes.Counter(ReliefId);
     private static readonly OutcomeCounter CampFull = Outcomes.Counter(CampFullId);
+    private static readonly OutcomeCounter WeakHome = Outcomes.Counter(WeakHomeId);
 
     private readonly TargetLadderService _ladder;
     private readonly IArmyTargetingService _service;
@@ -82,9 +84,14 @@ public sealed class TargetScorer : ITargetScorer
 
         string? attackerId = party.MapFaction.StringId;
         var move = _ladder.BesiegeMove(attackerId, target.StringId);
-        float starveFactor = _ladder.StarveFactor(move, _service.GetStrengthMultiplier(attackerId));
+        float aggression = _service.GetStrengthMultiplier(attackerId);
+        float starveFactor = _ladder.StarveFactor(move, aggression);
         if (ClassifyStandingCamp(target, party, move, starveFactor, 0f, out bool isStarveAttempt, out _))
-            travel *= _ladder.WeakCampHoldTerm(isStarveAttempt);
+        {
+            travel *= _ladder.WeakCampHoldTerm(isStarveAttempt, move, aggression);
+            if (_sieges.IsAiLedSiege(target) && !TargetScoreContextFactory.IsAssaulting(party, target))
+                travel *= HomeSiegeWeakMultiplier(party);
+        }
 
         return travel;
     }
@@ -156,8 +163,20 @@ public sealed class TargetScorer : ITargetScorer
             IsAggressionAttempt = isAggressionAttempt,
             IsStarveAttempt = isStarveAttempt,
         });
+        if (target.IsTown && (isStarveAttempt || isAggressionAttempt)
+            && !TargetScoreContextFactory.IsAssaulting(party, target)
+            && (!ownSiegeStands || (party.SiegeEvent != siege && _sieges.IsAiLedSiege(target))))
+            score *= HomeSiegeWeakMultiplier(party);
         Sieges.Pass();
         return _service.ApplyTargetScoreModifiers(_contexts.Create(target, missionType, party, ourStrength, score));
+    }
+
+    private float HomeSiegeWeakMultiplier(MobileParty party)
+    {
+        float term = _ladder.HomeSiegeWeakTerm(_contexts.NearestHomeSiegeDays(party));
+        if (term < 1f)
+            WeakHome.Pass();
+        return term;
     }
 
     private bool ClassifyStandingCamp(

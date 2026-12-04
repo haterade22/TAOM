@@ -24,6 +24,8 @@ public interface ITargetScoreContextFactory
     TargetScoreContext Create(
         Settlement targetSettlement, Army.ArmyTypes missionType, MobileParty mobileParty, float ourStrength, float baseScore);
 
+    float NearestHomeSiegeDays(MobileParty mobileParty);
+
     /// <summary>Drops the cached party and the spent log latches. Called at campaign start and at teardown.</summary>
     void Reset();
 }
@@ -36,7 +38,7 @@ public class TargetScoreContextFactory : ITargetScoreContextFactory
 
     private MobileParty _cachedHomeSiegeParty;
     private double _cachedHomeSiegeHours;
-    private bool _cachedHomeSiegeResult;
+    private float _cachedHomeSiegeDays;
 
     public TargetScoreContextFactory(
         IArmyTargetingService service, IArmyTargetingSettingsProvider settings, ISiegeSituation sieges)
@@ -80,28 +82,31 @@ public class TargetScoreContextFactory : ITargetScoreContextFactory
         }
         else if (context.Mission == ArmyTargetingMission.Besieger && !IsAssaulting(party, target))
         {
-            context.HasReachableHomeSiege = HasReachableHomeSiege(party);
+            context.HasReachableHomeSiege = _service.IsWithinDefenderSiegeReach(NearestHomeSiegeDays(party));
             context.NearestReliefThreatInTownGaps = _sieges.NearestReliefThreatInTownGaps(target, party, ourStrength);
         }
     }
 
-    private static bool IsAssaulting(MobileParty party, Settlement target)
+    internal static bool IsAssaulting(MobileParty party, Settlement target)
     {
         var battle = party.MapEvent;
         return battle?.Component is SiegeAssaultEventComponent && battle.MapEventSettlement == target;
     }
 
-    private bool HasReachableHomeSiege(MobileParty mobileParty)
+    public float NearestHomeSiegeDays(MobileParty mobileParty)
     {
+        if (mobileParty == null)
+            return float.PositiveInfinity;
+
         double hours = CampaignTime.Now.ToHours;
         if (!ReferenceEquals(mobileParty, _cachedHomeSiegeParty) || hours != _cachedHomeSiegeHours)
         {
-            _cachedHomeSiegeResult = _sieges.HasReachableHomeSiege(mobileParty);
+            _cachedHomeSiegeDays = _sieges.NearestHomeSiegeDays(mobileParty);
             _cachedHomeSiegeParty = mobileParty;
             _cachedHomeSiegeHours = hours;
         }
 
-        return _cachedHomeSiegeResult;
+        return _cachedHomeSiegeDays;
     }
 
     public void Reset()

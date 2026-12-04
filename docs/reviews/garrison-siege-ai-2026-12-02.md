@@ -544,6 +544,67 @@ the engine's estimate on, with a rung of 2.25 under every defence, and not at a 
 
 **A camp that does not go home for a younger siege** (`OlderCampStays`) was built on a branch and dropped: the run had 21 camps that left, and only 8 of them went to a younger siege of a normal castle.
 
+## Campaign B3: 200 days with the weak town siege (2026-12-04)
+
+Build `aed2271e0`, which contains the weak town siege (`8c5a2636d`). New campaign, Gondor, nobody plays, 200 days in 18 minutes. Both columns come from one script (`brows.py` in the session scratch, the same counts as `tools/analyze_war_ledger.py` where both have them), so the B2 column differs a little from the table above.
+
+| | B2 | B3 |
+|---|---|---|
+| Sieges started (towns) | 317 (16) | 407 (131) |
+| Forts taken (towns), first 100 days | 35 (2) | 16 (2) |
+| Forts taken (towns), 200 days | 85 (6) | 52 (5) |
+| Median siege day of a taken castle | 14.8 | 13.9 |
+| Early storms at a castle with food and men inside | 0 | 0 |
+| Sieges ended by a relief battle | 107 | 124 |
+| Camps that left without a battle, of them while a home fort was besieged | 88, 76 | 196, 177 |
+| Of those, left under half a day after the start | 7 | 96 |
+| Homeland forts of the small realms, taken of besieged (the rest of the map) | 12 of 37 (73 of 280) | 7 of 39 (45 of 368) |
+
+**The fault.** 74 of the 131 town sieges ended under half a day after their start with no battle, and 72 of those while the besieger had a fort of its own under siege. One Gundabad camp started and lifted the siege of an Arthedain town 23 times, every few game hours, only while one of Gundabad's castles was besieged (days 65 to 77 and 83 to 99); between those windows it held the town for 6.2 days. The castle sieges that ended that way rose from 7 to 22.
+
+**The cause.** A standing weak camp held its siege by `WeakCampFactor` 0.65, so its score to stay was 0.33 to 0.50 of the score with which the same siege starts (the simulator, a town camp at 1.0 to 1.49 times the defence estimate). The start score is high because the entry probe asks the engine at 2 times the army's strength, where the power term `min(2, strength / estimate)` reaches its cap, and the engine adds 1.3 for the party's own target. Any option between the two scores makes the camp leave; then the town scores at its start value again, and the camp comes back. Scenario y passed because it judged only the first choice: 7 of its 12 cases leave and then lose to a restart.
+
+**The fix** (`fix/weak-camp-hold`): `WeakCampFactor` 2.0. A standing weak camp now holds at least the score that started it: the stay is 1.03 to 1.53 times the best start in the simulator. The review found that the MCM scale of evil aggression (0.5 to 3.0) lifts Mordor's and Isengard's factor above 2.05, where 2.0 no longer covers a rung-1 camp, so the hold is now the larger of `WeakCampFactor` and the value that keeps the stay at the start for the realm's own factor. A test pins the rule on the defaults (`WeakCampHoldTerm_DefaultConfig_StandingWeakCampHoldsTheScoreThatStartedIt`). With it, the weak camp of scenario y stays for an own castle 1 to 2 gaps away and leaves for an own town 1 gap away. Whether a weak siege must give way to a siege of an own fort in reach went to the debate of the next section.
+
+## A weak town siege beside a siege of an own fort (debate, 2026-12-04)
+
+**The question.** With the hold at 2.0, a standing weak camp stays at its town while an own castle 1 to 2 gaps away is besieged and the army could relieve it (scenario y fails 14 of 24). Must a weak town siege give way, and how, without a flip? In B3, 79 of the 131 town sieges started while the besieger had an own fort under siege somewhere, and a realm had one on most days: Rohan 90 percent of the 200 days, Gondor 76, Mordor 31, Dol Guldur 0.
+
+**The plans.** Plan 1 (mine) and plan 2 (a fresh architect that never saw plan 1) were one idea: under a home siege in reach (8.02 travel days), a weak town siege may not start or be joined. They differed on the standing camp (score 0, or a hold of 0.65), so they became plan A. Plan B, the strongest different lever: the same, but only when the army can relieve the fort (its relief score is above 0). Gemini, Codex, Kimi and Grok each attacked both and gave a plan of their own.
+
+Single choices in the simulator, one Gondor army of 3,000 in a weak camp at a median Mordor town at 1.2 times its defence estimate, an own median castle or town besieged 1, 2 or 4 gaps away by a camp of 2.5, 1.33, 1.0, 0.8 or 0.5 times the army (30 cases). "Standing": the camp's choice, and whether a restart from the camp then beats it (a flip). "Fresh": an army 1 gap from the town with no target.
+
+| Plan | Standing camp | Flips | Fresh army | Scenarios that fail |
+|---|---|---|---|---|
+| Change nothing (hold 2.0) | stays 27, relief 3 | 0 | weak siege 17, relief 13 | y, 14 of 24 |
+| A: no weak start or join under any home siege in reach, hold 0.65 | stays 16, relief 14 | 0 | idle 9, relief 21 | none |
+| A with the standing camp at 0 | idle 9, relief 21 | 0 | idle 9, relief 21 | none |
+| B: as A, only when the army can relieve | stays 16, relief 14 | 0 | weak siege 9, relief 21 | none |
+| Codex: weak score capped at 0.9 times the best uncovered relief | stays 9, relief 21 | 0 | weak siege 9, relief 21 | (not in the scenario code) |
+| **Gemini: weak town score times 0.35 within 2.5 days of an own besieged fort, rising to 1.0 at 5 days (built)** | **stays 16, relief 14** | **0** | **weak siege 16, relief 14** | **none** |
+
+"Idle": no option above 0, the 9 cases where no relief is possible. Kimi's and Grok's plans add per-party memory; the scenario code holds neither, and Grok's own count says it fails y 8 of 24.
+
+**Decision.** Gemini's damper, for towns only. The same factor multiplies the stay and a restart from the camp, so it cannot flip; it idles no army; it needs one more loop over the open sieges per party and think, which the existing cache already pays. A siege that a player or a player's clan leads keeps the engine's rule for an army that would join it (Gemini and Grok named the harm; the castle join rule has the same exception). `HomeSiegeWeakScale` 1.0 turns it off.
+
+| Point | Who | Decision |
+|---|---|---|
+| A blacks out weak sieges of realms under pressure (Rohan 90 percent, Gondor 76) and idles armies that cannot relieve | Codex, Kimi, Gemini, Grok | Taken: A refused |
+| A covered relief still scores above 0 (`CoveredReliefMultiplier` 0.04), so B fires on sieges that others cover | Codex, Gemini, Grok | Confirmed (`TargetLadderService.cs:158`); B refused |
+| B swings with other armies' orders: `ReliefOnTheWay` counts only armies with the order to defend that fort | Kimi, Gemini, Grok | Confirmed (`SiegeSituation.cs:151`) |
+| A zero score is also the army's objective value for cohesion | Gemini, Grok | Confirmed (`target-ladder.md:51`); the damper never makes a score 0 |
+| A relief that passes the 0.5 or 1.0 march odds may only wait beside the fort: the battle starts above 1.2 times the camp | Kimi, Grok | Confirmed (`target-ladder.md:45`); the damper does not depend on it |
+| A standing camp classed weak can restart as a normal siege, because the class leaves out the engine's boldness and food terms | Gemini | Confirmed in the code (`TargetScorer.cs:180`, `SiegeSituation.DefenceEstimate`); the B3 flips were all at 0.93 to 1.51 times the strength inside, far from that band. The quick-lift line of the report watches it |
+| Cap at 0.9 times the best uncovered relief | Codex | Refused for now: right in the table, but it needs per-think state over the engine's score list (`PartyThinkParams.SetBehaviorScore`) and a coverage test per relief |
+| Raise the relief and remember the town that a party left; a latch per party | Kimi, Grok | Refused: per-party memory with a session-reset duty, for no better row |
+| Armies disband after 48 idle hours | Gemini, Grok | Wrong: the cited line (`target-ladder.md:55`) says no such thing |
+
+**The trap they named.** A town siege waits 35 to 50 days for hunger, and a realm under pressure has a home siege on most days, so any yield rule can keep weak camps from ever reaching hunger (Gemini, Grok). The damper reaches full strength only within 2.5 travel days; B4 shows whether weak camps still take towns.
+
+**What proves it wrong** (campaign B4, 200 days): more than 5 town sieges lifted under half a day with no battle, fewer than 6 towns taken, forts taken outside 40 to 70, or camps that leave without a battle at 70 or more.
+
+**Undo.** `HomeSiegeWeakScale` 1.0 for the damper, `WeakCampFactor` 0.65 for the hold (which brings the flips back), in the `Ladder` object of `army_targeting.json`; restart the game.
+
 ## Open
 
 - How the engine picks the winning behaviour (`AiPartyThinkBehavior.cs`): the highest score wins and

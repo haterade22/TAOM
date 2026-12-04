@@ -33,6 +33,7 @@ public class SiegeSituationTests
         internal readonly Dictionary<PartyBase, float> PartyStrengths = new();
         internal readonly Dictionary<MobileParty, float> Gaps = new();
         internal readonly Dictionary<Settlement, int> Walls = new();
+        internal readonly Dictionary<Settlement, float> Food = new();
         internal readonly Dictionary<Settlement, float> Days = new();
         internal readonly List<(Settlement Fort, MobileParty Besieger)> Restored = new();
 
@@ -44,6 +45,7 @@ public class SiegeSituationTests
         protected override float StrengthOf(PartyBase party) => PartyStrengths[party];
         protected override float GapsBetween(MobileParty leader, Settlement target) => Gaps[leader];
         protected override int WallLevel(Settlement fort) => Walls.TryGetValue(fort, out int level) ? level : 0;
+        protected override float FoodStocks(Settlement fort) => Food.TryGetValue(fort, out float food) ? food : 100f;
         public override float TravelDays(MobileParty party, Settlement fort) => Days[fort];
         protected override void SetLastAttacker(Settlement fort, MobileParty besieger) => Restored.Add((fort, besieger));
     }
@@ -173,19 +175,57 @@ public class SiegeSituationTests
     }
 
     [TestMethod]
-    public void HasReachableHomeSiege_ReadsTheTravelDaysToTheBesiegedFort()
+    public void NearestHomeSiegeDays_ReadsTheTravelDaysToTheBesiegedFort()
     {
         var lord = Lord(_owner);
-        Assert.IsFalse(_sut.HasReachableHomeSiege(lord), "no siege");
+        Assert.AreEqual(float.PositiveInfinity, _sut.NearestHomeSiegeDays(lord), "no siege");
 
         BesiegeFort();
         _sut.Days[_fort] = 9f;
-        Assert.IsFalse(_sut.HasReachableHomeSiege(lord));
+        Assert.AreEqual(9f, _sut.NearestHomeSiegeDays(lord), 0.0001f, "a fort out of reach returns its finite days; the factory decides reach");
 
         _sut.Days[_fort] = 4f;
-        Assert.IsTrue(_sut.HasReachableHomeSiege(lord));
-        Assert.IsFalse(_sut.HasReachableHomeSiege(Lord(ClanOf(Realm()))), "another realm's lord");
-        Assert.IsFalse(_sut.HasReachableHomeSiege(Lord(ClanOf(null))), "a lord with no kingdom");
+        Assert.AreEqual(4f, _sut.NearestHomeSiegeDays(lord), 0.0001f);
+        Assert.AreEqual(float.PositiveInfinity, _sut.NearestHomeSiegeDays(Lord(ClanOf(Realm()))), "another realm's lord");
+        Assert.AreEqual(float.PositiveInfinity, _sut.NearestHomeSiegeDays(Lord(ClanOf(null))), "a lord with no kingdom");
+    }
+
+    [TestMethod]
+    public void NearestHomeSiegeDays_TwoOwnBesiegedForts_ReturnsNearest()
+    {
+        var lord = Lord(_owner);
+        Assert.AreEqual(float.PositiveInfinity, _sut.NearestHomeSiegeDays(lord), "no siege");
+
+        var secondFort = Fort(_owner);
+        BesiegeFort();
+        _sut.Sieges.Add(Besiege(secondFort, _mordor));
+        _sut.Days[_fort] = 4.5f;
+        _sut.Days[secondFort] = 1.75f;
+
+        Assert.AreEqual(1.75f, _sut.NearestHomeSiegeDays(lord), 0.0001f);
+        Assert.AreEqual(float.PositiveInfinity, _sut.NearestHomeSiegeDays(Lord(ClanOf(null))), "a lord with no kingdom");
+    }
+
+    [TestMethod]
+    public void NearestHomeSiegeDays_ForeignPeaceAndEndingSieges_AreIgnored()
+    {
+        var lord = Lord(_owner);
+        var foreign = Fort(ClanOf(Realm()));
+        _sut.Sieges.Add(Besiege(foreign, _mordor));
+        _sut.Days[foreign] = 0.5f;
+        var peaceFort = Fort(_owner);
+        _sut.Sieges.Add(Besiege(peaceFort, Substitute.For<IFaction>()));
+        _sut.Days[peaceFort] = 0.5f;
+        var endingFort = Fort(_owner);
+        var ending = Besiege(endingFort, _mordor);
+        endingFort.SiegeEvent = null;
+        _sut.Sieges.Add(ending);
+        _sut.Days[endingFort] = 0.5f;
+        Assert.AreEqual(float.PositiveInfinity, _sut.NearestHomeSiegeDays(lord));
+
+        BesiegeFort();
+        _sut.Days[_fort] = 3.25f;
+        Assert.AreEqual(3.25f, _sut.NearestHomeSiegeDays(lord), 0.0001f);
     }
 
     [TestMethod]
@@ -298,6 +338,27 @@ public class SiegeSituationTests
     }
 
     [TestMethod]
+    public void IsAiLedSiege_MatchesOnlyAnActiveAiLedCamp()
+    {
+        var target = Fort(ClanOf(Realm()));
+        Assert.IsFalse(_sut.IsAiLedSiege(target), "no siege");
+
+        StageAiSiege(target, _gondor, out var leader);
+        Assert.IsTrue(_sut.IsAiLedSiege(target), "AI leader");
+
+        _players.OfParty(leader).Returns(PlayerControl.Player);
+        Assert.IsFalse(_sut.IsAiLedSiege(target), "player leader");
+
+        _players.OfParty(leader).Returns(PlayerControl.NotPlayer);
+        _players.OfClan(leader.ActualClan).Returns(PlayerControl.Player);
+        Assert.IsFalse(_sut.IsAiLedSiege(target), "player clan leader");
+
+        _players.OfClan(leader.ActualClan).Returns(PlayerControl.NotPlayer);
+        target.SiegeEvent = null;
+        Assert.IsFalse(_sut.IsAiLedSiege(target), "ended siege");
+    }
+
+    [TestMethod]
     public void GarrisonStrength_IsTheSumThatTheEngineTakesOverThePartiesInside()
     {
         var models = Bare<GameModels>();
@@ -328,6 +389,20 @@ public class SiegeSituationTests
         _sut.Walls[_fort] = walls;
 
         Assert.AreEqual(expected, _sut.DefenceEstimate(_fort, 1000f), 0.01f);
+    }
+
+    [DataTestMethod]
+    [DataRow(100f, 1990f, "full food keeps full wall factor 1.99")]
+    [DataRow(50f, 1742.5f, "half food halves half of the wall bonus: 1.99 - 0.5 * 0.99 * 0.5")]
+    [DataRow(0f, 1495f, "empty store halves the wall bonus: 1.99 - 0.5 * 0.99")]
+    [DataRow(float.NaN, 1990f, "NaN food takes no reduction")]
+    [DataRow(float.NegativeInfinity, 1990f, "-Inf food takes no reduction")]
+    public void DefenceEstimate_LowFood_ReducesWallFactor(float food, float expected, string note)
+    {
+        _sut.Walls[_fort] = 3;
+        _sut.Food[_fort] = food;
+
+        Assert.AreEqual(expected, _sut.DefenceEstimate(_fort, 1000f), 0.01f, note);
     }
 
     private MobileParty Inside(float strength)
@@ -418,6 +493,7 @@ public class SiegeSituationTests
         internal float Strength(Army army) => StrengthOf(army);
         internal void Write(Settlement fort, MobileParty besieger) => SetLastAttacker(fort, besieger);
         internal int Walls(Settlement fort) => WallLevel(fort);
+        internal float Food(Settlement fort) => FoodStocks(fort);
     }
 
     private static bool LandDistance(MobileParty.NavigationType navCapabilities, ref float __result)
@@ -441,6 +517,12 @@ public class SiegeSituationTests
     private static bool WallLevelThree(ref int __result)
     {
         __result = 3;
+        return false;
+    }
+
+    private static bool FoodFifty(ref float __result)
+    {
+        __result = 50f;
         return false;
     }
 
@@ -481,6 +563,21 @@ public class SiegeSituationTests
         finally
         {
             walls.UnpatchAll(walls.Id);
+        }
+    }
+
+    [TestMethod]
+    public void FoodStocks_ReadsTownFoodStocks_AndIsHundredWithoutATown()
+    {
+        var food = Stub(AccessTools.PropertyGetter(typeof(Fief), nameof(Fief.FoodStocks)), nameof(FoodFifty));
+        try
+        {
+            Assert.AreEqual(50f, new EngineReads().Food(_fort), 0.0001f);
+            Assert.AreEqual(100f, new EngineReads().Food(Bare<Settlement>()), 0.0001f);
+        }
+        finally
+        {
+            food.UnpatchAll(food.Id);
         }
     }
 

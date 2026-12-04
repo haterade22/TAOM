@@ -573,17 +573,85 @@ public class TargetLadderServiceTests
             IsRunningSiege = true,
             IsStarveAttempt = true,
         };
-        Assert.AreEqual(0.365625f, _sut.WeakCampHoldTerm(true), Tol, "(2.25 * 0.65 / 4) / max(1, 2.25 * 1.3 / 4)");
-        Assert.AreEqual(0.1625f, _sut.WeakCampHoldTerm(false), Tol, "(1.0 * 0.65 / 4) / max(1, 1.0 * 1.3 / 4)");
-        Assert.AreEqual(0.9140625f, _sut.Score(in facts) * _sut.WeakCampHoldTerm(true), Tol);
+        _config.Ladder.WeakCampFactor = 2.0f;
+        Assert.AreEqual(1.125f, _sut.WeakCampHoldTerm(true, LadderMove.Attack, 1f), Tol, "(2.25 * 2.0 / 4) / max(1, 2.25 * 1.3 / 4)");
+        Assert.AreEqual(0.5f, _sut.WeakCampHoldTerm(false, LadderMove.Attack, 1f), Tol, "(1.0 * 2.0 / 4) / max(1, 1.0 * 1.3 / 4)");
+        Assert.AreEqual(2.8125f, _sut.Score(in facts) * _sut.WeakCampHoldTerm(true, LadderMove.Attack, 1f), Tol);
 
         _config.Ladder.StarveTown = 4.0f;
-        Assert.AreEqual(0.5f, _sut.WeakCampHoldTerm(true), Tol, "(4.0 * 0.65 / 4 = 0.65) / 1.3 = 0.5");
-        Assert.AreEqual(1.625f, _sut.Score(in facts) * _sut.WeakCampHoldTerm(true), Tol);
+        Assert.AreEqual(2f / 1.3f, _sut.WeakCampHoldTerm(true, LadderMove.Attack, 1f), Tol, "(4.0 * 2.0 / 4 = 2.0) / 1.3");
+        Assert.AreEqual(5f, _sut.Score(in facts) * _sut.WeakCampHoldTerm(true, LadderMove.Attack, 1f), Tol);
+
+        _config.Ladder.WeakCampFactor = 0.65f;
+        Assert.AreEqual(1.5f, _sut.WeakCampHoldTerm(true, LadderMove.Attack, 1f), Tol, "parity floor: 1.3 * 4.0 * 2.0 / (4/3) / 4 / 1.3 = 1.5");
+        Assert.AreEqual(0.24375f, _sut.WeakCampHoldTerm(false, LadderMove.Attack, 1f), Tol, "parity floor: 1.3 * 1.0 * 1.0 / (4/3) / 4 / 1.0 = 0.24375");
+        Assert.AreEqual(4.875f, _sut.Score(in facts) * _sut.WeakCampHoldTerm(true, LadderMove.Attack, 1f), Tol);
 
         _config.Ladder.WeakCampFactor = 1.0f;
-        Assert.AreEqual(1f / 1.3f, _sut.WeakCampHoldTerm(true), Tol, "(4.0 * 1.0 / 4 = 1.0) / 1.3");
-        Assert.AreEqual(0.25f, _sut.WeakCampHoldTerm(false), Tol, "(1.0 * 1.0 / 4) / 1.0 = 0.25");
-        Assert.AreEqual(2.5f, _sut.Score(in facts) * _sut.WeakCampHoldTerm(true), Tol);
+        Assert.AreEqual(0.25f, _sut.WeakCampHoldTerm(false, LadderMove.Attack, 1f), Tol, "(1.0 * 1.0 / 4) / 1.0 = 0.25");
+    }
+
+    [DataTestMethod]
+    [DataRow(true, 1.0f)]
+    [DataRow(false, 2.0f)]
+    [DataRow(false, 3.0f)]
+    [DataRow(false, 6.0f)]
+    [DataRow(true, 6.0f)]
+    public void WeakCampHoldTerm_DefaultConfig_StandingWeakCampHoldsTheScoreThatStartedIt(bool isStarveAttempt, float aggression)
+    {
+        var start = new LadderFacts
+        {
+            BaseScore = 10f,
+            Move = LadderMove.Attack,
+            FortId = "std_p1",
+            ViewerId = "home",
+            IsStarveAttempt = isStarveAttempt,
+            IsAggressionAttempt = !isStarveAttempt,
+        };
+        var stay = start with { IsRunningSiege = true };
+        float startFactor = isStarveAttempt ? _sut.StarveFactor(LadderMove.Attack, aggression) : aggression;
+        float normalFactor = _sut.BesiegerStrength(LadderMove.Attack, 1f, aggression);
+
+        float startTotal = _sut.Score(in start) * 1.3f;
+        float stayTotal = _sut.Score(in stay) * 4f * _sut.WeakCampHoldTerm(isStarveAttempt, LadderMove.Attack, aggression) * normalFactor / startFactor;
+
+        Assert.IsTrue(stayTotal >= startTotal,
+            $"The engine gives the start 1.3 for its own target on a strength of {startFactor} times the army, and the stay 4 for its own siege on a strength "
+            + $"of {normalFactor} times the camp. A stay of {stayTotal} under the start of {startTotal} makes the camp leave for an option between them "
+            + "and start the siege again at once (campaign B3, 2026-12-04).");
+    }
+
+    [TestMethod]
+    public void WeakCampHoldTerm_ConfiguredWinsAtDefaults_ParityWinsAtAggressionSix()
+    {
+        Assert.AreEqual(1.125f, _sut.WeakCampHoldTerm(true, LadderMove.Attack, 1.0f), Tol, "starve default uses configured 1.125 over parity 1.096875");
+        Assert.AreEqual(0.5f, _sut.WeakCampHoldTerm(false, LadderMove.Attack, 2.0f), Tol, "rung 1 at aggression 2 uses configured 0.5 over parity 0.4875");
+        Assert.AreEqual(1.4625f, _sut.WeakCampHoldTerm(false, LadderMove.Attack, 6.0f), Tol, "rung 1 at aggression 6 uses parity 1.3 * 6 / (4/3) / 4 = 1.4625");
+        Assert.AreEqual(1.125f, _sut.WeakCampHoldTerm(true, LadderMove.Attack, 6.0f), Tol, "starve start factor stays 2.0 at aggression 6 so configured 1.125 wins");
+        Assert.AreEqual(0.5f, _sut.WeakCampHoldTerm(false, LadderMove.Attack, float.NaN), Tol, "NaN aggression falls back to 1.0");
+    }
+
+    [DataTestMethod]
+    [DataRow(0f, 0.35f, "at 0 days")]
+    [DataRow(2.5f, 0.35f, "at full days")]
+    [DataRow(3.75f, 0.675f, "halfway between 2.5 and 5")]
+    [DataRow(5f, 1f, "at fade days")]
+    [DataRow(7f, 1f, "beyond fade days")]
+    [DataRow(float.PositiveInfinity, 1f, "no home siege")]
+    [DataRow(float.NegativeInfinity, 1f, "-Inf")]
+    [DataRow(float.NaN, 1f, "NaN")]
+    [DataRow(-1f, 1f, "negative days")]
+    public void HomeSiegeWeakTerm_DefaultConfig_MatchesHandArithmetic(float days, float expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.HomeSiegeWeakTerm(days), Tol, note);
+    }
+
+    [TestMethod]
+    public void HomeSiegeWeakTerm_ScaleAtOne_ReturnsOneForEveryDistance()
+    {
+        _config.Ladder.HomeSiegeWeakScale = 1.0f;
+
+        foreach (float days in new[] { 0f, 2.5f, 3.75f, 5f, 7f, float.PositiveInfinity, float.NaN, -1f })
+            Assert.AreEqual(1f, _sut.HomeSiegeWeakTerm(days), Tol, $"days={days}");
     }
 }

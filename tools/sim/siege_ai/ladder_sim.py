@@ -361,7 +361,10 @@ class LadderParams:
     retake_castle: float
     relief_damping: float
     starve_town: float = 2.25
-    weak_camp_factor: float = 0.65
+    weak_camp_factor: float = 2.0
+    home_siege_weak_scale: float = 0.35
+    home_siege_weak_full_days: float = 2.5
+    home_siege_weak_fade_days: float = 5.0
     allied_weight: float = 0.0
     attack_odds: float = 1.5
     retake_odds: float = 1.2
@@ -389,6 +392,9 @@ LADDER_JSON_KEYS = {
     "AttackCastle": "attack_castle",
     "StarveTown": "starve_town",
     "WeakCampFactor": "weak_camp_factor",
+    "HomeSiegeWeakScale": "home_siege_weak_scale",
+    "HomeSiegeWeakFullDays": "home_siege_weak_full_days",
+    "HomeSiegeWeakFadeDays": "home_siege_weak_fade_days",
     "RetakeTown": "retake_town",
     "RetakeCastle": "retake_castle",
     "DefendTown": "defend_town",
@@ -434,6 +440,15 @@ def exposure_weight(gaps, reach):
 
 def strategic_term(p, exposure):
     return 1.0 + p.w_exposure * exposure_weight(exposure, p.exposure_range)
+
+
+def home_siege_weak_term(p, days):
+    scale, full, fade = p.home_siege_weak_scale, p.home_siege_weak_full_days, p.home_siege_weak_fade_days
+    if not math.isfinite(days) or not (days >= 0.0) or not (fade > full) or not (days < fade):
+        return 1.0
+    if days <= full:
+        return scale
+    return scale + (days - full) / (fade - full) * (1.0 - scale)
 
 
 def read_distance_cache(path):
@@ -628,9 +643,14 @@ class Situation:
     def in_reach(self, army, fort):
         return defend_travel_score(self.gaps(army, fort) * self.world.gap) > 0.0
 
+    def nearest_home_siege_days(self, army):
+        days = (self.gaps(army, g) * self.world.gap / UNITS_PER_DAY
+                for g, (besieger, _) in self.sieges.items()
+                if self.world.owner[g] == army.kingdom and self.world.at_war(besieger, army.kingdom))
+        return min((d for d in days if math.isfinite(d) and d >= 0.0), default=math.inf)
+
     def home_siege(self, army):
-        return any(self.world.owner[f] == army.kingdom and besieger != army.kingdom and self.in_reach(army, f)
-                   for f, (besieger, _) in self.sieges.items())
+        return self.nearest_home_siege_days(army) < SIEGE_REACH_DAYS
 
 
 @dataclass(frozen=True)
@@ -728,6 +748,7 @@ def _besiege(s, army, fort, mode, p):
     normal_rung = (p.retake_castle if f.castle else p.retake_town) if retake else (p.attack_castle if f.castle else p.attack_town)
     own_siege = running or fort in s.sieges
     weak = False
+    is_starve = False
     if own_siege:
         camp = s.sieges[fort][1] if fort in s.sieges else army.strength
         camp_total = camp if running else camp + army.strength
@@ -737,7 +758,8 @@ def _besiege(s, army, fort, mode, p):
         if not starve_on or not (math.isfinite(camp_total) and math.isfinite(estimate) and estimate >= 0.0)                 or camp_total >= normal_odds * estimate:
             rung = normal_rung
         else:
-            rung = p.starve_town if starve_factor > 0.0 else 1.0
+            is_starve = starve_factor > 0.0
+            rung = p.starve_town if is_starve else 1.0
             weak = True
     else:
         agg_factor = aggression if not retake and aggression > normal_factor else 0.0
@@ -749,21 +771,27 @@ def _besiege(s, army, fort, mode, p):
                 base = engine(starve_factor)
                 rung = p.starve_town
                 weak = True
+                is_starve = True
             if base <= 0.0 and agg_factor > starve_factor:
                 base = engine(agg_factor)
                 rung = 1.0
                 weak = True
+                is_starve = False
     if base <= 0.0:
         return NOTHING
     hold = 1.0
     if running:
         running_rung = max(1.0, rung * 1.3 / 4.0)
         if weak:
-            hold = (rung * p.weak_camp_factor / 4.0) / running_rung
+            configured = (rung * p.weak_camp_factor / 4.0) / running_rung
+            start_factor = 2.0 / p.starve_town_odds if is_starve else (aggression if math.isfinite(aggression) and aggression > 0.0 else 1.0)
+            parity = 1.3 * rung * start_factor / normal_factor / 4.0 / running_rung
+            hold = max(configured, parity)
         rung = running_rung
+    weak_home = home_siege_weak_term(p, s.nearest_home_siege_days(army)) if weak and not f.castle else 1.0
     value = value_term(s, p, fort, army.kingdom, army.kingdom if retake else holder, retake)
     travel = max(0.1, defend_travel_score(s.gaps(army, fort) * w.gap)) ** p.attack_travel * hold
-    total = base / sv.engine_value_term(engine_value) * value * rung * offence * relief * front * travel * p.overall_scale
+    total = base / sv.engine_value_term(engine_value) * value * rung * weak_home * offence * relief * front * travel * p.overall_scale
     return Score(total, {"rung": rung, "relief": relief, "value": value, "distance": front * travel})
 
 
@@ -934,7 +962,7 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
         for k in kingdoms for c in pick(k, tier="crown") for x in pick(k, tier="key"))))
 
     def attack_against_defence(k, target, own, odds, relief, g):
-        return versus(world, k, (target, BESIEGE, g), (own, DEFEND, g), {own: ("foe", MEN / relief)}, {target: MEN / odds})
+        return versus(world, k, (target, BESIEGE, g), (own, DEFEND, g), {own: (world.owner[target], MEN / relief)}, {target: MEN / odds})
     out.append(Scenario("e", "A front-line town winnable at 1.5x to 2x against defending a standard town at equal distance",
                         "attack scores at least as high", tuple(
                             (f"{k}: attack {name[t]} at {odds}x, defend {name[o]} ({relief}x) at {g} gaps",
@@ -1010,7 +1038,7 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
     weak = [f for f in world.forts if world.at_war(GONDOR, world.owner[f]) and world.front(f, GONDOR) > 0.0]
     out.append(Scenario("j", "A weak garrison (10x odds) 4 gaps away while an own key fort is besieged 2 gaps away", "defend the key fort", tuple(
         (f"{name[k]} (relief {r}x) against {name[f]}",
-         versus(world, GONDOR, (k, DEFEND, 2.0), (f, BESIEGE, 4.0), {k: ("foe", MEN / r)}, {f: MEN / 10.0}))
+         versus(world, GONDOR, (k, DEFEND, 2.0), (f, BESIEGE, 4.0), {k: (MORDOR, MEN / r)}, {f: MEN / 10.0}))
         for k in pick(GONDOR, tier="key") for f in weak for r in (0.75, 1.0, 1.25))))
 
     prizes = [f for f in world.forts if world.at_war(ROHAN, world.owner[f]) and world.front(f, ROHAN) > 0.0]
@@ -1053,7 +1081,7 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
         ("ours 10x: Minas Tirith 3 gaps away before Minas Morgul 1 gap away",
          versus(world, GONDOR, (MINAS_TIRITH, DEFEND, 3.0), (MINAS_MORGUL, BESIEGE, 1.0), {MINAS_TIRITH: (MORDOR, MEN)}, {MINAS_MORGUL: MEN}, men=big)),
         ("ours 10x: Pelargir 2 gaps away before a weak castle 1 gap away",
-         versus(world, GONDOR, (PELARGIR, DEFEND, 2.0), ("castle_ES3", BESIEGE, 1.0), {PELARGIR: ("foe", MEN)}, {"castle_ES3": MEN}, men=big)),
+         versus(world, GONDOR, (PELARGIR, DEFEND, 2.0), ("castle_ES3", BESIEGE, 1.0), {PELARGIR: (MORDOR, MEN)}, {"castle_ES3": MEN}, men=big)),
         ("theirs 10x at Minas Tirith: attack winnable Minas Morgul at equal distance",
          versus(world, GONDOR, (MINAS_MORGUL, BESIEGE, 1.0), (MINAS_TIRITH, DEFEND, 1.0), {MINAS_TIRITH: (MORDOR, big)}, {MINAS_MORGUL: MEN / 1.5}), ZERO),
         ("theirs 10x at Minas Tirith: relieve Pelargir (equal strength) at equal distance",
@@ -1225,6 +1253,34 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
                              for camp in ("foe town", "foe town strong") for g in (1.0, 2.0)] +
                             [(f"stay at {camp} over foe castle ({odds}x) at {g} gaps", weak_camp_stay(camp, "foe castle", g, odds))
                              for camp in ("foe town", "foe town strong") for g in (1.0, 2.0) for odds in WIN_ODDS])))
+
+    def no_flip(own, g, relief, with_castle):
+        def fn(mode, p):
+            gaps = {"foe town": 0.0, own: g}
+            defence = {"foe town": MEN / 1.2}
+            if with_castle:
+                gaps["foe castle"] = 1.0
+                defence["foe castle"] = MEN / 1.5
+            front = {n: 0.6 for n in rw.forts}
+            strategic = {n: 1.0 for n in rw.forts}
+            standing = Army("x", GONDOR, MEN, gaps=gaps, target="foe town", mission=BESIEGE, sieging=True)
+            s_stay = Situation(rw, [standing], {own: (MORDOR, MEN / relief), "foe town": (GONDOR, MEN)}, defence, front=front, strategic=strategic, config=cfg)
+            stay = score(s_stay, standing, "foe town", BESIEGE, mode, p).total
+            rival_stay = max((score(s_stay, standing, f, m, mode, p).total for f, m in options(s_stay, standing) if (f, m) != ("foe town", BESIEGE)), default=0.0)
+            if decide(s_stay, standing, mode, p) == ("foe town", BESIEGE):
+                return ratio(stay, rival_stay)
+            lifted = replace(standing, sieging=False)
+            s_lifted = Situation(rw, [lifted], {own: (MORDOR, MEN / relief)}, defence, front=front, strategic=strategic, config=cfg)
+            restart = score(s_lifted, lifted, "foe town", BESIEGE, mode, p).total
+            rival_after = max((score(s_lifted, lifted, f, m, mode, p).total for f, m in options(s_lifted, lifted) if (f, m) != ("foe town", BESIEGE)), default=0.0)
+            return min(ratio(rival_after, restart), 0.999) if decide(s_lifted, lifted, mode, p) == ("foe town", BESIEGE) else ratio(rival_after, restart)
+        return fn
+    out.append(Scenario("aa", "No flip: standing weak camp at foe town (1.2x) while an own fort is besieged at 1, 2 or 4 gaps, with or without an open foe castle (1.5x)",
+                        "stay at the camp, or leave and pick something other than the town", tuple(
+                            (f"{own} at {g} gaps, relief {r}x" + (", foe castle open" if c else ""), no_flip(own, g, r, c),
+                             ZERO if not c and r < (1.0 if own == "own castle" else 0.5) else None)
+                            for own in ("own castle", "own town") for g in (1.0, 2.0, 4.0)
+                            for r in (0.4, 0.75, 1.0, 1.25, 2.0) for c in (False, True))))
     return out
 
 
@@ -1243,7 +1299,10 @@ SWEEP = {
     "retake_town": [round(0.05 * i, 2) for i in range(20, 161)],
     "attack_castle": [round(0.1 * i, 2) for i in range(10, 101)],
     "starve_town": [round(0.05 * i, 2) for i in range(30, 71)],
-    "weak_camp_factor": [round(0.05 * i, 2) for i in range(4, 31)],
+    "weak_camp_factor": [round(0.05 * i, 2) for i in range(4, 41)],
+    "home_siege_weak_scale": [round(0.05 * i, 2) for i in range(1, 21)],
+    "home_siege_weak_full_days": [round(0.25 * i, 2) for i in range(0, 33)],
+    "home_siege_weak_fade_days": [round(0.25 * i, 2) for i in range(1, 33)] + [8.02],
     "retake_castle": [round(0.1 * i, 2) for i in range(10, 101)],
     "defender_odds_cap": [1.0, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.75, 2.0],
     "relief_damping": [round(0.01 * i, 2) for i in range(1, 101)],
@@ -1313,7 +1372,7 @@ def map_check(world, p):
             for o in [f.id for f in world.forts.values() if f.kingdom == k and not f.castle and world.exposure(f.id, k) is not None and
                       world.exposure(f.id, k) <= 2.0]:
                 army = Army("x", k, MEN, gaps={t: 1.0, o: 1.0})
-                s = Situation(world, [army], {o: ("foe", MEN)}, {t: MEN / 1.5})
+                s = Situation(world, [army], {o: (world.owner[t], MEN)}, {t: MEN / 1.5})
                 wins = score(s, army, t, BESIEGE, "ladder", p).total >= score(s, army, o, DEFEND, "ladder", p).total
                 band = "front line (0.6 and more)" if front >= 0.6 else ("0.3 to 0.6" if front >= 0.3 else "under 0.3")
                 table.setdefault((band, world.tier(o, k)), []).append(wins)

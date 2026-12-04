@@ -22,7 +22,13 @@ public sealed class LadderConfig
 
     public float StarveTown { get; set; } = 2.25f;
 
-    public float WeakCampFactor { get; set; } = 0.65f;
+    public float WeakCampFactor { get; set; } = 2.0f;
+
+    public float HomeSiegeWeakScale { get; set; } = 0.35f;
+
+    public float HomeSiegeWeakFullDays { get; set; } = 2.5f;
+
+    public float HomeSiegeWeakFadeDays { get; set; } = 5.0f;
 
     public float RetakeTown { get; set; } = 2.5f;
 

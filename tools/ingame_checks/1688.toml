@@ -104,6 +104,14 @@ pass = ['\[Session\] counter id=taom\.army-targeting\.camp-full pass=[1-9][0-9]*
 fail = []
 absence = "not-reached"
 
+[[check]]
+id = "taom.army-targeting.weak-home"
+needs = "an AI army near a weak town while a fort of its realm within 5 travel days is besieged"
+reached = ['\[Session\] counter id=taom\.army-targeting\.ladder-siege ']
+pass = ['\[Session\] counter id=taom\.army-targeting\.weak-home pass=[1-9][0-9]* ']
+fail = ['ArmyTargetingConfigProvider: Ladder HomeSiegeWeak']
+absence = "not-reached"
+
 [[human]]
 claim = "a second army at a castle: in the war ledger of a campaign the t=siege ev=storm lines of castles have a camp= that is rarely more than 1.5 times the camp= of the same siege's ev=start line ('camps that grew after the start' for castles in tools/analyze_war_ledger.py; the ledger does not name the camp's leader, so read it in a run in which no player besieges) (before the rule: 26 of 35 castle storms)"
 

@@ -346,6 +346,9 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
         ladder.AttackCastle = ValidateRange("Ladder AttackCastle", ladder.AttackCastle, 0.01f, 50f, defaults.AttackCastle, ref rejected);
         ladder.StarveTown = ValidateRange("Ladder StarveTown", ladder.StarveTown, 0.01f, 50f, defaults.StarveTown, ref rejected);
         ladder.WeakCampFactor = ValidateRange("Ladder WeakCampFactor", ladder.WeakCampFactor, 0.1f, 2f, defaults.WeakCampFactor, ref rejected);
+        ladder.HomeSiegeWeakScale = ValidateRange("Ladder HomeSiegeWeakScale", ladder.HomeSiegeWeakScale, 0.05f, 1f, defaults.HomeSiegeWeakScale, ref rejected);
+        ladder.HomeSiegeWeakFullDays = ValidateRange("Ladder HomeSiegeWeakFullDays", ladder.HomeSiegeWeakFullDays, 0f, 8f, defaults.HomeSiegeWeakFullDays, ref rejected);
+        ladder.HomeSiegeWeakFadeDays = ValidateRange("Ladder HomeSiegeWeakFadeDays", ladder.HomeSiegeWeakFadeDays, 0f, 8.02f, defaults.HomeSiegeWeakFadeDays, ref rejected);
         ladder.RetakeTown = ValidateRange("Ladder RetakeTown", ladder.RetakeTown, 0.01f, 50f, defaults.RetakeTown, ref rejected);
         ladder.RetakeCastle = ValidateRange("Ladder RetakeCastle", ladder.RetakeCastle, 0.01f, 50f, defaults.RetakeCastle, ref rejected);
         ladder.DefendTown = ValidateRange("Ladder DefendTown", ladder.DefendTown, 0.01f, 50f, defaults.DefendTown, ref rejected);
@@ -366,6 +369,14 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
             _logger.LogWarning($"ArmyTargetingConfigProvider: Ladder KeyMultiplier({ladder.KeyMultiplier}) must not exceed CrownMultiplier({ladder.CrownMultiplier}), reverting both to defaults");
             ladder.CrownMultiplier = defaults.CrownMultiplier;
             ladder.KeyMultiplier = defaults.KeyMultiplier;
+            rejected = true;
+        }
+
+        if (!(ladder.HomeSiegeWeakFadeDays > ladder.HomeSiegeWeakFullDays))
+        {
+            _logger.LogWarning($"ArmyTargetingConfigProvider: Ladder HomeSiegeWeakFadeDays({ladder.HomeSiegeWeakFadeDays}) must exceed HomeSiegeWeakFullDays({ladder.HomeSiegeWeakFullDays}), reverting both to defaults");
+            ladder.HomeSiegeWeakFullDays = defaults.HomeSiegeWeakFullDays;
+            ladder.HomeSiegeWeakFadeDays = defaults.HomeSiegeWeakFadeDays;
             rejected = true;
         }
     }

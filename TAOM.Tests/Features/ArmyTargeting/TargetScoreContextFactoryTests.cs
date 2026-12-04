@@ -33,10 +33,11 @@ public class TargetScoreContextFactoryTests
         _settings = Substitute.For<IArmyTargetingSettingsProvider>();
         _settings.EnableArmyStrategicIntelligence.Returns(true);
         _sieges = Substitute.For<ISiegeSituation>();
-        _sieges.HasReachableHomeSiege(Arg.Any<MobileParty>()).Returns(true);
+        _sieges.NearestHomeSiegeDays(Arg.Any<MobileParty>()).Returns(2f);
         _sieges.NearestReliefThreatInTownGaps(Arg.Any<Settlement>(), Arg.Any<MobileParty>(), Arg.Any<float>()).Returns(0.5f);
         _sieges.IsUnderHostileSiege(Arg.Any<Settlement>(), Arg.Any<IFaction>()).Returns(true);
         _service = Substitute.For<IArmyTargetingService>();
+        _service.IsWithinDefenderSiegeReach(Arg.Any<float>()).Returns(c => c.Arg<float>() >= 0f && c.Arg<float>() < ArmyTargetingService.DefenderSiegeReachDays);
         _sut = new TargetScoreContextFactory(_service, _settings, _sieges);
         _target = Fort(ClanOf(Realm()));
         _lord = Lord(ClanOf(Realm()));
@@ -156,21 +157,39 @@ public class TargetScoreContextFactoryTests
         SetHour(1);
         for (int i = 0; i < 5; i++)
             Create(Army.ArmyTypes.Besieger);
-        _sieges.Received(1).HasReachableHomeSiege(_lord);
+        Assert.AreEqual(2f, _sut.NearestHomeSiegeDays(_lord));
+        _sieges.Received(1).NearestHomeSiegeDays(_lord);
 
-        _sieges.HasReachableHomeSiege(Arg.Any<MobileParty>()).Returns(false);
+        _sieges.NearestHomeSiegeDays(Arg.Any<MobileParty>()).Returns(float.PositiveInfinity);
         SetHour(2);
 
+        Assert.AreEqual(float.PositiveInfinity, _sut.NearestHomeSiegeDays(_lord));
         Assert.IsFalse(Create(Army.ArmyTypes.Besieger).HasReachableHomeSiege, "the next think reads again");
+        _sieges.Received(2).NearestHomeSiegeDays(_lord);
+    }
+
+    [TestMethod]
+    public void NearestHomeSiegeDays_SamePartyAndHour_CachesUntilTimeAdvances()
+    {
+        SetHour(1);
+        Assert.AreEqual(2f, _sut.NearestHomeSiegeDays(_lord));
+        Assert.AreEqual(2f, _sut.NearestHomeSiegeDays(_lord));
+        _sieges.Received(1).NearestHomeSiegeDays(_lord);
+
+        _sieges.NearestHomeSiegeDays(_lord).Returns(4.5f);
+        SetHour(2);
+        Assert.AreEqual(4.5f, _sut.NearestHomeSiegeDays(_lord));
+        _sieges.Received(2).NearestHomeSiegeDays(_lord);
     }
 
     [TestMethod]
     public void Create_AnotherPartyInTheSameHour_ReadsItsOwnHomeSiege()
     {
         var other = Lord(ClanOf(Realm()));
-        _sieges.HasReachableHomeSiege(other).Returns(false);
+        _sieges.NearestHomeSiegeDays(other).Returns(9f);
         Create(Army.ArmyTypes.Besieger);
 
+        Assert.AreEqual(9f, _sut.NearestHomeSiegeDays(other));
         Assert.IsFalse(Create(Army.ArmyTypes.Besieger, lord: other).HasReachableHomeSiege);
     }
 
@@ -182,7 +201,7 @@ public class TargetScoreContextFactoryTests
         _sut.Reset();
         Create(Army.ArmyTypes.Besieger);
 
-        _sieges.Received(2).HasReachableHomeSiege(_lord);
+        _sieges.Received(2).NearestHomeSiegeDays(_lord);
         _service.Received(1).ResetDiagnostics();
     }
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TAOM.Core.Logging;
@@ -51,6 +52,7 @@ public class TargetScorerTests
         _settings.EnableArmyStrategicIntelligence.Returns(true);
         _contexts = Substitute.For<ITargetScoreContextFactory>();
         _contexts.StrengthForVanilla(Arg.Any<Army.ArmyTypes>(), Arg.Any<MobileParty>(), Arg.Any<float>()).Returns(777f);
+        _contexts.NearestHomeSiegeDays(Arg.Any<MobileParty>()).Returns(float.PositiveInfinity);
         _contexts.Create(Arg.Any<Settlement>(), Arg.Any<Army.ArmyTypes>(), Arg.Any<MobileParty>(), Arg.Any<float>(), Arg.Any<float>())
             .Returns(c => new TargetScoreContext { BaseScore = c.ArgAt<float>(4) });
         _sieges = Substitute.For<ISiegeSituation>();
@@ -345,16 +347,16 @@ public class TargetScorerTests
         float starveScore = Score(town, Army.ArmyTypes.Besieger, _ => 10f);
         float starveTravel = _sut.SiegeTravelTerm(town, _lord);
         Assert.AreEqual(10f, starveScore, Tol, "10 x max(1, 2.25 x 1.3 / 4)");
-        Assert.AreEqual(1.25f * 0.365625f, starveTravel, Tol, "travel 1.25 x hold 0.365625");
-        Assert.AreEqual(1.25f * 3.65625f, starveScore * starveTravel, Tol);
+        Assert.AreEqual(1.25f * 1.125f, starveTravel, Tol, "travel 1.25 x hold (2.25 x 2.0 / 4) / 1");
+        Assert.AreEqual(1.25f * 11.25f, starveScore * starveTravel, Tol);
         Assert.AreEqual(1, _asked.Count);
 
         _forts.IsStronghold(town).Returns(true);
         float strongholdScore = Score(town, Army.ArmyTypes.Besieger, _ => 10f);
         float strongholdTravel = _sut.SiegeTravelTerm(town, _lord);
         Assert.AreEqual(10f, strongholdScore, Tol, "10 x max(1, 1 x 1.3 / 4)");
-        Assert.AreEqual(1.25f * 0.1625f, strongholdTravel, Tol, "travel 1.25 x hold 0.1625");
-        Assert.AreEqual(1.25f * 1.625f, strongholdScore * strongholdTravel, Tol);
+        Assert.AreEqual(1.25f * 0.5f, strongholdTravel, Tol, "travel 1.25 x hold (1 x 2.0 / 4) / 1");
+        Assert.AreEqual(1.25f * 5f, strongholdScore * strongholdTravel, Tol);
         Assert.AreEqual(2, _asked.Count);
 
         _sieges.BesiegerStrength(town).Returns(1500f);
@@ -378,7 +380,7 @@ public class TargetScorerTests
 
         _sieges.BesiegerStrength(osgiliath).Returns(1100f);
         Assert.AreEqual(10f, Score(osgiliath, Army.ArmyTypes.Besieger, _ => 10f), Tol, "below RetakeOdds: 10 x max(1, 2.25 x 1.3 / 4)");
-        Assert.AreEqual(1.25f * 0.365625f, _sut.SiegeTravelTerm(osgiliath, _lord), Tol, "below RetakeOdds takes weak hold");
+        Assert.AreEqual(1.25f * 1.125f, _sut.SiegeTravelTerm(osgiliath, _lord), Tol, "below RetakeOdds takes weak hold");
 
         _sieges.BesiegerStrength(osgiliath).Returns(1200f);
         Assert.AreEqual(10f, Score(osgiliath, Army.ArmyTypes.Besieger, _ => 10f), Tol, "at RetakeOdds: 10 x max(1, 2.5 x 1.3 / 4)");
@@ -651,10 +653,13 @@ public class TargetScorerTests
         Assert.AreEqual(1.25f, _sut.SiegeTravelTerm(town, _lord), Tol, "an army outside the camp takes plain travel");
 
         Set(_lord, "_besiegerCamp", siege.BesiegerCamp);
-        Assert.AreEqual(1.25f * 0.365625f, _sut.SiegeTravelTerm(town, _lord), Tol, "in the camp takes weak hold");
+        Assert.AreEqual(1.25f * 1.125f, _sut.SiegeTravelTerm(town, _lord), Tol, "in the camp takes weak hold");
 
         _forts.IsStronghold(town).Returns(true);
-        Assert.AreEqual(1.25f * 0.1625f, _sut.SiegeTravelTerm(town, _lord), Tol, "stronghold camp takes rung-1 weak hold");
+        Assert.AreEqual(1.25f * 0.5f, _sut.SiegeTravelTerm(town, _lord), Tol, "stronghold camp takes rung-1 weak hold");
+        _service.GetStrengthMultiplier("empire_w").Returns(6f);
+        Assert.AreEqual(1.25f * 1.4625f, _sut.SiegeTravelTerm(town, _lord), Tol, "stronghold camp at aggression 6 takes parity hold");
+        _service.GetStrengthMultiplier("empire_w").Returns(1f);
 
         _forts.IsStronghold(town).Returns(false);
         HomeIs("town_ES2", "empire_w");
@@ -670,6 +675,111 @@ public class TargetScorerTests
         _sieges.DefenceEstimate(castle, 600f).Returns(1000f);
         _sieges.BesiegerStrength(castle).Returns(400f);
         Assert.AreEqual(1.25f, _sut.SiegeTravelTerm(castle, _lord), Tol, "a castle camp takes plain travel");
+    }
+
+    [TestMethod]
+    public void Siege_WeakTownStartNearHomeSiege_DampsByDistanceAndCounts()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        Func<float, float> weakOnly = strength => strength >= 2000f ? 10f : 0f;
+        float calm = Score(town, Army.ArmyTypes.Besieger, weakOnly);
+        long damped = Outcomes.Counter(TargetScorer.WeakHomeId).Passes;
+
+        _contexts.NearestHomeSiegeDays(_lord).Returns(2f);
+        Assert.AreEqual(calm * 0.35f, Score(town, Army.ArmyTypes.Besieger, weakOnly), Tol, "2 days takes full damper");
+        Assert.AreEqual(damped + 1, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+
+        _contexts.NearestHomeSiegeDays(_lord).Returns(3.75f);
+        Assert.AreEqual(calm * 0.675f, Score(town, Army.ArmyTypes.Besieger, weakOnly), Tol, "3.75 days takes halfway damper");
+        Assert.AreEqual(damped + 2, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+
+        _contexts.NearestHomeSiegeDays(_lord).Returns(float.NaN);
+        Assert.AreEqual(calm, Score(town, Army.ArmyTypes.Besieger, weakOnly), Tol, "NaN days is not damped");
+        Assert.AreEqual(damped + 2, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+    }
+
+    [TestMethod]
+    public void Siege_StandingWeakTownCampNearHomeSiege_DampsTravelTermNotScore()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        var siege = Besiege(town, _gondor);
+        Set(siege.BesiegerCamp, "SiegeEvent", siege);
+        Set(_lord, "_besiegerCamp", siege.BesiegerCamp);
+        Set(_lord, "_targetSettlement", town);
+        _sieges.TravelDays(_lord, town).Returns(0f);
+        _sieges.IsAiLedSiege(town).Returns(true);
+        _sieges.GarrisonStrength(town).Returns(600f);
+        _sieges.DefenceEstimate(town, 600f).Returns(1000f);
+        _sieges.BesiegerStrength(town).Returns(1200f);
+        float calmScore = Score(town, Army.ArmyTypes.Besieger, _ => 10f);
+        float calmTravel = _sut.SiegeTravelTerm(town, _lord);
+        long damped = Outcomes.Counter(TargetScorer.WeakHomeId).Passes;
+
+        _contexts.NearestHomeSiegeDays(_lord).Returns(2f);
+        Assert.AreEqual(calmScore, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "own camp keeps full score for cohesion");
+        Assert.AreEqual(damped, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+        Assert.AreEqual(calmTravel * 0.35f, _sut.SiegeTravelTerm(town, _lord), Tol, "2 days takes full damper in travel term");
+        Assert.AreEqual(damped + 1, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+
+        _contexts.NearestHomeSiegeDays(_lord).Returns(3.75f);
+        Assert.AreEqual(calmScore, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol);
+        Assert.AreEqual(calmTravel * 0.675f, _sut.SiegeTravelTerm(town, _lord), Tol, "3.75 days takes halfway damper in travel term");
+        Assert.AreEqual(damped + 2, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+
+        _sieges.IsAiLedSiege(town).Returns(false);
+        Assert.AreEqual(calmScore, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "member of a player-led camp keeps full score");
+        Assert.AreEqual(calmTravel, _sut.SiegeTravelTerm(town, _lord), Tol, "member of a player-led camp keeps full travel term");
+        Assert.AreEqual(damped + 2, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+    }
+
+    [TestMethod]
+    public void Siege_NormalTownAndCastleAggressionNearHomeSiege_AreNotDamped()
+    {
+        _contexts.NearestHomeSiegeDays(_lord).Returns(2f);
+        long damped = Outcomes.Counter(TargetScorer.WeakHomeId).Passes;
+
+        Assert.AreEqual(45f, Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, _ => 10f), Tol, "normal town attack");
+
+        _service.GetStrengthMultiplier("empire_w").Returns(2f);
+        Assert.AreEqual(10f, Score(FortOf(_mordor, "castle_ES1", castle: true), Army.ArmyTypes.Besieger, s => s >= 2000f ? 10f : 0f), Tol, "castle aggression");
+        Assert.AreEqual(damped, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+    }
+
+    [TestMethod]
+    public void Siege_WeakTownAssaultAndPlayerLedJoinNearHomeSiege_AreNotDamped()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        var siege = Besiege(town, _gondor);
+        Set(siege.BesiegerCamp, "SiegeEvent", siege);
+        Set(_lord, "_besiegerCamp", siege.BesiegerCamp);
+        Set(_lord, "_targetSettlement", town);
+        _sieges.TravelDays(_lord, town).Returns(0f);
+        _sieges.IsAiLedSiege(town).Returns(true);
+        _sieges.GarrisonStrength(town).Returns(600f);
+        _sieges.DefenceEstimate(town, 600f).Returns(1000f);
+        _sieges.BesiegerStrength(town).Returns(1200f);
+        PutInBattle(_lord, town, MapEvent.BattleTypes.Siege);
+        _contexts.NearestHomeSiegeDays(_lord).Returns(2f);
+        long damped = Outcomes.Counter(TargetScorer.WeakHomeId).Passes;
+
+        Assert.AreEqual(10f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "party in an assault at that target");
+        Assert.AreEqual(1.25f * 1.125f, _sut.SiegeTravelTerm(town, _lord), Tol, "assaulting member keeps full travel term");
+        Assert.AreEqual(damped, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+
+        var joinTown = FortOf(_mordor, "town_ES3");
+        Besiege(joinTown, _gondor);
+        var joiner = Lord(ClanOf(_gondor));
+        _sieges.GarrisonStrength(joinTown).Returns(600f);
+        _sieges.DefenceEstimate(joinTown, 600f).Returns(1000f);
+        _sieges.BesiegerStrength(joinTown).Returns(400f);
+        _contexts.NearestHomeSiegeDays(joiner).Returns(2f);
+        _sieges.IsAiLedSiege(joinTown).Returns(false);
+        Assert.AreEqual(22.5f, _sut.Score(Engine(_ => 10f), joinTown, Army.ArmyTypes.Besieger, joiner, Ours), Tol, "joiner of a player-led siege");
+        Assert.AreEqual(damped, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
+
+        _sieges.IsAiLedSiege(joinTown).Returns(true);
+        Assert.AreEqual(22.5f * 0.35f, _sut.Score(Engine(_ => 10f), joinTown, Army.ArmyTypes.Besieger, joiner, Ours), Tol, "joiner of an AI-led siege");
+        Assert.AreEqual(damped + 1, Outcomes.Counter(TargetScorer.WeakHomeId).Passes);
     }
 
     [TestMethod]

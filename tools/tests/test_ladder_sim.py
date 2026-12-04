@@ -466,6 +466,60 @@ class LadderRuleTests(unittest.TestCase):
                                     in_camp, "f2", ls.BESIEGE, "ladder").total, 0.0)
         self.assertGreater(ls.score(full, outsider, "f2", ls.BESIEGE, "ladder", replace(ls.CHOSEN, castle_join_odds=6.0)).total, 0.0)
 
+    def test_home_siege_weak_term_edges_and_weak_town_damping(self):
+        for days, expected in ((0.0, 0.35), (2.5, 0.35), (3.75, 0.675), (5.0, 1.0), (7.0, 1.0),
+                               (math.inf, 1.0), (-math.inf, 1.0), (math.nan, 1.0), (-1.0, 1.0)):
+            self.assertAlmostEqual(ls.home_siege_weak_term(ls.CHOSEN, days), expected, delta=TOL, msg=days)
+        off = replace(ls.CHOSEN, home_siege_weak_scale=1.0)
+        for days in (0.0, 2.5, 3.75, 5.0, math.inf, math.nan, -1.0):
+            self.assertEqual(ls.home_siege_weak_term(off, days), 1.0)
+        self.assertEqual(ls.home_siege_weak_term(replace(ls.CHOSEN, home_siege_weak_fade_days=2.5), 1.0), 1.0)
+
+        gap_days = ls.UNITS_PER_DAY / self.w.gap
+        fresh = ls.Army("a", "home", 1200.0, gaps={"f1": 1.0, "h1": 2.0 * gap_days})
+        calm = ls.score(self.situation([fresh], defence={"f1": 1000.0}), fresh, "f1", ls.BESIEGE, "ladder").total
+        near = ls.score(self.situation([fresh], defence={"f1": 1000.0}, sieges={"h1": ("foe", 1000.0)}),
+                        fresh, "f1", ls.BESIEGE, "ladder").total
+        self.assertAlmostEqual(near / calm, 0.35, delta=TOL)
+        mid_army = replace(fresh, gaps={"f1": 1.0, "h1": 3.75 * gap_days})
+        mid = ls.score(self.situation([mid_army], defence={"f1": 1000.0}, sieges={"h1": ("foe", 1000.0)}),
+                       mid_army, "f1", ls.BESIEGE, "ladder").total
+        self.assertAlmostEqual(mid / calm, 0.675, delta=TOL)
+
+        camper_near = ls.Army("c", "home", 1200.0, gaps={"f1": 0.0, "h1": 2.0 * gap_days}, target="f1", mission=ls.BESIEGE, sieging=True)
+        camper_far = replace(camper_near, gaps={"f1": 0.0, "h1": 6.0 * gap_days})
+        camp_near = ls.score(self.situation([camper_near], defence={"f1": 1000.0}, sieges={"f1": ("home", 1200.0), "h1": ("foe", 1000.0)}),
+                             camper_near, "f1", ls.BESIEGE, "ladder").total
+        camp_far = ls.score(self.situation([camper_far], defence={"f1": 1000.0}, sieges={"f1": ("home", 1200.0), "h1": ("foe", 1000.0)}),
+                            camper_far, "f1", ls.BESIEGE, "ladder").total
+        self.assertAlmostEqual(camp_near / camp_far, 0.35, delta=TOL)
+
+        strong = replace(fresh, strength=2000.0)
+        self.assertAlmostEqual(
+            ls.score(self.situation([strong], defence={"f1": 1000.0}, sieges={"h1": ("foe", 1000.0)}), strong, "f1", ls.BESIEGE, "ladder").total,
+            ls.score(self.situation([strong], defence={"f1": 1000.0}), strong, "f1", ls.BESIEGE, "ladder").total, delta=TOL)
+
+    def test_peace_besieger_does_not_count_as_home_siege(self):
+        gap_days = ls.UNITS_PER_DAY / self.w.gap
+        fresh = ls.Army("a", "home", 1200.0, gaps={"f1": 1.0, "h1": 2.0 * gap_days})
+        peace_s = self.situation([fresh], defence={"f1": 1000.0}, sieges={"h1": ("neutral", 1000.0)})
+        self.assertEqual(peace_s.nearest_home_siege_days(fresh), math.inf)
+        self.assertFalse(peace_s.home_siege(fresh))
+        self.assertAlmostEqual(
+            ls.score(peace_s, fresh, "f1", ls.BESIEGE, "ladder").total,
+            ls.score(self.situation([fresh], defence={"f1": 1000.0}), fresh, "f1", ls.BESIEGE, "ladder").total, delta=TOL)
+
+    def test_standing_weak_camp_hold_covers_aggression_six(self):
+        self.w.forts["f1"] = replace(self.w.forts["f1"], stronghold=True)
+        cfg = ls.TaomConfig(aggression={"home": 6.0}, commitment=1.0)
+        camper = ls.Army("a", "home", 1000.0, gaps={"f1": 0.0}, target="f1", mission=ls.BESIEGE, sieging=True)
+        lifted = replace(camper, sieging=False)
+        stay = ls.score(self.situation([camper], defence={"f1": 2999.0}, sieges={"f1": ("home", 1000.0)}, config=cfg),
+                        camper, "f1", ls.BESIEGE, "ladder")
+        start = ls.score(self.situation([lifted], defence={"f1": 2999.0}, config=cfg),
+                         lifted, "f1", ls.BESIEGE, "ladder")
+        self.assertAlmostEqual(stay.parts["distance"], self.w.front("f1", "home") * ls.defend_travel_score(0.0) * 1.4625, delta=TOL)
+        self.assertGreaterEqual(stay.total, start.total)
 
 class ReliefRuleTests(unittest.TestCase):
     def test_an_enemy_army_counts_only_above_the_ratio(self):
@@ -601,7 +655,7 @@ class LiveScenarioTests(unittest.TestCase):
         self.assertEqual(failed, [])
 
     def test_the_requested_scenarios_are_all_there(self):
-        self.assertTrue(set("abcdefghijklmnopqrstuvwxyz") <= {r.key for r in ls.run_scenarios(self.world, "ladder", ls.CHOSEN)})
+        self.assertTrue((set("abcdefghijklmnopqrstuvwxyz") | {"aa"}) <= {r.key for r in ls.run_scenarios(self.world, "ladder", ls.CHOSEN)})
 
     def test_no_scenario_of_the_ladder_column_has_a_vacuous_case(self):
         self.assertEqual([(r.key, r.no_rival) for r in ls.run_scenarios(self.world, "ladder", ls.CHOSEN) if r.no_rival], [])
@@ -639,7 +693,8 @@ class LiveScenarioTests(unittest.TestCase):
         for change, expected in ((dict(production_exponent=0.0), {"t"}), (dict(w_exposure=0.0), {"b", "c"}),
                                  (dict(crown=1.0), {"a", "d", "p"}), (dict(key=1.0), {"j"}),
                                  (dict(cover_odds=1.2), {"h", "i"}), (dict(castle_relief_min_odds=0.5), {"r"}),
-                                 (dict(castle_join_odds=6.0), {"u"}), (dict(weak_camp_factor=1.0), {"y"})):
+                                 (dict(castle_join_odds=6.0), {"u"}), (dict(weak_camp_factor=4.0), {"y"}),
+                                 (dict(home_siege_weak_scale=1.0), {"y"})):
             failed = {r.key for r in ls.run_scenarios(self.world, "ladder", replace(ls.CHOSEN, **change)) if not r.ok}
             self.assertTrue(expected <= failed, (change, failed))
 

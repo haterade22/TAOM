@@ -55,7 +55,10 @@ public class LadderConfigValidationTests
         Assert.AreEqual(4.5f, d.AttackTown);
         Assert.AreEqual(1.5f, d.AttackCastle);
         Assert.AreEqual(2.25f, d.StarveTown);
-        Assert.AreEqual(0.65f, d.WeakCampFactor);
+        Assert.AreEqual(2.0f, d.WeakCampFactor);
+        Assert.AreEqual(0.35f, d.HomeSiegeWeakScale);
+        Assert.AreEqual(2.5f, d.HomeSiegeWeakFullDays);
+        Assert.AreEqual(5.0f, d.HomeSiegeWeakFadeDays);
         Assert.AreEqual(2.5f, d.RetakeTown);
         Assert.AreEqual(2.25f, d.RetakeCastle);
         Assert.AreEqual(3.5f, d.DefendTown);
@@ -108,6 +111,9 @@ public class LadderConfigValidationTests
         ("AttackCastle", 0.01f, 50f),
         ("StarveTown", 0.01f, 50f),
         ("WeakCampFactor", 0.1f, 2f),
+        ("HomeSiegeWeakScale", 0.05f, 1f),
+        ("HomeSiegeWeakFullDays", 0f, 8f),
+        ("HomeSiegeWeakFadeDays", 0f, 8.02f),
         ("RetakeTown", 0.01f, 50f),
         ("RetakeCastle", 0.01f, 50f),
         ("DefendTown", 0.01f, 50f),
@@ -126,7 +132,7 @@ public class LadderConfigValidationTests
 
     private static IEnumerable<object[]> GoodValues() => Ranges.SelectMany(r => new[]
     {
-        new object[] { r.Name, r.Min },
+        new object[] { r.Name, r.Name == "HomeSiegeWeakFadeDays" ? 0.01f : r.Min },
         new object[] { r.Name, r.Max },
     });
 
@@ -147,6 +153,10 @@ public class LadderConfigValidationTests
             l.KeyMultiplier = 1f;
         if (name == "KeyMultiplier")
             l.CrownMultiplier = 50f;
+        if (name == "HomeSiegeWeakFullDays")
+            l.HomeSiegeWeakFadeDays = 8.02f;
+        if (name == "HomeSiegeWeakFadeDays")
+            l.HomeSiegeWeakFullDays = 0f;
         Weight(name).SetValue(l, value);
     });
 
@@ -186,6 +196,19 @@ public class LadderConfigValidationTests
         Assert.AreEqual(8.0f, result.Ladder.CrownMultiplier);
         Assert.AreEqual(2.5f, result.Ladder.KeyMultiplier);
         AssertWarnedAndSummarized("KeyMultiplier");
+    }
+
+    [DataTestMethod]
+    [DataRow(4f, 4f)]
+    [DataRow(5f, 3f)]
+    [DataRow(0f, 0f)]
+    public void Validate_HomeSiegeWeakFadeDaysNotAboveFullDays_RevertsBothToDefaults(float fullDays, float fadeDays)
+    {
+        var result = _sut.Validate(WithLadder(l => { l.HomeSiegeWeakFullDays = fullDays; l.HomeSiegeWeakFadeDays = fadeDays; }));
+
+        Assert.AreEqual(2.5f, result.Ladder.HomeSiegeWeakFullDays);
+        Assert.AreEqual(5.0f, result.Ladder.HomeSiegeWeakFadeDays);
+        AssertWarnedAndSummarized("HomeSiegeWeakFadeDays");
     }
 
     [TestMethod]

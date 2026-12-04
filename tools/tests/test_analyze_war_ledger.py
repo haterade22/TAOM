@@ -1517,6 +1517,7 @@ class SiegeReportTests(unittest.TestCase):
             "  storms before siege day 10: n/a",
             "  early storms by cause: n/a",
             "  camps that grew after the start: n/a",
+            "  quick lifts (lifted under 0.5 days, no battle): towns 0 of 1, castles 0 of 1",
             "  storms with walls under 0.01: n/a",
             "  storms with relief nearby: n/a",
             "  armies ended: n/a",
@@ -1533,7 +1534,7 @@ class SiegeReportTests(unittest.TestCase):
                  ar_end(3, reason="FoodProblem", f="b", days="20.0")]
         out = awl.format_report("c1", metrics(lines)).splitlines()
         i = out.index("  storms: 3 (won 1, lost 1, undecided 1)")
-        self.assertEqual(out[i:i + 13], [
+        self.assertEqual(out[i:i + 14], [
             "  storms: 3 (won 1, lost 1, undecided 1)",
             "  storms, towns, won: count 1, median siege day 10.0, median camp/dstr 2.00 (n=1)",
             "  storms, towns, lost: count 1, median siege day 20.0, median camp/dstr 0.50 (n=1)",
@@ -1543,6 +1544,7 @@ class SiegeReportTests(unittest.TestCase):
             "  early storms by cause: town 0, starving castle 0, empty castle 0, fed castle 1, unknown 0",
             "    fed castle c day 30 siege day 3.0 camp/dstr 1.50 by empire_s",
             "  camps that grew after the start: n/a",
+            "  quick lifts (lifted under 0.5 days, no battle): n/a",
             "  storms with walls under 0.01: count 1, earliest siege day 10.0",
             "  storms with relief nearby: n/a",
             "  armies ended: 3 (CohesionDepleted 2, FoodProblem 1)",
@@ -1588,6 +1590,163 @@ class SiegeReportTests(unittest.TestCase):
         self.assertIn("  taken after the food ran out, towns: n/a\n", text)
         self.assertIn("  garrison fill at the start (men / cap), towns: n/a\n", text)
         self.assertIn("  ended within 4 days: n/a\n", text)
+
+
+class QuickLiftTests(unittest.TestCase):
+    def test_town_lift_under_half_day_with_no_battle_counts(self):
+        lines = [sg_start(1, "t1", by="mordor"), sg_end(1, "t1", by="mordor", days="0.3", out="lifted")]
+        m = metrics(lines)
+        rows = dict(awl.flat_metrics(m))
+        self.assertEqual((rows["quick_lift_town"], rows["quick_lift_castle"]), (1, None))
+        out = awl.format_report("c1", m).splitlines()
+        idx = out.index("  camps that grew after the start: n/a")
+        self.assertEqual(
+            out[idx + 1],
+            "  quick lifts (lifted under 0.5 days, no battle): towns 1 of 1, castles 0 of 0; most repeated: t1 by mordor 1",
+        )
+
+    def test_relief_battle_between_start_and_end_stops_quick_lift(self):
+        lines = [
+            sg_start(1, "t1", by="mordor"),
+            sg_battle(1, "t1", type_="relief", win="def", by="mordor"),
+            sg_end(1, "t1", by="mordor", days="0.3", out="lifted"),
+        ]
+        m = metrics(lines)
+        rows = dict(awl.flat_metrics(m))
+        self.assertEqual((rows["quick_lift_town"], rows["quick_lift_castle"]), (0, None))
+        self.assertIn(
+            "  quick lifts (lifted under 0.5 days, no battle): towns 0 of 1, castles 0 of 0\n",
+            awl.format_report("c1", m),
+        )
+
+    def test_lift_at_or_above_half_day_does_not_count(self):
+        lines = [
+            sg_start(1, "t1"),
+            sg_end(2, "t1", days="0.6", out="lifted"),
+            sg_start(3, "t2"),
+            sg_end(4, "t2", days="0.5", out="lifted"),
+        ]
+        m = metrics(lines)
+        self.assertEqual(dict(awl.flat_metrics(m))["quick_lift_town"], 0)
+        self.assertIn(
+            "  quick lifts (lifted under 0.5 days, no battle): towns 0 of 2, castles 0 of 0\n",
+            awl.format_report("c1", m),
+        )
+
+    def test_taken_under_half_day_does_not_count(self):
+        lines = [sg_start(1, "t1"), sg_end(1, "t1", days="0.2", out="taken")]
+        m = metrics(lines)
+        self.assertEqual(dict(awl.flat_metrics(m))["quick_lift_town"], 0)
+        self.assertIn(
+            "  quick lifts (lifted under 0.5 days, no battle): towns 0 of 1, castles 0 of 0\n",
+            awl.format_report("c1", m),
+        )
+
+    def test_missing_or_non_numeric_days_is_not_counted(self):
+        m = metrics([sg_start(1, "t1"), sg_end(1, "t1", days="na", out="lifted")])
+        self.assertEqual(dict(awl.flat_metrics(m))["quick_lift_town"], 0)
+        raw = [
+            (1, {"ev": "end", "f": "t1", "kind": "town", "by": "mordor", "out": "lifted"}),
+            (2, {"ev": "end", "f": "t2", "kind": "town", "by": "mordor", "days": "bad", "out": "lifted"}),
+        ]
+        ql = awl._quick_lifts(raw)
+        self.assertEqual(ql["town"], (0, 2))
+        self.assertEqual(ql["most_repeated"], [])
+
+    def test_castle_and_town_quick_lifts_are_counted_apart(self):
+        lines = [
+            sg_start(1, "t1", kind="town", by="mordor"),
+            sg_end(1, "t1", kind="town", by="mordor", days="0.3", out="lifted"),
+            sg_start(2, "c1", kind="castle", by="isengard"),
+            sg_end(2, "c1", kind="castle", by="isengard", days="0.2", out="lifted"),
+            sg_start(3, "c2", kind="castle", by="isengard"),
+            sg_end(5, "c2", kind="castle", by="isengard", days="2.0", out="lifted"),
+        ]
+        m = metrics(lines)
+        rows = dict(awl.flat_metrics(m))
+        self.assertEqual((rows["quick_lift_town"], rows["quick_lift_castle"]), (1, 1))
+        self.assertIn(
+            "  quick lifts (lifted under 0.5 days, no battle): towns 1 of 1, castles 1 of 2; "
+            "most repeated: c1 by isengard 1, t1 by mordor 1\n",
+            awl.format_report("c1", m),
+        )
+
+    def test_most_repeated_orders_most_first(self):
+        lines = [
+            sg_start(1, "t2", by="mordor"), sg_end(1, "t2", by="mordor", days="0.2", out="lifted"),
+            sg_start(2, "t2", by="mordor"), sg_end(2, "t2", by="mordor", days="0.3", out="lifted"),
+            sg_start(3, "t2", by="mordor"), sg_end(3, "t2", by="mordor", days="0.1", out="lifted"),
+            sg_start(4, "t1", by="isengard"), sg_end(4, "t1", by="isengard", days="0.4", out="lifted"),
+        ]
+        out = awl.format_report("c1", metrics(lines))
+        self.assertIn(
+            "  quick lifts (lifted under 0.5 days, no battle): towns 4 of 4, castles 0 of 0; "
+            "most repeated: t2 by mordor 3, t1 by isengard 1\n",
+            out,
+        )
+
+    def test_most_repeated_breaks_ties_and_caps_at_five(self):
+        entries = [
+            ("f6", "z"), ("f6", "z"),
+            ("f1", "b"), ("f1", "a"), ("f2", "a"), ("f3", "a"), ("f4", "a"),
+        ]
+        lines = []
+        for day, (fort, by) in enumerate(entries, 1):
+            lines += [sg_start(day, fort, by=by), sg_end(day, fort, by=by, days="0.2", out="lifted")]
+        out = awl.format_report("c1", metrics(lines))
+        self.assertIn(
+            "  quick lifts (lifted under 0.5 days, no battle): towns 7 of 7, castles 0 of 0; "
+            "most repeated: f6 by z 2, f1 by a 1, f1 by b 1, f2 by a 1, f3 by a 1\n",
+            out,
+        )
+        self.assertNotIn("f4 by a", out)
+
+    def test_no_ended_sieges_gives_na_and_none(self):
+        open_only = metrics([sg_start(1, "t1")])
+        rows = dict(awl.flat_metrics(open_only))
+        self.assertEqual((rows["quick_lift_town"], rows["quick_lift_castle"]), (None, None))
+        self.assertIn(
+            "  quick lifts (lifted under 0.5 days, no battle): n/a\n",
+            awl.format_report("c1", open_only),
+        )
+        no_sieges = metrics([sh(1, "0.5")])
+        empty_rows = dict(awl.flat_metrics(no_sieges))
+        self.assertEqual((empty_rows["quick_lift_town"], empty_rows["quick_lift_castle"]), (None, None))
+        cmp_out = awl.format_compare("off", "on", no_sieges, open_only)
+        self.assertIn("quick_lift_town", cmp_out)
+        self.assertIn("quick_lift_castle", cmp_out)
+
+    def test_battle_of_another_fort_does_not_stop_quick_lift(self):
+        lines = [
+            sg_start(1, "t1", by="mordor"),
+            sg_start(1, "t2", by="isengard"),
+            sg_battle(1, "t2", type_="relief", win="def", by="isengard"),
+            sg_end(1, "t1", by="mordor", days="0.3", out="lifted"),
+            sg_end(1, "t2", by="isengard", days="0.3", out="lifted"),
+        ]
+        m = metrics(lines)
+        self.assertEqual(dict(awl.flat_metrics(m))["quick_lift_town"], 1)
+        self.assertIn(
+            "  quick lifts (lifted under 0.5 days, no battle): towns 1 of 2, castles 0 of 0; "
+            "most repeated: t1 by mordor 1\n",
+            awl.format_report("c1", m),
+        )
+
+    def test_end_with_no_start_counts_under_its_own_besieger(self):
+        m = metrics([sg_end(1, "t1", by="mordor", days="0.3", out="lifted")])
+        self.assertEqual(dict(awl.flat_metrics(m))["quick_lift_town"], 1)
+        self.assertIn("most repeated: t1 by mordor 1\n", awl.format_report("c1", m))
+
+    def test_a_new_start_drops_the_battle_of_the_siege_it_replaced(self):
+        lines = [
+            sg_start(1, "t1", by="isengard"),
+            sg_battle(1, "t1", type_="relief", win="def", by="isengard"),
+            sg_start(2, "t1", by="mordor"),
+            sg_end(2, "t1", by="mordor", days="0.3", out="lifted"),
+        ]
+        m = metrics(lines)
+        self.assertEqual(dict(awl.flat_metrics(m))["quick_lift_town"], 1)
+        self.assertIn("most repeated: t1 by mordor 1\n", awl.format_report("c1", m))
 
 
 if __name__ == "__main__":

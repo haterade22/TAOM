@@ -368,7 +368,7 @@ All of this is UNVERIFIED in game.
 | `GetStrengthMultiplier` | O(1) — 1 dict lookup | Called before base — must be minimal |
 | `GetTargetMultiplier` | O(1) — 2 dict lookups | Commitment + priority index |
 | `GetTheaterWeight` | O(1): 2 dict lookups + a scan of ≤4 strings | Linear scan beats a HashSet alloc at this list length |
-| `SiegeSituation.HasReachableHomeSiege` | O(sieges on the map), plus one distance read for each siege of the lord's own kingdom | Runs once per thinking party and campaign hour (cached in `TargetScoreContextFactory`), and only after a positive Besieger base score |
+| `SiegeSituation.NearestHomeSiegeDays` | O(sieges on the map), plus one distance read for each siege of the lord's own kingdom | Runs once per thinking party and campaign hour (cached in `TargetScoreContextFactory`), and only after a positive Besieger base score |
 | `SiegeSituation.NearestReliefThreatInTownGaps` | O(armies of the target's kingdom), one distance read per army strong enough | Only after a positive Besieger base score |
 | `AiMilitaryBehavior_AiHourlyTick_Patch` | One extra `FindBestTargetAndItsValueForFaction` pass | Only for a lord who may create an army, while a fort of his kingdom is under siege and no Defender army gathers |
 | `IMapReachAdapter` | O(1) on a hit; O(fiefs) on a miss, at most **27** on this map (Gondor) | Reached from `Patch22`'s rescue, when vanilla already scored the target unreachable, and from the target ladder, after a positive engine answer. Invalidated on campaign identity, on fief transfer (via `ArmyTargetingLifecycleBehavior`), on a fief-count change, and on the campaign day as a backstop |

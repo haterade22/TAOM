@@ -119,6 +119,7 @@ public class LadderParityTests
         var settings = Substitute.For<IArmyTargetingSettingsProvider>();
         settings.EnableArmyStrategicIntelligence.Returns(true);
         var contexts = Substitute.For<ITargetScoreContextFactory>();
+        contexts.NearestHomeSiegeDays(Arg.Any<MobileParty>()).Returns(float.PositiveInfinity);
         contexts.Create(target, Arg.Any<Army.ArmyTypes>(), lord, Arg.Any<float>(), Arg.Any<float>())
             .Returns(x => new TargetScoreContext { BaseScore = x.ArgAt<float>(4) });
         var sieges = Substitute.For<ISiegeSituation>();

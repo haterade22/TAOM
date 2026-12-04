@@ -10,7 +10,7 @@ Decides how much an AI army wants to attack, retake or defend a castle or town. 
 - **TAOM requirement:** the maintainer's order of moves (2026-12-02): attack a winnable town, defend a town, retake a town, defend a castle in reach, retake a castle. Distance weighs a lot, army strength less, fort value more. Each realm has a crown fort, and the nearest foreign fort is a heavy factor. Most of the game is permanent war between Good, Evil and Neutral realms.
 - **Without this feature:** home defence (`BesiegedFortDefenderMultiplier`) makes every besieged fort equally urgent, so Minas Tirith and an inland castle compete on distance alone.
 
-The rules were turned into 20 scenarios and simulated before the build (there are 24 now) ([review page](../reviews/garrison-siege-ai-2026-12-02.md)). The formula before this job passes 4 of the 20, home defence alone passes 8, the ladder passes 20 (`python tools/sim/siege_ai/ladder_sim.py`).
+The rules were turned into 20 scenarios and simulated before the build (there are 27 now) ([review page](../reviews/garrison-siege-ai-2026-12-02.md)). The formula before this job passes 4 of the 20, home defence alone passes 8, the ladder passes 20 (`python tools/sim/siege_ai/ladder_sim.py`).
 
 ## Architecture
 
@@ -19,7 +19,7 @@ The rules were turned into 20 scenarios and simulated before the build (there ar
 The engine multiplies strength, value and distance inside one method, `DefaultTargetScoreCalculatingModel.GetTargetScoreForFaction`, and the caller `AiMilitaryBehavior` multiplies the result by a distance score, cohesion and party size. Three facts shaped the design:
 
 - The siege gate compares the strength passed in with twice the defence estimate. Passing a scaled strength moves the gate without touching the engine (`2 / AttackOdds`). The same strength also enters the engine's strength ratio: the ratio reaches its cap of 2 at the lower odds, and defenders near the fort weigh less.
-- The same method also feeds `CurrentObjectiveValue`, which decides whether an army buys cohesion. A travel penalty or a weak-camp hold penalty there would disband armies on the march or in a weak camp, so both sit in the `Patch22` postfix, which only the hourly target choice reads.
+- The same method also feeds `CurrentObjectiveValue`, which decides whether an army buys cohesion. A travel penalty, a weak-camp hold penalty, or a home-siege weak-camp damper on the camp itself there would disband armies on the march or in a weak camp, so all three sit in the `Patch22` postfix, which only the hourly target choice reads.
 - The engine rewrites `Army.ArmyType` with each order, and it writes `Defender` for a patrol and a visit too (`SetPartyAiAction.cs:37, 52, 116`). So "on its way to defend" is read from the army's target and its leader's behavior.
 
 ### Solution Approach
@@ -40,7 +40,7 @@ score = engine score / geography^0.33 * production^0.3 * strategic * tier * rung
 | covered | 0.04 when the other armies of the realm that already go there have together at least 1.25 times the camp. The tier no longer counts then |
 | 0.25 | `OverallScale`: keeps siege and relief scores at the level they had against raids and patrols |
 
-**Strength.** An attack is legal at 1.5 times the engine's defence estimate (the engine asks 2), a retake at 1.2. A town may be besieged from 1.0 times the estimate (`StarveTownOdds`), at the rung `StarveTown` (2.25): below every defence and every retake of a town, above an attack on a castle. Such a camp is too weak to storm early and waits for hunger. A town with the trait Last Stronghold has no such siege. A realm with an aggression multiplier (Mordor and its kin) may still attack below 1.5, at rung 1; at a town that is no Last Stronghold its attempt takes the rung of the weak siege. Once a camp stands, the engine asks no odds, so the ladder compares the camp (and an army that would join it) with the normal odds against the strength inside times `1 + 0.33 * wall level`. That estimate leaves out the engine's realm term (about 7 percent of it for the camp's own siege) and the lords' roll and aggressiveness (up to 0.3 times the defenders), so near the normal odds the class can differ from the entry probe. At a town below the normal odds, the camp keeps the weak rung, or rung 1 at a Last Stronghold; in the hourly choice it holds its siege only by `WeakCampFactor` (0.65) instead of the engine's factor of 4, applied through `SiegeTravelTerm` in the `Patch22` postfix so `CurrentObjectiveValue` keeps the normal running score for cohesion. So a standing weak camp leaves for a besieged own castle in reach or own town, but not for another weak town or a castle attack. Castles, and towns with the rule off, keep the old way; a retake takes the larger of the multiplier and the lower odds, and keeps its rung. A defender's strength counts up to 1.1 times the camp, so a big army is not drawn to a small siege. A relief marches only when the army plus the armies on their way have enough: the strength of the camp for a normal castle, half of it for a town, a key or crown castle and the last fort. A castle the realm took from its home realm counts as normal. A lone lord on his way does not count as a friend, and a relief army counts from the moment it marches: while it gathers, its leader has the order to go to a gathering point and not the order to defend (`Army.cs:663, 683, 727`).
+**Strength.** An attack is legal at 1.5 times the engine's defence estimate (the engine asks 2), a retake at 1.2. A town may be besieged from 1.0 times the estimate (`StarveTownOdds`), at the rung `StarveTown` (2.25): below every defence and every retake of a town, above an attack on a castle. Such a camp is too weak to storm early and waits for hunger. A town with the trait Last Stronghold has no such siege. A realm with an aggression multiplier (Mordor and its kin) may still attack below 1.5, at rung 1; at a town that is no Last Stronghold its attempt takes the rung of the weak siege. Once a camp stands, the engine asks no odds, so the ladder compares the camp (and an army that would join it) with the normal odds against the strength inside times `1 + 0.33 * wall level`, reduced as the town's food falls below 100 (`w - 0.5 * (w - 1) * (100 - food) / 100`, mirroring the engine). That estimate still leaves out the engine's realm term (about 7 percent of it for the camp's own siege) and the lords' roll and aggressiveness (up to 0.3 times the defenders), so near the normal odds the class can differ from the entry probe. At a town below the normal odds, the camp keeps the weak rung, or rung 1 at a Last Stronghold; in the hourly choice it holds its siege by `WeakCampFactor` (2.0) or the parity floor needed to hold at least its start score at high aggression, applied through `SiegeTravelTerm` in the `Patch22` postfix so `CurrentObjectiveValue` keeps the normal running score for cohesion (a lower hold made 74 of 131 town sieges flip in the campaign of 2026-12-04). While an own fort of the party's kingdom is under a hostile siege, a weak town siege is damped by `HomeSiegeWeakScale` (0.35) up to `HomeSiegeWeakFullDays` (2.5) travel days from the nearest besieged own fort, ramping linearly to 1.0 at `HomeSiegeWeakFadeDays` (5.0). Fresh starts and armies joining an AI-led camp take the damper on the ladder score, while a party already in its own AI-led weak town camp takes it in `SiegeTravelTerm` (`Patch22`) so `CurrentObjectiveValue` stays intact for cohesion and the hourly product matches; castles, normal-odds sieges, parties in an assault at that town, and player-led sieges (both members and joiners) are not damped. Castles, and towns with the rule off, keep the old way; a retake takes the larger of the multiplier and the lower odds, and keeps its rung. A defender's strength counts up to 1.1 times the camp, so a big army is not drawn to a small siege. A relief marches only when the army plus the armies on their way have enough: the strength of the camp for a normal castle, half of it for a town, a key or crown castle and the last fort. A castle the realm took from its home realm counts as normal. A lone lord on his way does not count as a friend, and a relief army counts from the moment it marches: while it gathers, its leader has the order to go to a gathering point and not the order to defend (`Army.cs:663, 683, 727`).
 
 **Why 1.25 covers a fort.** An AI party with the defend order starts the battle only when its own army and the parties with the same order beside the besieger are together above 1.2 times the camp (`MobilePartyAi.cs:1190-1247`; the garrison is not in that sum). Below that it waits beside the camp, and the fort can fall while it looks on. It joins the battle of a stronger ally without this limit (`:1248`), and the garrison comes out when it and the parties beside the camp have more than 2 times the enemy (`SallyOutsCampaignBehavior.cs:94`). So an army of 1.0 to 1.2 still calls for help, and two armies of equal strength go to one siege together. An army that is strong enough alone keeps the others away. An army of 1.0 without help can still wait; more than 0.85 times the camp also lowers the score of the besiegers ([relief awareness](army-targeting.md)).
 
@@ -107,7 +107,10 @@ Read once per process: restart the game after an edit. An invalid value reverts 
 | `ReliefMinOdds`, `CastleReliefMinOdds` | 0.5, 1.0 | Lowest odds of a relief march; the second is for a normal castle |
 | `CoverOdds` | 1.25 | The odds from which the armies on their way are enough. Below 1.2 they do not start the battle |
 | `StarveTown`, `StarveTownOdds` | 2.25, 1.0 | The rung and the lowest odds of a weak siege of a town. `StarveTownOdds` at 1.5 or above turns it off for attacks, at 1.2 or above for retakes |
-| `WeakCampFactor` | 0.65 | How strongly a standing weak camp at a town holds its siege, in place of the engine's 4. The scenarios pass from 0.55 to 0.75 |
+| `WeakCampFactor` | 2.0 | The lowest hold of a standing weak camp at a town, in place of the engine's 4. The code raises it where a realm's aggression (with the MCM scale) needs more, so the stay is never below the score that started the siege (a lower hold made 74 of 131 town sieges flip in the campaign of 2026-12-04) |
+| `HomeSiegeWeakScale` | 0.35 | Damper on a weak town siege while an own fort is besieged within `HomeSiegeWeakFullDays`. 1.0 turns the rule off |
+| `HomeSiegeWeakFullDays` | 2.5 | Travel days to the nearest besieged own fort up to which the full `HomeSiegeWeakScale` damper applies |
+| `HomeSiegeWeakFadeDays` | 5.0 | Travel days at which the damper returns linearly to 1.0; must exceed `HomeSiegeWeakFullDays` |
 | `CastleJoinOdds` | 2.0 | The odds from which a castle siege takes no second army of the realm. 6 is the engine's own limit; the rule then acts only on an army that already besieges another fort |
 | `DefenderOddsCap` | 1.1 | How far above the besiegers a defender's strength counts |
 
@@ -129,7 +132,7 @@ Generated. One row per castle and town: home realm, tier, production index. The 
 | `Main/Features/ArmyTargeting/SiegeSituation.cs` | Besieger strength, garrison strength, which siege is the own realm's, relief on the way, travel days |
 | `Main/Features/ArmyTargeting/Models/TaomTargetScoreModel.cs` | The engine hook |
 | `tools/generate_fort_values.py` | Writes `fort_values.json` |
-| `tools/sim/siege_ai/ladder_sim.py` | The simulator with the 24 scenarios |
+| `tools/sim/siege_ai/ladder_sim.py` | The simulator with the 27 scenarios |
 | `tools/sim/siege_ai/ladder_parity.py` | Writes the cases that hold the C# to the simulator |
 
 ## Dependencies
@@ -160,13 +163,13 @@ All of this is UNVERIFIED in game.
 ## How to change a fort's rank
 
 1. Edit the realm in `tools/sim/siege_ai/fort_tiers.json` (`crown`, `key`, and the reason).
-2. Run `python tools/sim/siege_ai/ladder_sim.py`. All 24 scenarios must pass.
+2. Run `python tools/sim/siege_ai/ladder_sim.py`. All 27 scenarios must pass.
 3. Run `python tools/generate_fort_values.py --apply`. No code changes are needed.
 
 ## How to change a weight
 
 1. Edit it in the `Ladder` object of `army_targeting.json`, and the same default in `LadderConfig.cs` (a test holds the two equal).
-2. Run `python tools/sim/siege_ai/ladder_sim.py --sweep`. All 24 scenarios must pass, and the sweep prints how far each weight can move, except `OverallScale` and `VillageDefence`, which `tools/tests/test_ladder_sim.py` holds.
+2. Run `python tools/sim/siege_ai/ladder_sim.py --sweep`. All 27 scenarios must pass, and the sweep prints how far each weight can move, except `OverallScale` and `VillageDefence`, which `tools/tests/test_ladder_sim.py` holds.
 3. Run `python tools/sim/siege_ai/ladder_parity.py --write`.
 4. Update the number in `LadderConfigValidationTests.Defaults_CompiledValues_MatchSpecification` and the worked rows of `TargetLadderServiceTests` that use the weight, then run the `ArmyTargeting` tests.
 
@@ -179,7 +182,7 @@ The model method runs for each candidate of each thinking lord, on the order of 
 | Two dictionary reads and one comparison | Every siege candidate |
 | A second engine question | An attack or retake of a town that is no Last Stronghold, or an attack by a realm with an aggression multiplier above 1.33, and only after the first answer was positive |
 | Whether a town is a Last Stronghold | An attack or retake of a town with the rule on: two property reads, one dictionary read and the trait lookup of the owner's culture, whose adapter is cached per culture |
-| One sum over the camp, one over the parties inside, one wall read | A town with a standing siege of the own realm, with the rule on |
+| One sum over the camp, one over the parties inside, one wall and food read | A town with a standing siege of the own realm, with the rule on |
 | Last fort, and the tier of a castle | Before the engine question for a besieged fort of the own realm, after it for an attack. Two property reads and one dictionary read |
 | Geography and exposure | Only after a positive engine answer. Exposure is one cached read (two dictionary reads and one clock read) for each enemy realm with forts |
 | One sum over the camp and one over the realm's armies | A besieged fort of the own realm |
@@ -190,6 +193,7 @@ Per candidate nothing allocates except the one `TargetScoreContext`, now only fo
 
 ## Changelog
 
+- 2026-12-04: standing weak town camps hold at `WeakCampFactor` 2.0 to stop flip loops, and weak town sieges ramp down near a besieged own fort (`HomeSiegeWeakScale` 0.35 up to 2.5 days, fading to 1.0 by 5.0 days) (#1688).
 - 2026-12-04: a town may be besieged from 1.0 times the engine's estimate, at a rung under every defence, except a Last Stronghold (#1688).
 - 2026-12-03: a castle siege that has 2.0 times the men inside takes no second army of the realm (#1688).
 - 2026-12-03: a normal castle gets a relief only from equal strength on, and a siege is covered from 1.25 times the camp, by all armies on their way together (#1688).

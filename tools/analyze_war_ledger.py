@@ -72,6 +72,8 @@ Relief at storms counts, over storms with numeric rel and camp above 0, how many
 rel / camp into under 0.50, 0.50 to 1.00, 1.00 to 1.20 and 1.20 and more (lower edge inclusive; rel=0 is in no band).
 Early storms by cause sorts each storm before day 10 into town, starving castle, empty castle, fed castle (listed up to 10)
 or unknown, and camps that grew after the start counts storms whose camp exceeded 1.5 times the siege's start camp by kind.
+Quick lifts counts sieges that ended with out=lifted and days below 0.5 with no battle line for that fort between start and
+end, by kind and by (fort, besieger) pair (listed up to 5).
 
 Capital target (b) has four verdicts, judged per kingdom. FAIL: any kingdom line with cap=0 before day
 120; the report says "day N" for an observed 1 to 0 transition and "lost by day N" when the kingdom's first
@@ -136,6 +138,8 @@ SIEGE_NUMBERS = {'camp': float, 'def': int, 'men': int, 'cap': int, 'food': floa
 ARMY_KEYS = ('k', 'reason', 'n', 'coh', 'infl', 'f', 'days')
 ARMY_NUMBERS = {'n': int, 'coh': float, 'infl': float, 'days': float}
 SHORT_SIEGE_DAYS = 4.0
+QUICK_LIFT_DAYS = 0.5
+QUICK_LIFT_LIMIT = 5
 EVENT_KEYS = {
     'tier': ('k', 'from', 'to', 'loss'),
     'destroyed': ('k',),
@@ -617,6 +621,54 @@ def _camp_growth(records):
     }
 
 
+def _parse_days(field):
+    text = field.get('days', 'na')
+    if text == 'na':
+        return None
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _quick_lifts(records):
+    """Per kind (town, castle): (quick lifts, ended) or None when none ended, plus sorted (fort, by, count).
+    A quick lift is an ev=end with out=lifted and numeric days < QUICK_LIFT_DAYS and no ev=battle for the same
+    fort between its start and its end."""
+    open_start, had_battle = {}, set()
+    ended = {'town': 0, 'castle': 0}
+    quick = {'town': 0, 'castle': 0}
+    pairs = Counter()
+    for _, f in records:
+        ev, fort = f['ev'], f['f']
+        if ev == 'start':
+            open_start[fort] = f
+            had_battle.discard(fort)
+        elif ev == 'battle':
+            had_battle.add(fort)
+        elif ev == 'end':
+            start = open_start.pop(fort, None)
+            fought = fort in had_battle
+            had_battle.discard(fort)
+            kind = f['kind']
+            if kind not in ended:
+                continue
+            ended[kind] += 1
+            days = _parse_days(f)
+            if fought or f['out'] != 'lifted' or days is None or days >= QUICK_LIFT_DAYS:
+                continue
+            quick[kind] += 1
+            by = start['by'] if start is not None and start['by'] != 'na' else f['by']
+            pairs[(fort, by)] += 1
+    top = [(fort, by, n) for (fort, by), n in sorted(pairs.items(), key=lambda kv: (-kv[1], kv[0][0], kv[0][1]))]
+    return {
+        'town': (quick['town'], ended['town']) if ended['town'] else None,
+        'castle': (quick['castle'], ended['castle']) if ended['castle'] else None,
+        'most_repeated': top,
+    }
+
+
 def _relief(storms):
     """(storms with rel > 0, storms with numeric rel and camp > 0, (under 0.50, 0.50..1.00, 1.00..1.20, 1.20+));
     None when no storm has both numbers."""
@@ -643,6 +695,7 @@ def _storm_metrics(records):
         'early': _early(storms),
         'early_causes': _early_causes(records),
         'camp_growth': _camp_growth(records),
+        'quick_lifts': _quick_lifts(records),
         'low_walls': (len(low), min(low_days) if low_days else None) if low else None,
         'relief': _relief(storms),
     }
@@ -888,6 +941,16 @@ def _storm_lines(st):
         c_text = 'n/a' if c is None else f'{c[0]} of {c[1]} above {GROWTH_LIMIT:.1f} times (median growth {c[2]:.2f})'
         t_text = 'n/a' if t is None else f'{t[0]} of {t[1]} (median {t[2]:.2f})'
         out.append(f'  camps that grew after the start: castles {c_text}, towns {t_text}')
+    ql = st['quick_lifts']
+    if ql['town'] is None and ql['castle'] is None:
+        out.append(f'  quick lifts (lifted under {QUICK_LIFT_DAYS:.1f} days, no battle): n/a')
+    else:
+        t_q, t_e = ql['town'] or (0, 0)
+        c_q, c_e = ql['castle'] or (0, 0)
+        top = ql['most_repeated'][:QUICK_LIFT_LIMIT]
+        tail = '' if not top else '; most repeated: ' + ', '.join(f'{fort} by {by} {n}' for fort, by, n in top)
+        out.append(f'  quick lifts (lifted under {QUICK_LIFT_DAYS:.1f} days, no battle): '
+                   f'towns {t_q} of {t_e}, castles {c_q} of {c_e}{tail}')
     low = st['low_walls']
     out.append('  storms with walls under 0.01: '
                + ('n/a' if low is None else f'count {low[0]}, earliest siege day {_one(low[1])}'))
@@ -1020,10 +1083,13 @@ def flat_metrics(m):
     st = sg['storms']
     early_counts = st['early_causes'] and st['early_causes'][0]
     castle_growth = st['camp_growth']['castle']
+    ql = st['quick_lifts']
     rows += [
         ('early_fed_castle', early_counts and early_counts['fed']),
         ('early_unknown', early_counts and early_counts['unknown']),
         ('castle_growth_over_limit', castle_growth and castle_growth[0]),
+        ('quick_lift_town', ql['town'] and ql['town'][0]),
+        ('quick_lift_castle', ql['castle'] and ql['castle'][0]),
     ]
     lasts = [last for _, _, last in m['garrisons'].values()]
     final_day = max((row[0] for row in lasts), default=None)

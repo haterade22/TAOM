@@ -113,10 +113,27 @@ public sealed class TargetLadderService
             + (MaxTravelTerm - MinTravelTerm) * (1f - travelDays / (ArmyTargetingService.DefenderSiegeReachDays + 0.01f));
     }
 
-    public float WeakCampHoldTerm(bool isStarveAttempt)
+    public float WeakCampHoldTerm(bool isStarveAttempt, LadderMove move, float aggression)
     {
         double rung = isStarveAttempt ? _config.StarveTown : 1.0;
-        return (float)((rung * _config.WeakCampFactor / EngineRunningSiegeFactor) / RunningRung(rung));
+        double running = RunningRung(rung);
+        double configured = rung * _config.WeakCampFactor / EngineRunningSiegeFactor / running;
+        double startFactor = isStarveAttempt ? EngineSiegeOdds / _config.StarveTownOdds : PositiveOr(aggression, 1.0);
+        double parity = EngineOwnTargetFactor * rung * startFactor / NormalFactor(move, aggression) / EngineRunningSiegeFactor / running;
+        return (float)Math.Max(configured, parity);
+    }
+
+    public float HomeSiegeWeakTerm(float days)
+    {
+        float scale = _config.HomeSiegeWeakScale;
+        float full = _config.HomeSiegeWeakFullDays;
+        float fade = _config.HomeSiegeWeakFadeDays;
+        if (!FiniteFloatValidator.IsFinite(days) || !(days >= 0f) || !(fade > full) || !(days < fade))
+            return 1f;
+        if (days <= full)
+            return scale;
+
+        return (float)(scale + ((double)days - full) / ((double)fade - full) * (1.0 - scale));
     }
 
     public float StrategicTerm(float exposureInTownGaps)
