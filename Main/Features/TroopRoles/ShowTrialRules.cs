@@ -31,6 +31,8 @@ internal struct ShowSummary
     internal float BarSeconds;
     internal float PlateSeconds;
     internal int PlatePictures;
+    internal float TargetEffectSeconds;
+    internal float TargetDrainSeconds;
     internal int Panel;
     internal bool PanelLeftOpen;
     internal int Pictures;
@@ -315,6 +317,8 @@ internal static class ShowTrialRules
             + " panel=" + Whole(summary.Panel)
             + " pictures=" + Whole(summary.Pictures)
             + " plate_pictures=" + Whole(summary.PlatePictures)
+            + " target_effect_seconds=" + SeatTrialRules.Num(summary.TargetEffectSeconds)
+            + " target_drain_seconds=" + SeatTrialRules.Num(summary.TargetDrainSeconds)
             + " healed=" + Whole(summary.Healed)
             + " allies=" + Whole(summary.AlliesLeft) + "/" + Whole(summary.AlliesStart)
             + " enemies=" + Whole(summary.EnemiesLeft) + "/" + Whole(summary.EnemiesStart);

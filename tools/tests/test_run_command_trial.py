@@ -2558,7 +2558,7 @@ class RolesShowStepTests(unittest.TestCase):
 
     RUN = ("roles_show",)
     ROWS_SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "RolesTrialRows.cs"
-    FACTS = "effects_max=2 kinds=bleed+sunder bar_seconds=18.4 plate_seconds=6.2 panel=2 pictures=6 plate_pictures=3 healed=3 allies=180/221 enemies=95/270"
+    FACTS = "effects_max=2 kinds=bleed+sunder bar_seconds=18.4 plate_seconds=6.2 panel=2 pictures=6 plate_pictures=3 target_effect_seconds=4.1 target_drain_seconds=2.6 healed=3 allies=180/221 enemies=95/270"
 
     def show_log(self, line=None):
         return "\n".join([CLEAN_STAMP_LINE, line or pass_line("roles_show", self.FACTS), UNLOAD_LINE])

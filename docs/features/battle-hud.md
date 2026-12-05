@@ -255,7 +255,10 @@ long words in other languages) and whether the feed line reads well beside the d
    poison icon with the seconds left that goes when the poison ends. Wound him again while he is poisoned: no new "Poison
    Delivered" line. Turn off
    the game's personal damage report: no feed line. A bleed needs a `berserker` troop or the `wounds` career, which a custom
-   battle does not give the player. Seen by a person only.
+   battle does not give the player. The feed line and the look of the row are seen by a person only. Without a person,
+   `python tools/run_command_trial.py --steps roles_show` reports in its step line the seconds the man in focus held a
+   lasting effect and a drain (`target_effect_seconds=`, `target_drain_seconds=`), which `tools/ingame_checks/1746.toml`
+   and `1748.toml` read; its look pictures show the row only when that man holds one as a picture is taken.
 
 ## Changelog
 

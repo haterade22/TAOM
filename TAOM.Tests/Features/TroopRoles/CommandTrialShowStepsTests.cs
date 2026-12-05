@@ -70,6 +70,8 @@ public class CommandTrialShowStepsTests
         Assert.AreEqual("bleed+sunder", Fact(line, "kinds"));
         Assert.IsTrue(Number(line, "bar_seconds") > 20f, line);
         Assert.AreEqual(20f, Number(line, "plate_seconds"), 0.3f, line);
+        Assert.AreEqual("0.0", Fact(line, "target_effect_seconds"), "the man in focus held nothing");
+        Assert.AreEqual("0.0", Fact(line, "target_drain_seconds"));
         Assert.AreEqual("2", Fact(line, "panel"));
         Assert.AreEqual("6", Fact(line, "pictures"));
         Assert.IsTrue(int.Parse(Fact(line, "healed"), CultureInfo.InvariantCulture) > 0, line);
@@ -95,6 +97,44 @@ public class CommandTrialShowStepsTests
         Assert.AreEqual(0, _world.WritesOutsideTheMissionTick.Count, string.Join(", ", _world.WritesOutsideTheMissionTick));
         Assert.AreEqual(0, _world.ShowReadsOutsideTheMissionTick);
         CollectionAssert.AreEqual(new[] { "final" }, _finished);
+    }
+
+    [TestMethod]
+    public void TheManInFocus_HisLastingEffectsAndHisDrain_CountOnlyWhileThePlateStands()
+    {
+        _world.ShowFocusedHoldsByTime = _ => (true, true);
+        Run(Step);
+
+        var line = Line();
+        StringAssert.Contains(line, "result=PASS", line);
+        Assert.AreEqual(Number(line, "plate_seconds"), Number(line, "target_effect_seconds"), 0.05f, line);
+        Assert.AreEqual(Number(line, "plate_seconds"), Number(line, "target_drain_seconds"), 0.05f, line);
+        Assert.AreEqual(0, _world.ShowReadsOutsideTheMissionTick);
+    }
+
+    [TestMethod]
+    public void TheManInFocus_ALastingEffectHeld_ADrainThatFlickersEachFrame_CountsOnlyTheLastingEffect()
+    {
+        var calls = 0;
+        _world.ShowFocusedHoldsByTime = _ => (true, calls++ % 2 == 0);
+        Run(Step);
+
+        var line = Line();
+        Assert.AreEqual(Number(line, "plate_seconds"), Number(line, "target_effect_seconds"), 0.05f, line);
+        Assert.IsTrue(Number(line, "plate_seconds") > 1f, line);
+        Assert.AreEqual("0.0", Fact(line, "target_drain_seconds"), line);
+    }
+
+    [TestMethod]
+    public void TheManInFocus_OutsideTenMetres_CountsNothing_ThoughHeHoldsBoth()
+    {
+        _world.ShowFocusedHoldsByTime = _ => (true, true);
+        _world.ShowFocusedDistance = 12f;
+        Run(Step);
+
+        var line = Line();
+        Assert.AreEqual("0.0", Fact(line, "target_effect_seconds"), line);
+        Assert.AreEqual("0.0", Fact(line, "target_drain_seconds"), line);
     }
 
     [TestMethod]

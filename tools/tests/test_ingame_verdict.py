@@ -3852,5 +3852,55 @@ class Claims1747Tests(unittest.TestCase):
         self.assertEqual(self.verdict([("skip", "reason=full-health")]), iv.NOT_REACHED)
 
 
+class PlateShow1746And1748Tests(unittest.TestCase):
+    """The real #1746 and #1748 manifests against the roles_show step line: ShowTrialRules.Facts writes the target's
+    seconds, and the C# test Facts_FormatsEveryKeyInContractOrder_WithAndWithoutWhy pins the line this test reads. A
+    run whose man in focus held nothing proves nothing (2026-12-05)."""
+
+    def setUp(self):
+        source = (REPO / "TAOM.Tests" / "Features" / "TroopRoles" / "ShowTrialRulesTests.cs").read_text(encoding="utf-8")
+        found = re.search(r'"(effects_max=2 [^"]*target_effect_seconds=[^"]*)",\s*passFacts', source)
+        self.assertIsNotNone(found, "the facts test pins no line with target_effect_seconds")
+        self.facts = found.group(1)
+
+    def judged(self, issue, facts, result="PASS", extra=()):
+        name = {1746: "1746.toml", 1748: "1748.toml"}[issue]
+        check = iv.load_manifest(TOOLS / "ingame_checks" / name, issue).checks[0]
+        line = f"[2026-12-05 02:00:00] [INFO] [SeatTrial] step=roles_show result={result} {facts}"
+        lines = [(None, 1, line)] + [(None, i + 2, x) for i, x in enumerate(extra)]
+        return iv.judge_segment(check, lines, [])
+
+    def verdict(self, issue, facts, result="PASS", extra=()):
+        return self.judged(issue, facts, result, extra).verdict
+
+    def test_a_target_that_held_both_passes_both(self):
+        self.assertEqual(self.verdict(1746, self.facts), iv.PASS)
+        self.assertEqual(self.verdict(1748, self.facts), iv.PASS)
+
+    def test_a_target_that_held_nothing_is_not_reached(self):
+        facts = re.sub(r"target_(effect|drain)_seconds=[\d.]+", lambda m: f"target_{m.group(1)}_seconds=0.0", self.facts)
+        self.assertEqual(self.verdict(1746, facts), iv.NOT_REACHED)
+        self.assertEqual(self.verdict(1748, facts), iv.NOT_REACHED)
+        self.assertIn("reached, but", self.judged(1746, facts).reason)
+
+    def test_a_zero_at_the_end_of_the_line_is_not_a_pass(self):
+        facts = self.facts.split(" target_effect_seconds=")[0] + " target_effect_seconds=0.0"
+        self.assertEqual(self.verdict(1746, facts), iv.NOT_REACHED)
+
+    def test_a_failed_step_does_not_pass(self):
+        self.assertEqual(self.verdict(1746, self.facts, result="FAIL why=hero-dead"), iv.NOT_REACHED)
+        self.assertEqual(self.verdict(1748, self.facts, result="FAIL why=hero-dead"), iv.NOT_REACHED)
+
+    def test_role_effects_that_stood_down_fail(self):
+        stood = ["[ERROR] [TroopRoles] the role effects stand down for this mission after NullReferenceException: x"]
+        self.assertEqual(self.verdict(1746, self.facts, extra=stood), iv.FAIL)
+        self.assertEqual(self.verdict(1748, self.facts, extra=stood), iv.FAIL)
+
+    def test_a_drain_alone_passes_only_the_drain(self):
+        facts = re.sub(r"target_effect_seconds=[\d.]+", "target_effect_seconds=0.0", self.facts)
+        self.assertEqual(self.verdict(1746, facts), iv.NOT_REACHED)
+        self.assertEqual(self.verdict(1748, facts), iv.PASS)
+
+
 if __name__ == "__main__":
     unittest.main()
