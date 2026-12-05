@@ -95,7 +95,7 @@
     "TroopMorale": "a factor on base morale 50 (TaomPartyMoraleModel), not a count; shipped pips run 0.03 to 0.20",
     "TroopWages": "a cost type, so a wage cut (negative) is the benefit",
     "RecruitCost": "a cost type; summed with the buyer perks before the 1 gold floor",
-    "ArmorPenetration": "draft, by analogy with Damage; it shares the Damage cap because it is a second damage multiplier after armour",
+    "ArmorPenetration": "draft, by analogy with Damage; it shares the Damage cap because it raises the damage a blow does against armour (since #1750 it lowers the armour the blow meets)",
     "Ammo": "draft, from the shipped 0.10 to 0.15 range",
     "MountHealth": "draft, from the shipped 0.10 to 0.13 range",
     "MountChargeDamage": "draft, from the shipped 0.10 to 0.15 range. OPEN: a root of 0.10 is 3.03 VU, above the root limit of 2 (root_budget plus budget_tolerance), and 7 shipped cavalry roots carry exactly that (eotheod_windrider, clanguard_rider, chariot_warlord, mahud_beast_rider, balchoth_kan, shaghana_beast_rider, abanissa_ivory_rider). Decided 2026-10-15 under the maintainer's delegation: when a batch regenerates one of them, its root shrinks to 0.05 (1.5 VU), because the plan keeps the root a small identity perk; the maintainer can still re-price this unit or raise root_budget instead",
@@ -152,7 +152,7 @@
   },
 
   "cap_notes": {
-    "Damage+ArmorPenetration": "ArmorPenetration is a second damage multiplier after armour, so it counts with Damage",
+    "Damage+ArmorPenetration": "ArmorPenetration raises the damage a blow does against armour (since #1750 by lowering the armour the blow meets), so it counts with Damage",
     "Resistance": "a total of 1 or more makes the hero immune to the matching hits",
     "RaidLoot": "the item chance 0.5 x the multiplier stays below certainty",
     "TradePrices": "past -1 the runtime must keep the floor, not drop the bonus",

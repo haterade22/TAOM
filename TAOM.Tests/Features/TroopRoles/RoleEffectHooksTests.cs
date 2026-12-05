@@ -98,6 +98,10 @@ public class RoleEffectHooksTests
         public void CountUse(Agent attacker, EffectMark mark)
         {
         }
+
+        public void EffectStarted(Agent attacker, EffectMark mark)
+        {
+        }
     }
 
     private static Agent Man(string id, int index, float health = 100f)

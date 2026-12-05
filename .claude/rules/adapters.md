@@ -13,7 +13,7 @@ paths:
 3. **Recursive wrapping:** if the sealed type exposes other sealed types, wrap those too
 4. **Defensive validity:** check for dead agents, null references in computed properties
 
-5. **A member reached by literal name** (`AccessTools.FieldRefAccess`, `GetField`, `GetMethod`, `TypeByName`) lands with its `ReflectionSiteBindingTests` `[DataRow]` and its `reflection-sites.md` row in the same change ([lesson](../../docs/reviews/lessons/adapters-taleworlds-api.md), #646, #1685)
+5. **A member reached by literal name** (`AccessTools.FieldRefAccess`, `GetField`, `GetMethod`, `TypeByName`) lands with its `ReflectionSiteBindingTests` `[DataRow]` and its `reflection-sites.md` row in the same change ([lesson](../../docs/reviews/lessons/adapters-taleworlds-api.md), #646, #1685). Gate for adapter and access files: `ReflectionSiteBindingTests.EveryAdapterLookupByLiteralName_HasADataRow` (#1746)
 
 ## Property Guidelines
 - Identify read-only (get-only) vs read-write properties from decompiled source

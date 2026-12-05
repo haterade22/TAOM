@@ -14,8 +14,11 @@ internal sealed class CrosshairRoleLine
     /// <summary>How many marks fit beside the words; a troop with more shows its first ones, in the order of <see cref="EffectMark"/>.</summary>
     public const int MostMarks = 4;
 
-    /// <summary>The plate's height; it fits the engine's action row and the space below it.</summary>
+    /// <summary>The role row's height; it fits the engine's action row and the space below it. The effects row adds <see cref="EffectsRowHeight"/> under it.</summary>
     public const float PlateHeight = 36f;
+
+    /// <summary>The height of the active-effects row under the role row when the target carries lasting effects.</summary>
+    public const float EffectsRowHeight = 28f;
 
     /// <summary>In the row under the name. The engine keeps that row for an action ("Talk") and it is empty in a battle.</summary>
     public const float RowOffset = -43f;
@@ -61,6 +64,7 @@ internal sealed class CrosshairRoleLine
 
     public bool Has(EffectMark mark) => (_marks & (1 << (int)mark)) != 0;
 
-    /// <summary>Where the plate stands for the text of the engine's action row.</summary>
-    public static float OffsetFor(string? action) => string.IsNullOrEmpty(action) ? RowOffset : BelowOffset;
+    /// <summary>Where the plate stands for the text of the engine's action row and whether the target shows active effects.</summary>
+    public static float OffsetFor(string? action, bool hasEffects) =>
+        (string.IsNullOrEmpty(action) ? RowOffset : BelowOffset) + (hasEffects ? EffectsRowHeight : 0f);
 }

@@ -2,6 +2,7 @@ using DryIoc;
 using TAOM.Adapters;
 using TAOM.Client.Features.Autorun;
 using TAOM.Client.Adapters;
+using TAOM.Client.Features.BattleHud;
 using TAOM.Client.Features.CustomBattles;
 using TAOM.Client.Features.EventWindow;
 using TAOM.Client.Features.FordsOfWar;
@@ -17,6 +18,7 @@ using TAOM.Client.Features.ShaderCompileNotice;
 using TAOM.Client.Features.ShaderPrecompilation;
 using TAOM.Composition;
 using TAOM.Features.Autorun.Scenario;
+using TAOM.Features.BattleHud;
 using TAOM.Features.CustomBattles;
 using TAOM.Features.LinesOfDescent.UI;
 using TAOM.Features.FieldCamp;
@@ -83,5 +85,6 @@ internal sealed class TaomClientComposition : IClientComposition
         registrator.Register<ITutorialSystemAdapter, TAOM.Client.Features.FirstUseHints.TutorialSystemAdapter>(Reuse.Singleton);
         registrator.Register<IMapWarmupHost, MapWarmupHost>(Reuse.Singleton);
         registrator.Register<MapWarmupService>(Reuse.Singleton);
+        registrator.Register<IEffectFeedAdapter, EffectFeedAdapter>(Reuse.Singleton);
     }
 }

@@ -41,18 +41,47 @@ public class CareerPassiveMathTests
         Assert.AreEqual(short.MaxValue, CareerPassiveMath.BoostAmmo(modifiedMaxAmount: 30000, currentAmount: 30000, bonus: 0.50f));
     }
 
-    // ── ApplyStealthRatio (the StealthBonus inverse-direction math, extracted from the map model) ──
+    // ── ScaleHuntScore (#614: StealthBonus lowers an enemy lord's score for hunting the hero's party) ──
 
     [TestMethod]
-    public void ApplyStealthRatio_PositiveBonus_LowersRatio()
+    public void ScaleHuntScore_PositiveStealth_LowersScore()
     {
-        // 1.0 * (1 - 0.20) = 0.80 — lower ratio = party harder to detect.
-        Assert.AreEqual(0.80f, CareerPassiveMath.ApplyStealthRatio(1.0f, 0.20f), 0.001f);
+        Assert.AreEqual(0.80f, CareerPassiveMath.ScaleHuntScore(1.0f, 0.20f), 0.001f);
     }
 
     [TestMethod]
-    public void ApplyStealthRatio_ZeroBonus_ReturnsBaseUnchanged()
+    public void ScaleHuntScore_ZeroStealth_ReturnsScoreUnchanged()
     {
-        Assert.AreEqual(0.73f, CareerPassiveMath.ApplyStealthRatio(0.73f, 0f), 0.001f);
+        Assert.AreEqual(0.73f, CareerPassiveMath.ScaleHuntScore(0.73f, 0f), 0.001f);
+    }
+
+    [TestMethod]
+    public void ScaleHuntScore_NegativeStealth_ReturnsScoreUnchanged()
+    {
+        Assert.AreEqual(0.73f, CareerPassiveMath.ScaleHuntScore(0.73f, -0.5f), 0.001f);
+    }
+
+    [TestMethod]
+    public void ScaleHuntScore_NaNOrInfiniteStealth_ReturnsScoreUnchanged()
+    {
+        Assert.AreEqual(0.73f, CareerPassiveMath.ScaleHuntScore(0.73f, float.NaN), 0.001f);
+        Assert.AreEqual(0.73f, CareerPassiveMath.ScaleHuntScore(0.73f, float.PositiveInfinity), 0.001f);
+    }
+
+    [TestMethod]
+    public void ScaleHuntScore_StealthAboveOne_FloorsAtZero()
+    {
+        Assert.AreEqual(0f, CareerPassiveMath.ScaleHuntScore(0.73f, 1.5f), 0.001f);
+    }
+
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(float.NegativeInfinity)]
+    [DataRow(0f)]
+    [DataRow(-0.4f)]
+    public void ScaleHuntScore_ScoreNotAPositiveFiniteNumber_ReturnsItUnchanged(float score)
+    {
+        Assert.AreEqual(score, CareerPassiveMath.ScaleHuntScore(score, 0.20f));
     }
 }

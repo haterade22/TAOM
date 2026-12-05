@@ -1,0 +1,19 @@
+# In-game checks for #1750, read by tools/ingame_verdict.py. The taom.career.armor-pierce [Check] line comes from
+# CareerAgentStatService.PierceArmor in Main/Features/CareerSystem/Abilities/CareerAgentStatService.cs, reached from
+# TaomStrikeMagnitudeModel.CalculateAdjustedArmorForBlow. It writes once per process, the first time a hero's career
+# ArmorPenetration lowers the armour one of the hero's own blows meets. A fault in the hook keeps the armour and logs
+# "[CareerPerks] CareerTroopHooks.PierceArmor failed".
+issue = 1750
+title = "Career armour penetration lowers the armour the hero's blow meets"
+fixed_in = "ef6559790"   # the base on origin: the emitter ships with this manifest, so a build between them writes no line
+logs = ["taom"]
+
+[[check]]
+id = "taom.career.armor-pierce"
+needs = "in a campaign battle (not Custom Battle), with a hero who holds an armour penetration pip (for example Black Uruk Captain), hit an armoured enemy with your own weapon"
+pass = ['\[Check\] id=taom\.career\.armor-pierce result=pass share=[\d.]+ armor=[\d.]+ pierced=[\d.]+']
+fail = ['\[CareerPerks\] CareerTroopHooks\.PierceArmor failed']
+absence = "not-reached"   # a session where no such hero strikes armour proves nothing
+
+[[human]]
+claim = "against heavy armour the hero's blows do a little more damage than before the pip; against an enemy with no armour they do the same"

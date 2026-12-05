@@ -64,6 +64,10 @@ public class RoleEffectRunnerTests
         public void CountUse(Agent attacker, EffectMark mark)
         {
         }
+
+        public void EffectStarted(Agent attacker, EffectMark mark)
+        {
+        }
     }
 
     private static Agent Bare() => (Agent)FormatterServices.GetUninitializedObject(typeof(Agent));

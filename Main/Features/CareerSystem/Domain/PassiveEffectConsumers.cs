@@ -39,7 +39,7 @@ public static class PassiveEffectConsumers
         // ── Agent-stat / mission path (CareerAgentStatService + TaomAgentStatCalculateModel) ──
         PassiveEffectType.Damage,              // DamageMultiplierBonus (mask-honored on the damage path)
         PassiveEffectType.Resistance,          // CalculateDamageReduction
-        PassiveEffectType.ArmorPenetration,    // CalculateDamageAmplification
+        PassiveEffectType.ArmorPenetration,    // PierceArmor, from TaomStrikeMagnitudeModel
         PassiveEffectType.SwingSpeed,          // SwingSpeedMultiplier
         PassiveEffectType.MovementSpeed,       // MaxSpeedMultiplier
         PassiveEffectType.ShrugOff,         // DecideAgentShrugOffBlow
@@ -61,11 +61,7 @@ public static class PassiveEffectConsumers
         PassiveEffectType.Health,              // TaomCharacterStatsModel.MaxHitpoints (flat add)
         PassiveEffectType.PartyMovementSpeed,  // TaomPartySpeedModel
         PassiveEffectType.PartySpottingRange,  // TaomMapVisibilityModel.GetPartySpottingRange
-        PassiveEffectType.StealthBonus,        // TaomMapVisibilityModel.GetPartySpottingRatioForMainPartySeeingRange:
-                                               //   READ BY THE WRONG HOOK (#614). That method is the player spotting
-                                               //   others; the player's party is never its argument, so the 52 pips
-                                               //   are phantoms in practice. Kept here so the shipped-XML gate stays
-                                               //   green until the replan; the fourth instance of the blind spot above.
+        PassiveEffectType.StealthBonus,        // AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch: enemy lords' hunt score (#614)
         PassiveEffectType.PartySize,           // TaomPartySizeModel
         PassiveEffectType.CompanionLimit,      // TaomClanTierModel
         PassiveEffectType.TroopMorale,         // TaomPartyMoraleModel
