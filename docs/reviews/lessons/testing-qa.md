@@ -3131,3 +3131,13 @@ The far_cost step compared each arm window with the mean of the baseline windows
 **Prevent:** a session that hands the game to the next one in a queue says whether a test run of its own is still in work and when it ends. A session about to deploy checks for a test host first, and waits for it.
 
 **Source:** the deploy failure that the #1743 session reported on 2026-12-04 at about 20:09 UTC (the test host of the duel-wall verify).
+
+### The game claim does not keep the CPU free for a timed run (#1103, 2026-12-05)
+
+**Why missed:** PERF slot 14 held the game claim and waited for a quiet CPU before each battle, yet 2 of 12 timed battles were spoiled after they started: another session's simulation pool (32 workers, 05:04 local) and a full C# and tools suite run (05:12 to 05:14) doubled the main-thread frame time from that second on. The claim covers the game, not the CPU, and a check before the battle cannot see a job that starts during it. A first guard with an absolute limit (other load over 20 %) failed too: the steady load of the other sessions on this PC is 20 to 30 %, so it voided a clean run.
+
+**Prevent:** a timed A/B game run samples the CPU load of all other processes during each battle, judges it against the load just before the battle (void when it stays 12 points over that for 15 s), and runs a void battle again. It also checks each run's frame windows for a step. Before a long timed slot, tell the sessions that run builds, suites or pools.
+
+**Source:** PERF slot 14 runs `20261205-050301` and `20261205-051305` (void) and `20261205-052432` (re-judged clean); #1103 comment 7437410093.
+
+- **Acts:** advisory: the guard is in PERF's own slot scripts, not in a repo tool, so no other timed run gets it. `tools/run_command_trial.py` recording the load of other processes beside its `[MissionPerf]` windows, and failing a run past the limit, would make it act.
