@@ -1,0 +1,31 @@
+title = "Keep split normals on every crisp edge of a rock, from the build to the game file"
+line = "Mark every edge of a rock that turns more than 30 degrees sharp in the build, and count the split normals in the exported file. Do not rely on the export's default."
+why = "A smooth normal across a crisp edge shades the edge as a round bulge. Sharp shading does not add form: on a coarse mesh it shows the blocky steps, so it goes with a mesh fine enough for the form."
+area = "asset-craft"
+status = "active"
+ask = "Which line of the build marks the crisp edges sharp, and what share of them has split normals in the exported file?"
+next = "The package's check counts, from the FBX file, the share of edges over 30 degrees that carry split normals for each rock piece, and fails under a stated share. No gate reads the share today. build_r3.py marks an edge of the rock sharp only over 50 degrees (smooth_by_angle(ob, 50.0)); the measure asks for 30."
+
+[when]
+outside = ["*/mountain/src/build_r*.py", "*/mountain/src/blender_build.py", "*/mountain/src/kit_rock_r*.py", "*/package/src/kfbx.py"]
+tasks = ["rock normals", "hard creases", "split normals", "smooth shading"]
+
+[[evidence]]
+grade = "measured"
+value = "The package's 16 level 0 rock pieces: 292,508 edges over 30 degrees (mean 59 degrees); 50.4 percent carry split normals. Over all of those edges, split or not, the corner normal stands 17.8 degrees off its face's normal on average."
+method = "the teardown record docs/knowledge/teardowns/2026-11-29-mountain-rock-surface.md (normals_pkg.json; a split counts at a corner-normal dot under 0.999)"
+date = 2026-11-29
+
+[[evidence]]
+grade = "inferred"
+value = "A read-only trial on the package's file with every edge over 30 degrees sharp: crisper, and it then shows the mesh's blocky steps and long vertical smears. Two of its 12 renders were looked at."
+method = "rock_normals_trial.py of the gate's asset job, renders in teardown/rock_2026-11-29/lead_normals"
+date = 2026-11-29
+
+[[acts]]
+state = "instance"
+where = "variant V2 (hard creases) of the rock pilot's rounds 1 and 2 (rock_pilot/r1/jobs/assemble_pilot.py) and the trial script join/src/rock_normals_trial.py of the gate's asset job"
+scope = "pilot and trial renders only; the package's rock files are unchanged"
+
+[[source]]
+teardown = "2026-11-29-mountain-rock-surface"

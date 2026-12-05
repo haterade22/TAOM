@@ -2,9 +2,11 @@
 """Tests for fetch_crash_report.py (#1757): the code check, the access header, the safe unpack of a player's zip,
 the engine build check, and the whole run with a fake server and a fake triage runner. Pure stdlib, no network."""
 import contextlib
+import http.client
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -261,6 +263,13 @@ class RunTests(unittest.TestCase):
                          triage=lambda p: "", native_dll=Path(tmp) / "x.dll", say=lines.append)
             self.assertEqual(rc, 1)
             self.assertIn("CR-22222: the server answered 404", "\n".join(lines))
+            self.assertFalse((Path(tmp) / "CR-22222").exists(), "a failed fetch leaves no empty folder")
+            kept = Path(tmp) / "CR-44444"
+            kept.mkdir()
+            (kept / "notes.txt").write_bytes(b"earlier fetch")
+            fcr.run("CR-44444", Path(tmp), base=base, headers={}, opener=FakeOpener({}), full=False,
+                    triage=lambda p: "", native_dll=Path(tmp) / "x.dll", say=lines.append)
+            self.assertTrue((kept / "notes.txt").exists(), "a folder with files stays")
             rc = fcr.run("CR-33333", Path(tmp), base=base, headers={},
                          opener=FakeOpener({f"{base}/crash/CR-33333": report}), full=True,
                          triage=lambda p: "", native_dll=Path(tmp) / "x.dll", say=lines.append)
@@ -414,6 +423,490 @@ class RunTests(unittest.TestCase):
         self.assertIn("a?b.log (r?)", text)
         for ch in ("\x1b", "\x07", "\x9b", "\x00"):
             self.assertNotIn(ch, text)
+
+
+class CountingResponse(FakeResponse):
+    """Tracks how many bytes were read from the stream."""
+
+    def __init__(self, data, status=200, headers=None):
+        super().__init__(data, status=status, headers=headers)
+        self.bytes_read = 0
+
+    def read(self, size=-1):
+        chunk = super().read(size)
+        self.bytes_read += len(chunk)
+        return chunk
+
+
+class FakeDeleteOpener:
+    """Answers DELETE requests from a dict: dict/bytes for 200, int for HTTPError, Exception, or FakeResponse."""
+
+    def __init__(self, answers):
+        self.answers = answers
+        self.requests = []
+
+    def __call__(self, request, timeout=None):
+        self.requests.append(request)
+        answer = self.answers.get(request.full_url, 404)
+        if isinstance(answer, BaseException):
+            raise answer
+        if isinstance(answer, int):
+            raise urllib.error.HTTPError(request.full_url, answer, "error", {}, None)
+        if isinstance(answer, FakeResponse):
+            return answer
+        if isinstance(answer, dict):
+            return FakeResponse(json.dumps(answer).encode("utf-8"))
+        return FakeResponse(answer)
+
+
+class FakeGh:
+    """Records gh_run calls and answers from a dict keyed by argument prefix tuple."""
+
+    def __init__(self, answers):
+        self.answers = answers
+        self.calls = []
+
+    def __call__(self, args):
+        call = list(args)
+        self.calls.append(call)
+        for length in range(len(call), 0, -1):
+            key = tuple(call[:length])
+            if key in self.answers:
+                return self.answers[key]
+        raise AssertionError(f"unexpected gh call: {call!r}")
+
+
+class DoneTests(unittest.TestCase):
+    BASE = "https://reports.example"
+    CODE = "CR-7KQ2M"
+
+    def _make_folder(self, root, code=None):
+        folder = Path(root) / (code or self.CODE)
+        (folder / "sub").mkdir(parents=True)
+        (folder / "a.txt").write_bytes(b"0123456789")
+        (folder / "sub" / "b.log").write_bytes(b"x" * 25)
+        return folder
+
+    def test_dry_run_changes_nothing_and_prints_folder_file_count(self):
+        opener = FakeDeleteOpener({})
+        gh = FakeGh({})
+        lines = []
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = self._make_folder(tmp)
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {"X-Admin-Key": "k"}, opener,
+                              "Fixed in abc1234 (#1800)", apply=False, not_planned=False,
+                              repo=None, gh_run=gh, say=lines.append)
+            self.assertEqual(rc, 0)
+            self.assertEqual(opener.requests, [])
+            self.assertEqual(gh.calls, [])
+            self.assertTrue((folder / "a.txt").exists())
+            self.assertTrue((folder / "sub" / "b.log").exists())
+            stdout = io.StringIO()
+            with mock.patch.dict(os.environ, {}, clear=True):
+                with mock.patch.object(fcr, "access_headers", side_effect=AssertionError("no access lookup on dry run")):
+                    with mock.patch.object(fcr, "default_gh_run", side_effect=AssertionError("no gh on dry run")):
+                        with mock.patch.object(fcr, "DEFAULT_OPENER", side_effect=AssertionError("no HTTP on dry run")):
+                            with contextlib.redirect_stdout(stdout):
+                                main_rc = fcr.main([self.CODE, "--done", "Fixed in abc1234", "--out", tmp])
+            self.assertEqual(main_rc, 0)
+            self.assertIn("2 files", stdout.getvalue())
+        self.assertIn("2 files", "\n".join(lines))
+        self.assertEqual(lines[-1], "dry run: nothing changed; add --apply to do it")
+
+    def test_200_with_repo_closes_matching_comments_tracking_and_deletes_local(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        note = "Fixed in abc1234 (#1800)"
+        opener = FakeDeleteOpener({
+            url: {"ok": True, "code": self.CODE, "repo": "org/taom", "deleted": {"report": True, "dump": True}},
+        })
+        issues = [
+            {"number": 1801, "title": f"Siege crash [{self.CODE}]  "},
+            {"number": 1700, "title": "Siege crash tracking issue"},
+        ]
+        gh = FakeGh({
+            ("issue", "list"): (0, json.dumps(issues), ""),
+            ("issue", "close", "1801"): (0, "", ""),
+            ("issue", "view", "1700"): (0, json.dumps({"comments": [{"body": "Same crash as before"}]}), ""),
+            ("issue", "comment", "1700"): (0, "", ""),
+        })
+        lines = []
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = self._make_folder(tmp)
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {"Authorization": "Bearer t"}, opener,
+                              note, apply=True, not_planned=False, repo=None, gh_run=gh, say=lines.append)
+            self.assertEqual(rc, 0)
+            self.assertFalse(folder.exists())
+        self.assertEqual(len(opener.requests), 1)
+        req = opener.requests[0]
+        self.assertEqual(req.get_method(), "DELETE")
+        self.assertEqual(req.full_url, url)
+        req_headers = {k.lower(): v for k, v in req.header_items()}
+        self.assertEqual(req_headers.get("authorization"), "Bearer t")
+        self.assertEqual(req_headers.get("user-agent"), fcr.USER_AGENT)
+        expected_text = f"{note}\n\nCleanup of {self.CODE}: its report files are deleted from the report server."
+        self.assertEqual(gh.calls, [
+            ["issue", "list", "-R", "org/taom", "--state", "open",
+             "--search", f'"{self.CODE}" in:title,body,comments', "--json", "number,title", "--limit", "100"],
+            ["issue", "close", "1801", "-R", "org/taom", "--reason", "completed", "--comment", expected_text],
+            ["issue", "view", "1700", "-R", "org/taom", "--json", "comments"],
+            ["issue", "comment", "1700", "-R", "org/taom", "--body", expected_text],
+        ])
+        self.assertIn("server: the report's issues are in org/taom", lines)
+        self.assertIn("issue: closed 1, commented 1, already commented 0", lines)
+        self.assertTrue(any(line.startswith(f"deleted {folder} (2 files, ") for line in lines), lines)
+
+    def test_not_planned_closes_with_not_planned_reason(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        note = "Duplicate report"
+        opener = FakeDeleteOpener({
+            url: {"ok": True, "code": self.CODE, "repo": "org/taom", "deleted": {"report": True, "dump": False}},
+        })
+        gh = FakeGh({
+            ("issue", "list"): (0, json.dumps([{"number": 1802, "title": f"Crash [{self.CODE}]"}]), ""),
+            ("issue", "close", "1802"): (0, "", ""),
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, opener, note, apply=True,
+                              not_planned=True, repo=None, gh_run=gh, say=lambda _: None)
+            self.assertEqual(rc, 0)
+        expected_text = f"{note}\n\nCleanup of {self.CODE}: its report files are deleted from the report server."
+        self.assertEqual(
+            gh.calls[1],
+            ["issue", "close", "1802", "-R", "org/taom", "--reason", "not planned", "--comment", expected_text],
+        )
+
+    def test_404_with_repo_uses_cli_repo_and_exits_0(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        fp = io.BytesIO(json.dumps({"ok": False, "error": "not found"}).encode("utf-8"))
+        opener = FakeDeleteOpener({url: urllib.error.HTTPError(url, 404, "Not Found", {}, fp)})
+        gh = FakeGh({
+            ("issue", "list"): (0, json.dumps([{"number": 1803, "title": f"Crash [{self.CODE}]"}]), ""),
+            ("issue", "close", "1803"): (0, "", ""),
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = self._make_folder(tmp)
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, opener, "Fixed", apply=True,
+                              not_planned=False, repo="org/taom", gh_run=gh, say=lambda _: None)
+            self.assertEqual(rc, 0)
+            self.assertFalse(folder.exists())
+        self.assertTrue(fp.closed)
+        self.assertEqual(gh.calls[0][3], "org/taom")
+        self.assertEqual(gh.calls[1][:5], ["issue", "close", "1803", "-R", "org/taom"])
+        self.assertEqual(gh.calls[1][-1], f"Fixed\n\nCleanup of {self.CODE}: the report server has no copy of it left.")
+
+    def test_404_without_repo_stops_before_issue_and_local(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        opener = FakeDeleteOpener({url: 404})
+        gh = FakeGh({})
+        lines = []
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = self._make_folder(tmp)
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {"Authorization": "Bearer t"}, opener, "Fixed",
+                              apply=True, not_planned=False, repo=None, gh_run=gh, say=lines.append)
+            self.assertEqual(rc, 1)
+            self.assertTrue((folder / "a.txt").exists(), "a 404 may be a refused login: nothing is deleted")
+        self.assertEqual(gh.calls, [])
+        text = "\n".join(lines)
+        self.assertIn("may not read it", text)
+        self.assertIn("--repo", text)
+
+    def test_401_and_503_stop_before_gh_and_local_delete(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        for status in (401, 503):
+            opener = FakeDeleteOpener({url: status})
+            gh = FakeGh({})
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = self._make_folder(tmp)
+                rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, opener, "Fixed", apply=True,
+                                  not_planned=False, repo="org/taom", gh_run=gh, say=lambda _: None)
+                self.assertEqual(rc, 1, status)
+                self.assertEqual(gh.calls, [], status)
+                self.assertTrue((folder / "a.txt").exists(), status)
+
+    def test_invalid_server_repo_counts_as_null(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        for bad_repo in ("../x", "a/b/c", "owner/..", "owner/name\n", "-bad/name", "", 123):
+            opener = FakeDeleteOpener({
+                url: {"ok": True, "code": self.CODE, "repo": bad_repo, "deleted": {"report": True, "dump": False}},
+            })
+            gh = FakeGh({})
+            lines = []
+            with tempfile.TemporaryDirectory() as tmp:
+                rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, opener, "Fixed", apply=True,
+                                  not_planned=False, repo=None, gh_run=gh, say=lines.append)
+                self.assertEqual(rc, 1, bad_repo)
+            self.assertEqual(gh.calls, [], bad_repo)
+            self.assertIn("no repository known: close the issue by hand, or run again with --repo OWNER/NAME",
+                          lines, bad_repo)
+
+    def test_server_repo_wins_over_differing_cli_repo(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        opener = FakeDeleteOpener({
+            url: {"ok": True, "code": self.CODE, "repo": "org/taom", "deleted": {"report": True, "dump": False}},
+        })
+        gh = FakeGh({("issue", "list"): (0, "[]", "")})
+        lines = []
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, opener, "Fixed", apply=True,
+                              not_planned=False, repo="other/repo", gh_run=gh, say=lines.append)
+            self.assertEqual(rc, 0)
+        self.assertEqual(gh.calls[0][3], "org/taom")
+        self.assertIn("org/taom", "\n".join(lines))
+        self.assertIn("other/repo", "\n".join(lines))
+
+    def test_symlink_or_junction_local_folder_stays_and_exits_1(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        opener = FakeDeleteOpener({
+            url: {"ok": True, "code": self.CODE, "repo": "org/taom", "deleted": {"report": True, "dump": False}},
+        })
+        gh = FakeGh({("issue", "list"): (0, "[]", "")})
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "real-target"
+            target.mkdir()
+            (target / "keep.txt").write_bytes(b"safe")
+            out = root / "out"
+            out.mkdir()
+            link = out / self.CODE
+            made_junction = False
+            try:
+                os.symlink(target, link, target_is_directory=True)
+            except OSError:
+                if os.name == "nt":
+                    done = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)],
+                                          capture_output=True, text=True, check=False)
+                    made_junction = done.returncode == 0 and os.path.lexists(link)
+                if not made_junction:
+                    self.skipTest("OS refused to create a symlink or junction")
+            try:
+                rc = fcr.run_done(self.CODE, out, self.BASE, {}, opener, "Fixed", apply=True,
+                                  not_planned=False, repo=None, gh_run=gh, say=lambda _: None)
+                self.assertEqual(rc, 1)
+                self.assertTrue(os.path.lexists(link))
+                self.assertTrue((target / "keep.txt").exists())
+            finally:
+                if made_junction:
+                    os.rmdir(link)
+                elif os.path.islink(link):
+                    link.unlink()
+
+    def test_gh_list_failure_still_deletes_local_and_exits_1(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        opener = FakeDeleteOpener({
+            url: {"ok": True, "code": self.CODE, "repo": "org/taom", "deleted": {"report": True, "dump": False}},
+        })
+        gh = FakeGh({("issue", "list"): (1, "", "gh failed")})
+        lines = []
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = self._make_folder(tmp)
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, opener, "Fixed", apply=True,
+                              not_planned=False, repo=None, gh_run=gh, say=lines.append)
+            self.assertEqual(rc, 1)
+            self.assertFalse(folder.exists())
+        self.assertEqual(len(gh.calls), 1)
+        self.assertIn("server: the report's issues are in org/taom", lines, "the second run needs it for --repo")
+
+    def test_done_with_full_and_bad_notes_refuse_without_sending(self):
+        with mock.patch.object(fcr, "DEFAULT_OPENER", side_effect=AssertionError("must not send")):
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as ctx:
+                    fcr.main([self.CODE, "--done", "Fixed", "--full"])
+            self.assertEqual(ctx.exception.code, 2)
+            for bad_note in ("", "   ", "x" * 2001):
+                with contextlib.redirect_stderr(io.StringIO()):
+                    rc = fcr.main([self.CODE, "--done", bad_note, "--apply"])
+                self.assertEqual(rc, 2, repr(bad_note[:10]))
+
+    def test_delete_body_over_64kib_is_not_read_past_cap(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        payload = b'{"ok": true, "pad": "' + b"a" * (128 * 1024) + b'"}'
+        resp = CountingResponse(payload)
+        status, body = fcr.delete_request(url, {"X-Admin-Key": "k"}, opener=FakeDeleteOpener({url: resp}))
+        self.assertEqual(status, 200)
+        self.assertIsNone(body)
+        self.assertEqual(resp.bytes_read, 64 * 1024)
+        self.assertTrue(resp.closed)
+
+    def _ok(self, **over):
+        body = {"ok": True, "code": self.CODE, "repo": "org/taom", "deleted": {"report": True, "dump": False}}
+        body.update(over)
+        return body
+
+    def _junction(self, target, link):
+        if os.name != "nt":
+            self.skipTest("junctions exist on Windows only")
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+
+    def test_a_200_that_is_not_this_delete_stops_before_issue_and_local(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        answers = {
+            "ok false": self._ok(ok=False),
+            "other code": self._ok(code="CR-99999"),
+            "report not deleted": self._ok(deleted={"report": False, "dump": False}),
+            "no deleted block": {"ok": True, "code": self.CODE, "repo": "org/taom"},
+            "not JSON": b"<html>a proxy page</html>",
+            "empty": b"",
+        }
+        for name, answer in answers.items():
+            opener = FakeDeleteOpener({url: answer})
+            gh = FakeGh({})
+            lines = []
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = self._make_folder(tmp)
+                rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, opener, "Fixed", apply=True,
+                                  not_planned=False, repo="org/taom", gh_run=gh, say=lines.append)
+                self.assertEqual(rc, 1, name)
+                self.assertTrue((folder / "a.txt").exists(), name)
+            self.assertEqual(gh.calls, [], name)
+            self.assertIn("unexpected answer", "\n".join(lines), name)
+
+    def test_network_errors_stop_before_issue_and_local(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        for error in (urllib.error.URLError("down"), TimeoutError("slow"), ConnectionResetError("reset"),
+                      http.client.RemoteDisconnected("closed"), http.client.IncompleteRead(b"")):
+            name = type(error).__name__
+            opener = FakeDeleteOpener({url: error})
+            gh = FakeGh({})
+            lines = []
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = self._make_folder(tmp)
+                rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, opener, "Fixed", apply=True,
+                                  not_planned=False, repo="org/taom", gh_run=gh, say=lines.append)
+                self.assertEqual(rc, 1, name)
+                self.assertTrue((folder / "a.txt").exists(), name)
+            self.assertEqual(gh.calls, [], name)
+            self.assertIn("run the same line again", "\n".join(lines), name)
+
+    def test_an_issue_list_at_the_limit_fails_before_any_issue_is_touched(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        many = [{"number": n, "title": f"Report {n}"} for n in range(1, 101)]
+        gh = FakeGh({("issue", "list"): (0, json.dumps(many), "")})
+        lines = []
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, FakeDeleteOpener({url: self._ok()}), "Fixed",
+                              apply=True, not_planned=False, repo=None, gh_run=gh, say=lines.append)
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(gh.calls), 1, "no close or comment when the list may be cut")
+        self.assertIn("by hand", "\n".join(lines))
+
+    def test_a_tracking_issue_that_has_the_cleanup_comment_gets_no_second_one(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        earlier = f"Fixed in abc1234\n\nCleanup of {self.CODE}: its report files are deleted from the report server."
+        gh = FakeGh({
+            ("issue", "list"): (0, json.dumps([{"number": 1700, "title": "Siege crash tracking issue"}]), ""),
+            ("issue", "view", "1700"): (0, json.dumps({"comments": [{"body": earlier}]}), ""),
+        })
+        lines = []
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, FakeDeleteOpener({url: self._ok()}),
+                              "Fixed again", apply=True, not_planned=False, repo=None, gh_run=gh, say=lines.append)
+        self.assertEqual(rc, 0)
+        self.assertEqual([call[:2] for call in gh.calls], [["issue", "list"], ["issue", "view"]])
+        self.assertIn("issue: closed 0, commented 0, already commented 1", lines)
+
+    def test_failed_issue_steps_give_exit_1(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        title = f"Crash [{self.CODE}]"
+        tracking = json.dumps([{"number": 1700, "title": "Tracking"}])
+        cases = {
+            "close fails": ({("issue", "list"): (0, json.dumps([{"number": 1801, "title": title}]), ""),
+                             ("issue", "close", "1801"): (1, "", "HTTP 403")}, "failed on org/taom#1801"),
+            "view fails": ({("issue", "list"): (0, tracking, ""),
+                            ("issue", "view", "1700"): (1, "", "HTTP 502")}, "org/taom#1700"),
+            "comment fails": ({("issue", "list"): (0, tracking, ""),
+                               ("issue", "view", "1700"): (0, json.dumps({"comments": []}), ""),
+                               ("issue", "comment", "1700"): (1, "", "HTTP 403")}, "failed on org/taom#1700"),
+            "bad entry": ({("issue", "list"): (0, json.dumps([{"number": "x", "title": title}]), "")},
+                          "invalid issue entry"),
+            "not a list": ({("issue", "list"): (0, json.dumps({"number": 1}), "")}, "expected a list"),
+            "not JSON": ({("issue", "list"): (0, "<html>", "")}, "unparsable JSON"),
+        }
+        for name, (answers, expected) in cases.items():
+            lines = []
+            with tempfile.TemporaryDirectory() as tmp:
+                rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, FakeDeleteOpener({url: self._ok()}), "Fixed",
+                                  apply=True, not_planned=False, repo=None, gh_run=FakeGh(answers), say=lines.append)
+            self.assertEqual(rc, 1, name)
+            self.assertIn(expected, "\n".join(lines), name)
+
+    def test_main_refuses_before_any_request_without_access_or_with_a_bad_repo(self):
+        with mock.patch.object(fcr, "DEFAULT_OPENER", side_effect=AssertionError("must not send")):
+            with mock.patch.object(fcr, "access_headers", side_effect=fcr.NoAccess("no key and no gh login")):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    rc = fcr.main([self.CODE, "--done", "Fixed", "--apply"])
+                self.assertEqual(rc, 2)
+                self.assertIn("no key and no gh login", err.getvalue())
+            with mock.patch.object(fcr, "access_headers", side_effect=AssertionError("the repo is checked first")):
+                for bad in ("-bad/x", "a/b/c", "../x"):
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        rc = fcr.main([self.CODE, "--done", "Fixed", f"--repo={bad}", "--apply"])
+                    self.assertEqual(rc, 2, bad)
+
+    def test_a_file_in_place_of_the_folder_is_refused_and_the_dry_run_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / self.CODE).write_bytes(b"a file, not a report folder")
+            self.assertEqual(fcr._local_folder_state(out, self.CODE)[0::2], ("refuse", "not a directory"))
+            lines = []
+            rc = fcr.run_done(self.CODE, out, self.BASE, {}, FakeDeleteOpener({}), "Fixed", apply=False,
+                              not_planned=False, repo=None, gh_run=FakeGh({}), say=lines.append)
+            self.assertEqual(rc, 0)
+            self.assertIn("would refuse", "\n".join(lines))
+            self.assertTrue((out / self.CODE).is_file())
+
+    def test_each_link_guard_refuses_on_its_own(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "elsewhere"
+            target.mkdir()
+            (target / "keep.txt").write_bytes(b"safe")
+            out = root / "out"
+            out.mkdir()
+            link = out / self.CODE
+            self._junction(target, link)
+            try:
+                self.assertEqual(fcr._local_folder_state(out, self.CODE)[0::2], ("refuse", "symlink or junction"))
+                with mock.patch.object(fcr, "_is_link_or_junction", return_value=False):
+                    state, _folder, detail = fcr._local_folder_state(out, self.CODE)
+                self.assertEqual(state, "refuse")
+                self.assertIn("resolves outside", detail)
+            finally:
+                os.rmdir(link)
+            self.assertTrue((target / "keep.txt").exists())
+
+    def test_the_file_count_does_not_follow_a_junction_inside_the_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "elsewhere"
+            target.mkdir()
+            (target / "keep.txt").write_bytes(b"not counted")
+            folder = root / self.CODE
+            folder.mkdir()
+            (folder / "a.txt").write_bytes(b"x")
+            self._junction(target, folder / "j")
+            try:
+                self.assertEqual(fcr._folder_stats(folder), (1, 1))
+            finally:
+                os.rmdir(folder / "j")
+
+    def test_the_repository_compare_ignores_case(self):
+        url = f"{self.BASE}/crash/{self.CODE}"
+        gh = FakeGh({("issue", "list"): (0, "[]", "")})
+        lines = []
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, FakeDeleteOpener({url: self._ok(repo="Org/Taom")}),
+                              "Fixed", apply=True, not_planned=False, repo="org/taom", gh_run=gh, say=lines.append)
+        self.assertEqual(rc, 0)
+        self.assertNotIn("instead of", "\n".join(lines))
+
+    def test_the_dry_run_names_the_server_repository_first(self):
+        lines = []
+        with tempfile.TemporaryDirectory() as tmp:
+            fcr.run_done(self.CODE, Path(tmp), self.BASE, {}, FakeDeleteOpener({}), "Fixed", apply=False,
+                         not_planned=False, repo="org/taom", gh_run=FakeGh({}), say=lines.append)
+        self.assertIn("the server's repo, else org/taom", "\n".join(lines))
 
 
 if __name__ == "__main__":

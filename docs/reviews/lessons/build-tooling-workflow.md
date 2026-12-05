@@ -6437,3 +6437,11 @@ In a long session the outside-team skill's body came back in context as the copy
 - **Prevent:** before a phase of a skill invoked earlier in the session, read its `SKILL.md` on disk in the checkout you work in, and use the tool it names before you write one. After any apply, run `file` on each changed path: `CR` in the output means doubled line ends.
 - **Acts:** advisory: no hook compares a skill body in context with the file on disk. A hook that names the skills trunk changed since the session invoked them would make it act.
 - **Source:** #1759 build (2026-12-04); the four files were repaired before any test ran.
+
+### A cleanup tool stops on an ambiguous "not found"; it never reads one as "already gone" (#1761, 2026-12-05)
+
+**Why missed:** `fetch_crash_report.py --done` read every 404 from `DELETE /crash/<code>` as "deleted before or expired" and went on to close the issue and delete the local copy. The worker also answers 404 to a login that may not read the report, to its address limiter and to a failed GitHub check, because the download route folds every refusal into one answer so that it never tells which codes exist. The worker tests' fakes never fail (no limiter, a GitHub that always answers), so no test could show it. The repository that a retry needed lived only in the record the DELETE removed. Both are repeats: "A destructive repair deletes only on positive proof" in `state-lifecycle-save.md`, and "Give state back to the engine before you delete the record that remembers it" in `adapters-taleworlds-api.md`.
+
+**Prevent:** Before a destructive step rests on a "not found", list every server path that gives that answer, and give the fakes each one. A route that deletes answers "could not check" (503) apart from "denied" (404), even when the read route may not. Print the key that a retry needs before the first step that can fail after the server deleted.
+
+**Source:** [rca-crash-cleanup-2026-12-05.md](../rca-crash-cleanup-2026-12-05.md) findings 1 and 2.

@@ -1,0 +1,19 @@
+title = "Give natural rock a map with no courses, and unique maps where a man stands near"
+line = "For natural rock, measure the normal map's squared tilt across over up and down (well under 1 means courses) and its repeat. A tile of a few metres carries no form over 1 m: bake unique maps where a man stands near."
+why = "A coursed normal map draws horizontal joints on a cliff, which reads as laid stone. A 5 m tile has almost no contrast above 1 m, so the face has no forms between the mesh's lobes and the tile's grain."
+area = "asset-craft"
+status = "active"
+ask = "What are the repeat of this rock map and the tilt ratio of its normal map, and what carries the contrast at 0.8 to 3.2 m?"
+next = "The texture converter of the kit job prints the repeat, the tilt ratio and the diffuse contrast by band for a set that is named rock, and warns on a ratio under 0.7. That limit is the session's guess: no reference gave a number for it. What chose the coursed tile for the rock was not traced."
+
+[when]
+tasks = ["rock tile", "tiling rock texture", "cliff texture", "rock texture set"]
+
+[[evidence]]
+grade = "measured"
+value = "The kit's rock set: repeat 5.3 m at 193 px a metre; normal map tilt 33.8 degrees at the mean, 72 at the 90th percentile; squared tilt across over up and down 0.42 (V is up by our UV rule); diffuse contrast at 0.8 to 3.2 m 0.002. A sculpt's own maps: one map over 121 m, tilt 1.8 degrees, contrast 0.045 (its tilt ratio says nothing: the turn of its UV islands is unknown)."
+method = "the teardown record docs/knowledge/teardowns/2026-11-29-mountain-rock-surface.md (map_numbers.json); the sculpt's density depends on its chosen scale"
+date = 2026-11-29
+
+[[source]]
+teardown = "2026-11-29-mountain-rock-surface"
