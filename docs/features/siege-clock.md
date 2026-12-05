@@ -216,7 +216,7 @@ The provider is a `Reuse.Singleton`: an edit needs a full application restart, n
 7. The storms: the war ledger writes a `t=siege ev=storm` line when an assault starts, with the siege day, the strength of the camp (`camp=`) and of the defenders (`dstr=`), the walls and the strength of the relief beside the camp (`rel=`) ([war-chronicle](war-chronicle.md)). `python tools/analyze_war_ledger.py` prints the won and lost storms with their median day and ratio, and the storms by `rel / camp`. A storm of an AI camp before day 10 is at a town, at a castle that starves or at one with nobody inside, and an AI camp does not reach `walls=0.00` at walls of level 2 or 3 before about day 14 (an engineer with the perks of section 7 breaks level 2 in about 16 to 20 days).
 8. The homeland forts of the small realms: their storms come later than at other forts, and per fort they are lost no more often than other forts. Count per fort, not per siege: weak camps avoid these forts, so most sieges they get are strong ones. In B4 30 percent of their sieges ended with `out=taken` against 19 percent elsewhere, but 12 percent of their forts were lost at least once against 15 percent, and their storms came on a median siege day of 14.9 against 11.9.
 
-Steps 1 (without co-op) to 4 passed in the B4 session (`python tools/ingame_verdict.py --issue 1688`); the co-op check was not reached. The cost of the new calls is not measured: a before and after `[MapProfile]` with several sieges open is owed.
+Steps 1 (without co-op) to 4 passed in the B4 session (`python tools/ingame_verdict.py --issue 1688`); the co-op check was not reached. Cost: ten runs of 20 days from the day-80 save of B5, five with the ladder, garrison strength and the siege clock on and five with them off, show no difference past the run-to-run spread (all off: 1.5 percent faster per 5 s window, against a spread of 13.9 percent; review page, "Tick cost, ten runs"). The per-call budget is still unmeasured.
 
 ## Risks
 
@@ -239,6 +239,7 @@ Steps 1 (without co-op) to 4 passed in the B4 session (`python tools/ingame_verd
 - 2026-12-03: no AI storm at a castle that still has food before siege day 10 (`stormEarliestDayCastle`), after the first run with the storm caution had 16 of 38 storms before that day.
 - 2026-12-04: no value change after four campaigns of 200 days; the targets are now the simulator's, beside what the campaigns measured ("Measured in campaigns"), the small realms are judged per fort, and a castle taken after its food ran out falls after a median of 14 days or more.
 - 2026-12-04: the wall check expects no AI break of walls of level 2 or 3 before about day 14 (it was about day 30), because the camp engineer's perks make the bombardment about 1.65 times as fast as the simulator's.
+- 2026-12-05: the campaign tick cost of the three parts, measured in ten runs: no difference past the run spread.
 
 ## GitHub Issue
 
