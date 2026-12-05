@@ -243,7 +243,7 @@ public sealed class BoardPlateVM : FordsViewModel
             Add(BoardPalette.WatchSprite, BoardPalette.Text);
         if (shown.ShieldLostOf(piece))
             Add(BoardPalette.ShieldLostSprite, BoardPalette.Bad);
-        if (piece.CallSpent && isTurn)
+        if (shown.CallSpentOf(piece) && isTurn)
             Add(BoardPalette.CallSpentSprite, BoardPalette.Muted);
         if (shaken)
             Add(BoardPalette.ShakenSprite, BoardPalette.Nerve);

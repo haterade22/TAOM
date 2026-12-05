@@ -8027,7 +8027,6 @@
 	<string id="TAOM_BIS_Hint_RideOn" text="{=TAOM_BIS_Hint_RideOn}They may leave now: click a coloured hex, or choose another squad." />
 	<string id="TAOM_BIS_Hint_Attack" text="{=TAOM_BIS_Hint_Attack}Click an enemy with a red rim to attack it, or a coloured hex to walk there. Blue hexes leave more time." />
 	<string id="TAOM_BIS_Hint_Walk" text="{=TAOM_BIS_Hint_Walk}Click a coloured hex to walk there. Blue hexes leave more time." />
-	<string id="TAOM_BIS_Call_Left" text="{=TAOM_BIS_Call_Left}Calls: {LEFT} of {OF}" />
 	<string id="TAOM_BIS_Call_Watch" text="{=TAOM_BIS_Call_Watch}Stand and Watch" />
 	<string id="TAOM_BIS_Call_Volley" text="{=TAOM_BIS_Call_Volley}Pinning Volley" />
 	<string id="TAOM_BIS_Call_Shove" text="{=TAOM_BIS_Call_Shove}Drive Back" />
@@ -8180,5 +8179,40 @@
 	<string id="TAOM_BIS_Hud_Stones" text="{=TAOM_BIS_Hud_Stones}Stones" />
 	<string id="TAOM_BIS_Hud_RoundShort" text="{=TAOM_BIS_Hud_RoundShort}(Rd {ROUND})" />
 	<string id="TAOM_BIS_Hud_Army" text="{=TAOM_BIS_Hud_Army}Army" />
+	<string id="TAOM_BIS_Strip_CallsLabel" text="{=TAOM_BIS_Strip_CallsLabel}Calls" />
+	<string id="TAOM_BIS_Strip_Armed" text="{=TAOM_BIS_Strip_Armed}Armed" />
+	<string id="TAOM_BIS_Strip_ZeroLeft" text="{=TAOM_BIS_Strip_ZeroLeft}0 left" />
+	<string id="TAOM_BIS_Strip_CallSpent" text="{=TAOM_BIS_Strip_CallSpent}{CALL} · spent" />
+	<string id="TAOM_BIS_Strip_NoRoleCall" text="{=TAOM_BIS_Strip_NoRoleCall}No role call" />
+	<string id="TAOM_BIS_Strip_OrderPlaying" text="{=TAOM_BIS_Strip_OrderPlaying}Order playing" />
+	<string id="TAOM_BIS_Strip_OrderPlayingOut" text="{=TAOM_BIS_Strip_OrderPlayingOut}Order playing out..." />
+	<string id="TAOM_BIS_Strip_AllActed" text="{=TAOM_BIS_Strip_AllActed}All squads acted" />
+	<string id="TAOM_BIS_Strip_EnemyTurn" text="{=TAOM_BIS_Strip_EnemyTurn}Enemy's turn" />
+	<string id="TAOM_BIS_Folio_Meta" text="{=TAOM_BIS_Folio_Meta}{ROLE} · T{TIER} · {COUNT}/{FULL}" />
+	<string id="TAOM_BIS_Folio_Steps" text="{=TAOM_BIS_Folio_Steps}{LEFT}/{MAX} st" />
+	<string id="TAOM_BIS_Folio_Done" text="{=TAOM_BIS_Folio_Done}Done" />
+	<string id="TAOM_BIS_Folio_Hp" text="{=TAOM_BIS_Folio_Hp}HP" />
+	<string id="TAOM_BIS_Folio_Nerve" text="{=TAOM_BIS_Folio_Nerve}Nerve" />
+	<string id="TAOM_BIS_Folio_Shaken" text="{=TAOM_BIS_Folio_Shaken}Shaken" />
+	<string id="TAOM_BIS_Folio_Holds" text="{=TAOM_BIS_Folio_Holds}Holds" />
+	<string id="TAOM_BIS_Folio_WatchGuard" text="{=TAOM_BIS_Folio_WatchGuard}Watch +{BONUS}" />
+	<string id="TAOM_BIS_Folio_Watch" text="{=TAOM_BIS_Folio_Watch}Watch" />
+	<string id="TAOM_BIS_Folio_GuardBonus" text="{=TAOM_BIS_Folio_GuardBonus}Guard +{BONUS}" />
+	<string id="TAOM_BIS_Folio_StrikeBacks" text="{=TAOM_BIS_Folio_StrikeBacks}×{COUNT}" />
+	<string id="TAOM_BIS_Folio_NoShield" text="{=TAOM_BIS_Folio_NoShield}No shield" />
+	<string id="TAOM_BIS_Folio_Stun" text="{=TAOM_BIS_Folio_Stun}Stun" />
+	<string id="TAOM_BIS_Folio_EffectRounds" text="{=TAOM_BIS_Folio_EffectRounds}{STACKS}·{ROUNDS}r" />
+	<string id="TAOM_BIS_Folio_CallSpent" text="{=TAOM_BIS_Folio_CallSpent}{CALL} spent" />
+	<string id="TAOM_BIS_Folio_Steady" text="{=TAOM_BIS_Folio_Steady}Steady" />
+	<string id="TAOM_BIS_Folio_Bow" text="{=TAOM_BIS_Folio_Bow}Bow, {RANGE} hexes" />
+	<string id="TAOM_BIS_Folio_Crossbow" text="{=TAOM_BIS_Folio_Crossbow}Crossbow, {RANGE} hexes" />
+	<string id="TAOM_BIS_Folio_Thrown" text="{=TAOM_BIS_Folio_Thrown}Thrown, {RANGE} hexes" />
+	<string id="TAOM_BIS_Folio_Missile" text="{=TAOM_BIS_Folio_Missile}Missiles, {RANGE} hexes" />
+	<string id="TAOM_BIS_Folio_PolearmShield" text="{=TAOM_BIS_Folio_PolearmShield}Spear and shield" />
+	<string id="TAOM_BIS_Folio_Polearm" text="{=TAOM_BIS_Folio_Polearm}Polearm" />
+	<string id="TAOM_BIS_Folio_TwoHanded" text="{=TAOM_BIS_Folio_TwoHanded}Two-handed" />
+	<string id="TAOM_BIS_Folio_HandShield" text="{=TAOM_BIS_Folio_HandShield}Blade and shield" />
+	<string id="TAOM_BIS_Folio_OneHanded" text="{=TAOM_BIS_Folio_OneHanded}One-handed" />
+	<string id="TAOM_BIS_Folio_Unarmed" text="{=TAOM_BIS_Folio_Unarmed}Unarmed" />
 
 </strings>

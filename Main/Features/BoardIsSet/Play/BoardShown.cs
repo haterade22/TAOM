@@ -19,14 +19,31 @@ internal sealed class BoardShown
 
     private readonly Dictionary<int, State> _squads = new();
     private readonly List<(float Left, int PieceId, int Hp)> _coming = new();
+    private int _actionsPerTurn = BoardRules.Default.Actions;
+    private BoardSide _firstSide = BoardSide.West;
+    private int _firstTurnMovePercent = BoardRules.Default.FirstTurnMovePercent;
+    private int _callsPerTurn = BoardRules.Default.CallsPerTurn;
+    private int _callsLeft;
 
     /// <summary>Whole squads, as they stand before the first order; again after each exchange of the muster.</summary>
     public void Begin(BoardMatch match)
     {
         _coming.Clear();
         _squads.Clear();
+        _actionsPerTurn = match.Rules.Actions;
+        _firstSide = match.FirstSide;
+        _firstTurnMovePercent = match.Rules.FirstTurnMovePercent;
+        _callsPerTurn = match.Rules.CallsPerTurn;
         foreach (var piece in match.Pieces)
-            _squads[piece.Id] = new State { Hp = piece.Stats.MaxHp, Nerve = piece.Stats.MaxNerve, Hex = piece.Hex };
+            _squads[piece.Id] = new State
+            {
+                Hp = piece.Stats.MaxHp,
+                Nerve = piece.Stats.MaxNerve,
+                Hex = piece.Hex,
+                BaseMove = piece.Stats.Move,
+                CanBeSlowed = piece.CanBeSlowed,
+                BaseStrikeBacks = piece.Stats.StrikeBacks,
+            };
         Settle(match);
     }
 
@@ -35,6 +52,11 @@ internal sealed class BoardShown
     {
         ActiveSide = match.ActiveSide;
         IsOver = match.IsOver;
+        _actionsPerTurn = match.Rules.Actions;
+        _firstSide = match.FirstSide;
+        _firstTurnMovePercent = match.Rules.FirstTurnMovePercent;
+        _callsPerTurn = match.Rules.CallsPerTurn;
+        _callsLeft = match.CallsOf(match.ActiveSide);
         foreach (var piece in match.Pieces)
         {
             var state = At(piece.Id);
@@ -42,9 +64,21 @@ internal sealed class BoardShown
             state.Staggered = piece.Staggered;
             state.Guarding = piece.Guarding;
             state.Watching = piece.Watching;
+            state.ShieldLost = piece.ShieldLost;
             state.HasActionsLeft = match.HasActionsLeft(piece);
+            state.ActionsLeft = match.ActionsLeft(piece);
+            state.StepsLeft = match.StepsLeft(piece);
+            state.MoveLimit = match.StepsOf(piece);
+            state.BaseMove = piece.Stats.Move;
+            state.CanBeSlowed = piece.CanBeSlowed;
+            state.StrikeBacks = piece.StrikeBacks;
+            state.BaseStrikeBacks = piece.Stats.StrikeBacks;
+            state.CallSpent = piece.CallSpent;
             foreach (var effect in Kinds)
+            {
                 state.Effects[(int)effect] = piece.Effects[effect];
+                state.EffectRounds[(int)effect] = piece.Effects.RoundsLeft(effect);
+            }
         }
     }
 
@@ -53,6 +87,9 @@ internal sealed class BoardShown
 
     /// <summary>True once the field has shown the end of the match.</summary>
     public bool IsOver { get; private set; }
+
+    /// <summary>The role calls the side still has in this turn; only the side to move has any.</summary>
+    public int CallsOf(BoardSide side) => side == ActiveSide && !IsOver ? _callsLeft : 0;
 
     public int HpOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.Hp : piece.Hp;
 
@@ -69,11 +106,27 @@ internal sealed class BoardShown
     /// <summary>Whether the squad had an action left when the field was last idle; an order spends it when its playback ends.</summary>
     public bool HasActionsLeftOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.HasActionsLeft : !piece.Done;
 
+    public int ActionsLeftOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state)
+        ? state.ActionsLeft
+        : BlowReckoner.ActionsLeft(BoardRules.Default, piece, piece.MoveSpent);
+
+    public int StepsLeftOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state)
+        ? state.StepsLeft
+        : piece.Done ? piece.SkirmishSteps : Math.Max(0, piece.Move - piece.MoveSpent);
+
+    public int MoveLimitOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.MoveLimit : piece.Move;
+
+    public int StrikeBacksOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.StrikeBacks : piece.StrikeBacks;
+
+    public bool CallSpentOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.CallSpent : piece.CallSpent;
+
     public bool GuardingOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.Guarding : piece.Guarding;
 
     public bool WatchingOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.Watching : piece.Watching;
 
     public int EffectOf(Piece piece, BoardEffect effect) => _squads.TryGetValue(piece.Id, out var state) ? state.Effects[(int)effect] : piece.Effects[effect];
+
+    public int EffectRoundsOf(Piece piece, BoardEffect effect) => _squads.TryGetValue(piece.Id, out var state) ? state.EffectRounds[(int)effect] : piece.Effects.RoundsLeft(effect);
 
     public int FiguresOf(Piece piece) => HpOf(piece) is var hp and > 0 ? (hp + piece.Stats.HpPerFigure - 1) / piece.Stats.HpPerFigure : 0;
 
@@ -85,6 +138,11 @@ internal sealed class BoardShown
                 _coming.Add((strike.Missile ? MissileLands : MeleeLands, strike.TargetId, strike.HpAfter));
                 if (strike.Kind == StrikeKind.Watch)
                     At(strike.AttackerId).Watching = false;
+                if (strike.Kind is StrikeKind.StrikeBack or StrikeKind.SetSpear or StrikeKind.Watch or StrikeKind.Parting)
+                {
+                    var attacker = At(strike.AttackerId);
+                    attacker.StrikeBacks = Math.Max(0, attacker.StrikeBacks - 1);
+                }
                 break;
             case EffectHurt hurt:
                 Land();
@@ -103,25 +161,47 @@ internal sealed class BoardShown
                 At(broken.PieceId).ShieldLost = true;
                 break;
             case SquadGuarded guarded:
-                At(guarded.PieceId).Guarding = true;
+                var guard = At(guarded.PieceId);
+                guard.Guarding = true;
+                guard.StrikeBacks++;
+                break;
+            case CallSpent spent:
+                var caller = At(spent.PieceId);
+                caller.CallSpent = true;
+                _callsLeft = Math.Max(0, _callsLeft - 1);
+                if (spent.Call == RoleCall.Watch)
+                    caller.Watching = true;
                 break;
             case SquadStaggered staggered:
                 At(staggered.PieceId).Staggered = true;
                 Unguard(At(staggered.PieceId));
                 break;
             case SquadPinned pinned:
-                Unguard(At(pinned.PieceId));
+                var target = At(pinned.PieceId);
+                Unguard(target);
+                target.StrikeBacks = Math.Max(0, target.StrikeBacks - 1);
                 break;
             case EffectGained gained:
-                At(gained.PieceId).Effects[(int)gained.Effect] = gained.Value;
+                var marked = At(gained.PieceId);
+                marked.Effects[(int)gained.Effect] = gained.Value;
+                marked.EffectRounds[(int)gained.Effect] = gained.Rounds;
                 break;
             case TurnBegan turn:
                 ActiveSide = turn.Side;
+                _callsLeft = _callsPerTurn;
                 foreach (var state in _squads.Values)
                     if (state.Side == turn.Side)
                     {
                         Unguard(state);
-                        state.HasActionsLeft = true;
+                        var actions = Math.Max(0, _actionsPerTurn - (state.Staggered ? 1 : 0));
+                        var move = Math.Max(1, state.BaseMove - (state.CanBeSlowed ? state.Effects[(int)BoardEffect.Slow] : 0));
+                        var limit = turn.Round == 1 && turn.Side == _firstSide ? Percent.Of(move, _firstTurnMovePercent) : move;
+                        state.ActionsLeft = actions;
+                        state.HasActionsLeft = actions > 0;
+                        state.MoveLimit = limit;
+                        state.StepsLeft = limit;
+                        state.StrikeBacks = state.BaseStrikeBacks;
+                        state.CallSpent = false;
                     }
                 break;
             case MatchEnded:
@@ -192,6 +272,24 @@ internal sealed class BoardShown
 
         public bool HasActionsLeft { get; set; }
 
+        public int ActionsLeft { get; set; }
+
+        public int StepsLeft { get; set; }
+
+        public int MoveLimit { get; set; }
+
+        public int BaseMove { get; set; } = 1;
+
+        public bool CanBeSlowed { get; set; }
+
+        public int StrikeBacks { get; set; }
+
+        public int BaseStrikeBacks { get; set; }
+
+        public bool CallSpent { get; set; }
+
         public int[] Effects { get; } = new int[Kinds.Length];
+
+        public int[] EffectRounds { get; } = new int[Kinds.Length];
     }
 }

@@ -185,6 +185,72 @@ public class BoardHudPrefabTests
             Assert.IsFalse(plateXml.Contains(gold), $"gold {gold} must not appear on the plate");
     }
 
+    [TestMethod]
+    public void StripSizesAndColors_MatchTheDesign()
+    {
+        var prefab = Load("PreFabs/BoardIsSet/BoardHud.xml");
+        var brushes = Load("Brushes/TAOMBoardIsSet.xml");
+
+        var ownFolio = (XmlElement)prefab.SelectSingleNode("//Widget[@Id='OwnFolioRegion']")!;
+        var compactCalls = (XmlElement)prefab.SelectSingleNode("//Widget[@Id='CompactCallsRegion']")!;
+        var middleSlot = (XmlElement)prefab.SelectSingleNode("//Widget[@Id='MiddleSlotRegion']")!;
+        var hintRibbon = (XmlElement)prefab.SelectSingleNode("//Widget[@Id='HintRibbonRegion']")!;
+        var enemyFolio = (XmlElement)prefab.SelectSingleNode("//Widget[@Id='EnemyFolioRegion']")!;
+        var turnPanel = (XmlElement)prefab.SelectSingleNode("//Widget[@Id='TurnPanelRegion']")!;
+
+        Assert.AreEqual(452f, float.Parse(ownFolio.GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(54f, float.Parse(compactCalls.GetAttribute("SuggestedHeight"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(460f, float.Parse(middleSlot.GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(150f, float.Parse(middleSlot.GetAttribute("SuggestedHeight"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(760f, float.Parse(hintRibbon.GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(60f, float.Parse(hintRibbon.GetAttribute("SuggestedHeight"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(452f, float.Parse(enemyFolio.GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(132f, float.Parse(enemyFolio.GetAttribute("SuggestedHeight"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(452f, float.Parse(turnPanel.GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(70f, float.Parse(turnPanel.GetAttribute("SuggestedHeight"), System.Globalization.CultureInfo.InvariantCulture));
+
+        var hpFills = new[] { ownFolio, enemyFolio }.SelectMany(f => f.SelectNodes(".//Widget[@SuggestedWidth='@HpWidth']")!.Cast<XmlElement>()).ToList();
+        var nerveFills = new[] { ownFolio, enemyFolio }.SelectMany(f => f.SelectNodes(".//Widget[@SuggestedWidth='@NerveWidth']")!.Cast<XmlElement>()).ToList();
+        Assert.AreEqual(2, hpFills.Count, "one HP gauge per folio");
+        Assert.AreEqual(2, nerveFills.Count, "one Nerve gauge per folio");
+        foreach (var fill in hpFills)
+            Assert.AreEqual(BoardFolioVM.HpBarWidth, float.Parse(((XmlElement)fill.ParentNode!.ParentNode!).GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture));
+        foreach (var fill in nerveFills)
+            Assert.AreEqual(BoardFolioVM.NerveBarWidth, float.Parse(((XmlElement)fill.ParentNode!.ParentNode!).GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture));
+
+        var endNormal = (XmlElement)brushes.SelectSingleNode("/Brushes/Brush[@Name='TAOM.Board.EndTurnButton']/Styles/Style[@Name='Default']/BrushLayer[@Name='Fill']")!;
+        var endDue = (XmlElement)brushes.SelectSingleNode("/Brushes/Brush[@Name='TAOM.Board.EndTurnDueButton']/Styles/Style[@Name='Default']/BrushLayer[@Name='Fill']")!;
+        Assert.AreEqual(BoardPalette.EndTurn, endNormal.GetAttribute("Color"));
+        Assert.AreEqual(BoardPalette.EndTurnDue, endDue.GetAttribute("Color"));
+        Assert.IsTrue(turnPanel.OuterXml.Contains(BoardPalette.EndTurnDueRim), "due turn panel must have a 2 px cream rim");
+
+        var stripRegions = new[] { ownFolio, compactCalls, hintRibbon, enemyFolio, turnPanel };
+        var stripXml = string.Concat(stripRegions.Select(r => r.OuterXml));
+        foreach (var gold in new[] { "#D6B266", "#F0CE80", "#E6CC8C", "#D9B25E", "#AD8849", "#C49B52", "#F5D58E", "#CBA45C", "#BB9345" })
+            Assert.IsFalse(stripXml.Contains(gold), $"gold {gold} must not appear in the bottom strip");
+
+        foreach (var brushName in Regex.Matches(stripXml, "Brush=\"(TAOM\\.Board\\.[A-Za-z]+)\"").Cast<Match>().Select(m => m.Groups[1].Value).Distinct())
+        {
+            var brush = (XmlElement)brushes.SelectSingleNode($"/Brushes/Brush[@Name='{brushName}']")!;
+            foreach (var gold in new[] { "#D6B266", "#F0CE80", "#E6CC8C", "#D9B25E", "#AD8849", "#C49B52", "#F5D58E", "#CBA45C", "#BB9345" })
+                Assert.IsFalse(brush.OuterXml.Contains(gold), $"strip brush {brushName} must not contain gold {gold}");
+            if (brush.HasAttribute("FontSize"))
+                Assert.IsTrue(int.Parse(brush.GetAttribute("FontSize"), System.Globalization.CultureInfo.InvariantCulture) >= 18, $"strip brush {brushName} must be at least 18 px");
+        }
+    }
+
+    [TestMethod]
+    public void TheDetailsCards_SitAboveTheOwnFolioAndItsDrawer()
+    {
+        var prefab = Load("PreFabs/BoardIsSet/BoardHud.xml");
+        var tallest = BoardFolioVM.FullHeight + 14f;
+        foreach (var source in new[] { "{Squad}", "{Other}" })
+        {
+            var card = (XmlElement)prefab.SelectSingleNode($"//ListPanel[@DataSource='{source}']")!;
+            Assert.IsTrue(float.Parse(card.GetAttribute("MarginBottom"), System.Globalization.CultureInfo.InvariantCulture) >= tallest, $"{source} must sit above the own folio and its drawer");
+        }
+    }
+
     private static XmlDocument Load(string path)
     {
         var document = new XmlDocument();

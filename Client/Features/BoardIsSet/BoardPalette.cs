@@ -27,6 +27,7 @@ internal static class BoardPalette
     internal const string Warning = "#F0907CFF";
     internal const string CoveredDie = "#2A2520FF";
     internal const string None = "#00000000";
+    internal const string Panel = "#14110EEB";
     internal const string Well = "#1D1915FF";
     internal const string Track = "#0A0806D8";
     internal const string Muted = "#C4B9A0FF";
@@ -36,6 +37,10 @@ internal static class BoardPalette
     internal const string Ink = "#14110EFF";
     internal const string Nerve = "#BCA6E8FF";
     internal const string Bad = "#E89AB8FF";
+    internal const string ChipBorder = "#C4B9A080";
+    internal const string EndTurn = "#A3221BFF";
+    internal const string EndTurnDue = "#B8291FFF";
+    internal const string EndTurnDueRim = "#F2EAD6CC";
     internal const string BandOwnPlate = "#101E2EF5";
     internal const string BandEnemyPlate = "#33130FF5";
 

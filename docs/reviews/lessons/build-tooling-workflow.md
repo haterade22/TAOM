@@ -5007,6 +5007,7 @@ The TAOM.CoopCompat split moved the transport and the wire contracts into a seco
 - **Recurred 2026-12-04 (#1715, [rca-claims-first-day-2026-12-04.md](../rca-claims-first-day-2026-12-04.md) F2):** the rule holds for an edit too. A change to what a check judges (here a day that became a skip) moves `fixed_in` to the trunk commit before the change, or older builds keep their verdict on the old question.
 - **Source:** [rca-siege-retreat-loot-2026-11-12.md](../rca-siege-retreat-loot-2026-11-12.md), findings 1 and 4.
 - **Recurrence (#1721, 2026-12-04):** the Board Is Set's draft manifest failed only on a failed `[Check]` line, so an `[ERROR] [BoardIsSet]` line or a match left after a wrong look still passed. Its fail list now holds the error tag, and `BoardErrorLineTests` scans the source for it. [rca-board-is-set-2026-12-04.md](../rca-board-is-set-2026-12-04.md) W1.
+- **Exception (#1768, 2026-12-05, [rca-board-strip-2026-12-05.md](../rca-board-strip-2026-12-05.md) F1):** "the trunk commit before the work" holds only for a check whose line the work itself adds. A manifest that judges a line older builds already write (the board manifests 1751, 1762, 1768 judge the #1721 match line) passes on every trunk build after that commit, with or without the feature. Point its `fixed_in` at the feature commit on origin, and test that a build outside it reads NOT REACHED.
 
 ### When a hand count becomes a command, re-check every quantifier beside it against that command's list (plan 051, 2026-11-13)
 

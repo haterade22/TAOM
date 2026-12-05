@@ -17,7 +17,7 @@ namespace TAOM.Tests.Features.BoardIsSet.Client;
 public class BoardHudVMTests
 {
     [TestMethod]
-    public void Refresh_PlayersTurnWithNoSquadChosen_ShowsChooseHint()
+    public void Refresh_PlayersTurnWithNoSquadChosen_ShowsChooseHintInRibbon()
     {
         var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
         var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
@@ -25,12 +25,14 @@ public class BoardHudVMTests
 
         hud.Refresh();
 
-        Assert.IsTrue(hud.IsChooseHintVisible);
+        Assert.IsTrue(hud.IsHintRibbonVisible);
+        Assert.IsTrue(hud.IsCompactCallsVisible);
+        Assert.AreEqual(BoardHudVM.CompactFullWidth, hud.CompactCallsWidth);
         Assert.AreEqual(BoardHudText.Hint(selection, false, HexKind.Open), hud.HintText);
     }
 
     [TestMethod]
-    public void Refresh_PlayersTurnWithSquadChosen_HidesChooseHint()
+    public void Refresh_PlayersTurnWithSquadChosen_ShowsOwnFolioAndHintRibbon()
     {
         var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
         var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
@@ -39,7 +41,12 @@ public class BoardHudVMTests
         selection.Click(west.Hex);
         hud.Refresh();
 
-        Assert.IsFalse(hud.IsChooseHintVisible);
+        Assert.IsTrue(hud.IsOwnFolioVisible);
+        Assert.IsTrue(hud.IsDrawerVisible);
+        Assert.AreEqual(BoardFolioVM.FullHeight, hud.OwnFolioHeight);
+        Assert.IsFalse(hud.IsCompactCallsVisible);
+        Assert.IsTrue(hud.IsHintRibbonVisible);
+        Assert.AreEqual(BoardHudText.Hint(selection, false, HexKind.Open), hud.HintText);
     }
 
     [TestMethod]
@@ -81,7 +88,7 @@ public class BoardHudVMTests
     }
 
     [TestMethod]
-    public void Refresh_EnemysTurn_HidesChooseHint()
+    public void Refresh_EnemysTurn_HidesHintRibbon()
     {
         var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
         var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
@@ -89,11 +96,11 @@ public class BoardHudVMTests
 
         hud.Refresh();
 
-        Assert.IsFalse(hud.IsChooseHintVisible);
+        Assert.IsFalse(hud.IsHintRibbonVisible);
     }
 
     [TestMethod]
-    public void Refresh_PlayersTurnWithEverySquadDone_HidesChooseHint()
+    public void Refresh_PlayersTurnWithEverySquadDone_ShowsDuePanelAndHidesHintRibbon()
     {
         var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
         var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
@@ -103,14 +110,18 @@ public class BoardHudVMTests
         hud.Refresh();
 
         Assert.IsTrue(hud.IsTurnDue);
-        Assert.IsFalse(hud.IsChooseHintVisible, "with no squad left to act the lit End turn button is the next step, not a squad");
+        Assert.IsTrue(hud.IsTurnDueVisible);
+        Assert.IsFalse(hud.IsOwnTurnNormalVisible);
+        Assert.IsFalse(hud.IsHintRibbonVisible, "with no squad left to act the due End turn button is the next step");
+        Assert.IsTrue(hud.IsCompactCallsVisible);
+        Assert.AreEqual(BoardHudVM.CompactNarrowWidth, hud.CompactCallsWidth);
     }
 
     [TestMethod]
-    public void Refresh_Deploying_HidesChooseHint() => Assert.IsFalse(ChooseHintAfterRefresh(BoardPhase.Deploying));
+    public void Refresh_Deploying_HidesHintRibbon() => Assert.IsFalse(HintRibbonAfterRefresh(BoardPhase.Deploying));
 
     [TestMethod]
-    public void Refresh_MatchOver_HidesChooseHint() => Assert.IsFalse(ChooseHintAfterRefresh(BoardPhase.Over));
+    public void Refresh_MatchOver_HidesHintRibbon() => Assert.IsFalse(HintRibbonAfterRefresh(BoardPhase.Over));
 
     [TestMethod]
     public void Refresh_PlayersTurnWithPointerOnEmptyWoods_ShowsTheWoodsRule()
@@ -124,7 +135,7 @@ public class BoardHudVMTests
         selection.Hover(wood);
         hud.Refresh();
 
-        Assert.IsTrue(hud.IsChooseHintVisible);
+        Assert.IsTrue(hud.IsHintRibbonVisible);
         Assert.AreEqual(BoardGroundText.Rule(HexKind.Wood), hud.HintText);
     }
 
@@ -403,6 +414,9 @@ public class BoardHudVMTests
         Assert.AreEqual("#F2EAD6FF", BoardPalette.Text);
         Assert.AreEqual("#14110EFF", BoardPalette.Ink);
         Assert.AreEqual("#C4B9A0FF", BoardPalette.Muted);
+        Assert.AreEqual("#A3221BFF", BoardPalette.EndTurn);
+        Assert.AreEqual("#B8291FFF", BoardPalette.EndTurnDue);
+        Assert.AreEqual("#F2EAD6CC", BoardPalette.EndTurnDueRim);
     }
 
     [TestMethod]
@@ -522,6 +536,7 @@ public class BoardHudVMTests
         Assert.AreEqual(BoardPlateVM.PairStateSize, westPlate.States[0].Size);
         Assert.AreEqual(BoardPlateVM.PairStateSize, westPlate.States[1].Size);
 
+        west.ShieldLost = true;
         session.Show(new ShieldsBroken(west.Id));
         hud.Refresh();
         CollectionAssert.AreEqual(
@@ -578,6 +593,7 @@ public class BoardHudVMTests
         hud.Refresh();
 
         var eastPlate = hud.Plates.Single(p => p.PieceId == 2);
+        session.IsBusy = true;
         east.Hp = 20;
         east.ShieldLost = true;
         hud.Refresh();
@@ -778,13 +794,370 @@ public class BoardHudVMTests
         Assert.AreEqual(0, told.Count, "an unchanged refresh told: " + string.Join(", ", told));
     }
 
-    private static bool ChooseHintAfterRefresh(BoardPhase phase)
+    [TestMethod]
+    public void Refresh_StripRegionsAcrossTurnAndAimStates_ToggleExpectedRegions()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4), BoardTestData.Stats() with { Call = RoleCall.Watch });
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(5, 4));
+        var (session, selection, hud) = OpenHud(BoardTestData.Match(new[] { west, east }, first: BoardSide.West), BoardPhase.Deploying);
+
+        hud.Refresh();
+        Assert.IsFalse(hud.IsOwnFolioVisible);
+        Assert.IsFalse(hud.IsCompactCallsVisible);
+        Assert.IsFalse(hud.IsEnemyFolioVisible);
+        Assert.IsFalse(hud.IsTurnPanelVisible);
+        Assert.IsFalse(hud.IsHintRibbonVisible);
+        Assert.IsFalse(hud.IsMiddleSlotVisible);
+
+        session.Phase = BoardPhase.Playing;
+        hud.Refresh();
+        Assert.IsFalse(hud.IsOwnFolioVisible);
+        Assert.IsTrue(hud.IsCompactCallsVisible);
+        Assert.IsTrue(hud.IsCompactNextVisible);
+        Assert.AreEqual(BoardHudVM.CompactFullWidth, hud.CompactCallsWidth);
+        Assert.IsFalse(hud.IsEnemyFolioVisible);
+        Assert.IsTrue(hud.IsTurnPanelVisible);
+        Assert.IsTrue(hud.IsOwnTurnNormalVisible);
+        Assert.IsFalse(hud.IsTurnDueVisible);
+        Assert.IsFalse(hud.IsEnemyTurn);
+        Assert.IsTrue(hud.IsHintRibbonVisible);
+        Assert.IsFalse(hud.IsMiddleSlotVisible);
+
+        selection.Click(west.Hex);
+        selection.Hover(east.Hex);
+        hud.Refresh();
+        Assert.IsTrue(hud.IsOwnFolioVisible);
+        Assert.IsTrue(hud.IsDrawerVisible);
+        Assert.AreEqual(BoardFolioVM.FullHeight, hud.OwnFolioHeight);
+        Assert.IsTrue(hud.IsEnemyFolioVisible);
+        Assert.IsTrue(hud.IsMiddleSlotVisible, "aiming shows the odds slot");
+        Assert.IsFalse(hud.IsHintRibbonVisible, "odds replace the hint ribbon");
+        Assert.AreEqual(BoardPalette.Own, hud.MiddleTopColor);
+
+        selection.EndTurn();
+        selection.Hover(west.Hex);
+        hud.Refresh();
+        Assert.IsTrue(hud.IsOwnFolioVisible);
+        Assert.IsFalse(hud.IsDrawerVisible);
+        Assert.AreEqual(BoardFolioVM.CardOnlyHeight, hud.OwnFolioHeight);
+        Assert.IsFalse(hud.IsCompactCallsVisible);
+        Assert.IsTrue(hud.IsTurnPanelVisible);
+        Assert.IsTrue(hud.IsEnemyTurn);
+        Assert.IsFalse(hud.IsOwnTurnNormalVisible);
+        Assert.IsFalse(hud.IsTurnDueVisible);
+        Assert.IsFalse(hud.IsHintRibbonVisible);
+    }
+
+    [TestMethod]
+    public void Refresh_CallRowForms_ShowButtonArmedZeroLeftSpentAndNoRoleCall()
+    {
+        var watcher = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4), BoardTestData.Stats() with { Call = RoleCall.Watch });
+        var plain = BoardTestData.Piece(2, BoardSide.West, new Hex(4, 6), BoardTestData.Stats() with { Call = RoleCall.None });
+        var east = BoardTestData.Piece(3, BoardSide.East, new Hex(10, 4));
+        var (_, selection, hud) = OpenHud(BoardTestData.Match(new[] { watcher, plain, east }, first: BoardSide.West), BoardPhase.Playing);
+
+        selection.Click(watcher.Hex);
+        hud.Refresh();
+        Assert.IsTrue(hud.IsCallButtonVisible);
+        Assert.IsFalse(hud.IsCallStatusVisible);
+        Assert.IsTrue(hud.CanCall);
+        Assert.IsFalse(hud.IsCallArmed);
+        Assert.IsFalse(hud.IsZeroCallsLeftVisible);
+        Assert.AreEqual(BoardHudText.CallName(RoleCall.Watch), hud.CallText);
+        Assert.AreEqual("2/2", hud.CallsCountText);
+        CollectionAssert.AreEqual(new[] { BoardPalette.Text, BoardPalette.Text }, hud.Calls.Select(c => c.Color).ToArray());
+
+        selection.ToggleCall();
+        hud.Refresh();
+        Assert.IsTrue(hud.IsCallArmed);
+        Assert.AreEqual(BoardPalette.Text, hud.CallBorderColor);
+        Assert.AreEqual(BoardPalette.OwnPlate, hud.HintRibbonBackColor);
+
+        selection.ToggleCall();
+        watcher.CallSpent = true;
+        hud.Refresh();
+        Assert.IsFalse(hud.IsCallButtonVisible);
+        Assert.IsTrue(hud.IsCallStatusVisible);
+        Assert.IsTrue(hud.IsCallSpentIconVisible);
+        Assert.AreEqual(BoardHudText.CallSpentStatus(RoleCall.Watch), hud.CallStatusText);
+
+        selection.Click(plain.Hex);
+        hud.Refresh();
+        Assert.IsFalse(hud.IsCallButtonVisible);
+        Assert.IsTrue(hud.IsCallStatusVisible);
+        Assert.IsFalse(hud.IsCallSpentIconVisible);
+        Assert.AreEqual(BoardHudText.NoRoleCall(), hud.CallStatusText);
+    }
+
+    [TestMethod]
+    public void Refresh_ZeroCallsLeftWithUnspentSquadCall_DisablesButtonAndShowsZeroLeftTag()
+    {
+        var rules = BoardTestData.Rules with { CallsPerTurn = 1 };
+        var first = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4), BoardTestData.Stats() with { Call = RoleCall.Watch });
+        var second = BoardTestData.Piece(2, BoardSide.West, new Hex(4, 6), BoardTestData.Stats() with { Call = RoleCall.Skirmish });
+        var east = BoardTestData.Piece(3, BoardSide.East, new Hex(10, 4));
+        var match = BoardTestData.Match(new[] { first, second, east }, rules: rules, first: BoardSide.West);
+        var (_, selection, hud) = OpenHud(match, BoardPhase.Playing);
+
+        BoardTestData.MustApply(match, BoardCommand.Guard(BoardSide.West, first.Id, 0, call: true));
+        selection.Click(second.Hex);
+        hud.Refresh();
+
+        Assert.IsTrue(hud.IsCallButtonVisible);
+        Assert.IsFalse(hud.CanCall);
+        Assert.IsTrue(hud.IsZeroCallsLeftVisible);
+        Assert.AreEqual("0/1", hud.CallsCountText);
+        CollectionAssert.AreEqual(new[] { BoardPalette.MutedDone }, hud.Calls.Select(c => c.Color).ToArray());
+    }
+
+    [TestMethod]
+    public void Refresh_FolioChips_FollowOrderCapAtTwoOrThreeAndShowQuietFallbacks()
+    {
+        var stats = BoardTestData.Stats() with { Call = RoleCall.Watch, StrikeBacks = 0 };
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4), stats);
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var (_, selection, hud) = OpenHud(BoardTestData.Match(new[] { west, east }, first: BoardSide.West), BoardPhase.Playing);
+
+        selection.Click(west.Hex);
+        hud.Refresh();
+        Assert.IsFalse(hud.OwnFolio.HasChips);
+        Assert.IsTrue(hud.OwnFolio.HasQuietText);
+        Assert.AreEqual(BoardHudText.Steady(), hud.OwnFolio.QuietText);
+
+        west.CallSpent = true;
+        hud.Refresh();
+        Assert.AreEqual(BoardHudText.CallSpentQuiet(RoleCall.Watch), hud.OwnFolio.QuietText);
+
+        west.Effects.Add(new EffectRule(BoardEffect.Bleed, 4, 4, 3));
+        west.Effects.Add(new EffectRule(BoardEffect.Poison, 3, 3, 2));
+        west.Effects.Add(new EffectRule(BoardEffect.Sunder, 2, 2, 1));
+        west.Effects.Add(new EffectRule(BoardEffect.Slow, 1, 1, 2));
+        hud.Refresh();
+        CollectionAssert.AreEqual(
+            new[] { BoardHudText.EffectChip(4, 3), BoardHudText.EffectChip(3, 2), BoardHudText.EffectChip(2, 1), "+1" },
+            hud.OwnFolio.Chips.Select(c => c.Text).ToArray(),
+            "with fewer than two state chips, up to three effects show before +n");
+
+        west.Guarding = true;
+        west.Watching = true;
+        west.StrikeBacks = 2;
+        west.ShieldLost = true;
+        west.Staggered = true;
+        hud.Refresh();
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                BoardHudText.WatchGuard(BoardTestData.Rules.GuardDefence),
+                BoardHudText.StrikeBacks(2),
+                BoardHudText.NoShield(),
+                BoardHudText.Stun(),
+                BoardHudText.EffectChip(4, 3),
+                BoardHudText.EffectChip(3, 2),
+                "+2",
+            },
+            hud.OwnFolio.Chips.Select(c => c.Text).ToArray(),
+            "with two or more state chips, effects cap at two before +n: " + string.Join(" | ", hud.OwnFolio.Chips.Select(c => c.Text)));
+        Assert.AreEqual(BoardPalette.WatchSprite, hud.OwnFolio.Chips[0].Sprite);
+        Assert.AreEqual(BoardPalette.Own, hud.OwnFolio.Chips[0].BorderColor);
+        Assert.AreEqual(BoardPalette.ShieldLostSprite, hud.OwnFolio.Chips[2].Sprite);
+        Assert.AreEqual(BoardPalette.Bad, hud.OwnFolio.Chips[2].BorderColor);
+        Assert.AreEqual(BoardPalette.Bad, hud.OwnFolio.Chips[2].TextColor);
+        Assert.AreEqual(BoardPalette.StunSprite, hud.OwnFolio.Chips[3].Sprite);
+        Assert.AreEqual(BoardPalette.Text, hud.OwnFolio.Chips[3].BorderColor);
+
+        west.Guarding = false;
+        hud.Refresh();
+        Assert.AreEqual(BoardHudText.Watch(), hud.OwnFolio.Chips[0].Text);
+
+        west.Watching = false;
+        west.Guarding = true;
+        hud.Refresh();
+        Assert.AreEqual(BoardHudText.GuardBonus(BoardTestData.Rules.GuardDefence), hud.OwnFolio.Chips[0].Text);
+        Assert.AreEqual(BoardPalette.GuardSprite, hud.OwnFolio.Chips[0].Sprite);
+    }
+
+    [TestMethod]
+    public void Refresh_FolioPaceAndActionPips_ShowsStepsOrDoneWithCreamPips()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4), BoardTestData.Stats() with { Move = 6, Tier = 3, RoleName = "Outrider", Figures = 4 });
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var (_, selection, hud) = OpenHud(BoardTestData.Match(new[] { west, east }, first: BoardSide.West), BoardPhase.Playing);
+
+        west.MoveSpent = 2;
+        selection.Click(west.Hex);
+        hud.Refresh();
+
+        Assert.IsTrue(hud.OwnFolio.HasNotch);
+        Assert.IsFalse(hud.OwnFolio.IsDone);
+        Assert.IsTrue(hud.OwnFolio.HasSteps);
+        Assert.IsFalse(hud.OwnFolio.IsDonePillVisible);
+        Assert.AreEqual(BoardHudText.StepsLeft(4, 6), hud.OwnFolio.StepsText);
+        Assert.AreEqual(BoardHudText.FolioMeta("Outrider", 3, 4, 4), hud.OwnFolio.MetaText);
+        CollectionAssert.AreEqual(
+            new[] { BoardPalette.Text, BoardPalette.Text, BoardPalette.MutedDone },
+            hud.OwnFolio.Actions.Select(a => a.Color).ToArray());
+
+        west.Done = true;
+        selection.Hover(west.Hex);
+        hud.Refresh();
+
+        Assert.IsFalse(hud.OwnFolio.HasNotch);
+        Assert.IsTrue(hud.OwnFolio.IsDone);
+        Assert.IsFalse(hud.OwnFolio.HasSteps);
+        Assert.IsTrue(hud.OwnFolio.IsDonePillVisible);
+        Assert.AreEqual(BoardHudText.Done(), hud.OwnFolio.DoneText);
+        Assert.AreEqual(BoardPalette.Muted, hud.OwnFolio.NameColor);
+        Assert.AreEqual(BoardPalette.PlateDone, hud.OwnFolio.CardColor);
+        CollectionAssert.AreEqual(
+            new[] { BoardPalette.MutedDone, BoardPalette.MutedDone, BoardPalette.MutedDone },
+            hud.OwnFolio.Actions.Select(a => a.Color).ToArray());
+    }
+
+    [TestMethod]
+    public void Refresh_FolioShakenAndHoldsNerve_FormatsNerveHeaderAndWidth()
+    {
+        var shaken = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4), BoardTestData.Stats() with { MaxNerve = 9 });
+        var steadfast = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4), BoardTestData.Stats() with { MaxNerve = 9, HoldsNerve = true });
+        var (session, selection, hud) = OpenHud(BoardTestData.Match(new[] { shaken, steadfast }, first: BoardSide.West), BoardPhase.Playing);
+
+        selection.Click(shaken.Hex);
+        selection.Hover(steadfast.Hex);
+        hud.Refresh();
+        Assert.AreEqual(BoardHudText.NerveLabel(), hud.OwnFolio.NerveLabel);
+        Assert.AreEqual(BoardPalette.Muted, hud.OwnFolio.NerveLabelColor);
+        Assert.AreEqual("9/9", hud.OwnFolio.NerveText);
+        Assert.AreEqual(BoardHudText.HoldsNerve(), hud.EnemyFolio.NerveText);
+        Assert.AreEqual(BoardFolioVM.NerveBarWidth, hud.EnemyFolio.NerveWidth, 0.01f);
+
+        session.Show(new NerveChanged(shaken.Id, -5, 4));
+        hud.Refresh();
+        Assert.AreEqual(BoardHudText.ShakenLabel(), hud.OwnFolio.NerveLabel);
+        Assert.AreEqual(BoardPalette.Nerve, hud.OwnFolio.NerveLabelColor);
+        Assert.AreEqual(BoardPalette.Nerve, hud.OwnFolio.NerveValueColor);
+        Assert.AreEqual("4/9", hud.OwnFolio.NerveText);
+        Assert.AreEqual(BoardFolioVM.NerveBarWidth * 4f / 9f, hud.OwnFolio.NerveWidth, 0.01f);
+    }
+
+    [TestMethod]
+    public void Refresh_WhileBusy_DisablesOrdersShowsOrderPlayingAndSuppressesDue()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4), BoardTestData.Stats() with { Call = RoleCall.Watch });
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var (session, selection, hud) = OpenHud(BoardTestData.Match(new[] { west, east }, first: BoardSide.West), BoardPhase.Playing);
+
+        selection.Click(west.Hex);
+        hud.Refresh();
+        Assert.IsTrue(hud.CanOrder);
+        Assert.IsTrue(hud.CanGuard);
+        Assert.IsTrue(hud.CanNext);
+        Assert.IsTrue(hud.CanCall);
+        Assert.AreEqual(BoardHudText.YourTurn(), hud.TurnStatusText);
+        Assert.AreEqual(BoardPalette.Own, hud.TurnStatusColor);
+
+        session.IsBusy = true;
+        west.Done = true;
+        hud.Refresh();
+
+        Assert.IsFalse(hud.CanOrder);
+        Assert.IsFalse(hud.CanGuard);
+        Assert.IsFalse(hud.CanNext);
+        Assert.IsFalse(hud.CanCall);
+        Assert.IsFalse(hud.IsTurnDue);
+        Assert.IsFalse(hud.IsTurnDueVisible);
+        Assert.IsTrue(hud.IsOwnTurnNormalVisible);
+        Assert.AreEqual(BoardHudText.OrderPlaying(), hud.TurnStatusText);
+        Assert.AreEqual(BoardPalette.Muted, hud.TurnStatusColor);
+        Assert.AreEqual(BoardHudText.OrderPlayingOut(), hud.HintText);
+        Assert.AreEqual(BoardPalette.Muted, hud.HintRibbonTextColor);
+    }
+
+    [TestMethod]
+    public void Refresh_TurnEndedButNotShown_KeepsTheOwnTurnUntilTheFieldShowsIt()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var match = BoardTestData.Match(new[] { west, east }, first: BoardSide.West);
+        var (session, _, hud) = OpenHud(match, BoardPhase.Playing);
+        hud.Refresh();
+        Assert.IsTrue(hud.AreOrdersVisible);
+
+        session.IsBusy = true;
+        var events = new List<BoardEvent>();
+        Assert.AreEqual(BoardRefusal.None, match.Apply(BoardCommand.EndTurn(BoardSide.West), events));
+        Assert.AreEqual(BoardSide.East, match.ActiveSide);
+        hud.Refresh();
+
+        Assert.IsTrue(hud.AreOrdersVisible, "the rules moved the turn, the field has not shown it");
+        Assert.IsFalse(hud.IsEnemyTurn);
+        Assert.IsTrue(hud.IsOwnTurnNormalVisible);
+
+        events.ForEach(session.Show);
+        hud.Refresh();
+
+        Assert.IsFalse(hud.AreOrdersVisible);
+        Assert.IsTrue(hud.IsEnemyTurn);
+    }
+
+    [TestMethod]
+    public void Refresh_LiveChangesDuringPlayback_FolioKeepsShownValuesUntilEventOrIdle()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4), BoardTestData.Stats() with { Move = 6, Figures = 4, HpPerFigure = 10, MaxNerve = 10, StrikeBacks = 2, Call = RoleCall.Watch });
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var (session, selection, hud) = OpenHud(BoardTestData.Match(new[] { west, east }, first: BoardSide.West), BoardPhase.Playing);
+
+        selection.Click(west.Hex);
+        hud.Refresh();
+        Assert.AreEqual("40/40", hud.OwnFolio.HpText);
+        Assert.AreEqual("10/10", hud.OwnFolio.NerveText);
+        Assert.AreEqual(BoardHudText.StepsLeft(6, 6), hud.OwnFolio.StepsText);
+        Assert.AreEqual(BoardHudText.StrikeBacks(2), hud.OwnFolio.Chips.Single().Text);
+        Assert.AreEqual(3, hud.OwnFolio.Actions.Count(a => a.Color == BoardPalette.Text));
+
+        session.IsBusy = true;
+        west.Hp = 20;
+        west.Nerve = 4;
+        west.MoveSpent = 4;
+        west.Done = true;
+        west.StrikeBacks = 0;
+        west.ShieldLost = true;
+        west.Staggered = true;
+        west.Guarding = true;
+        west.CallSpent = true;
+        west.Effects.Add(new EffectRule(BoardEffect.Bleed, 3, 3, 2));
+        hud.Refresh();
+
+        Assert.AreEqual("40/40", hud.OwnFolio.HpText);
+        Assert.AreEqual("10/10", hud.OwnFolio.NerveText);
+        Assert.AreEqual(BoardHudText.NerveLabel(), hud.OwnFolio.NerveLabel);
+        Assert.AreEqual(BoardHudText.StepsLeft(6, 6), hud.OwnFolio.StepsText);
+        Assert.IsFalse(hud.OwnFolio.IsDone);
+        Assert.AreEqual(3, hud.OwnFolio.Actions.Count(a => a.Color == BoardPalette.Text));
+        CollectionAssert.AreEqual(new[] { BoardHudText.StrikeBacks(2) }, hud.OwnFolio.Chips.Select(c => c.Text).ToArray());
+        Assert.IsTrue(hud.IsCallButtonVisible, "call row waits for CallSpent or idle settle");
+
+        session.Show(new EffectGained(west.Id, BoardEffect.Bleed, 3, 2));
+        session.Show(new ShieldsBroken(west.Id));
+        hud.Refresh();
+        CollectionAssert.AreEqual(
+            new[] { BoardHudText.StrikeBacks(2), BoardHudText.NoShield(), BoardHudText.EffectChip(3, 2) },
+            hud.OwnFolio.Chips.Select(c => c.Text).ToArray());
+
+        session.IsBusy = false;
+        hud.Refresh();
+        Assert.IsTrue(hud.OwnFolio.IsDone);
+        Assert.AreEqual(0, hud.OwnFolio.Actions.Count(a => a.Color == BoardPalette.Text));
+        Assert.IsFalse(hud.OwnFolio.HasSteps);
+        Assert.IsTrue(hud.OwnFolio.IsDonePillVisible);
+        Assert.IsTrue(hud.IsCallStatusVisible);
+    }
+
+    private static bool HintRibbonAfterRefresh(BoardPhase phase)
     {
         var west = BoardTestData.Piece(1, BoardSide.West, new Hex(1, 4));
         var east = BoardTestData.Piece(2, BoardSide.East, new Hex(14, 4));
         var (_, _, hud) = OpenHud(BoardTestData.Match(new[] { west, east }, first: BoardSide.West), phase);
         hud.Refresh();
-        return hud.IsChooseHintVisible;
+        return hud.IsHintRibbonVisible;
     }
 
     private static (BoardSession Session, BoardSelection Selection, BoardHudVM Hud) OpenHud(

@@ -121,9 +121,11 @@ internal sealed partial class BoardMatch
     public int ActionsAfter(Piece piece, int moreSteps) => BlowReckoner.ActionsLeft(Rules, piece, piece.MoveSpent + moreSteps);
 
     /// <summary>The hexes the squad can still walk to in this turn; only its own when it may not move. With no action point left there is no step either, or a squad that can do nothing else would still count as ready.</summary>
-    public MoveMap MovesOf(Piece piece) => MoveMap.For(Grid, _pieces, piece, piece.Done ? piece.SkirmishSteps : ActionsLeft(piece) == 0 ? 0 : StepsOf(piece) - piece.MoveSpent);
+    public MoveMap MovesOf(Piece piece) => MoveMap.For(Grid, _pieces, piece, StepsLeft(piece));
 
-    private int StepsOf(Piece piece) => Round == 1 && piece.Side == FirstSide ? Percent.Of(piece.Move, Rules.FirstTurnMovePercent) : piece.Move;
+    public int StepsLeft(Piece piece) => piece.Done ? piece.SkirmishSteps : ActionsLeft(piece) == 0 ? 0 : Math.Max(0, StepsOf(piece) - piece.MoveSpent);
+
+    public int StepsOf(Piece piece) => Round == 1 && piece.Side == FirstSide ? Percent.Of(piece.Move, Rules.FirstTurnMovePercent) : piece.Move;
 
     /// <summary>The hexes the squad could walk to with a fresh turn; what the AI fears and a player can look at.</summary>
     public MoveMap ThreatOf(Piece piece) => MoveMap.For(Grid, _pieces, piece, piece.Move);

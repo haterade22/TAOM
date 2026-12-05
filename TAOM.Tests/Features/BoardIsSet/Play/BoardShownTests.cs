@@ -67,6 +67,7 @@ public class BoardShownTests
         shown.Show(new ShieldsBroken(east.Id));
         Assert.IsTrue(shown.ShieldLostOf(east));
 
+        east.ShieldLost = false;
         shown.Begin(match);
         Assert.IsFalse(shown.ShieldLostOf(east), "Begin must reset shown shield state");
     }
@@ -173,6 +174,113 @@ public class BoardShownTests
     }
 
     [TestMethod]
+    public void CallsLeft_DropWhenTheCallIsShownAndRefillWhenTheTurnIsShown()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(5, 4));
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(9, 4));
+        var match = BoardTestData.Match(new[] { west, east }, first: BoardSide.West);
+        var full = match.Rules.CallsPerTurn;
+        var shown = new BoardShown();
+        shown.Begin(match);
+        Assert.AreEqual(full, shown.CallsOf(BoardSide.West));
+        Assert.AreEqual(0, shown.CallsOf(BoardSide.East));
+
+        shown.Show(new CallSpent(west.Id, RoleCall.Watch));
+        Assert.AreEqual(full - 1, shown.CallsOf(BoardSide.West));
+
+        shown.Settle(match);
+        Assert.AreEqual(full, match.CallsOf(BoardSide.West), "the rules spent no call here");
+        Assert.AreEqual(full, shown.CallsOf(BoardSide.West), "Settle takes the rules' count once the field is idle");
+
+        shown.Show(new CallSpent(west.Id, RoleCall.Watch));
+        shown.Show(new TurnBegan(1, BoardSide.East));
+        Assert.AreEqual(0, shown.CallsOf(BoardSide.West));
+        Assert.AreEqual(full, shown.CallsOf(BoardSide.East));
+    }
+
+    [TestMethod]
+    public void StepsLeft_ASlowAfterAWalk_IsZeroNotBelow()
+    {
+        var rider = BoardTestData.Piece(1, BoardSide.West, new Hex(5, 4), BoardTestData.Stats() with { Move = 6, Mounted = true });
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(12, 4));
+        var match = BoardTestData.Match(new[] { rider, east }, first: BoardSide.West);
+        rider.MoveSpent = 6;
+        rider.Effects.Add(new EffectRule(BoardEffect.Slow, 2, 4, 2));
+
+        Assert.AreEqual(4, rider.Move);
+        Assert.AreEqual(1, match.ActionsLeft(rider));
+        Assert.AreEqual(0, match.StepsLeft(rider));
+    }
+
+    [TestMethod]
+    public void ActionsStepsStrikeBacksAndEffectRounds_WaitForEventsOrSettleAndResetOnTurnBegan()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(5, 4), BoardTestData.Stats() with { Move = 6, StrikeBacks = 2 });
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(6, 4), BoardTestData.Stats() with { Move = 4, StrikeBacks = 1 });
+        var match = BoardTestData.Match(new[] { west, east }, first: BoardSide.West);
+        var shown = new BoardShown();
+        shown.Begin(match);
+
+        Assert.AreEqual(3, shown.ActionsLeftOf(west));
+        Assert.AreEqual(6, shown.StepsLeftOf(west));
+        Assert.AreEqual(6, shown.MoveLimitOf(west));
+        Assert.AreEqual(2, shown.StrikeBacksOf(west));
+        Assert.IsFalse(shown.CallSpentOf(west));
+
+        west.MoveSpent = 3;
+        west.StrikeBacks = 0;
+        west.CallSpent = true;
+        west.Effects.Add(new EffectRule(BoardEffect.Bleed, 2, 4, 3));
+        Assert.AreEqual(3, shown.ActionsLeftOf(west), "live move waits for Settle");
+        Assert.AreEqual(6, shown.StepsLeftOf(west));
+        Assert.AreEqual(2, shown.StrikeBacksOf(west));
+        Assert.IsFalse(shown.CallSpentOf(west));
+        Assert.AreEqual(0, shown.EffectRoundsOf(west, BoardEffect.Bleed));
+
+        shown.Show(new EffectGained(west.Id, BoardEffect.Bleed, 2, 3));
+        shown.Show(new CallSpent(west.Id, RoleCall.Watch));
+        shown.Show(new SquadGuarded(west.Id, 0));
+        Assert.AreEqual(3, shown.EffectRoundsOf(west, BoardEffect.Bleed));
+        Assert.IsTrue(shown.CallSpentOf(west));
+        Assert.IsTrue(shown.WatchingOf(west));
+        Assert.AreEqual(3, shown.StrikeBacksOf(west));
+
+        shown.Show(new StrikeRolled { AttackerId = west.Id, TargetId = east.Id, Kind = StrikeKind.StrikeBack, HpAfter = east.Hp });
+        Assert.AreEqual(2, shown.StrikeBacksOf(west));
+
+        shown.Settle(match);
+        Assert.AreEqual(2, shown.ActionsLeftOf(west));
+        Assert.AreEqual(3, shown.StepsLeftOf(west));
+        Assert.AreEqual(0, shown.StrikeBacksOf(west));
+        Assert.AreEqual(3, shown.EffectRoundsOf(west, BoardEffect.Bleed));
+
+        west.Done = true;
+        west.Staggered = true;
+        shown.Settle(match);
+        Assert.AreEqual(0, shown.ActionsLeftOf(west));
+        Assert.AreEqual(0, shown.StepsLeftOf(west));
+
+        shown.Show(new TurnBegan(2, BoardSide.West));
+        Assert.AreEqual(2, shown.ActionsLeftOf(west), "a staggered squad starts its turn with one fewer action");
+        Assert.AreEqual(6, shown.StepsLeftOf(west));
+        Assert.AreEqual(2, shown.StrikeBacksOf(west));
+        Assert.IsFalse(shown.CallSpentOf(west));
+    }
+
+    [TestMethod]
+    public void Settle_SkirmishStepsAfterAttack_ShowsRemainingSkirmishSteps()
+    {
+        var (match, shown, east) = Open();
+        east.Done = true;
+        east.SkirmishSteps = 2;
+        shown.Settle(match);
+
+        Assert.AreEqual(0, shown.ActionsLeftOf(east));
+        Assert.AreEqual(2, shown.StepsLeftOf(east));
+        Assert.IsTrue(shown.HasActionsLeftOf(east));
+    }
+
+    [TestMethod]
     public void Show_AWholeMatch_EndsWhereTheRulesEnd()
     {
         var west = Enumerable.Range(0, 3).Select(i => BoardTestData.Piece(i, BoardSide.West, new Hex(5, 2 * i + 1)));
@@ -197,6 +305,7 @@ public class BoardShownTests
             Assert.AreEqual(piece.LivingFigures, shown.FiguresOf(piece), piece.ToString());
             Assert.AreEqual(piece.Nerve, shown.NerveOf(piece), piece.ToString());
             Assert.AreEqual(piece.ShieldLost, shown.ShieldLostOf(piece), piece.ToString());
+            Assert.AreEqual(piece.StrikeBacks, shown.StrikeBacksOf(piece), piece.ToString());
         }
         Assert.IsTrue(shown.IsOver);
     }

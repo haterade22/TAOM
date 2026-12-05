@@ -17,10 +17,12 @@ public class BoardShownReadGateTests
     {
         "Client/Features/BoardIsSet/BoardPlateVM.cs",
         "Client/Features/BoardIsSet/BoardBandSideVM.cs",
+        "Client/Features/BoardIsSet/BoardFolioVM.cs",
+        "Client/Features/BoardIsSet/BoardHudVM.cs",
     };
 
     private static readonly Regex LiveRead = new(
-        @"\bpiece\.(Hp|Nerve|OnBoard|Hex|ShieldLost|Staggered|Guarding|Watching|Effects|LivingFigures)\b|\bmatch\.(ActiveSide|IsOver|CanAct)\b");
+        @"\bpiece\.(Hp|Nerve|OnBoard|Hex|ShieldLost|Staggered|Guarding|Watching|Effects|LivingFigures|Done|MoveSpent|StrikeBacks|CallSpent|SkirmishSteps)\b|\bmatch\.(ActiveSide|IsOver|CanAct|ActionsLeft|HasActionsLeft|StepsLeft|StepsOf|CallsOf)\b");
 
     [TestMethod]
     public void PlaybackPanels_ReadNoLiveValueThatBoardShownKeeps()
@@ -40,6 +42,9 @@ public class BoardShownReadGateTests
     {
         Assert.IsTrue(LiveRead.IsMatch("IsStaggered = piece.Staggered;"));
         Assert.IsTrue(LiveRead.IsMatch("var isTurn = !match.IsOver;"));
+        Assert.IsTrue(LiveRead.IsMatch("var answers = piece.StrikeBacks;"));
+        Assert.IsTrue(LiveRead.IsMatch("var left = match.ActionsLeft(piece);"));
+        Assert.IsTrue(LiveRead.IsMatch("var left = match.CallsOf(BoardSide.West);"));
         Assert.IsFalse(LiveRead.IsMatch("IsStaggered = shown.StaggeredOf(piece);"));
     }
 }

@@ -1046,7 +1046,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Source: [#1721](https://github.com/haterade22/TAOM/issues/1721).
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
-- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR. The rows exist as English placeholders (159 keys).
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR. The rows exist as English placeholders (193 keys).
 - Words in braces, such as `{ROUND}`, are filled in by the game: keep them as they are.
 
 | Key | English source | Context |
@@ -1077,7 +1077,6 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `TAOM_BIS_Hint_RideOn` | They may leave now: click a coloured hex, or choose another squad. | A help line at the foot of the panel |
 | `TAOM_BIS_Hint_Attack` | Click an enemy with a red rim to attack it, or a coloured hex to walk there. Blue hexes leave more time. | A help line at the foot of the panel |
 | `TAOM_BIS_Hint_Walk` | Click a coloured hex to walk there. Blue hexes leave more time. | A help line at the foot of the panel |
-| `TAOM_BIS_Call_Left` | Calls: {LEFT} of {OF} | A role's call: its button, and the calls left |
 | `TAOM_BIS_Call_Watch` | Stand and Watch | A role's call: its button, and the calls left |
 | `TAOM_BIS_Call_Volley` | Pinning Volley | A role's call: its button, and the calls left |
 | `TAOM_BIS_Call_Shove` | Drive Back | A role's call: its button, and the calls left |
@@ -1210,6 +1209,41 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `TAOM_BIS_Group_Others` | Everyone else | A group of squads that the ground popup names |
 | `TAOM_BIS_Ground_HomeLabel` | Home ground | A kind of ground or its rule, in the popup over a hex and at the muster |
 | `TAOM_BIS_Ground_HomeRule` | +1 attack or defence, no penalty and no stop of the charge; the steps stay | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Folio_Bow` | Bow, {RANGE} hexes | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_CallSpent` | {CALL} spent | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Crossbow` | Crossbow, {RANGE} hexes | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Done` | Done | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_EffectRounds` | {STACKS}·{ROUNDS}r | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_GuardBonus` | Guard +{BONUS} | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_HandShield` | Blade and shield | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Holds` | Holds | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Hp` | HP | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Meta` | {ROLE} · T{TIER} · {COUNT}/{FULL} | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Missile` | Missiles, {RANGE} hexes | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Nerve` | Nerve | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_NoShield` | No shield | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_OneHanded` | One-handed | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Polearm` | Polearm | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_PolearmShield` | Spear and shield | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Shaken` | Shaken | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Steady` | Steady | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Steps` | {LEFT}/{MAX} st | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_StrikeBacks` | ×{COUNT} | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Stun` | Stun | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Thrown` | Thrown, {RANGE} hexes | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_TwoHanded` | Two-handed | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Unarmed` | Unarmed | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_Watch` | Watch | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Folio_WatchGuard` | Watch +{BONUS} | A squad card in a folio at the bottom of the board |
+| `TAOM_BIS_Strip_AllActed` | All squads acted | The strip at the bottom of the board: the orders, the calls, whose turn |
+| `TAOM_BIS_Strip_Armed` | Armed | The strip at the bottom of the board: the orders, the calls, whose turn |
+| `TAOM_BIS_Strip_CallSpent` | {CALL} · spent | The strip at the bottom of the board: the orders, the calls, whose turn |
+| `TAOM_BIS_Strip_CallsLabel` | Calls | The strip at the bottom of the board: the orders, the calls, whose turn |
+| `TAOM_BIS_Strip_EnemyTurn` | Enemy's turn | The strip at the bottom of the board: the orders, the calls, whose turn |
+| `TAOM_BIS_Strip_NoRoleCall` | No role call | The strip at the bottom of the board: the orders, the calls, whose turn |
+| `TAOM_BIS_Strip_OrderPlaying` | Order playing | The strip at the bottom of the board: the orders, the calls, whose turn |
+| `TAOM_BIS_Strip_OrderPlayingOut` | Order playing out... | The strip at the bottom of the board: the orders, the calls, whose turn |
+| `TAOM_BIS_Strip_ZeroLeft` | 0 left | The strip at the bottom of the board: the orders, the calls, whose turn |
 
 ## Career text that told players the wrong effect, changed English (#1750, 2026-12-04)
 

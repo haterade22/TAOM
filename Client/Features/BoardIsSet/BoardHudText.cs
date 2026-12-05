@@ -69,7 +69,83 @@ internal static class BoardHudText
             : Text("{=TAOM_BIS_Hint_Walk}Click a coloured hex to walk there. Blue hexes leave more time.");
     }
 
-    internal static string Calls(int left, int of) => Text("{=TAOM_BIS_Call_Left}Calls: {LEFT} of {OF}", ("LEFT", left), ("OF", of));
+    internal static string CallsLabel() => Text("{=TAOM_BIS_Strip_CallsLabel}Calls");
+
+    internal static string Armed() => Text("{=TAOM_BIS_Strip_Armed}Armed");
+
+    internal static string ZeroCallsLeft() => Text("{=TAOM_BIS_Strip_ZeroLeft}0 left");
+
+    internal static string CallSpentStatus(RoleCall call) => Text("{=TAOM_BIS_Strip_CallSpent}{CALL} · spent", ("CALL", CallName(call)));
+
+    internal static string NoRoleCall() => Text("{=TAOM_BIS_Strip_NoRoleCall}No role call");
+
+    internal static string OrderPlaying() => Text("{=TAOM_BIS_Strip_OrderPlaying}Order playing");
+
+    internal static string OrderPlayingOut() => Text("{=TAOM_BIS_Strip_OrderPlayingOut}Order playing out...");
+
+    internal static string AllActed() => Text("{=TAOM_BIS_Strip_AllActed}All squads acted");
+
+    internal static string EnemyTurnShort() => Text("{=TAOM_BIS_Strip_EnemyTurn}Enemy's turn");
+
+    internal static string FolioMeta(string role, int tier, int count, int full) =>
+        Text("{=TAOM_BIS_Folio_Meta}{ROLE} · T{TIER} · {COUNT}/{FULL}", ("ROLE", role), ("TIER", tier), ("COUNT", count), ("FULL", full));
+
+    internal static string StepsLeft(int left, int max) => Text("{=TAOM_BIS_Folio_Steps}{LEFT}/{MAX} st", ("LEFT", left), ("MAX", max));
+
+    internal static string Done() => Text("{=TAOM_BIS_Folio_Done}Done");
+
+    internal static string HpLabel() => Text("{=TAOM_BIS_Folio_Hp}HP");
+
+    internal static string NerveLabel() => Text("{=TAOM_BIS_Folio_Nerve}Nerve");
+
+    internal static string ShakenLabel() => Text("{=TAOM_BIS_Folio_Shaken}Shaken");
+
+    internal static string HoldsNerve() => Text("{=TAOM_BIS_Folio_Holds}Holds");
+
+    internal static string WatchGuard(int bonus) => Text("{=TAOM_BIS_Folio_WatchGuard}Watch +{BONUS}", ("BONUS", bonus));
+
+    internal static string Watch() => Text("{=TAOM_BIS_Folio_Watch}Watch");
+
+    internal static string GuardBonus(int bonus) => Text("{=TAOM_BIS_Folio_GuardBonus}Guard +{BONUS}", ("BONUS", bonus));
+
+    internal static string StrikeBacks(int count) => Text("{=TAOM_BIS_Folio_StrikeBacks}×{COUNT}", ("COUNT", count));
+
+    internal static string NoShield() => Text("{=TAOM_BIS_Folio_NoShield}No shield");
+
+    internal static string Stun() => Text("{=TAOM_BIS_Folio_Stun}Stun");
+
+    internal static string EffectChip(int stacks, int rounds) => Text("{=TAOM_BIS_Folio_EffectRounds}{STACKS}·{ROUNDS}r", ("STACKS", stacks), ("ROUNDS", rounds));
+
+    internal static string CallSpentQuiet(RoleCall call) => Text("{=TAOM_BIS_Folio_CallSpent}{CALL} spent", ("CALL", CallName(call)));
+
+    internal static string Steady() => Text("{=TAOM_BIS_Folio_Steady}Steady");
+
+    internal static string WeaponLine(PieceStats stats)
+    {
+        if (stats.Missile is { } missile)
+        {
+            return missile.Family switch
+            {
+                WeaponFamily.Bow => Text("{=TAOM_BIS_Folio_Bow}Bow, {RANGE} hexes", ("RANGE", missile.Range)),
+                WeaponFamily.Crossbow => Text("{=TAOM_BIS_Folio_Crossbow}Crossbow, {RANGE} hexes", ("RANGE", missile.Range)),
+                WeaponFamily.Thrown => Text("{=TAOM_BIS_Folio_Thrown}Thrown, {RANGE} hexes", ("RANGE", missile.Range)),
+                _ => Text("{=TAOM_BIS_Folio_Missile}Missiles, {RANGE} hexes", ("RANGE", missile.Range)),
+            };
+        }
+
+        var shield = stats.ShieldDefence > 0;
+        return stats.Melee.Family switch
+        {
+            WeaponFamily.Polearm => shield
+                ? Text("{=TAOM_BIS_Folio_PolearmShield}Spear and shield")
+                : Text("{=TAOM_BIS_Folio_Polearm}Polearm"),
+            WeaponFamily.TwoHanded => Text("{=TAOM_BIS_Folio_TwoHanded}Two-handed"),
+            WeaponFamily.OneHanded => shield
+                ? Text("{=TAOM_BIS_Folio_HandShield}Blade and shield")
+                : Text("{=TAOM_BIS_Folio_OneHanded}One-handed"),
+            _ => Text("{=TAOM_BIS_Folio_Unarmed}Unarmed"),
+        };
+    }
 
     /// <summary>The order of a role, as the button names it.</summary>
     internal static string CallName(RoleCall call) => call switch

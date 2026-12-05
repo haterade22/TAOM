@@ -3930,5 +3930,37 @@ class BoardPlateManifestTests(BoardIsSetManifestTests):
         return self.t.run(["--issue", "1762"])
 
 
+class BoardStripManifestTests(BoardIsSetManifestTests):
+    """The real #1768 manifest judges the same [Check] line as #1721, so the same fixtures prove it: a match played on a build with the flank folios."""
+
+    ID = "taom.board-is-set.strip-match"
+
+    def setUp(self):
+        self.t = Tree(self)
+        self.t.real_manifest("1768.toml")
+
+    def judge(self, fixture):
+        self.t.taom(fixture, "2026-12-04_12-00-01")
+        return self.t.run(["--issue", "1768"])
+
+
+class BoardManifestBindingTests(unittest.TestCase):
+    """The board manifests judge the #1721 match line, which every board build writes. So fixed_in must be the commit that brought
+    the feature, or trunk builds without it bind and pass (docs/reviews/rca-board-strip-2026-12-05.md F1)."""
+
+    FEATURE_FILE = {
+        "1751.toml": "Client/Features/BoardIsSet/BoardBandVM.cs",
+        "1762.toml": "Client/Features/BoardIsSet/BoardPlateVM.cs",
+    }
+
+    def test_fixed_in_is_the_commit_that_brought_the_feature(self):
+        for name, feature in self.FEATURE_FILE.items():
+            fixed_in = re.search(r'^fixed_in = "([0-9a-f]+)"', (TOOLS / "ingame_checks" / name).read_text(encoding="utf-8"), re.M).group(1)
+            touched = subprocess.run(["git", "-C", str(REPO), "show", "--name-only", "--format=", fixed_in],
+                                     capture_output=True, text=True, check=True).stdout.split()
+            with self.subTest(manifest=name):
+                self.assertIn(feature, touched, f"{name}: fixed_in {fixed_in[:9]} does not bring {feature}")
+
+
 if __name__ == "__main__":
     unittest.main()

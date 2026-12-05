@@ -1,0 +1,34 @@
+# In-game checks for #1768 (The Board Is Set: the bottom strip), read by tools/ingame_verdict.py.
+# The machine check is the match-end [Check] line of #1721 (Main/Features/BoardIsSet/BoardRunReport.cs): a match played to its end on a build with the new strip.
+# It proves the strip's build ran a match without an error; the look of the strip is a person's to judge, in the [[human]] claims below.
+# fixed_in is the trunk commit before the strip, so a build without it reads NOT REACHED.
+issue = 1768
+title = "The Board Is Set: flank folios, open middle and crimson End turn"
+fixed_in = "015a53a0c5498c3bbedf903a238f7e82b79f9f17"
+logs = ["taom"]
+
+[[check]]
+id = "taom.board-is-set.strip-match"
+needs = "a match of The Board Is Set played to its end on a build with the flank folios and turn panel: main menu, The Board Is Set, or python tools/run_board_autorun.py"
+reached = ['\[Check\] id=taom\.board-is-set\.match result=(pass|fail) ']
+pass = ['\[Check\] id=taom\.board-is-set\.match result=pass .*\brefused=0 .*\bwrong=0\b']
+fail = [
+  '\[Check\] id=taom\.board-is-set\.match result=fail ',
+  '\[ERROR\] \[BoardIsSet\]',
+  '\[BoardIsSet\]\[Match\] .*\b(refused|wrong)=[1-9]',
+]
+
+[[human]]
+claim = "#1768: the player's squad card sits bottom left and the enemy's bottom right above the turn panel; the middle of the field stays open, with only the hint ribbon, the odds or the dice there; no gold on the folios or the turn panel (the dice keep their old rim until the odds build)."
+
+[[human]]
+claim = "#1768: in the player's turn the own card has a drawer with cream action pips, the role call (or spent, or No role call), the horns and Guard and Next squad; with no squad chosen a short bar holds the horns and Next squad."
+
+[[human]]
+claim = "#1768: End turn is crimson; when every squad has acted the panel reads All squads acted and End turn is brighter with a cream rim; in the enemy's turn the panel reads Enemy's turn in coral."
+
+[[human]]
+claim = "#1768: the foot chips (guard or watch, strike-backs, no shield, stun, effects with rounds) and the steps and pips change when the field plays the order, not when it is given; text fits its box at 1920 by 1080."
+
+[[human]]
+claim = "#1768: the Details cards over the own folio: check whether they cover its top; if so, note it on #1758."

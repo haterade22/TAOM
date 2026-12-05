@@ -46,11 +46,35 @@
   <Brush Name="TAOM.Board.Reason" Font="FS_Garamond" FontSize="19" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#F0CE80FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
   </Brush>
-  <Brush Name="TAOM.Board.IdleHint" Font="FS_Garamond" FontSize="20" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
-    <Styles><Style Name="Default" FontColor="#E7DFC8FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  <Brush Name="TAOM.Board.FolioName" Font="FS_Garamond" FontSize="21" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
   </Brush>
-  <Brush Name="TAOM.Board.ButtonWord" Font="FS_Garamond" FontSize="20" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
-    <Styles><Style Name="Default" FontColor="#E7DFC8FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  <Brush Name="TAOM.Board.FolioText" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.FolioRight" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Right" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.FolioCenter" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.FolioTurn" Font="FS_Garamond" FontSize="19" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.RibbonText" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.RibbonArmedText" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.FolioButtonText" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /><Style Name="Hovered" FontColor="#FFFFFFFF" /><Style Name="Pressed" FontColor="#C4B9A0FF" /><Style Name="Disabled" FontColor="#F2EAD6FF" TextAlphaFactor="0.45" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.EndTurnText" Font="FS_Garamond" FontSize="20" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /><Style Name="Hovered" FontColor="#FFFFFFFF" /><Style Name="Pressed" FontColor="#E2DAC6FF" /><Style Name="Disabled" FontColor="#F2EAD6FF" TextAlphaFactor="0.45" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.EndTurnDueText" Font="FS_Garamond" FontSize="22" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /><Style Name="Hovered" FontColor="#FFFFFFFF" /><Style Name="Pressed" FontColor="#E2DAC6FF" /><Style Name="Disabled" FontColor="#F2EAD6FF" TextAlphaFactor="0.45" /></Styles>
   </Brush>
   <Brush Name="TAOM.Board.Count" Font="FS_Garamond" FontSize="24" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
@@ -128,6 +152,36 @@
       <Style Name="Hovered"><BrushLayer Name="Fill" Color="#3A2C18FF" AlphaFactor="1" /></Style>
       <Style Name="Pressed"><BrushLayer Name="Fill" Color="#0B0907FF" AlphaFactor="1" /></Style>
       <Style Name="Disabled"><BrushLayer Name="Fill" Color="#1D1915FF" AlphaFactor="0.5" /></Style>
+    </Styles>
+    <SoundProperties><EventSounds><EventSound EventName="Click" Audio="checkbox" /></EventSounds></SoundProperties>
+  </Brush>
+  <Brush Name="TAOM.Board.FolioButton" TransitionDuration="0.1">
+    <Layers><BrushLayer Name="Fill" Sprite="BlankWhiteSquare" Color="#1D1915FF" /></Layers>
+    <Styles>
+      <Style Name="Default"><BrushLayer Name="Fill" Color="#1D1915FF" AlphaFactor="1" /></Style>
+      <Style Name="Hovered"><BrushLayer Name="Fill" Color="#2E2822FF" AlphaFactor="1" /></Style>
+      <Style Name="Pressed"><BrushLayer Name="Fill" Color="#0E0C0AFF" AlphaFactor="1" /></Style>
+      <Style Name="Disabled"><BrushLayer Name="Fill" Color="#1D1915FF" AlphaFactor="0.45" /></Style>
+    </Styles>
+    <SoundProperties><EventSounds><EventSound EventName="Click" Audio="checkbox" /></EventSounds></SoundProperties>
+  </Brush>
+  <Brush Name="TAOM.Board.EndTurnButton" TransitionDuration="0.1">
+    <Layers><BrushLayer Name="Fill" Sprite="BlankWhiteSquare" Color="#A3221BFF" /></Layers>
+    <Styles>
+      <Style Name="Default"><BrushLayer Name="Fill" Color="#A3221BFF" AlphaFactor="1" /></Style>
+      <Style Name="Hovered"><BrushLayer Name="Fill" Color="#B8291FFF" AlphaFactor="1" /></Style>
+      <Style Name="Pressed"><BrushLayer Name="Fill" Color="#7D1914FF" AlphaFactor="1" /></Style>
+      <Style Name="Disabled"><BrushLayer Name="Fill" Color="#A3221BFF" AlphaFactor="0.45" /></Style>
+    </Styles>
+    <SoundProperties><EventSounds><EventSound EventName="Click" Audio="checkbox" /></EventSounds></SoundProperties>
+  </Brush>
+  <Brush Name="TAOM.Board.EndTurnDueButton" TransitionDuration="0.1">
+    <Layers><BrushLayer Name="Fill" Sprite="BlankWhiteSquare" Color="#B8291FFF" /></Layers>
+    <Styles>
+      <Style Name="Default"><BrushLayer Name="Fill" Color="#B8291FFF" AlphaFactor="1" /></Style>
+      <Style Name="Hovered"><BrushLayer Name="Fill" Color="#CC3227FF" AlphaFactor="1" /></Style>
+      <Style Name="Pressed"><BrushLayer Name="Fill" Color="#8E1F18FF" AlphaFactor="1" /></Style>
+      <Style Name="Disabled"><BrushLayer Name="Fill" Color="#B8291FFF" AlphaFactor="0.45" /></Style>
     </Styles>
     <SoundProperties><EventSounds><EventSound EventName="Click" Audio="checkbox" /></EventSounds></SoundProperties>
   </Brush>

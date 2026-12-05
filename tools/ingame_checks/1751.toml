@@ -1,10 +1,10 @@
 # In-game checks for #1751 (The Board Is Set: the top band), read by tools/ingame_verdict.py.
 # The machine check is the match-end [Check] line of #1721 (Main/Features/BoardIsSet/BoardRunReport.cs): a match played to its end on a build with the band.
 # It proves the band's build ran a match without an error; the look of the band is a person's to judge, in the [[human]] claims below.
-# fixed_in is the trunk commit before the band, so a build without it reads NOT REACHED.
+# fixed_in is the band commit itself: older builds already write the #1721 match line, so the commit before it would bind trunk builds without the change. A build without it reads NOT REACHED.
 issue = 1751
 title = "The Board Is Set: top band that shows the race to 10, the round's gain and army worth"
-fixed_in = "09f4998733e789caea4a69dd8cb4b04e47c787d9"
+fixed_in = "3501c5bdb9e13cc9b3e887c13ad7c3b132b95ea7"
 logs = ["taom"]
 
 [[check]]
