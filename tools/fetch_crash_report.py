@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""Downloads a player's crash report from the report server and unpacks it in the layout of the player's PC (#1757).
+
+The TAOM launcher's "Send crash report" packs the crashed session's files under their PC folders:
+  game/Logs/...                    <game>/bin/Win64_Shipping_Client/Logs (the taom_debug logs)
+  programdata/logs/...             %ProgramData%/Mount and Blade II Bannerlord/logs (rgl, errors and watchdog logs)
+  programdata/crashes/<time>/...   the engine crash folder; dump.dmp there is the small dump (all memory blanked
+                                   except the thread stacks, so it keeps its size but zips small)
+  taom_crash_summary.json          versions, the TaleWorlds.Native.dll hash, file sizes, files left out
+  player-notes.txt                 what the player wrote
+This tool downloads <code>, unpacks it into <out>/<code>/, prints the summary, and runs native_crash_triage.py --dump
+on each dump it finds, saving the output beside the dump as <dump>.triage.txt. --full also downloads the full dump
+when the player sent it, into <out>/<code>/full-dump/. The co-op tools' reports unpack the same way, in their own layout.
+
+Access: a GitHub login the report server approves for TAOM report downloads (`gh auth token`, the default), or the
+server's admin key in the TAOM_REPORTS_ADMIN_KEY environment variable. Neither is printed or written to disk.
+
+The zip comes from a player, so it is data: entries that would land outside the folder are skipped, the unpack stops
+at --max-gb, and the triage tool runs from this repo with the dump path as an argument.
+
+Usage:
+  python tools/fetch_crash_report.py CR-7KQ2M
+  python tools/fetch_crash_report.py CR-7KQ2M --full --out E:/Temp/player-crashes
+Exit: 0 done, 1 the server refused or has no such report, 2 bad input or no access, 3 crash.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+import zipfile
+from dataclasses import dataclass, field
+from pathlib import Path
+
+BASE = "https://reports.lotraom.com"
+DEFAULT_OUT = Path(r"E:\Temp\player-crashes")
+CODE = re.compile(r"^CR-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{5}$")
+TOOLS = Path(__file__).resolve().parent
+TRIAGE = TOOLS / "native_crash_triage.py"
+USER_AGENT = "taom-fetch-crash-report"
+CHUNK = 1024 * 1024
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\x9b]")
+TRIAGE_EXIT = re.compile(r"(?m)^\[triage exit (-?\d+)\]\s*\Z")
+
+
+class NoAccess(Exception):
+    """Neither an admin key nor a GitHub login is available."""
+
+
+@dataclass
+class Extracted:
+    files: list = field(default_factory=list)
+    skipped: list = field(default_factory=list)
+
+
+def parse_code(text):
+    """The report code in upper case, or None when it cannot be a server code (no 0, O, 1, I or L)."""
+    code = (text or "").strip().upper()
+    return code if CODE.match(code) else None
+
+
+def default_gh_token():
+    """The GitHub CLI's token, or None. The token stays in memory."""
+    gh = shutil.which("gh")
+    if not gh:
+        return None
+    try:
+        done = subprocess.run([gh, "auth", "token", "-h", "github.com"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    token = done.stdout.strip()
+    return token if done.returncode == 0 and token else None
+
+
+def _check_header_value(value, source):
+    if not re.fullmatch(r"[!-~]+", value):
+        raise NoAccess(f"{source} holds a character that cannot go in an HTTP header")
+    return value
+
+
+def access_headers(environ, gh_token=default_gh_token):
+    """The header that opens a report: the admin key when TAOM_REPORTS_ADMIN_KEY is set, else the GitHub login."""
+    key = environ.get("TAOM_REPORTS_ADMIN_KEY", "").strip()
+    if key:
+        return {"X-Admin-Key": _check_header_value(key, "TAOM_REPORTS_ADMIN_KEY")}
+    token = gh_token()
+    if token:
+        return {"Authorization": f"Bearer {_check_header_value(token, 'gh auth token')}"}
+    raise NoAccess("no TAOM_REPORTS_ADMIN_KEY and no GitHub login (run: gh auth login -h github.com)")
+
+
+class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuses every redirect so credentials are never sent to another URL."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+DEFAULT_OPENER = urllib.request.build_opener(NoRedirectHandler()).open
+
+
+def _content_length(response):
+    resp_headers = getattr(response, "headers", None)
+    if not resp_headers:
+        return None
+    raw = resp_headers.get("Content-Length")
+    if raw is None and isinstance(resp_headers, dict):
+        raw = next((v for k, v in resp_headers.items() if k.lower() == "content-length"), None)
+    if raw is None:
+        return None
+    try:
+        return int(str(raw).strip())
+    except ValueError:
+        return None
+
+
+def download(url, headers, target, opener=None):
+    """Streams url to target through a .part file. Returns the HTTP status; on error neither file is left."""
+    target = Path(target)
+    part = target.with_suffix(target.suffix + ".part")
+    if opener is None:
+        opener = DEFAULT_OPENER
+    request = urllib.request.Request(url, headers={**headers, "User-Agent": USER_AGENT})
+    try:
+        with opener(request, timeout=120) as response:
+            written = 0
+            with open(part, "wb") as out:
+                while True:
+                    chunk = response.read(CHUNK)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+                    written += len(chunk)
+            expected = _content_length(response)
+            if expected is not None and written != expected:
+                raise OSError(f"truncated download: {written} of {expected} bytes")
+            status = getattr(response, "status", 200)
+        part.replace(target)
+        return status
+    except urllib.error.HTTPError as error:
+        if error.fp is not None:
+            with error:
+                return error.code
+        return error.code
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+
+
+def _member_target(out_dir, name):
+    """The path for a zip member inside out_dir, or None when the name could leave it or is not a plain path."""
+    if not name or name.endswith("/") or "\\" in name or name.startswith("/") or re.match(r"^[A-Za-z]:", name):
+        return None
+    parts = name.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        return None
+    target = (out_dir / Path(*parts)).resolve()
+    root = out_dir.resolve()
+    return target if root in target.parents else None
+
+
+def safe_extract(zip_path, out_dir, max_total):
+    """Extracts zip_path into out_dir. Skips a name that would leave out_dir, and every member once max_total bytes
+    are written. Returns the written paths and the skipped names."""
+    result = Extracted()
+    written = 0
+    with zipfile.ZipFile(zip_path) as archive:
+        for info in archive.infolist():
+            if info.is_dir():
+                continue
+            target = _member_target(out_dir, info.filename)
+            if target is None or written + info.file_size > max_total:
+                result.skipped.append(info.filename)
+                continue
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(info) as source, open(target, "wb") as sink:
+                    shutil.copyfileobj(source, sink, CHUNK)
+            except OSError as error:
+                try:
+                    target.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                reason = error.strerror or str(error)
+                result.skipped.append(f"{info.filename} ({reason})")
+                continue
+            written += info.file_size
+            result.files.append(target)
+    return result
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        for chunk in iter(lambda: stream.read(CHUNK), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def engine_build_note(summary, local_dll):
+    """Says whether the player's TaleWorlds.Native.dll is ours: crash offsets name our code only when it is."""
+    raw = summary.get("nativeDllSha256") if isinstance(summary, dict) else None
+    theirs = raw.lower() if isinstance(raw, str) else ""
+    if not theirs:
+        return "engine build: the report has no engine hash; check the game version before you trust offsets"
+    if not Path(local_dll).exists():
+        return f"engine build: local {local_dll} not found, so the offsets are not checked"
+    if file_sha256(local_dll) == theirs:
+        return "engine build: same engine build as this PC; offsets are valid for native_crash_triage --rva"
+    return "engine build: DIFFERENT engine build from this PC; offsets do not match our TaleWorlds.Native.dll"
+
+
+def default_triage(dump_path):
+    """native_crash_triage.py --dump on one dump, run from this repo with the path as an argument."""
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    done = subprocess.run([sys.executable, str(TRIAGE), "--dump", str(dump_path)], capture_output=True,
+                          encoding="utf-8", errors="replace", env=env, cwd=str(TOOLS.parent), timeout=600)
+    text = (done.stdout or "") + (f"\n[stderr]\n{done.stderr}" if (done.stderr or "").strip() else "")
+    if done.returncode != 0:
+        text = (text.rstrip("\n") + "\n" if text else "") + f"[triage exit {done.returncode}]\n"
+    return text
+
+
+def _clean_text(value):
+    return CONTROL.sub("?", str(value))
+
+
+def _read_json(path):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _report_lines(folder, extracted):
+    summary = _read_json(folder / "taom_crash_summary.json")
+    lines = [f"files: {len(extracted.files)} unpacked into {folder}"]
+    if extracted.skipped:
+        lines.append(f"skipped (unsafe name or over the size cap): {', '.join(_clean_text(s) for s in extracted.skipped)}")
+    for key, label in (("gameVersion", "game"), ("taomVersion", "TAOM"), ("launcherVersion", "launcher"),
+                       ("crashLine", "crash line")):
+        if summary.get(key):
+            lines.append(f"{label}: {_clean_text(summary[key])}")
+    dropped = summary.get("dropped")
+    if isinstance(dropped, list):
+        for item in dropped:
+            if isinstance(item, dict):
+                lines.append(f"left out by the launcher: {_clean_text(item.get('name'))} ({_clean_text(item.get('reason'))})")
+    if summary.get("dumpGone"):
+        lines.append("no dump: the game's crash window sent it to TaleWorlds and deleted it")
+    notes = folder / "player-notes.txt"
+    if notes.exists():
+        lines.append("player wrote: " + _clean_text(notes.read_text(encoding="utf-8", errors="replace").strip()))
+    return summary, lines
+
+
+def _skipped_has_dump(skipped):
+    for item in skipped:
+        name = item.rsplit(" (", 1)[0] if item.endswith(")") and " (" in item else item
+        if item.lower().endswith(".dmp") or name.lower().endswith(".dmp"):
+            return True
+    return False
+
+
+def _triage_dumps(dumps, triage, build_note, say):
+    for dump in dumps:
+        text = triage(dump)
+        report = dump.with_name(dump.name + ".triage.txt")
+        body = f"{build_note}\n\n{text}" if text else f"{build_note}\n"
+        report.write_text(body, encoding="utf-8")
+        failed = TRIAGE_EXIT.search(text)
+        if failed:
+            say(f"triage failed (exit {failed.group(1)}): {report}")
+        else:
+            say(f"triage: {report}")
+        for line in text.splitlines()[:12]:
+            say("  " + line)
+
+
+def run(code, out, base, headers, opener, full, triage, native_dll, say, max_total=4 * 1024 ** 3):
+    """The whole fetch. Returns the exit code."""
+    folder = Path(out) / code
+    folder.mkdir(parents=True, exist_ok=True)
+    zip_path = folder / f"{code}.zip"
+    status = download(f"{base}/crash/{code}", headers, zip_path, opener)
+    if status != 200:
+        say(f"{code}: the server answered {status} (401: no access; 404: unknown, expired, or this login may not read it)")
+        return 1
+    extracted = safe_extract(zip_path, folder, max_total)
+    if not extracted.skipped:
+        zip_path.unlink()
+    summary, lines = _report_lines(folder, extracted)
+    for line in lines:
+        say(line)
+    if extracted.skipped:
+        say(f"kept zip because some entries were skipped: {zip_path}")
+    build_note = engine_build_note(summary, native_dll)
+    say(build_note)
+
+    dumps = sorted(p for p in extracted.files if p.suffix.lower() == ".dmp")
+    _triage_dumps(dumps, triage, build_note, say)
+    skipped_all = list(extracted.skipped)
+    if full:
+        full_zip = folder / f"{code}-dump.zip"
+        full_part = full_zip.with_suffix(full_zip.suffix + ".part")
+        kept_full_zip = False
+        try:
+            status = download(f"{base}/crash/{code}/dump", headers, full_zip, opener)
+            if status == 200:
+                full_dir = folder / "full-dump"
+                full_dir.mkdir(exist_ok=True)
+                got = safe_extract(full_zip, full_dir, max_total)
+                skipped_all.extend(got.skipped)
+                if got.skipped:
+                    kept_full_zip = True
+                    say(f"skipped (unsafe name or over the size cap): {', '.join(_clean_text(s) for s in got.skipped)}")
+                    say(f"kept zip because some entries were skipped: {full_zip}")
+                else:
+                    full_zip.unlink()
+                full_dumps = sorted(p for p in got.files if p.suffix.lower() == ".dmp")
+                say(f"full dump: {len(got.files)} file(s) in {full_dir}")
+                dumps.extend(full_dumps)
+                _triage_dumps(full_dumps, triage, build_note, say)
+            else:
+                say(f"no full dump for {code} (the server answered {status}: not sent, not finished, or expired)")
+        except (urllib.error.URLError, OSError, zipfile.BadZipFile) as error:
+            full_part.unlink(missing_ok=True)
+            if not kept_full_zip:
+                full_zip.unlink(missing_ok=True)
+            say(f"full dump failed: {type(error).__name__}: {error}")
+    if not dumps:
+        if _skipped_has_dump(skipped_all):
+            say("dump not unpacked (over --max-gb or an unsafe name)")
+        else:
+            say("no dump in the report: read the logs (the rgl errors and watchdog logs first)")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("code", help="the report code the player posted, for example CR-7KQ2M")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="the parent folder (default %(default)s)")
+    parser.add_argument("--full", action="store_true", help="also download the full dump when the player sent it")
+    parser.add_argument("--base", default=BASE, help=argparse.SUPPRESS)
+    parser.add_argument("--max-gb", type=float, default=4.0, help="skip entries over this many GB per zip (default 4)")
+    args = parser.parse_args(argv)
+    code = parse_code(args.code)
+    if code is None:
+        print(f"not a report code: {args.code!r} (CR- and five letters or digits)", file=sys.stderr)
+        return 2
+    try:
+        headers = access_headers(os.environ)
+    except NoAccess as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    sys.path.insert(0, str(TOOLS))
+    from _gamedir import game_dir  # noqa: E402  (the same install lookup as native_crash_triage.py)
+    native_dll = Path(game_dir(r"E:\Steam\steamapps\common\Mount & Blade II Bannerlord")) / "bin" / "Win64_Shipping_Client" / "TaleWorlds.Native.dll"
+    try:
+        return run(code, args.out, args.base, headers, DEFAULT_OPENER, args.full, default_triage, native_dll,
+                   print, max_total=int(args.max_gb * 1024 ** 3))
+    except (urllib.error.URLError, TimeoutError) as error:
+        print(f"{code}: network error: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as error:  # noqa: BLE001  (exit 3 means the tool itself failed)
+        print(f"fetch_crash_report crashed: {type(error).__name__}: {error}", file=sys.stderr)
+        sys.exit(3)

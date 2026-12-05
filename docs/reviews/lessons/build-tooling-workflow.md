@@ -6412,3 +6412,19 @@ A hold that another clock can outlast is no hold. The first fix held a verdict t
 **Prevent:** Test a parser of model output on the forms a model writes: a list item, bold, backticks, a table cell, a heading with one more word. Read the forms you expect, and make any other line that looks like the item a failure, never a skip. A short token proves nothing: set a floor on what a quote must hold. Run the look-alike check on the line with its bold and code marks removed: the first fix tested it on plain text, and a bold `QUOTE:` or a path in backticks still passed as no quote.
 
 **Source:** [rca-review-refresh-v2-2026-12-04.md](../rca-review-refresh-v2-2026-12-04.md) findings 2 and 6; second round 16, 19, 25 and 28.
+
+### A size-keeping copy is measured against the server's per-file limit, not only the zip budget (#1757, 2026-12-05)
+
+**Why missed:** The trimmed crash dump keeps the dump's length and blanks most of it, so it zips to almost nothing and passed every zip budget check. The report summary still names its raw length, and the report worker refuses a summary that names a file over 2,000,000,000 bytes, so the whole report would fail. The co-op tools raised their raw limit to 4 GB beside a `LogZipBuilder.MaxDumpBytes` of 2,000,000,000 in the same project, and the launcher had no raw limit. The limit lives in a third repository, and each review run saw only one end of the contract.
+
+**Prevent:** When a client sends to a server of another repository, hold each server limit as a named client constant with a test that pins the number and names the server file and line. Check a transform that keeps the file length against the raw limits, not the compressed ones. When the same tool lives in two places (here the minidump trimmer in the launcher and the co-op tools), check the limits around both copies as well as the code; see "A tool kept in two places drifts" above.
+
+**Source:** [rca-player-crash-files-2026-12-05.md](../rca-player-crash-files-2026-12-05.md) finding 1.
+
+### Clean every channel by which player text leaves the PC (#1757, 2026-12-05)
+
+**Why missed:** The crash report cleaner was written for file contents in UTF-8. Blind reviews then found five more ways for a user name or a password to leave the PC: UTF-16 files, file and zip entry names, the player's own note, a password cut in half by the log truncation, and passwords in quoted, escaped or CDATA form. Each round found one more channel because no list of channels existed.
+
+**Prevent:** Before you write a cleaner, list every channel that leaves the PC: file contents in each encoding, file and archive entry names, summary and metadata fields, free text the player types, and any truncation or excerpt. Clean before you truncate. Write one test per channel with the same private value, and state in the player-facing text what stays uncleaned (here, the dump).
+
+**Source:** [rca-player-crash-files-2026-12-05.md](../rca-player-crash-files-2026-12-05.md) findings B3 to B7.

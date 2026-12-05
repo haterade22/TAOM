@@ -26,10 +26,13 @@ folder's `Watchdog.exe` runs, and while `--require-idle-minutes` (default 10) of
 that session. An open Modding Kit also refuses, with no override. The Kit and the game share one shader cache, and an engine that starts with another module list deletes it. On 2026-11-03 a match started beside the Kit and the Kit crashed 14 s later (`+0x14C7F7` in its `Win64_Shipping_wEditor` DLL), and the Kit started beside a match and the game crashed about 3 minutes later on its next missing shader (`+0x1FF7FA`). Two crashes with this timing, not yet a proof; 20 matches with the Kit closed had no crash. `--dry-run` prints the idle state without starting anything. The launcher answers the game's dialogs with posted
 messages, which are not user input, so a run does not reset the clock it is gated on.
 
-`--keep-on-crash <seconds>` makes the launcher wait after a crash, because the Watchdog holds the process and asks a person about a dump
-in a window no script can press. Killing the game then loses the dump, so with a value above 0 the launcher waits up to that long for the
-game to end. While it waits, it copies the engine's own dump into the run folder as `engine_dump.dmp`, because the crash uploader deletes the
-whole `crashes` folder when a person sends the report (2026-11-05: one dump lost that way). The game's `watchdog_log_<pid>.txt`
+`--keep-on-crash <seconds>` makes the launcher wait after a crash, because the Watchdog holds the process until someone answers the
+Watchdog's crash box. That box is a Windows message box owned by `csrss` (title `*_*`, Yes and No, No the default: "The application faced a problem. We need
+to collect necessary files to fix this problem. Would you like to proceed?"), and the Watchdog writes the dump only after Yes. UI
+Automation cannot read the box, but a `WM_COMMAND` with 6 (Yes) posted to it works (2026-12-04, #1757); the launcher does not post it
+yet. Killing the game then loses the dump, so with a value above 0 the launcher waits up to that long for the
+game to end. While it waits, it copies the engine's own dump into the run folder as `engine_dump.dmp`, because the crash uploader deletes that
+crash's `crashes\<time>` folder when a person sends the report (2026-11-05: one dump lost that way). The game's `watchdog_log_<pid>.txt`
 decides: it names the dump, which the Watchdog writes twice (a stack-only pass, then the full one), and its `Starting Crash Uploader`
 line says both passes are done. A dump that is gone or cannot be copied is said once, with the path to copy by hand. The default 0 does not wait: the launcher takes its own dump with procdump if that is on the PATH (below), then stops the
 game, so the dump the dialog would have written is lost. Pass it whenever someone may be near the PC.
