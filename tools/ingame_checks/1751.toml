@@ -1,0 +1,31 @@
+# In-game checks for #1751 (The Board Is Set: the top band), read by tools/ingame_verdict.py.
+# The machine check is the match-end [Check] line of #1721 (Main/Features/BoardIsSet/BoardRunReport.cs): a match played to its end on a build with the band.
+# It proves the band's build ran a match without an error; the look of the band is a person's to judge, in the [[human]] claims below.
+# fixed_in is the trunk commit before the band, so a build without it reads NOT REACHED.
+issue = 1751
+title = "The Board Is Set: top band that shows the race to 10, the round's gain and army worth"
+fixed_in = "09f4998733e789caea4a69dd8cb4b04e47c787d9"
+logs = ["taom"]
+
+[[check]]
+id = "taom.board-is-set.band-match"
+needs = "a match of The Board Is Set played to its end on a build with the top band: main menu, The Board Is Set, or python tools/run_board_autorun.py"
+reached = ['\[Check\] id=taom\.board-is-set\.match result=(pass|fail) ']
+pass = ['\[Check\] id=taom\.board-is-set\.match result=pass .*\brefused=0 .*\bwrong=0\b']
+fail = [
+  '\[Check\] id=taom\.board-is-set\.match result=fail ',
+  '\[ERROR\] \[BoardIsSet\]',
+  '\[BoardIsSet\]\[Match\] .*\b(refused|wrong)=[1-9]',
+]
+
+[[human]]
+claim = "#1751: in a match, the top band spans the screen without a cut at either edge (16:9 and 16:10), the side plates are blue for you and coral for the enemy, and the middle plate takes the colour of the side to move."
+
+[[human]]
+claim = "#1751: before the scoring round the band says when scoring starts; from it the race pips fill with points and this round's gain shows hatched; a contested stone shows two halves."
+
+[[human]]
+claim = "#1751: when a squad is hit or falls, the army worth bar and the stones change when the blow lands on the field, not when the order is given; a shove off a stone changes the stone when the push is shown."
+
+[[human]]
+claim = "#1751: the squad plates never cover the band, and the Details, Log and Speed buttons in the band still work."

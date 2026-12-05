@@ -116,7 +116,9 @@ public static class FrontEndSpriteCatalog
 
     private static readonly string[] BoardIsSetSprites =
     {
-        "bd_action", "bd_call", "bd_stone", "bd_effect_bleed", "bd_effect_demoralize", "bd_effect_poison", "bd_effect_slow",
+        "bd_action", "bd_band_break_hatch", "bd_band_edge", "bd_band_fill", "bd_band_glow", "bd_band_mid_edge",
+        "bd_band_mid_plate", "bd_band_pip_hatch", "bd_band_plate", "bd_band_shoulder_hatch", "bd_call", "bd_stone",
+        "bd_stone_left", "bd_stone_right", "bd_effect_bleed", "bd_effect_demoralize", "bd_effect_poison", "bd_effect_slow",
         "bd_effect_stun", "bd_effect_sunder", "bd_effect_suppress", "bd_role_beast",
         "bd_role_beast_rider", "bd_role_berserker", "bd_role_bowman", "bd_role_crossbowman",
         "bd_role_dual_wielder", "bd_role_horse_archer", "bd_role_hybrid_archer", "bd_role_line",

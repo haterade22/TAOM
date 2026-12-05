@@ -156,7 +156,17 @@ internal sealed partial class BoardMatch
     }
 
     /// <summary>The cost of a side's squads, each by the share of its hit points that is left.</summary>
-    public int Worth(BoardSide side) => On(side).Sum(p => p.Stats.Cost * p.Hp / p.Stats.MaxHp);
+    public int Worth(BoardSide side) => Worth(side, p => p.OnBoard, p => p.Hp);
+
+    /// <summary>The worth as a panel shows it: <paramref name="onBoard"/> and <paramref name="hpOf"/> read the squads as the field has shown them.</summary>
+    public int Worth(BoardSide side, Func<Piece, bool> onBoard, Func<Piece, int> hpOf)
+    {
+        var worth = 0;
+        for (var i = 0; i < _pieces.Count; i++)
+            if (_pieces[i] is var p && p.Side == side && onBoard(p))
+                worth += p.Stats.Cost * hpOf(p) / p.Stats.MaxHp;
+        return worth;
+    }
 
     private void End(BoardSide? winner, BoardEndReason reason, ICollection<BoardEvent> events)
     {

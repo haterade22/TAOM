@@ -8162,5 +8162,13 @@
 	<string id="TAOM_BIS_Group_Others" text="{=TAOM_BIS_Group_Others}Everyone else" />
 	<string id="TAOM_BIS_Ground_HomeLabel" text="{=TAOM_BIS_Ground_HomeLabel}Home ground" />
 	<string id="TAOM_BIS_Ground_HomeRule" text="{=TAOM_BIS_Ground_HomeRule}+1 attack or defence, no penalty and no stop of the charge; the steps stay" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- BoardIsSet -->
+	<string id="TAOM_BIS_Hud_ScoresFrom" text="{=TAOM_BIS_Hud_ScoresFrom}Scores Rd {ROUND}" />
+	<string id="TAOM_BIS_Hud_FirstTo" text="{=TAOM_BIS_Hud_FirstTo}First to {POINTS}" />
+	<string id="TAOM_BIS_Hud_FinalRound" text="{=TAOM_BIS_Hud_FinalRound}Final round" />
+	<string id="TAOM_BIS_Hud_Stones" text="{=TAOM_BIS_Hud_Stones}Stones" />
+	<string id="TAOM_BIS_Hud_RoundShort" text="{=TAOM_BIS_Hud_RoundShort}(Rd {ROUND})" />
+	<string id="TAOM_BIS_Hud_Army" text="{=TAOM_BIS_Hud_Army}Army" />
 
 </strings>
