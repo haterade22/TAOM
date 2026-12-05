@@ -109,7 +109,9 @@ check of a `.dirty` build NOT REACHED unless the manifest sets `allow_dirty`, an
 `Dependencies` and `Stubs` (`Directory.Build.props`). So commit the change first, on the user's word and after its review gate. A
 `dotnet test` from any checkout can hold DLLs in the game's `Modules/TAOM.Dependencies`, and the deploy then fails: check for a test
 host (Git Bash: `tasklist //FI "IMAGENAME eq testhost.net472.exe" //NH | grep -qi testhost`; PowerShell takes `/FI`), and wait for
-or ask the session that owns one.
+or ask the session that owns one. A deploy that fails on a held DLL has already deleted files: `TAOM.Dependencies` is left without
+`0Harmony.dll`, and the game refuses TAOM until a deploy succeeds. Keep the `game` claim until then, and read the build's own exit
+code, not a pipe's (2026-12-04 and 2026-12-05).
 
 ```bash
 pwsh ./build.ps1

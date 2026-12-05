@@ -119,6 +119,10 @@ For a balance reading rather than a pass or fail, run `python tools/fords_match_
 - **Screen and GPU.** The game window opens on the desktop and runs for minutes (a boot plus the live time, up to the wall limit). The
   idle gate is why a person is not in the middle of something else.
 - **The deploy replaces the maintainer's.** Building from a worktree changes what `Modules/TAOM` holds. Say which build you deployed in the report.
+- **A failed deploy breaks the module.** The copy task deletes the old files of `Modules/TAOM.Dependencies` before it copies, so a
+  DLL that a `dotnet test` host of any checkout holds (`Bannerlord.ButterLib.dll` on 2026-12-05) stops it halfway, and `0Harmony.dll`
+  is gone. The next start then says the TAOM submodule could not be loaded. Wait until no `testhost.net472.exe` runs, deploy again,
+  check the build's exit code and that `0Harmony.dll` exists, and hold the `game` claim until it does.
 - **Logs are pruned.** The launcher copies them out; the folder under `E:/Temp/fords-runs` is the record.
 - **A crash dump is tried, not promised.** On a crash, and on a stall (the status heartbeat unchanged for 10 minutes), the launcher runs `procdump -accepteula -ma <pid>` into `crash.dmp` in the run folder
   (about 60 s, 180 s limit) before it kills the game, and says in `runner_log.txt` when procdump is missing, times out or leaves no dump. A dump counts as written when `crash.dmp` exists and is not empty, because procdump v12.01 exits 0xFFFFFFFE for success and for a missing pid alike; its own output is in `procdump.log` beside it. The first real

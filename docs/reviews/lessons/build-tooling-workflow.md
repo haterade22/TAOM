@@ -6445,3 +6445,11 @@ In a long session the outside-team skill's body came back in context as the copy
 **Prevent:** Before a destructive step rests on a "not found", list every server path that gives that answer, and give the fakes each one. A route that deletes answers "could not check" (503) apart from "denied" (404), even when the read route may not. Print the key that a retry needs before the first step that can fail after the server deleted.
 
 **Source:** [rca-crash-cleanup-2026-12-05.md](../rca-crash-cleanup-2026-12-05.md) findings 1 and 2.
+
+### A deploy that a test host blocks leaves the module broken, not unchanged (#1689, 2026-12-05)
+
+**Why missed:** The game-run skill said to check for a `testhost.net472.exe` before `build.ps1`. The check showed two hosts of other sessions, and the deploy ran anyway on the belief that a failed deploy changes nothing. The copy task deletes the old files first, so it stopped on `Bannerlord.ButterLib.dll` with `0Harmony.dll` already gone. PERF met the same break on 2026-12-04, hidden by a pipe that dropped the build's exit code.
+
+**Prevent:** A test host is a stop, not a note: wait until none runs, then deploy. Read the build's own exit code and check that `0Harmony.dll` exists before a game starts. Hold the `game` claim while the deploy is broken, so no other session starts on it.
+
+**Source:** [unattended-game-runs.md](../../reference/unattended-game-runs.md) "A failed deploy breaks the module"; the `/game-run` skill, Phase 3.
