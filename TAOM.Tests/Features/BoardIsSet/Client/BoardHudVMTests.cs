@@ -385,9 +385,397 @@ public class BoardHudVMTests
 
         var westPlate = hud.Plates.Single(p => p.PieceId == 1);
         var eastPlate = hud.Plates.Single(p => p.PieceId == 2);
+        Assert.AreEqual(94f, BoardPlateVM.Width);
+        Assert.AreEqual(73f, BoardPlateVM.Height);
         Assert.AreEqual(84f, BoardHudVM.PlateMinTop);
         Assert.AreEqual(BoardHudVM.PlateMinTop * scale, westPlate.Y, 0.01f);
+        Assert.AreEqual(400f - BoardPlateVM.Width / 2f * scale, eastPlate.X, 0.01f);
         Assert.AreEqual(300f - BoardPlateVM.Height * scale, eastPlate.Y, 0.01f);
+    }
+
+    [TestMethod]
+    public void Palette_UsesApprovedBoardColors()
+    {
+        Assert.AreEqual("#78BDF5FF", BoardPalette.Own);
+        Assert.AreEqual("#F68564FF", BoardPalette.Enemy);
+        Assert.AreEqual("#BCA6E8FF", BoardPalette.Nerve);
+        Assert.AreEqual("#E89AB8FF", BoardPalette.Bad);
+        Assert.AreEqual("#F2EAD6FF", BoardPalette.Text);
+        Assert.AreEqual("#14110EFF", BoardPalette.Ink);
+        Assert.AreEqual("#C4B9A0FF", BoardPalette.Muted);
+    }
+
+    [TestMethod]
+    public void Refresh_TurnStatesForBothSides_SetsReadySteadyAndDonePlates()
+    {
+        var westReady = BoardTestData.Piece(1, BoardSide.West, new Hex(3, 4));
+        var westDone = BoardTestData.Piece(2, BoardSide.West, new Hex(4, 4));
+        var eastReady = BoardTestData.Piece(3, BoardSide.East, new Hex(11, 4));
+        var eastDone = BoardTestData.Piece(4, BoardSide.East, new Hex(12, 4));
+        westDone.Done = true;
+        eastDone.Done = true;
+
+        var (_, _, westTurnHud) = OpenHud(
+            BoardTestData.Match(new[] { westReady, westDone, eastReady }, first: BoardSide.West),
+            BoardPhase.Playing);
+        westTurnHud.Refresh();
+
+        var wReady = westTurnHud.Plates.Single(p => p.PieceId == 1);
+        Assert.IsTrue(wReady.IsReady);
+        Assert.AreEqual(BoardPlateVM.ReadyUnderOffset, wReady.UnderOffset);
+        Assert.AreEqual(BoardPalette.Own, wReady.UnderColor);
+        Assert.AreEqual(BoardPalette.OwnPlate, wReady.PlateColor);
+        Assert.AreEqual(BoardPalette.Text, wReady.CountColor);
+        Assert.AreEqual(BoardPalette.Text, wReady.RoleColor);
+        Assert.AreEqual(BoardPalette.Own, wReady.HealthColor);
+
+        var wDone = westTurnHud.Plates.Single(p => p.PieceId == 2);
+        Assert.IsFalse(wDone.IsReady);
+        Assert.AreEqual(0f, wDone.UnderOffset);
+        Assert.AreEqual(BoardPalette.PlateDone, wDone.PlateColor);
+        Assert.AreEqual(BoardPalette.Muted, wDone.CountColor);
+        Assert.AreEqual(BoardPalette.TextDone, wDone.RoleColor);
+        Assert.AreEqual(BoardPalette.OwnDone, wDone.HealthColor);
+
+        var eSteady = westTurnHud.Plates.Single(p => p.PieceId == 3);
+        Assert.IsFalse(eSteady.IsReady);
+        Assert.AreEqual(0f, eSteady.UnderOffset);
+        Assert.AreEqual(BoardPalette.EnemyPlate, eSteady.PlateColor);
+        Assert.AreEqual(BoardPalette.Text, eSteady.CountColor);
+        Assert.AreEqual(BoardPalette.Enemy, eSteady.HealthColor);
+
+        var (_, _, eastTurnHud) = OpenHud(
+            BoardTestData.Match(new[] { westReady, eastReady, eastDone }, first: BoardSide.East),
+            BoardPhase.Playing);
+        eastTurnHud.Refresh();
+
+        var eReady = eastTurnHud.Plates.Single(p => p.PieceId == 3);
+        Assert.IsTrue(eReady.IsReady);
+        Assert.AreEqual(BoardPlateVM.ReadyUnderOffset, eReady.UnderOffset);
+        Assert.AreEqual(BoardPalette.Enemy, eReady.UnderColor);
+        Assert.AreEqual(BoardPalette.EnemyPlate, eReady.PlateColor);
+        Assert.AreEqual(BoardPalette.Enemy, eReady.HealthColor);
+
+        var eDone = eastTurnHud.Plates.Single(p => p.PieceId == 4);
+        Assert.IsFalse(eDone.IsReady);
+        Assert.AreEqual(0f, eDone.UnderOffset);
+        Assert.AreEqual(BoardPalette.PlateDone, eDone.PlateColor);
+        Assert.AreEqual(BoardPalette.Muted, eDone.CountColor);
+        Assert.AreEqual(BoardPalette.TextDone, eDone.RoleColor);
+        Assert.AreEqual(BoardPalette.EnemyDone, eDone.HealthColor);
+
+        var wSteady = eastTurnHud.Plates.Single(p => p.PieceId == 1);
+        Assert.IsFalse(wSteady.IsReady);
+        Assert.AreEqual(0f, wSteady.UnderOffset);
+        Assert.AreEqual(BoardPalette.OwnPlate, wSteady.PlateColor);
+        Assert.AreEqual(BoardPalette.Own, wSteady.HealthColor);
+    }
+
+    [TestMethod]
+    public void Refresh_ChosenSquad_SetsIsChosenAndUsesCreamRole()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var (_, selection, hud) = OpenHud(BoardTestData.Match(new[] { west, east }, first: BoardSide.West), BoardPhase.Playing);
+
+        selection.Click(west.Hex);
+        hud.Refresh();
+
+        var westPlate = hud.Plates.Single(p => p.PieceId == 1);
+        var eastPlate = hud.Plates.Single(p => p.PieceId == 2);
+        Assert.IsTrue(westPlate.IsChosen);
+        Assert.IsFalse(eastPlate.IsChosen);
+        Assert.AreEqual(BoardPalette.Text, westPlate.RoleColor);
+    }
+
+    [TestMethod]
+    public void Refresh_RailStates_FollowsPriorityOrderCapsAtTwoAndScopesCallSpentToActiveTurn()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var (session, _, hud) = OpenHud(BoardTestData.Match(new[] { west, east }, first: BoardSide.West), BoardPhase.Playing);
+        hud.Refresh();
+
+        var westPlate = hud.Plates.Single(p => p.PieceId == 1);
+        var eastPlate = hud.Plates.Single(p => p.PieceId == 2);
+        Assert.IsFalse(westPlate.HasStates);
+        Assert.AreEqual(BoardPlateVM.CleanCountWidth, westPlate.CountWidth);
+
+        east.CallSpent = true;
+        hud.Refresh();
+        Assert.AreEqual(0, eastPlate.States.Count, "call spent only shows while it is that side's turn");
+
+        west.CallSpent = true;
+        hud.Refresh();
+        Assert.AreEqual(1, westPlate.States.Count);
+        Assert.AreEqual(BoardPalette.CallSpentSprite, westPlate.States[0].Sprite);
+        Assert.AreEqual(BoardPalette.Muted, westPlate.States[0].Color);
+        Assert.AreEqual(BoardPlateVM.SingleStateSize, westPlate.States[0].Size);
+        Assert.AreEqual(BoardPlateVM.RailCountWidth, westPlate.CountWidth);
+
+        session.Show(new NerveChanged(west.Id, -5, 5));
+        hud.Refresh();
+        CollectionAssert.AreEqual(
+            new[] { BoardPalette.CallSpentSprite, BoardPalette.ShakenSprite },
+            westPlate.States.Select(s => s.Sprite).ToArray());
+        Assert.AreEqual(BoardPalette.Nerve, westPlate.States[1].Color);
+        Assert.AreEqual(BoardPlateVM.PairStateSize, westPlate.States[0].Size);
+        Assert.AreEqual(BoardPlateVM.PairStateSize, westPlate.States[1].Size);
+
+        session.Show(new ShieldsBroken(west.Id));
+        hud.Refresh();
+        CollectionAssert.AreEqual(
+            new[] { BoardPalette.ShieldLostSprite, BoardPalette.CallSpentSprite },
+            westPlate.States.Select(s => s.Sprite).ToArray(),
+            "shaken is dropped from the rail once two higher-priority marks exist");
+        Assert.AreEqual(BoardPalette.Bad, westPlate.States[0].Color);
+        Assert.IsTrue(westPlate.IsShaken, "cracked left edge stays on even when the rail is full");
+
+        west.Watching = true;
+        hud.Refresh();
+        CollectionAssert.AreEqual(
+            new[] { BoardPalette.WatchSprite, BoardPalette.ShieldLostSprite },
+            westPlate.States.Select(s => s.Sprite).ToArray());
+        Assert.AreEqual(BoardPalette.Text, westPlate.States[0].Color);
+
+        west.Guarding = true;
+        hud.Refresh();
+        CollectionAssert.AreEqual(
+            new[] { BoardPalette.GuardSprite, BoardPalette.WatchSprite },
+            westPlate.States.Select(s => s.Sprite).ToArray());
+        Assert.AreEqual(BoardPalette.Text, westPlate.States[0].Color);
+    }
+
+    [TestMethod]
+    public void Refresh_ShakenFromShownNerve_SetsIsShakenOnlyAtHalfOrLess()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4), BoardTestData.Stats() with { MaxNerve = 10 });
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4), BoardTestData.Stats() with { MaxNerve = 10, HoldsNerve = true });
+        var (session, _, hud) = OpenHud(BoardTestData.Match(new[] { west, east }), BoardPhase.Playing);
+        hud.Refresh();
+
+        west.Nerve = 5;
+        hud.Refresh();
+        Assert.IsFalse(hud.Plates.Single(p => p.PieceId == 1).IsShaken, "live nerve drop must not shake the plate before NerveChanged is shown");
+
+        session.Show(new NerveChanged(west.Id, -4, 6));
+        hud.Refresh();
+        Assert.IsFalse(hud.Plates.Single(p => p.PieceId == 1).IsShaken);
+
+        session.Show(new NerveChanged(west.Id, -1, 5));
+        session.Show(new NerveChanged(east.Id, -5, 5));
+        hud.Refresh();
+        Assert.IsTrue(hud.Plates.Single(p => p.PieceId == 1).IsShaken);
+        Assert.IsFalse(hud.Plates.Single(p => p.PieceId == 2).IsShaken, "a squad with HoldsNerve is never shaken");
+    }
+
+    [TestMethod]
+    public void Refresh_LiveHpAndShieldLost_DoNotReachPlateUntilEventsAreShown()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(5, 4), BoardTestData.Stats() with { Figures = 4, HpPerFigure = 10 });
+        var (session, _, hud) = OpenHud(BoardTestData.Match(new[] { west, east }), BoardPhase.Playing);
+        hud.Refresh();
+
+        var eastPlate = hud.Plates.Single(p => p.PieceId == 2);
+        east.Hp = 20;
+        east.ShieldLost = true;
+        hud.Refresh();
+
+        Assert.AreEqual("4", eastPlate.CountText);
+        Assert.AreEqual(BoardPlateVM.BarWidth, eastPlate.HealthWidth, 0.01f);
+        Assert.AreEqual(0, eastPlate.States.Count);
+
+        session.Show(new StrikeRolled { AttackerId = 1, TargetId = 2, HpAfter = 20, FiguresBefore = 4, FiguresAfter = 2 });
+        hud.Refresh();
+        hud.Place(_ => null, 1f, BoardShown.MeleeLands - 0.1f);
+        hud.Refresh();
+        Assert.AreEqual("4", eastPlate.CountText, "hit points stay unchanged until the blow lands");
+        Assert.AreEqual(BoardPlateVM.BarWidth, eastPlate.HealthWidth, 0.01f);
+
+        hud.Place(_ => null, 1f, 0.2f);
+        hud.Refresh();
+        Assert.AreEqual("2", eastPlate.CountText);
+        Assert.AreEqual(BoardPlateVM.BarWidth * 20f / 40f, eastPlate.HealthWidth, 0.01f);
+        Assert.AreEqual(0, eastPlate.States.Count, "shield lost stays hidden until ShieldsBroken is shown");
+
+        session.Show(new ShieldsBroken(east.Id));
+        hud.Refresh();
+        Assert.AreEqual(1, eastPlate.States.Count);
+        Assert.AreEqual(BoardPalette.ShieldLostSprite, eastPlate.States[0].Sprite);
+        Assert.AreEqual(BoardPalette.Bad, eastPlate.States[0].Color);
+    }
+
+    [TestMethod]
+    public void Refresh_LiveStaggerGuardAndEffect_DoNotReachPlateWhileTheFieldIsBusy()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var (session, _, hud) = OpenHud(BoardTestData.Match(new[] { west, east }), BoardPhase.Playing);
+        east.Guarding = true;
+        hud.Refresh();
+        var plate = hud.Plates.Single(p => p.PieceId == 2);
+        Assert.AreEqual(BoardPalette.GuardSprite, plate.States.Single().Sprite);
+
+        session.IsBusy = true;
+        east.Staggered = true;
+        east.Guarding = false;
+        east.Effects.Add(new EffectRule(BoardEffect.Bleed, 4, 4, 2));
+        hud.Refresh();
+        Assert.IsFalse(plate.IsStaggered, "the hatch waits for SquadStaggered");
+        Assert.AreEqual(BoardPalette.GuardSprite, plate.States.Single().Sprite, "the guard mark waits for the stagger");
+        Assert.AreEqual(0, plate.Effects.Count);
+
+        session.Show(new SquadStaggered(east.Id));
+        session.Show(new EffectGained(east.Id, BoardEffect.Bleed, 4, 2));
+        hud.Refresh();
+        Assert.IsTrue(plate.IsStaggered);
+        Assert.AreEqual(0, plate.States.Count);
+        CollectionAssert.AreEqual(new[] { BoardPalette.StunSprite, BoardPalette.EffectSprite(BoardEffect.Bleed) }, plate.Effects.Select(e => e.Sprite).ToArray());
+    }
+
+    [TestMethod]
+    public void Refresh_ActionsSpentByAnUnshownOrder_KeepTheSquadReadyUntilTheFieldIsIdle()
+    {
+        var rider = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var (session, _, hud) = OpenHud(BoardTestData.Match(new[] { rider, east }, first: BoardSide.West), BoardPhase.Playing);
+        hud.Refresh();
+        var plate = hud.Plates.Single(p => p.PieceId == 1);
+        Assert.IsTrue(plate.IsReady);
+
+        session.IsBusy = true;
+        rider.Done = true;
+        hud.Refresh();
+        Assert.IsTrue(plate.IsReady, "whether a skirmisher keeps its steps depends on the strike-backs: the plate waits for the field");
+
+        session.IsBusy = false;
+        hud.Refresh();
+        Assert.IsFalse(plate.IsReady);
+        Assert.AreEqual(BoardPalette.PlateDone, plate.PlateColor);
+    }
+
+    [TestMethod]
+    public void Refresh_EndTurnAndUnshownFall_KeepTheTurnStateUntilShown()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
+        var walker = BoardTestData.Piece(2, BoardSide.West, new Hex(4, 6));
+        var east = BoardTestData.Piece(3, BoardSide.East, new Hex(10, 4));
+        var (session, _, hud) = OpenHud(BoardTestData.Match(new[] { west, walker, east }, first: BoardSide.West), BoardPhase.Playing);
+        hud.Refresh();
+        var walkerPlate = hud.Plates.Single(p => p.PieceId == 2);
+        var eastPlate = hud.Plates.Single(p => p.PieceId == 3);
+        Assert.IsTrue(walkerPlate.IsReady);
+
+        session.IsBusy = true;
+        walker.OnBoard = false;
+        hud.Refresh();
+        Assert.IsTrue(walkerPlate.IsReady, "a fall the field has not shown leaves the squad ready");
+
+        Assert.AreEqual(BoardRefusal.None, session.Match!.Apply(BoardCommand.EndTurn(BoardSide.West), new List<BoardEvent>()));
+        hud.Refresh();
+        Assert.IsFalse(eastPlate.IsReady, "the enemy is ready when TurnBegan is shown");
+        Assert.IsTrue(hud.Plates.Single(p => p.PieceId == 1).IsReady);
+
+        session.Show(new TurnBegan(1, BoardSide.East));
+        hud.Refresh();
+        Assert.IsTrue(eastPlate.IsReady);
+        Assert.IsFalse(hud.Plates.Single(p => p.PieceId == 1).IsReady);
+
+        session.Show(new MatchEnded(new BoardResult(BoardSide.East, BoardEndReason.NoSquadsLeft)));
+        hud.Refresh();
+        Assert.IsFalse(eastPlate.IsReady, "no squad is ready once the field shows the end");
+        Assert.AreEqual(0f, eastPlate.UnderOffset);
+    }
+
+    [TestMethod]
+    public void Refresh_HealthCells_CutsBarForTwoToTenFiguresAndLeavesPlainOtherwise()
+    {
+        var one = BoardTestData.Piece(1, BoardSide.West, new Hex(2, 4), BoardTestData.Stats() with { Figures = 1 });
+        var two = BoardTestData.Piece(2, BoardSide.West, new Hex(3, 4), BoardTestData.Stats() with { Figures = 2 });
+        var four = BoardTestData.Piece(3, BoardSide.West, new Hex(4, 4), BoardTestData.Stats() with { Figures = 4 });
+        var ten = BoardTestData.Piece(4, BoardSide.East, new Hex(12, 4), BoardTestData.Stats() with { Figures = 10 });
+        var eleven = BoardTestData.Piece(5, BoardSide.East, new Hex(13, 4), BoardTestData.Stats() with { Figures = 11 });
+        var (_, _, hud) = OpenHud(BoardTestData.Match(new[] { one, two, four, ten, eleven }), BoardPhase.Playing);
+
+        hud.Refresh();
+
+        Assert.AreEqual(0, hud.Plates.Single(p => p.PieceId == 1).HealthCuts.Count);
+        var twoCuts = hud.Plates.Single(p => p.PieceId == 2).HealthCuts;
+        Assert.AreEqual(1, twoCuts.Count);
+        Assert.AreEqual(BoardPlateVM.BarWidth / 2f - 1f, twoCuts[0].Offset, 0.01f);
+        Assert.AreEqual(3, hud.Plates.Single(p => p.PieceId == 3).HealthCuts.Count);
+        Assert.AreEqual(9, hud.Plates.Single(p => p.PieceId == 4).HealthCuts.Count);
+        Assert.AreEqual(0, hud.Plates.Single(p => p.PieceId == 5).HealthCuts.Count);
+    }
+
+    [TestMethod]
+    public void Refresh_EffectsAbovePlate_OrdersStaggeredThenByStacksAndCapsWithOverflowChip()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        var (_, _, hud) = OpenHud(BoardTestData.Match(new[] { west, east }), BoardPhase.Playing);
+        west.Effects.Add(new EffectRule(BoardEffect.Slow, 1, 1, 2));
+        west.Effects.Add(new EffectRule(BoardEffect.Bleed, 4, 4, 2));
+        west.Effects.Add(new EffectRule(BoardEffect.Poison, 2, 2, 2));
+        hud.Refresh();
+
+        var plate = hud.Plates.Single(p => p.PieceId == 1);
+        CollectionAssert.AreEqual(
+            new[] { BoardPalette.EffectSprite(BoardEffect.Bleed), BoardPalette.EffectSprite(BoardEffect.Poison), BoardPalette.EffectSprite(BoardEffect.Slow) },
+            plate.Effects.Select(e => e.Sprite).ToArray());
+        CollectionAssert.AreEqual(new[] { "4", "2", "1" }, plate.Effects.Select(e => e.Text).ToArray());
+
+        west.Staggered = true;
+        hud.Refresh();
+        Assert.IsTrue(plate.IsStaggered);
+        Assert.AreEqual(3, plate.Effects.Count);
+        Assert.AreEqual(BoardPalette.StunSprite, plate.Effects[0].Sprite);
+        Assert.IsTrue(plate.Effects[0].HasSprite);
+        Assert.IsFalse(plate.Effects[0].HasText);
+        Assert.AreEqual(BoardPalette.EffectSprite(BoardEffect.Bleed), plate.Effects[1].Sprite);
+        Assert.AreEqual("4", plate.Effects[1].Text);
+        Assert.IsFalse(plate.Effects[2].HasSprite);
+        Assert.IsTrue(plate.Effects[2].HasText);
+        Assert.AreEqual("+2", plate.Effects[2].Text);
+    }
+
+    [TestMethod]
+    public void Refresh_UnchangedPlateState_RaisesNoPlateNotificationOrListChange()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(4, 4));
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(10, 4));
+        west.Guarding = true;
+        west.Effects.Add(new EffectRule(BoardEffect.Bleed, 2, 2, 2));
+        var (_, _, hud) = OpenHud(BoardTestData.Match(new[] { west, east }), BoardPhase.Playing);
+        hud.Refresh();
+
+        var told = new List<string>();
+        void Listen(TaleWorlds.Library.ViewModel vm, string who)
+        {
+            vm.PropertyChanged += (_, e) => told.Add(who + "." + e.PropertyName);
+            vm.PropertyChangedWithValue += (_, e) => told.Add(who + "." + e.PropertyName);
+            vm.PropertyChangedWithBoolValue += (_, e) => told.Add(who + "." + e.PropertyName);
+            vm.PropertyChangedWithFloatValue += (_, e) => told.Add(who + "." + e.PropertyName);
+        }
+        void ListenList<T>(TaleWorlds.Library.MBBindingList<T> list, string who) where T : TaleWorlds.Library.ViewModel
+        {
+            list.ListChanged += (_, e) => told.Add(who + " list " + e.ListChangedType);
+            for (var i = 0; i < list.Count; i++)
+                Listen(list[i], who + "[" + i + "]");
+        }
+        for (var i = 0; i < hud.Plates.Count; i++)
+        {
+            var p = hud.Plates[i];
+            Listen(p, "Plate[" + i + "]");
+            ListenList(p.Effects, "Plate[" + i + "].Effects");
+            ListenList(p.States, "Plate[" + i + "].States");
+            ListenList(p.HealthCuts, "Plate[" + i + "].HealthCuts");
+        }
+
+        hud.Refresh();
+
+        Assert.AreEqual(0, told.Count, "an unchanged refresh told: " + string.Join(", ", told));
     }
 
     private static bool ChooseHintAfterRefresh(BoardPhase phase)

@@ -1,6 +1,6 @@
 ﻿# Lessons — Localization & UI
 
-> Category file of the master lessons record — index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Localization & UI lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record; index and house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Localization & UI lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### Any `[GameStateScreen]` class MUST implement `IGameStateListener`
 A class decorated with `[GameStateScreen(typeof(XxxState))]` must implement `IGameStateListener` or it NREs on open. Without it, `GameStateScreenManager.OnCreateState()` registers null as the listener via `(IGameStateListener)(object)((val is IGameStateListener) ? val : null)`, causing an NRE in `GameState.HandleInitialize()`. Always add `IGameStateListener` with empty `OnInitialize()`/`OnFinalize()`/`OnActivate()`/`OnDeactivate()` methods.
@@ -1780,3 +1780,9 @@ The rules of a turn-based mode settle an order when it is given; the field plays
 - **Why missed:** the build packet named the domain methods as the source and not `BoardShown`; the tests read the band with no playback, where live and shown values agree; the fix followed the finding's two named inputs and did not list every input of the method.
 - **Prevent:** for each value a new panel shows during playback, name the field event that makes it change, and read it from the shown state (`BoardShown`). List every input of a shared domain method the panel calls, and pass a reader for each one that the rules change at order time. Test with a live value changed and the shown state left as it was: the panel must keep the old value.
 - **Source:** `docs/reviews/rca-board-band-2026-12-05.md` findings F1 and F2.
+
+### A value an order sets can be cleared by a die: gate the panel's source, not the packet's list (2026-12-05)
+The squad plate of The Board Is Set (#1762) was built after the band's lesson above, from a packet that listed the shown values by name. It read the stagger, the guard and watch marks, the effects and the turn state from the rules, so a rolled stagger, a volley that hit enough, the blow that ends the match and the enemy's new turn all showed on the click.
+- **Why missed:** the packet called guard and watch "orders, not rolled results", which is true of setting them and false of clearing them; it never named the stagger or the side to move; the tests set live values on an idle match and asserted them.
+- **Prevent:** do not hand a builder a list of the values a strike can change. Put each playback panel's file in `BoardShownReadGateTests`, which fails on a live read of a value `BoardShown` keeps, and give `BoardShown` an event case for each new value. A change the rules make with no event comes in through `BoardShown.Settle`, which runs only while the field is idle.
+- **Source:** `docs/reviews/rca-board-plates-2026-12-05.md` findings F1 to F3.

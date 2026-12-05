@@ -1765,10 +1765,305 @@ class FeatureDocVerifySectionTests(_GitRepo):
         self.assertIn("## Feature docs with no in-game verification section", out)
         self.assertEqual(self._gate("--fail-on-drift", "--staged")[0], 1)
 
+    RECORD = (
+        "## Record\n\n"
+        "- **Who asked and decided:** the maintainer, 2026-12-04.\n"
+        "- **Where this lives:** `tools/lint_docs.py`.\n"
+        "- **Open:** none.\n"
+        "- **Dead ends:** none.\n"
+        "- **Next step:** done.\n"
+    )
+
     def test_the_drift_gate_passes_once_the_section_exists(self):
-        _write(self.feat, f"# thing\n{self.HEADING}\nNot applicable: tooling.\n")
+        _write(self.feat, f"# thing\n\n{self.HEADING}\n\nNot applicable: tooling.\n\n{self.RECORD}")
         self._git("add", "-A")
         self.assertEqual(self._gate("--drift-only", "--staged")[0], 0)
+
+
+class FeatureDocRecordFieldsTests(_GitRepo):
+    """check_feature_doc_record_fields: a NEW docs/features/*.md needs the five Record labels."""
+
+    ALL_LABELS = (
+        "# thing\n\n"
+        "## Record\n\n"
+        "- **Who asked and decided:** the maintainer, 2026-12-04.\n"
+        "- **Where this lives:** `tools/lint_docs.py`.\n"
+        "- **Open:** none.\n"
+        "- **Dead ends:** none.\n"
+        "- **Next step:** done.\n"
+    )
+
+    def setUp(self):
+        super().setUp()
+        _write(self.root / "docs" / "seed.md", "# seed\n")
+        self._commit()
+        self.feat = self.root / "docs" / "features" / "sample-thing.md"
+
+    def test_an_added_doc_missing_a_record_label_is_flagged(self):
+        body = self.ALL_LABELS.replace("- **Dead ends:** none.\n", "")
+        _write(self.feat, body)
+        self._git("add", "-A")
+        found = ld.check_feature_doc_record_fields(staged=True)
+        self.assertEqual([(f.name, k) for f, _n, k, _m in found], [(self.feat.name, "no-record-fields")])
+        msg = found[0][3]
+        self.assertIn("**Dead ends:**", msg)
+        self.assertIn("docs/features/TEMPLATE.md", msg)
+        self.assertIn("## Record", msg)
+        rc, out = self._gate("--drift-only", "--staged")
+        self.assertEqual(rc, 1)
+        self.assertIn("no-record-fields", out)
+
+    def test_an_added_doc_with_every_record_label_filled_passes(self):
+        _write(self.feat, self.ALL_LABELS)
+        self._git("add", "-A")
+        self.assertEqual(ld.check_feature_doc_record_fields(staged=True), [])
+        self.assertEqual(ld.check_feature_doc_record_fields(), [])
+
+    def test_an_empty_record_value_is_flagged(self):
+        body = self.ALL_LABELS.replace("- **Open:** none.", "- **Open:**   ")
+        _write(self.feat, body)
+        self._git("add", "-A")
+        found = ld.check_feature_doc_record_fields(staged=True)
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0][2], "no-record-fields")
+        self.assertIn("**Open:**", found[0][3])
+
+    def test_a_record_label_inside_a_code_fence_does_not_count(self):
+        body = self.ALL_LABELS.replace(
+            "- **Next step:** done.\n",
+            "```\n- **Next step:** done.\n```\n",
+        )
+        _write(self.feat, body)
+        self._git("add", "-A")
+        found = ld.check_feature_doc_record_fields(staged=True)
+        self.assertEqual(len(found), 1)
+        self.assertIn("**Next step:**", found[0][3])
+
+    def test_a_modified_old_doc_without_record_labels_is_not_flagged(self):
+        _write(self.feat, "# thing\n")
+        self._commit()
+        _write(self.feat, "# thing\n\nedited\n")
+        self._git("add", "-A")
+        self.assertEqual(ld.check_feature_doc_record_fields(staged=True), [])
+        self.assertEqual(ld.check_feature_doc_record_fields(), [])
+
+    def test_record_lines_left_as_the_template_wrote_them_are_flagged(self):
+        template = (
+            "# template\n\n## Record\n\n"
+            "- **Who asked and decided:** a role or handle and the date.\n"
+            "- **Where this lives:** this file.\n"
+            "- **Open:** owed checks, or `none`.\n"
+            "- **Dead ends:** what failed, or `none`.\n"
+            "- **Next step:** one action.\n"
+        )
+        _write(self.root / "docs" / "features" / "TEMPLATE.md", template)
+        self._commit()
+        _write(self.feat, template.replace("# template", "# thing"))
+        self._git("add", "-A")
+        found = ld.check_feature_doc_record_fields(staged=True)
+        self.assertEqual(len(found), 1)
+        for label in ("**Who asked and decided:**", "**Where this lives:**", "**Open:**", "**Dead ends:**",
+                      "**Next step:**"):
+            self.assertIn(label, found[0][3])
+        _write(self.feat, template.replace("# template", "# thing").replace("owed checks, or `none`.", "none."))
+        self._git("add", "-A")
+        found = ld.check_feature_doc_record_fields(staged=True)
+        self.assertEqual(len(found), 1)
+        self.assertNotIn("**Open:**", found[0][3])
+        self.assertIn("**Next step:**", found[0][3])
+
+    def test_template_and_readme_are_not_flagged_for_record_labels(self):
+        _write(self.root / "docs" / "features" / "TEMPLATE.md", "# template\n")
+        _write(self.root / "docs" / "features" / "README.md", "# readme\n")
+        self._git("add", "-A")
+        self.assertEqual(ld.check_feature_doc_record_fields(staged=True), [])
+        self.assertEqual(ld.check_feature_doc_record_fields(), [])
+
+
+class RecordFieldsTemplateTests(unittest.TestCase):
+    def test_the_real_template_holds_every_record_label(self):
+        template = Path(__file__).resolve().parents[2] / "docs" / "features" / "TEMPLATE.md"
+        self.assertEqual(ld._missing_record_fields(template.read_text(encoding="utf-8")), [])
+
+
+class LessonActsTests(_GitRepo):
+    """check_lesson_acts: a NEW `### ` entry in docs/reviews/lessons/*.md needs Acts or a pointer."""
+
+    def setUp(self):
+        super().setUp()
+        self.lesson = self.root / "docs" / "reviews" / "lessons" / "sample.md"
+        _write(self.lesson, "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n")
+        self._commit()
+
+    def test_a_new_lesson_entry_without_acts_is_flagged(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### New entry without acts\n- **Prevent:** new advice.\n",
+        )
+        self._git("add", "-A")
+        found = ld.check_lesson_acts(staged=True)
+        self.assertEqual([(f.name, n, k) for f, n, k, _m in found], [("sample.md", 6, "lesson-acts")])
+        msg = found[0][3]
+        self.assertIn("advisory:", msg)
+        rc, out = self._gate("--drift-only", "--staged")
+        self.assertEqual(rc, 1)
+        self.assertIn("lesson-acts", out)
+        self.assertEqual(self._gate("--fail-on-drift", "--staged")[0], 1)
+
+    def test_a_new_lesson_entry_with_acts_or_advisory_passes(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### Enforced entry\n- **Prevent:** new advice.\n"
+            "- **Acts:** tools/lint_docs.py::check_lesson_acts\n\n"
+            "### Advisory entry\n- **Prevent:** careful judgment.\n"
+            "- **Acts:** advisory: cannot check statically; would act if a schema existed.\n",
+        )
+        self._git("add", "-A")
+        self.assertEqual(ld.check_lesson_acts(staged=True), [])
+        self.assertEqual(self._gate("--drift-only", "--staged")[0], 0)
+
+    def test_a_new_same_cause_or_retired_pointer_entry_passes(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### Same cause entry\n- **Same cause:** Old entry.\n\n"
+            "### Retired entry\n- **Retired:** superseded by gate.\n",
+        )
+        self._git("add", "-A")
+        self.assertEqual(ld.check_lesson_acts(staged=True), [])
+        self.assertEqual(self._gate("--drift-only", "--staged")[0], 0)
+
+    def test_an_empty_pointer_line_is_flagged(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### Stub entry\n- **Prevent:** new advice.\n- **Same cause:**   \n",
+        )
+        self._git("add", "-A")
+        self.assertEqual([k for _f, _n, k, _m in ld.check_lesson_acts(staged=True)], ["lesson-acts"])
+
+    def test_an_old_entry_moved_within_its_file_is_not_flagged(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Newer entry\n- **Prevent:** new advice.\n- **Acts:** advisory: none.\n\n"
+            "### Old entry\n- **Prevent:** old advice.\n",
+        )
+        self._git("add", "-A")
+        self.assertEqual(ld.check_lesson_acts(staged=True), [])
+
+    def test_an_empty_retired_line_is_flagged(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### Stub entry\n- **Prevent:** new advice.\n- **Retired:**\n",
+        )
+        self._git("add", "-A")
+        self.assertEqual([k for _f, _n, k, _m in ld.check_lesson_acts(staged=True)], ["lesson-acts"])
+
+    def test_an_empty_advisory_acts_line_is_flagged(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### New entry\n- **Prevent:** new advice.\n- **Acts:** advisory:  \n",
+        )
+        self._git("add", "-A")
+        self.assertEqual([k for _f, _n, k, _m in ld.check_lesson_acts(staged=True)], ["lesson-acts"])
+
+    def test_an_old_entry_moved_to_another_lessons_file_is_not_flagged(self):
+        _write(self.lesson, "# Sample lessons\n")
+        _write(self.lesson.with_name("other.md"), "# Other lessons\n\n### Old entry\n- **Prevent:** old advice.\n")
+        self._git("add", "-A")
+        self.assertEqual(ld.check_lesson_acts(staged=True), [])
+        self.assertEqual(ld.check_lesson_acts(), [])
+
+    def test_an_entry_a_merge_brings_in_is_not_flagged(self):
+        self._git("checkout", "-q", "-b", "side")
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### Side entry\n- **Prevent:** from the side branch.\n",
+        )
+        self._commit("side")
+        self._git("checkout", "-q", "-")
+        _write(self.root / "docs" / "seed.md", "# seed\n")
+        self._commit("trunk")
+        self._git("merge", "--no-commit", "--no-ff", "-q", "side")
+        self.assertEqual(ld.check_lesson_acts(staged=True), [])
+
+    def test_the_staged_check_reads_the_index_not_the_worktree(self):
+        text = "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n### New entry\n- **Prevent:** new advice.\n"
+        _write(self.lesson, text)
+        self._git("add", "-A")
+        _write(self.lesson, text + "- **Acts:** advisory: no check reads it.\n")
+        self.assertEqual([k for _f, _n, k, _m in ld.check_lesson_acts(staged=True)], ["lesson-acts"])
+        self.assertEqual(ld.check_lesson_acts(), [])
+
+    def test_only_paths_narrows_the_check_to_the_named_lessons_files(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n### New entry\n- **Prevent:** new.\n",
+        )
+        _write(self.lesson.with_name("other.md"), "# Other\n\n### Other new entry\n- **Prevent:** other.\n")
+        self._git("add", "-A")
+        found = ld.check_lesson_acts(only_paths=["docs/reviews/lessons/other.md"])
+        self.assertEqual([(f.name, k) for f, _n, k, _m in found], [("other.md", "lesson-acts")])
+        self.assertEqual(ld.check_lesson_acts(only_paths=["docs/seed.md"]), [])
+
+    def test_a_users_diff_settings_do_not_hide_a_new_entry(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n### New entry\n- **Prevent:** new.\n",
+        )
+        self._git("add", "-A")
+        for key, value in (("color.diff", "always"), ("diff.mnemonicPrefix", "true"),
+                           ("diff.noprefix", "true"), ("diff.external", "true")):
+            with self.subTest(key=key):
+                self._git("config", key, value)
+                try:
+                    self.assertEqual([k for _f, _n, k, _m in ld.check_lesson_acts(staged=True)], ["lesson-acts"])
+                    self.assertEqual([k for _f, _n, k, _m in ld.check_lesson_acts()], ["lesson-acts"])
+                finally:
+                    self._git("config", "--unset", key)
+
+    def test_an_unbulleted_acts_or_pointer_line_passes(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### Unbulleted entry\n\n**Prevent:** new advice.\n\n**Acts:** advisory: no check reads it.\n\n"
+            "### Unbulleted pointer\n\n**Same cause:** Old entry\n",
+        )
+        self._git("add", "-A")
+        self.assertEqual(ld.check_lesson_acts(staged=True), [])
+
+    def test_an_empty_acts_line_is_flagged(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### New entry\n- **Prevent:** new advice.\n- **Acts:**   \n",
+        )
+        self._git("add", "-A")
+        self.assertEqual([k for _f, _n, k, _m in ld.check_lesson_acts(staged=True)], ["lesson-acts"])
+
+    def test_an_old_lesson_entry_without_acts_is_not_flagged(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice, clarified.\n- **Source:** #1.\n",
+        )
+        self._git("add", "-A")
+        self.assertEqual(ld.check_lesson_acts(staged=True), [])
+        self.assertEqual(ld.check_lesson_acts(), [])
+
+    def test_lesson_acts_is_skipped_under_clean_merge(self):
+        _write(
+            self.lesson,
+            "# Sample lessons\n\n### Old entry\n- **Prevent:** old advice.\n\n"
+            "### Merged entry without acts\n- **Prevent:** from side branch.\n",
+        )
+        self._git("add", "-A")
+        self.assertEqual(self._gate("--drift-only", "--staged")[0], 1)
+        self.assertEqual(self._gate("--drift-only", "--staged", "--clean-merge")[0], 0)
 
 
 class SharedFenceWalkerTests(unittest.TestCase):

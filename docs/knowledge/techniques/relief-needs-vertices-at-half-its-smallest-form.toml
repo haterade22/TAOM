@@ -1,0 +1,35 @@
+title = "Give a displaced relief vertices at half its smallest form, or build that form as its own mesh"
+line = "Before a relief is displaced onto a mass, compare the mass's mean edge length with the smallest form the references show. If the edge is longer than half that form, use a finer mesh there or separate pieces."
+why = "A displacement only moves the vertices that exist. On a 0.6 m remesh no plate under about 1.2 m can form, so every form comes out as a soft lobe, which a lit face shows as a poured mass."
+area = "asset-craft"
+status = "active"
+ask = "What is the mean edge length of the mesh that this relief is displaced onto, and what is the smallest form the reference shows?"
+next = "The rock chain prints the mean edge length of the mass beside the smallest form of its relief sample and refuses a ratio over 0.5. chain_r6.sh with --voxel 0.6 and the unfold step of plates_r2.py stand against it."
+
+[when]
+outside = ["*/mountain/src/remesh_r*.py", "*/mountain/src/plates_r*.py", "*/mountain/src/chain_r*.sh"]
+tasks = ["voxel remesh", "displaced relief", "rock plates", "mountain surface"]
+
+[[evidence]]
+grade = "measured"
+value = "Mean edge 0.61 m on the remeshed mass, 0.96 m at level 0; the dense rock and the remeshed mass have one face count (1,659,940). Edge density close: ours 0.04 to 0.05, the references 0.49 and 0.56. The sculpts: 0.08 and 0.19 m."
+method = "the teardown record docs/knowledge/teardowns/2026-11-29-mountain-rock-surface.md; the probe rock_teardown_probe.py and its reports are kept with the asset job, outside the repo"
+date = 2026-11-29
+
+[[evidence]]
+grade = "measured"
+value = "The decimation to level 0 is not the cause: every depth-map relief and crispness row of the dense rock and of level 0 agrees within 2 percent."
+method = "the same record, mesh rows (mesh_numbers_v4.json)"
+date = 2026-11-29
+
+[[evidence]]
+grade = "maintainer"
+value = "The texture on this mountain looks like melted wax. It needs WAY better texturing."
+date = 2026-11-29
+
+[[source]]
+teardown = "2026-11-29-mountain-rock-surface"
+
+[[source]]
+maintainer = "2026-11-29"
+words = "The texture on this mountain looks like melted wax. It needs WAY better texturing."

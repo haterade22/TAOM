@@ -16,7 +16,7 @@ Record each finding that needs an RCA file this way, once you have confirmed it,
 - Findings table: # | Sev | Bug | Category | Why Missed | Preventive Action
 - Root-cause pattern section (if 2+ findings share a theme)
 - "Why each agent missed these" section: for each deep-review agent that ran and didn't catch the finding, state why their rule set didn't apply or why the agent's scope was too narrow
-- "Feedback memories to codify" section, only if there's a genuine systemic pattern; don't manufacture rules
+- "Rules or checks to add" section, only if there's a genuine systemic pattern; don't manufacture rules
 
 **A deferred finding needs an owner.** Every uppercase `FOLLOW-UP` line you write in an RCA cites an issue (`#<number>`) or says `no issue:` and why; `python tools/lint_docs.py --fail-on-drift` fails on a new line that does neither (#984), and the commit hook runs the same check on the staged RCA. To mention the marker in passing, put it in backticks (`` `FOLLOW-UP` ``); an issue number in backticks does not count as a citation.
 
@@ -24,6 +24,6 @@ Record each finding that needs an RCA file this way, once you have confirmed it,
 
 Every systemic finding gets one, with or without an RCA file.
 
-**Append the durable lesson to the master record.** For each systemic finding, also add an entry to the matching category file under `docs/reviews/lessons/` (e.g. `lessons/gamemodels-services.md`, `lessons/harmony-il.md`; index: `docs/reviews/LESSONS-LEARNED.md`), in the house shape (`### <imperative rule>` → `**Why missed:**` → `**Prevent:**` → `**Source:**`). The per-feature `rca-*.md` is the incident report; the lessons entry is the cross-feature rule that stops the *category* from recurring: it is the canonical, always-consulted record. Read the relevant category FILE before the next review of that subsystem (per-category files keep the read cheap). Only touch `MEMORY.md` if a new feature/topic memory file is involved.
+**Append the durable lesson to the master record.** For each systemic finding, also add an entry to the matching category file under `docs/reviews/lessons/` (e.g. `lessons/gamemodels-services.md`, `lessons/harmony-il.md`; index: `docs/reviews/LESSONS-LEARNED.md`), in the house shape (`### <imperative rule>` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`). The per-feature `rca-*.md` is the incident report; the lessons entry is the cross-feature rule that stops the *category* from recurring: it is the canonical, always-consulted record. Search the lessons (`python tools/knowledge.py lessons <words>`) before the next review of that subsystem. Never put a lesson in `MEMORY.md`: memory holds only resume cards for unpushed work (ADR-011).
 
 **A lens that changes proves itself.** After you edit a lens, run `python tools/review_refresh.py replay --lens <its file name> --out <a new scratch folder>`: the known defects of `tools/review_refresh_kit/cases/` must still be found. When the new check would have found a defect that stands in a commit, add its case. A lens without a case (the tool then prints `0 cases`) stays unproved: say so in the record. The scheduled [review refresh](../../../../docs/features/review-refresh.md) runs the replays by itself and proposes new cases in its record; a person writes them.

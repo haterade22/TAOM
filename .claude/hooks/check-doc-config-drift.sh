@@ -10,8 +10,11 @@
 #   - version mismatch against .claude/pinned-game-version.txt.
 #   - a context-budget breach (ADR-011).
 #   - a new FOLLOW-UP line in a staged docs/reviews/rca-*.md with no issue and no reason (#984).
-#   - a new docs/features/*.md with no `## How to verify in game` section that has a body; a doc
-#     that `git add` stages in the SAME command is read from the command text (--also-new).
+#   - a new docs/features/*.md with no `## How to verify in game` section that has a body, or
+#     missing any of the five `## Record` list-item labels (`no-record-fields`); a doc that
+#     `git add` stages in the SAME command is read from the command text (--also-new).
+#   - a new `### ` entry in docs/reviews/lessons/*.md with no `- **Acts:**`, `- **Same cause:**`,
+#     or `- **Retired:**` line (`lesson-acts`).
 #
 # Why: this is the enforcement for the v1.4.7-bump deep-review finding -- flipping
 # banner_color_config.json's EnableLayerLimitTranspiler default left the feature doc's
@@ -120,6 +123,7 @@ for f in "${STAGED_LIST[@]}"; do
     case "$f" in
         docs/features/*.md) RELEVANT=1; break ;;
         docs/reviews/rca-*.md) RELEVANT=1; break ;;
+        docs/reviews/lessons/*.md) RELEVANT=1; break ;;
         Main/_Module/ModuleData/*.json) RELEVANT=1; break ;;
         .claude/pinned-game-version.txt) RELEVANT=1; break ;;
         CLAUDE.md|AGENTS.md|docs/ai-includes/*.md) RELEVANT=1; break ;;

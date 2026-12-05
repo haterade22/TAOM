@@ -3956,5 +3956,19 @@ class Claims1760Tests(unittest.TestCase):
         self.assertEqual(self.verdict([]), iv.NOT_REACHED)
 
 
+class BoardPlateManifestTests(BoardIsSetManifestTests):
+    """The real #1762 manifest judges the same [Check] line as #1721, so the same fixtures prove it: a match played on a build with the new squad plate."""
+
+    ID = "taom.board-is-set.plate-match"
+
+    def setUp(self):
+        self.t = Tree(self)
+        self.t.real_manifest("1762.toml")
+
+    def judge(self, fixture):
+        self.t.taom(fixture, "2026-12-04_12-00-01")
+        return self.t.run(["--issue", "1762"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -90,7 +90,7 @@ public sealed class BoardCardVM : FordsViewModel
         Note = (BoardHudText.Weapons(stats) + " " + BoardGroundText.Likes(stats)).Trim();
         HasNote = Note.Length > 0;
         BoardPlateVM.Fill(Stats, StatsOf(match, piece));
-        BoardPlateVM.Fill(Marks, BoardPlateVM.EffectsOf(piece).ToList());
+        BoardPlateVM.Fill(Marks, BoardPlateVM.EffectsOf(piece, shown).ToList());
         BoardPlateVM.Fill(Effects, EffectsOf(piece));
         BoardPlateVM.Fill(Actions, Enumerable.Repeat(new BoardMarkVM("", BoardPalette.None, "", BoardPalette.PaleGold), withActions ? match.ActionsLeft(piece) : 0).ToList());
     }

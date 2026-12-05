@@ -51,7 +51,7 @@ ALLOW_FILE = "map_warmup_allow.txt"
 TAOM_ASSEMBLIES = frozenset({"taom", "taom.client"})
 
 # The first map frame is not in the recordings; the first daily tick is, and the map's first frames come about
-# this long before it (the debate that chose this design measured it, E:/Temp/debate/map).
+# this long before it (the debate that chose this design measured it: E:/TAOM_Simulations/map-2026-12-03/verdict.json).
 LEAD_SECONDS = 12.0
 
 HEADER = (

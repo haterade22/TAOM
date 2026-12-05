@@ -1,6 +1,6 @@
 ﻿# Lessons, Testing & QA
 
-> Category file of the master lessons record, index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Testing & QA lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record, index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Testing & QA lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### When behaviour lives across the native boundary, budget for a log line before you budget for tests
 The mumakil crew platform shipped with 15 green gates and a clean review, and did not work at all: every archer fell 9 m to the ground. The gates were not wrong and there is no gap to close in them, because every one reasons about the prefab's geometry and the geometry was correct the whole time. The failure was in what the ENGINE did with a correct prefab, which no managed test can reach. What made two days of diagnosis tractable was one log line carrying per-seat `action/max/re/tp/dz`, which turned "they look stuck" into "dz is constant at 1.04 m, so they are standing on something solid and the teleport count is irrelevant". Two throwaway probes each settled a question that was unanswerable from managed code: one proved `Agent.Frame` carries no scale of its own, another proved the platform sits at its skeleton's rest height, and both were deleted once they had answered.

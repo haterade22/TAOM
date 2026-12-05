@@ -1,6 +1,6 @@
 ﻿# Lessons — Campaign Mechanics
 
-> Category file of the master lessons record — index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Campaign Mechanics lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record; index and house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Campaign Mechanics lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### `OnSettlementOwnerChanged` fires TWICE per conquest — "start/reset on the event" must be idempotent across repeat fires for one takeover
 A single siege capture raises `CampaignEvents.OnSettlementOwnerChangedEvent` **twice**: `ApplyBySiege` at capture (owner = kingdom leader), then `ApplyByKingDecision` at the fief-grant election ~1 in-game day later — for AI kingdoms the election resolves synchronously (`KingdomManager.SiegeCompleted` → `SettlementClaimantCampaignBehavior` → `Kingdom.AddDecision`), verified installed 1.4.6. `ByClanDestruction`/`ByLeaveFaction` produce the same capture→grant pair. A handler that *starts or resets* a per-settlement timer/counter on this event therefore fires N≥2 times per logical takeover; if it resets unconditionally, the value never accumulates. CultureConversion restarted its 45-day hold clock on every fire, so a contested fief queued 16× with zero completions (play-test 2026-07-07, #333). `ApplyInternal` has no owner-unchanged early-out, so even a re-grant to the *same* clan re-fires.

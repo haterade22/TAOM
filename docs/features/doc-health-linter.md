@@ -4,7 +4,7 @@
 
 One read-only pass over `docs/` (plus the files CLAUDE.md loads, `AGENTS.md`, `.claude/rules/`, and
 the shipped ModuleData configs) that reports **doc rot**: the class of defect where the code moved
-and the prose did not. Pure stdlib, no game install required. Checks 5 to 11 below **block** a
+and the prose did not. Pure stdlib, no game install required. Checks 5 to 13 below **block** a
 commit through `.githooks/pre-commit` and, for Claude's commits, `.claude/hooks/check-doc-config-drift.sh`
 (the GitHub workflow that also ran them on every push was removed on 2026-10-05); the others are
 advisory.
@@ -50,6 +50,8 @@ skip the whole report — including the six checks that were correct.
 | 9 | **Git diff failed** ([#987](https://github.com/haterade22/TAOM/issues/987)) | **yes** | the new-lines checks (dashes, check 8) could not diff because the diff failed on a resolvable base, which means repository damage (a broken index or a missing object; a mistyped `--dash-base` exits 2 instead). Reported once under its own heading and `git_diff_failed:` counter; it used to read as zero findings |
 | 10 | **Feature doc verify section** | **yes** | a new docs/features/*.md with no `## How to verify in game` section that has a body |
 | 11 | **Rule text drift** | **yes** | in `.claude/rules/`, `.claude/agents/`, `.claude/skills/`, `docs/ai-includes/` and, for this token, `docs/reference/engine/`: a `feedback_` or `feedback-` token (`dead-memory-ref`, a machine-local memory file); in `.claude/rules/`, a backticked `...Service`, `...Adapter`, `...Factory`, `...Provider`, `...Tests` or `...Hook` name outside code fences that no tracked `.cs` or `tools/**/*.py` file contains (`rule-symbol`; mark an example line `<!-- illustrative-name -->`; `docs/adrs/` is listed report-only); a `dotnet test` or `dotnet build` of a TAOM target without `-p:ModuleId=` in the command, a line continuation read whole, in `docs/modding`, `docs/reference`, `docs/ai-includes`, `.claude/rules`, `.claude/agents` and `.claude/skills` (`unflagged-dotnet`). Under `--staged` or `--only-paths` it judges only the files the commit records, as it records them |
+| 12 | **Feature doc Record fields** | **yes** | a new `docs/features/*.md` (same rules and exclusions as check 10) missing, leaving empty or keeping the words of `docs/features/TEMPLATE.md` in any of the five `## Record` list-item labels (`**Who asked and decided:**`, `**Where this lives:**`, `**Open:**`, `**Dead ends:**`, `**Next step:**`) outside code fences (`no-record-fields`) |
+| 13 | **Lesson entry Acts line** | **yes** | a newly added `### ` entry in `docs/reviews/lessons/*.md` whose title no lessons file held at the base or a merge parent, with no `**Acts:** <text>` (an empty `advisory:` does not count), `**Same cause:** <text>` or `**Retired:** <text>` line, bulleted or not (`lesson-acts`). A changed `### ` title counts as a new entry; an entry moved within or between lessons files does not. The diff form is pinned (`--no-color --no-ext-diff`, `a/` and `b/` prefixes), so a user's diff settings cannot hide a new line from checks 6, 13 and the dash check |
 
 **Why 3b exists (2026-08-09).** `docs/features/enlistment.md` had **51 lines** of a live-session
 record sitting below its `backlinks-start` marker, and the regeneration was already armed — today's
@@ -59,7 +61,7 @@ pass then destroyed **50 lines of `REVIEW-LOG.md`** (Review 84's entire record) 
 reason, which had to be restored from `HEAD` — the bug demonstrating itself mid-fix is the reason
 this is a check and not a note.
 
-`--fail-on-drift` gates on **5 to 11**; checks 1-4 never block. Within 7, only hard violations
+`--fail-on-drift` gates on **5 to 13**; checks 1-4 never block. Within 7, only hard violations
 gate; a `size-warn` finding is report-only by design. `--drift-only` runs just the gating checks
 (about 1.2 s against the full run's 9 s) and is what the commit hooks call, with `--staged`.
 
@@ -72,8 +74,8 @@ them, and they cover every folder check 11 scans (`tools/test_hooks.sh` 5d and
 `tools/tests/test_githooks_pre_commit.py`).
 
 `.githooks/pre-merge-commit` adds `--clean-merge`: git writes `MERGE_HEAD` only after that hook, so a
-doc the merged branch holds would read as new, and check 10 is skipped there. A conflicted merge runs
-`pre-commit` at its later `git commit`, with `MERGE_HEAD` in place. A crash inside the linter exits 3,
+doc the merged branch holds would read as new, and checks 10, 12 and 13 are skipped there. A conflicted
+merge runs `pre-commit` at its later `git commit`, with `MERGE_HEAD` in place. A crash inside the linter exits 3,
 which the hooks report as "could not judge", because exit 1 means a finding.
 
 ### Check 8: the RCA FOLLOW-UP owner
@@ -232,7 +234,7 @@ python tools/lint_docs.py --summary        # --- delimited, grep-friendly counts
 python tools/lint_docs.py --quick          # dead links only (fastest; tight loops)
 python tools/lint_docs.py --report docs/reviews/doc-lint-$(date +%F).md   # atomic .tmp+rename
 python tools/lint_docs.py --fail-on-dead   # exit 1 on any dead link
-python tools/lint_docs.py --fail-on-drift  # exit 1 on checks 5 to 11 (gating checks, with the full report)
+python tools/lint_docs.py --fail-on-drift  # exit 1 on checks 5 to 13 (gating checks, with the full report)
 python tools/lint_docs.py --drift-only     # only the gating checks, and gate on them
 python tools/lint_docs.py --drift-only --staged   # the commit hook's mode: check 8 reads the index
 python tools/lint_docs.py --drift-only --staged --dash-base HEAD~1   # what the hook runs for an amend
@@ -259,7 +261,7 @@ before treating it as an all-clear.
 | `tools/lint_docs.py` | the linter: every check above, stdlib only |
 | `tools/tests/test_lint_docs.py` | unit tests over synthetic repo trees, including the exit codes the gates act on |
 | `tools/tests/test_lint_rule_drift.py` | tests for check 11 and for `--followups` (every RCA `FOLLOW-UP` line that cites no issue number, with the count last; report only) |
-| `.claude/hooks/check-doc-config-drift.sh` | pre-commit gate; runs `--drift-only --staged` (plus `--dash-base HEAD~1` for an amend and `--only-paths` for a path commit) when a commit stages or names a file the gating checks read, an RCA included, and quotes every `## ` section of the report except `size-warn` lines (`tools/test_hooks.sh` 5d pins that list to the entry docs and to the RCA glob) |
+| `.claude/hooks/check-doc-config-drift.sh` | pre-commit gate; runs `--drift-only --staged` (plus `--dash-base HEAD~1` for an amend and `--only-paths` for a path commit) when a commit stages or names a file the gating checks read, an RCA or lessons file included, and quotes every `## ` section of the report except `size-warn` lines (`tools/test_hooks.sh` 5d pins that list to the entry docs, the RCA glob, the feature-doc glob and the lessons glob) |
 | `.claude/pinned-game-version.txt` | the pin checks 2 and 6 read |
 | `.claude/hooks/detect-docs-gaps.sh` | SessionStart sibling of check 4; shares the slug algorithm |
 
@@ -285,6 +287,10 @@ may delete this one.
 
 ## Changelog
 
+- **2026-12-04**: checks 12 (`no-record-fields` on new `docs/features/*.md`, sharing the added-doc
+  listing with check 10) and 13 (`lesson-acts` on newly added `### ` entries in
+  `docs/reviews/lessons/*.md`) added to `--drift-only` and `--fail-on-drift`, skipped under
+  `--clean-merge`. Both commit hooks now trigger on `docs/reviews/lessons/*.md`.
 - **2026-11-25**: check 7 measures each `SKILL.md` against `SKILL_BODY_MAX_BYTES` (20,480 B) and gates
   only growth past the HEAD copy (`skill-size`). `--context-budget-json` lists the skills and the cap.
   A run with no commit view (CI on a merge commit, `--dash-base HEAD^1` in `pr-checks.yml`) now measures

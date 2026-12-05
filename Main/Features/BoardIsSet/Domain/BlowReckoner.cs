@@ -19,6 +19,9 @@ internal static class BlowReckoner
     /// <summary>The action points a move of <paramref name="steps"/> takes: none, one up to half a full move, two beyond.</summary>
     public static int ActionsForMove(int steps, int fullMove) => steps <= 0 ? 0 : steps * 2 <= fullMove + 1 ? 1 : 2;
 
+    /// <summary>Half the nerve or less, unless the squad never wavers: it strikes worse, and its plate shows it.</summary>
+    public static bool IsShaken(PieceStats stats, int nerve) => !stats.HoldsNerve && nerve * 2 <= stats.MaxNerve;
+
     public static int ActionsLeft(BoardRules rules, Piece piece, int stepsWalked) =>
         piece.Done ? 0 : Math.Max(0, rules.Actions - (piece.BeganStaggered ? 1 : 0) - ActionsForMove(stepsWalked, piece.Move));
 
@@ -49,7 +52,7 @@ internal static class BlowReckoner
         var flank = !missile && kind == StrikeKind.Attack && !target.Faces(from);
         var charged = !missile && kind == StrikeKind.Attack && own.ChargePercent > 0 && attacker.TurnStart.DistanceTo(from) >= rules.ChargeHexes
             && !ground.StopsCharge && !own.On(targetKind).StopsCharge;
-        var shaken = attacker.Nerve * 2 <= own.MaxNerve && !own.HoldsNerve;
+        var shaken = IsShaken(own, attacker.Nerve);
         return new BlowTerms
         {
             Missile = missile,

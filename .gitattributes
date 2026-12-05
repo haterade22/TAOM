@@ -49,7 +49,8 @@ Main/_Module/ModuleData/armour_band_clones/armour_band_clones.xml text eol=crlf
 # keep every byte (#1648; test_review_bench.py caught the converted copy on the first commit).
 tools/review_bench_packets/** -text
 
-# The lessons files are append-only: two branches that each append a lesson at the end used to conflict,
+# New lessons go at the end of these files (a merge or a retirement edits an entry in place: land it alone
+# on fresh trunk, LESSONS-LEARNED.md). Two branches that each append a lesson at the end used to conflict,
 # and merge 70c164bb3 resolved that by keeping one side, which silently dropped the Dale lesson. union keeps
 # both sides' new lines. It cannot see a conflict, so two edits of the SAME existing line both survive:
 # reread the entry after such a merge (rca-dale-lord-expansion-2026-10-20.md).

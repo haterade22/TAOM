@@ -21,10 +21,9 @@ CLAUDE.md imports it ([ADR-011](../adrs/011-knowledge-delivery-tiers.md)).
 - **Localization:** new player-facing text is `{=KEY}default` plus its English row and its English
   seed rows, through `/localize`. Translating the language files is the project lead's
   ([TRANSLATOR_GUIDE.md](../localization/TRANSLATOR_GUIDE.md)).
-- **Lessons:** the evidence archive per subsystem is `docs/reviews/lessons/<category>.md`
-  ([index](../reviews/LESSONS-LEARNED.md)). Before touching a subsystem, list its headings with
-  `grep -n '^### '`, read the entries that apply, and name them in the brief or your one-line plan.
-  Append after every review or RCA.
+- **Lessons:** `docs/reviews/lessons/`. Before work a later reader needs, run
+  `python tools/knowledge.py lessons <words>` and name each hit in the plan. All knowledge steps:
+  [completion-workflow.md](completion-workflow.md#knowledge).
 
 ## Trap index
 

@@ -28,8 +28,9 @@ Find the consumers of every TAOM type you change with
 ([code graph](../../../docs/features/graphify-code-graph.md)). While iterating,
 `python tools/graphify_taom.py tests "<Type>"` prints the filtered test command;
 run the full suite before handing off.
-Update feature documentation and actual test evidence when the task warrants
-them; the commit body is the changelog entry (`/release` writes CHANGELOG.md).
+Follow the [knowledge steps](../../../docs/ai-includes/completion-workflow.md#knowledge)
+from the start of the task to the report, and record actual test evidence; the commit
+body is the changelog entry (`/release` writes CHANGELOG.md).
 Report unavailable engine/runtime verification explicitly.
 For Blender hair, beard, or groom work, default to the
 [independent hair engine](../../../docs/features/independent-hair-engine.md) and

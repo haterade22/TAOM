@@ -52,8 +52,8 @@
   <Brush Name="TAOM.Board.ButtonWord" Font="FS_Garamond" FontSize="20" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#E7DFC8FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
   </Brush>
-  <Brush Name="TAOM.Board.Count" Font="FS_Garamond" FontSize="23" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
-    <Styles><Style Name="Default" FontColor="#EFE7D2FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  <Brush Name="TAOM.Board.Count" Font="FS_Garamond" FontSize="24" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
   </Brush>
   <Brush Name="TAOM.Board.Die" Font="FS_Garamond" FontSize="27" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#EFE7D2FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>

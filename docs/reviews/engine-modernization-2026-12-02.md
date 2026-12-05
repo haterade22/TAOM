@@ -84,7 +84,7 @@ an easy scene, so 110 to 116 means "at the limit".
 | 50 to 91 | 3 | 2.2 to 3.1 ms |
 | 131 to 228 | 5 | 2.9 to 7.3 ms; the highest is in a 19.7 ms frame, of which the main thread is busy for 19.5 ms |
 
-`python E:/Temp/debate/soldiers/j_warg_fit.py` prints the battles (desktop only, it reads the log). The log does not name the parts of the tick.
+`j_warg_fit.py` printed the battles (it read the log; deleted on 2026-12-05, its quoted output is in `E:/TAOM_Simulations/soldiers-2026-12-03/verdict.json`, desktop only). The log does not name the parts of the tick.
 
 What the runs decide, against the ranking above:
 

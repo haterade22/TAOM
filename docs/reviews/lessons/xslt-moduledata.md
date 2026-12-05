@@ -1,6 +1,6 @@
 # Lessons — XSLT & ModuleData
 
-> Category file of the master lessons record — index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new XSLT & ModuleData lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record; index and house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new XSLT & ModuleData lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### Use SandBoxCore (not SandBox) as the vanilla XML reference
 Always reference `SandBoxCore/ModuleData/` as the authoritative source for vanilla XML structure, NOT `SandBox/ModuleData/`. SandBoxCore uses the element names the engine actually reads (e.g. `<notable_templates>`), while SandBox uses different names (e.g. `<notable_and_wanderer_templates>`) the engine ignores — so the wrong source produces XSLT transforms that silently fail.

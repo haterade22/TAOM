@@ -145,6 +145,7 @@ is ever treated as a token, which is what keeps the bare word "Alliance" from ma
 | Kysaro's knowledge notes (TAOM team member) | `Kysaro/bannerlord-knowledge-Kysaro` | UNKNOWN | comparison-only | `.claude/rules/evidence-over-claims.md` A.5, B and C.4, `docs/features/battle-load-diagnostics.md` "Scene size", `docs/reference/external-mod-couplings.md` "Kysaro's modules", traps and engine facts listed in `docs/reviews/adopt-kysaro-knowledge-2026-11-12.md` (facts and lessons only, read 2026-11-12 at `f0a4370b5`; every sentence is TAOM's own and each fact names his note) | cleared |
 | claude-code-harness | `claude-code-harness` `Chachamaru127/claude-code-harness` | MIT | behavioural-port | `.claude/hooks/record-session-edit.sh`, `.claude/hooks/_session_ledger.sh` and the per-session path of `.claude/hooks/check-verification-evidence.sh` (a session-keyed edit record, from its file lease); the consult trigger in `.claude/rules/working-discipline.md` and the advisor consult in `.claude/agents/architect.md` (a fixed-trigger consult, from its advisor agent); see detail | cleared |
 | Silas He's TAOM fix package for the Chinese community (2026-11-17, against TAOM 2.0.34 on v1.5.6) | `TAOM_fixes_and_features_20261117` `TAOM.CampaignFixes` | author-granted, terms informal (a TAOM team member; the maintainer's statement of 2026-11-17) | behavioural-port | `Main/Features/EngineBugGuards/**` `Main/Features/MapEventGuard/Hooks/Patch159_HelpDefendersArmyLeader.cs` `Main/Features/Messengers/MessengerService.cs` (#1429) `Main/Features/TroopWeight/TroopTransferPlanning.cs` `Main/Features/TroopWeight/PartyScreenOwnLimits.cs` `Main/Features/TroopWeight/Hooks/TroopWeightTransferHook.cs` `Main/Features/TroopWeight/Hooks/PartyScreenLogic_Initialize_Patch.cs` `Main/Features/TroopWeight/Hooks/PartyScreenLogic_TransferAllTroops_Patch.cs` `Main/Features/TroopWeight/Hooks/TroopWeightDisplayHook.cs` (#1430) `Main/_Module/ModuleData/characters/heroes.xml` (`lord_R1_2`) `Main/_Module/ModuleData/equipmentsets/taom_education_equipment_templates.xml` (dwarf kits) `Main/_Module/ModuleData/module_strings.xslt` (political philosophy) (#1439) `Main/Features/RealmBorders/Domain/ProvincePartitioner.cs` `Main/Features/RealmBorders/Domain/PartitionSettings.cs` (seed guard; EngineBugGuards Patch162 to Patch167) (#1444) `Main/Features/ImeGuard/**` `Client/Features/ImeGuard/ImeWindowAdapter.cs` (`TAOM.BattleExperience` `ImeGuard.cs`, #1447) | cleared |
+| Substance 3D Assets (Adobe): two stone materials | `smoothed_limestone_rock_surface` `large_cliff_smooth_chalk` | UNKNOWN | data-port | `t_erebor_gate_stone_a_*` `t_erebor_gate_stone_b_*` `t_erebor_gate_floor_a_*` in `TAOM_Map/AssetSources/Scenes/erebor/textures` (live, outside the repo, since 2026-11-29); `t_erebor_gate_rock_a_*` in the gate's import package (in no module) | uncleared |
 
 <!-- provenance-register-end -->
 
@@ -902,6 +903,24 @@ empty here. The derived files sit in `LOTRLOME_Armory/AssetSources/creature/elk/
 through the Armory, not through a TAOM `bin` folder, so nothing goes into a `THIRD-PARTY-LICENSES.txt`
 (the same as ADOD_Beasts). Cleared under the maintainer's Fab decision recorded in the Cave Troll section.
 Record: [`docs/features/animalia-elk-moose.md`](../features/animalia-elk-moose.md).
+
+### Substance 3D Assets (Adobe): the stone of the great gate (UNCLEARED)
+
+The four tiling texture sets of the great gate's import package (stone a, stone b, floor a, rock a; 12 maps of
+1024 px) were exported on 2026-11-28 from a Substance 3D Painter project on the build machine. The project uses
+two materials that the maintainer downloaded from Adobe's Substance 3D Assets library into Painter:
+`smoothed_limestone_rock_surface` (stone and floor) and `large_cliff_smooth_chalk` (rock). The maps are a
+machine-made result of those materials with our own parameters and colour, which is why the row says `data-port`;
+the source materials themselves are in no TAOM file. Nine of the maps (stone a, stone b, floor a) were copied into
+`TAOM_Map/AssetSources/Scenes/erebor/textures` on 2026-11-29 on the maintainer's word, for his first import of the
+gate into the Modding Kit. `TAOM_Map` is a live module outside the repository.
+
+**Why it is uncleared:** the session that made the maps did not read the library's licence terms or the terms of
+the maintainer's subscription, so the License cell says `UNKNOWN`. To clear the row, the maintainer confirms that
+his subscription allows textures made from these materials to ship in a released mod, and the row then names the
+terms. The parameters of each set and the hash of each map are in `textures/SOURCE.txt` of the gate's import
+package, in the asset work folder. The kingdom kits job made its own tiling sets from the same library by the same
+route; they have no row here yet, and this row does not cover them.
 
 ### Khuzdul vocabulary (J.R.R. Tolkien)
 

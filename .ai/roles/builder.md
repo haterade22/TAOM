@@ -6,6 +6,8 @@ Any AI provider may take this role when the user asks for implementation.
 
 1. Inspect the current worktree and preserve unrelated changes. State the task,
    acceptance criteria, exclusions, engine/data dependencies and affected seams.
+   Follow the [knowledge steps](../../docs/ai-includes/completion-workflow.md#knowledge) from here to
+   the report.
 2. Research relevant engine behavior before using it. Follow the ADRs. Write a
    failing test first, prove RED, implement, then prove GREEN and refactor.
 3. Verify the current source using [non-deploying commands](../verification.md).

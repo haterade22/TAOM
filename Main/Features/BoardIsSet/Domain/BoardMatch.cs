@@ -90,7 +90,10 @@ internal sealed partial class BoardMatch
     public int CallsOf(BoardSide side) => side == ActiveSide ? _calls : 0;
 
     /// <summary>True when the squad can still do something in this turn, if only the ride away after a skirmish.</summary>
-    public bool CanAct(Piece piece) => piece.OnBoard && (ActionsLeft(piece) > 0 || piece.SkirmishSteps > 0);
+    public bool CanAct(Piece piece) => piece.OnBoard && HasActionsLeft(piece);
+
+    /// <summary>Whether the squad has an action or a skirmish step left, whether or not it is still on the board.</summary>
+    public bool HasActionsLeft(Piece piece) => ActionsLeft(piece) > 0 || piece.SkirmishSteps > 0;
 
     /// <summary>The squad on a hex, of either side; a plain loop, because the painter, the pointer and the popup ask it every frame.</summary>
     public Piece? PieceAt(Hex hex)

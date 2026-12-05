@@ -263,6 +263,8 @@ public sealed class BoardHudVM : FordsViewModel
             _shown.Begin(match);
         _hasBegun = true;
         ReadEvents(match);
+        if (!_session.IsBusy)
+            _shown.Settle(match);
         Band.Read(match, _shown, deploying);
         ReadStrip(match, deploying);
         IsChooseHintVisible = AreOrdersVisible && !IsStripVisible && !IsTurnDue;
@@ -306,9 +308,10 @@ public sealed class BoardHudVM : FordsViewModel
         if (Plates.Count == 0)
             foreach (var piece in match.Pieces)
                 Plates.Add(new BoardPlateVM(piece.Id));
+        var playing = _session.Phase == BoardPhase.Playing;
         foreach (var plate in Plates)
             if (match.Find(plate.PieceId) is { } piece)
-                plate.Read(match, piece, _shown, _session.IsPlayersTurn, piece == _selection.Squad);
+                plate.Read(piece, _shown, playing, piece == _selection.Squad);
     }
 
     private void ReadEvents(BoardMatch match)
