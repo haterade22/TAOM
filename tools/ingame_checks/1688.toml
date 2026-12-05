@@ -226,7 +226,7 @@ claim = "garrison traits: every faction card of the cultures in the table of cul
 
 # Fort production (#1689, docs/features/fort-production.md): its own manifest would hold no log line, so its checks are here.
 [[human]]
-claim = "#1689: taom.print_town_ledger shows larger village deliveries for a town with a village of a garrisoned castle than for a town with town villages of the same type only"
+claim = "#1689: taom.print_village_output shows the median output over base of castle villages with the bonus about 0.25 above that of castle villages without it (run 20261204-231445: x1.31 against x1.05; town villages x1.11 carry other factors), and the castle bonus near 10 percent of all village output (10.5)"
 
 [[human]]
 claim = "#1689: the villages of a castle under siege make the base amount until the siege ends"
@@ -235,4 +235,4 @@ claim = "#1689: the villages of a castle under siege make the base amount until 
 claim = "#1689: the culture page shows Granaries of the South, Horse Herds of the Mark, Forges of Isengard, and Forges and Farmlands under their cultures"
 
 [[human]]
-claim = "#1689: after 200 to 250 campaign days the [ClanIncome] line that taom.print_clan_income prints on a day-200 save shows no town at zero gold ('towns_zero_gold'), castle villages with no trade bound at 5 percent or less ('castle_villages_no_trade'), and a 'ratio' (AI clans with castles only against clans with a town) of 1.10 or less. Below that, 'ratio' and 'fief_ratio' are information (decision d-20261204212210-f910, 2026-12-04): the castle village bonus was sized on village goods, and a town's lord also takes its tax and tariffs, which a castle has no match for (day 200 of B5: 0.21 and 0.19). The bonus itself is the village delivery check above (docs/features/fort-production.md step 4)"
+claim = "#1689: after 200 to 250 campaign days the [ClanIncome] line that taom.print_clan_income prints on a day-200 save shows no town at zero gold ('towns_zero_gold'), castle villages with no trade bound at 5 percent or less ('castle_villages_no_trade'), and a 'ratio' (AI clans with castles only against clans with a town) of 1.10 or less. Below that, 'ratio' and 'fief_ratio' are information (decision d-20261204212210-f910, 2026-12-04): the castle village bonus was sized on village goods, and a town's lord also takes its tax and tariffs, which a castle has no match for (day 200 of B5: 0.21 and 0.19). The bonus itself is the taom.print_village_output check above (docs/features/fort-production.md step 4)"

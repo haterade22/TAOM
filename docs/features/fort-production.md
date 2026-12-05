@@ -92,6 +92,7 @@ The Gondor, Isengard and Mordor feats are listed in `taom_spcultures.xml`. Rohan
 | `Main/Features/CulturalFeats/CulturalFeatsService.cs` | `ApplyVillageProductionFeats` |
 | `Main/_Module/ModuleData/configs/fort_production.json` | Config |
 | `Main/Features/FortProduction/Cheats/ClanIncomeCheats.cs`, `ClanIncomeReport.cs` | `taom.print_clan_income` (read-only): the engine reads and the report |
+| `Main/Features/FortProduction/Cheats/VillageOutputCheats.cs`, `VillageOutputReport.cs` | `taom.print_village_output` (read-only): each village's output from the production model, and the report |
 
 ## Dependencies
 
@@ -106,16 +107,25 @@ The Gondor, Isengard and Mordor feats are listed in `taom_spcultures.xml`. Rohan
 - `TAOM.Tests/Features/FortProduction/ProductionFeatDataTests.cs`: the feat ids in `taom_spcultures.xml`, Nurn Farmlands gone, and an XSLT transform check that Rohan gets its feat while Khuzait keeps its vanilla animal feat.
 - `TAOM.Tests/Features/CulturalFeats/VillageProductionClassifierTests.cs`: category id to class.
 - `TAOM.Tests/Features/CulturalFeats/CulturalFeatsServiceTests.cs`: each kingdom feat applies to its classes only, Mordor grain gets the food factor once, factors add.
+- `TAOM.Tests/Features/FortProduction/VillageOutputReportTests.cs`: the off counts and their sum, the value split and the bonus share, medians, cultures, the trade towns and their cap, the filter, non-finite values and the command's wiring. `FortProductionFactorTests.cs`: the castle factor without the engine.
 - `TAOM.Tests/Features/FortProduction/ClanIncomeReportTests.cs`: the group of a clan, medians of odd, even and empty groups, the ratio and its guards, the `[ClanIncome]` line as a whole string in another culture, and the command's binding.
 
 ## How to verify in game
 
 **Preconditions:** a campaign, and a restart after editing the JSON.
 
-1. `taom.print_town_ledger` on a town bound to a garrisoned castle village: the `VillagerDelivery` line should show larger deliveries than a town with only town villages of the same type. Pass: higher per-village output. UNVERIFIED in game.
+1. `taom.print_village_output` (unattended: `run_scenario.py --kind campaign-load --save <save> --days 1 --after-command taom.print_village_output`). Pass: the `output over base` line shows castle villages with the bonus about 0.25 above castle villages without it. Town villages carry other factors (x1.11), so they are no baseline. Passed on 2026-12-05 (run `20261204-231445`, day 100: x1.31 against x1.05, the bonus 10.5 percent of all village output). `taom.print_town_ledger` cannot show this: it has one `VillagerDelivery` total per town and names no village (run `20261204-215637`).
 2. Besiege the castle: its villages' output returns to the base rate while the siege lasts. A person has to look.
 3. Culture page: the four feat names show under their cultures (`Granaries of the South`, `Horse Herds of the Mark`, `Forges of Isengard`, `Forges and Farmlands`). UNVERIFIED that the page lists feats.
 4. An unattended campaign of 200 to 250 days. Pass: no town at zero gold, at most 5 percent of castle villages with no trade bound, and castle-only AI clans' median daily income at most 110 percent of town-owning clans' (an overshoot). Below that the income ratio is information, not a pass line (decision `d-20261204212210-f910`, 2026-12-04). `taom.print_clan_income` prints all three, read-only. On a save of day 200: `python tools/run_scenario.py --kind campaign-load --save <file.sav> --days 1 --command "taom.print_clan_income"` (a `taom.*` command needs `cheat_mode = 1` in `engine_config.txt`), then read the `[ClanIncome]` line in the run's log. It counts the AI clans of a realm, not mercenaries in service or a player's clan. `ratio` uses the clan screen's income (`ClanFinanceModel.CalculateClanIncome` without withdrawals, so no expenses), which also holds the realm's support for a clan under 30,000 gold and the Realms tribute; both follow the clan's gold, not its fiefs. `fief_ratio` uses the fief income alone (tax, tariffs, projects and villages, `RealmsCampaign.FiefIncome`), which is what the castle bonus moves; read both. First run, 2026-12-04, day 200 of a 200-day campaign: `ratio` 0.21 and `fief_ratio` 0.19; no town at zero gold; 3 of 461 castle villages with no trade bound, so it passes. The bonus was sized on village goods, where the median castle reaches 0.95 of the median town, and a town's lord also takes the town's tax and tariffs, which a castle has no match for. No village bonus closes that gap, and the maintainer's order is town above castle, so the economy stays as it is and the testers are asked whether castles feel weak (`docs/reviews/garrison-siege-ai-2026-12-02.md`, "Day 200 of B5").
+
+## Consequences measured
+
+The second and third order effects of the bonus and the traits, two outside consequence ledgers and an A/B pair of runs are in
+[fort-production-consequences-2026-12-05.md](../reviews/fort-production-consequences-2026-12-05.md). In short: the bonus is
+10.5 percent of all village output (11.8 percent more than without it) and adds about 14 percent to what the measured towns pay villagers; no town reached zero gold with
+it on or off; the drain that empties towns is trade (#393), not the bonus; castle-only clans stay at 0.19 of town clans' income.
+No value changed.
 
 ## How to change a feat magnitude
 
@@ -134,6 +144,8 @@ Undo of a feat: remove its `<feat>` line from the culture in `taom_spcultures.xm
 - 2026-12-02: castle village bonus and the four kingdom production feats added; Nurn Farmlands removed.
 - 2026-12-04: `taom.print_clan_income`, which counts the signals of step 4 of "How to verify in game".
 - 2026-12-04: the income ratio of castle-only clans became information, not a pass line: on day 200 it was 0.21, because a castle has no tax or tariffs to match a town's.
+- 2026-12-05: `taom.print_village_output`, which reads each village's output from the production model and splits out the castle bonus; check 1 now uses it.
+- 2026-12-05: check 1 passed (run `20261204-231445`), and an A/B pair with the bonus off (`20261204-231915`) measured its effect on towns and clans; see "Consequences measured".
 
 ## GitHub Issue
 
