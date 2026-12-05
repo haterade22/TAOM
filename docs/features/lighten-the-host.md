@@ -16,8 +16,10 @@ mission closes without ending (a save loaded mid-battle), or at the next start a
   CPU in the frame study, and Character Detail at Very Low removed the clash peak in one run (research
   note `output/taom-mod/perf-research/BIG-BATTLE-PERF-2026-11-29.md`, table row 2 and section 5 item 2).
   For Shadow Type, issue #1103 measured a battle of 462 agents going from 4.26 to 4.01 ms a frame with
-  Static Only (five pairs; more agents: not measured). The gain of the other five options is not
-  measured.
+  Static Only (five pairs). In a battle of 1,947 agents, with the feature on and Host Size 500 in both
+  arms, Static Only against Leave as is took the mean frame from 11.57 to 11.04 ms (-4.5 %, lower in 4
+  of 5 pairs) and the p95 frame from 14.52 to 13.64 ms (-5.9 %, lower in 5 of 5); the render thread
+  went from 7.92 to 7.36 ms. The gain of the other five options is not measured.
 - **Without this feature:** the player either plays every battle at low settings or every big battle
   at a low frame rate.
 
@@ -80,7 +82,9 @@ both `NativeOptions.Apply` and `NativeOptions.ApplyConfigChanges` (and engine sh
 skipped.
 
 For Shadow Type, the engine reads the option again for each frame, so the change is live in a
-running battle (read in native code, not yet seen in the game).
+running battle (read in native code). The 1,947-agent pairs above show it in the game: the feature
+lowers the option after the mission has started, and the render thread of that same battle takes
+6.9 % less time a frame than with Leave as is. A person has not yet looked at the shadows (step 2 below).
 
 **UNVERIFIED:** whether the engine picks each of the other five new values up at once in a running
 battle is native code. `native_decompile.py` could not run on this machine (no Ghidra install). The
@@ -184,6 +188,7 @@ touch it. Note your six options in Options, Graphics before the battle.
 
 - 2026-11-29: first version, by Luiz.
 - 2026-12-03: added Shadow Type as the sixth option (default Leave as is).
+- 2026-12-05: Shadow Type measured in a battle of 1,947 agents (#1103, five pairs).
 
 ## GitHub Issue
 
