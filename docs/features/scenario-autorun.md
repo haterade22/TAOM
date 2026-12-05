@@ -430,7 +430,7 @@ so it needs Mike's word.
    The TAOM log shows `[Check] id=taom.autorun.campaign-load.done result=pass reason=ok`, no `[SaveLoad]` load failure, the staged copy
    is deleted after exit, and `BannerlordConfig.txt` keeps its prior `StopGameOnFocusLost`, playthrough unlock flags and `LatestSaveGameName`.
 
-7. After commands (owed, #1755; `cheat_mode = 1`): `python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 5
+7. After commands (#1755, first run `20261204-215637`; `cheat_mode = 1`): `python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 5
    --after-command "taom.print_town_ledger <town>"`. The log shows `[Autorun][Scenario] command taom.print_town_ledger` after the
    `phase Running` line and before `done reason=ok`, and `commands.txt` in the run folder holds that town's ledger with five days of rows.
 
@@ -454,7 +454,8 @@ run took 432 s of game time, hid three inquiries, closed no event window, and un
   hides it. TAOM's interface tour offer had ended both load runs of the night series (`20261204-015722`, `20261204-015904`) there.
   Not run in the game yet.
 - 2026-12-04: `campaign-new` and `campaign-load` read `after=` rows (`--after-command`, #1755): console commands once when the
-  wanted days are done. Not run in the game yet.
+  wanted days are done. Proved by run `20261204-215637` (a day-80 save, 5 days): the three after commands ran after
+  `phase Running` and before `done reason=ok`, and each town ledger held five days of rows.
 
 ## GitHub Issue
 
