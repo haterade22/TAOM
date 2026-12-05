@@ -983,8 +983,10 @@ the default). No new campaign is needed.
       (a troll battle often ends with `landed=0`; then `taom.troop-roles.rage` says why). A person must see that a troll which the message line names
       leaves its formation, obeys no order, and comes back; and that no troll flees. A siege with gate breakers: `kept_orders=` counts and the breakers go on with the gate.
 
-10. OWED (#1760, `python tools/ingame_verdict.py --issue 1760`): a Custom Battle of over two minutes with heroes on both sides
-    and effects landing (berserkers and archers). `taom.troop-roles.hearten` passes with `wins=`, `cleansed=` and `effects=`
+10. OWED (#1760, `python tools/ingame_verdict.py --issue 1760`): a campaign field battle of over two minutes with lords on
+    both sides and effects landing (berserkers and archers). Only a hero has the commander or captain role
+    (`TroopRoleRuntime.ProfileOf`, `character.IsHero`), and a Custom Battle of the command trial fields none: two `roles_show`
+    runs on 2026-12-05 (`E:/Temp/command-trial-runs/20261205-024311`, `-024837`) wrote `reason=no-sources`. `taom.troop-roles.hearten` passes with `wins=`, `cleansed=` and `effects=`
     above 0. A person checks the "Heartened" line in the feed, the rows that leave the bar and the plate, and a cleared mount's speed.
 
 ## How to give a role an effect
