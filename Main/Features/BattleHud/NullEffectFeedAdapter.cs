@@ -14,4 +14,8 @@ public sealed class NullEffectFeedAdapter : IEffectFeedAdapter
     public void Started(EffectMark mark)
     {
     }
+
+    public void Heartened()
+    {
+    }
 }

@@ -7922,6 +7922,8 @@
 	<string id="taom_troop_trait_hold_block" text="{=taom_troop_trait_hold_block}Steady block: no man's swing breaks his guard; a troll's does" />
 	<string id="taom_troop_trait_hold_block_wall" text="{=taom_troop_trait_hold_block_wall}Steady block: in a shield wall no man's swing breaks his guard; a troll's does" />
 	<string id="taom_troop_trait_frenzy" text="{=taom_troop_trait_frenzy}Frenzy: below {PERCENT}% of his health his swing breaks a guard, but no steady block" />
+	<string id="taom_troop_trait_hearten_side" text="{=taom_troop_trait_hearten_side}Hearten: every {SECONDS} s, a {CHANCE}% chance to clear bad effects from his side" />
+	<string id="taom_troop_trait_hearten_formation" text="{=taom_troop_trait_hearten_formation}Hearten: every {SECONDS} s, a {CHANCE}% chance to clear bad effects from his formation" />
 	<string id="taom_career_battle_hero" text="{=taom_career_battle_hero}Your career adds to your own hits:" />
 	<string id="taom_career_battle_troops" text="{=taom_career_battle_troops}Your career adds to the hits of your party's soldiers:" />
 	<!-- BattleHud -->
@@ -8171,6 +8173,7 @@
 	<string id="taom_effect_feed_suppress" text="{=taom_effect_feed_suppress}Suppressed" />
 	<string id="taom_effect_feed_demoralize" text="{=taom_effect_feed_demoralize}Demoralised" />
 	<string id="taom_effect_feed_unsteady" text="{=taom_effect_feed_unsteady}Unsteadied" />
+	<string id="taom_effect_feed_heartened" text="{=taom_effect_feed_heartened}Heartened" />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- BoardIsSet -->
 	<string id="TAOM_BIS_Hud_ScoresFrom" text="{=TAOM_BIS_Hud_ScoresFrom}Scores Rd {ROUND}" />

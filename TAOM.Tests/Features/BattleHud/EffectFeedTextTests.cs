@@ -46,6 +46,16 @@ public class EffectFeedTextTests
     }
 
     [TestMethod]
+    public void HeartenedLine_ReturnsExpectedKeyAndEnglish()
+    {
+        var textObject = EffectFeedText.HeartenedTextObject();
+
+        Assert.IsNotNull(textObject);
+        Assert.AreEqual("taom_effect_feed_heartened", textObject.GetID());
+        Assert.AreEqual("Heartened", EffectFeedText.HeartenedLine());
+    }
+
+    [TestMethod]
     public void EffectFeedAdapter_DataSourceField_Binds()
     {
         Assert.IsNotNull(EffectFeedAdapter.BindDataSource(), "MissionGauntletKillNotificationSingleplayerUIHandler._dataSource moved: personal effect feed is off");

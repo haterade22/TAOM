@@ -130,7 +130,9 @@ the frame's weight, long words in other languages) and the load time of the pict
 
 When a hit of the player starts a lasting effect on an enemy, the personal combat feed (the lines at the bottom centre of the
 screen where the game reports the player's own hits) gets one line for each effect the hit starts: "Bleed Delivered", "Puncture
-Delivered", "Poison Delivered", "Armour Dented", "Mount Slowed", "Suppressed", "Demoralised" or "Unsteadied". A hit that only
+Delivered", "Poison Delivered", "Armour Dented", "Mount Slowed", "Suppressed", "Demoralised" or "Unsteadied". When a
+leader on the player's side clears bad effects from his men (Hearten, #1760), the feed gets one "Heartened" line for that
+pulse, through `IEffectFeedAdapter.Heartened`. A hit that only
 renews a running effect writes nothing, and
 so does a stun or a knockdown, which the blow itself shows. The line follows the game's option for that feed
 (`BannerlordConfig.ReportPersonalDamage`). `RoleEffectStore` calls `IRoleEffectWorld.EffectStarted` once for each add that
@@ -156,7 +158,7 @@ drain while it runs, also at `EffectLimits.MoraleFloor` (10), where it holds the
 that the engine returns to a man under half his start morale (`CommonAIComponent.OnTickParallel`); it hides it for a man who
 runs or has no morale (`RoleEffectStore.TryHeldFear`, #1748).
 
-Cost: the feed line runs only when the player starts an effect: one search for the handler among the mission's behaviours, one
+Cost: the feed line runs only when the player starts an effect, or when a leader on his side wins a Hearten roll: one search for the handler among the mission's behaviours, one
 `TextObject`, and one item of the engine's feed, which makes the older items fade sooner
 (`SingleplayerPersonalKillFeedWidget.UpdateSpeedModifiers`). The target row runs once a HUD frame while the plate shows: five
 table reads for the man and his mount (`RoleEffectStore.Held`), and one count of the men a drain holds, which is zero in a battle
@@ -184,7 +186,7 @@ long words in other languages) and whether the feed line reads well beside the d
 | `Main/Features/BattleHud/UI/CrosshairRoleLine.cs` | What the plate of the soldier at the crosshair shows, its marks and its place |
 | `Client/Features/BattleHud/UI/CrosshairRolePrefab.cs`, `MissionAgentStatusBattleHudMixin.Crosshair.cs` | That plate's markup in AgentFocus and its values |
 | `Main/Features/BattleHud/UI/TargetFearState.cs` | Which morale drain the plate shows for the target, and its seconds |
-| `Main/Features/BattleHud/IEffectFeedAdapter.cs`, `NullEffectFeedAdapter.cs`, `Client/Features/BattleHud/EffectFeedAdapter.cs` | The feed line when the player starts an effect |
+| `Main/Features/BattleHud/IEffectFeedAdapter.cs`, `NullEffectFeedAdapter.cs`, `Client/Features/BattleHud/EffectFeedAdapter.cs` | The feed line when the player starts an effect, and the Heartened line |
 | `Main/Features/BattleHud/UI/EffectFeedText.cs` | The words of that line for each effect |
 | `Client/Features/BattleHud/Widgets/TaomTroopRoleWidget.cs` | The role picture, with a hold on all role pictures |
 | `Main/Features/BattleHud/UI/EffectBarModel.cs`, `Client/Features/BattleHud/UI/EffectBarRowVM.cs`, `MissionAgentStatusEffectBarMixin.cs`, `BattleHudEffectBarPrefab.cs` | The effect bar of the player |
@@ -244,8 +246,8 @@ long words in other languages) and whether the feed line reads well beside the d
    colours on a dark track, with the centre, rims, leaf and ammo capsule unchanged. Pick Default:
    the stone rings come back as in step 1.
 8. The effect bar, the company marks and the crosshair plate, without a person at the keys:
-   `python tools/run_command_trial.py --steps roles_show` fights one battle with the hero in the
-   line and saves six pictures ([the show step](troop-roles.md#the-thousand-soldier-steps-frame-time)).
+   `python tools/run_command_trial.py --steps roles_show` fights one battle with the hero charging
+   alone and saves six pictures ([the show step](troop-roles.md#the-thousand-soldier-steps-frame-time)).
    The step line says what he held. Whether the pictures look right is seen by a person only.
 9. The feed line and the target's effects (#1746): in a custom battle, play a character of the orc, goblin or pale Uruk race.
    His race's row in `troop_roles.json` gives his melee hits Demoralised and his missiles Poison (`TroopRoleResolver.ResolveHero`
@@ -275,6 +277,8 @@ long words in other languages) and whether the feed line reads well beside the d
 - 2026-12-03: the effect bar of the player and the role plate at the crosshair (#1722).
 - 2026-12-04: a feed line when the player's hit starts a lasting effect, and the target's effects on the crosshair plate (#1746).
 - 2026-12-04: Suppressed and Demoralised on the crosshair plate (#1748).
+- 2026-12-05: a "Heartened" feed line when a leader on the player's side clears bad effects from his men (#1760,
+  [role-effects.md](role-effects.md#hearten-1760)).
 
 ## GitHub Issue
 

@@ -11127,6 +11127,9 @@
     <string id="TAOM_BIS_Hud_Stones" text="Stones" />
     <string id="TAOM_BIS_Hud_RoundShort" text="(Rd {ROUND})" />
     <string id="TAOM_BIS_Hud_Army" text="Army" />
+    <string id="taom_troop_trait_hearten_side" text="Hearten: every {SECONDS} s, a {CHANCE}% chance to clear bad effects from his side" />
+    <string id="taom_troop_trait_hearten_formation" text="Hearten: every {SECONDS} s, a {CHANCE}% chance to clear bad effects from his formation" />
+    <string id="taom_effect_feed_heartened" text="Heartened" />
     <string id="TAOM_BIS_Strip_CallsLabel" text="Calls" />
     <string id="TAOM_BIS_Strip_Armed" text="Armed" />
     <string id="TAOM_BIS_Strip_ZeroLeft" text="0 left" />

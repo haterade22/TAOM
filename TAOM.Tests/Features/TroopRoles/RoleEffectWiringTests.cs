@@ -303,7 +303,8 @@ public class RoleEffectWiringTests
         StringAssert.Contains(runnerBody, "_runtime.EffectFeed.Started(mark);");
 
         var adapter = Source("Client/Features/BattleHud/EffectFeedAdapter.cs");
-        var started = Body(adapter, "public void Started(");
+        StringAssert.Contains(adapter, "public void Started(EffectMark mark) => Send(mark, heartened: false);");
+        var started = Body(adapter, "private void Send(");
         var latch = started.IndexOf("if (_faulted || dataSource == null)", System.StringComparison.Ordinal);
         var open = started.IndexOf("try", System.StringComparison.Ordinal);
         var option = started.IndexOf("if (!BannerlordConfig.ReportPersonalDamage)", System.StringComparison.Ordinal);

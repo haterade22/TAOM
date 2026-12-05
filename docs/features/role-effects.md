@@ -37,6 +37,7 @@ loses one without code.
 | Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops (shut out on a foot soldier in a Shield Wall with a shield, #1719) | 1.5 morale a second more | 4.5 a second | 6 |
 | Slow (`slow`) | `spear` and `pike` | a melee hit or a missile that wounds a rider or his mount | 30 percent of the mount's speed more | 45 percent | 5 |
 | Slow, harried | `skirmisher` and `mounted_skirmisher` | as above | 30 percent | 30 percent | 4 |
+| Hearten (`hearten`), a cure | `commander` 5 percent for his side, `captain` 8 percent for his formation ([below](#hearten-1760)) | a roll every 30 s | clears 1, 2 or all bad effects of each man in reach | n/a | n/a |
 | Demoralize (`demoralize`) | the races `orc`, `goblin`, `pale_uruk`, `uruk`, `uruk_hai`, `dg_uruk`, and the two troops of the race `berserker` | a melee hit that takes health | 1 morale a second more | 4 a second | 6 |
 
 The troop counts are of 2026-12-02 (`crossbowman` counted 2026-12-03): functions from `troop_roles_generated.json`, weapons from the duel
@@ -554,6 +555,31 @@ horse.
 - **The line.** `charges_held=` on the check line `taom.troop-roles.shield` counts the charges that it took out of
   Branch A, whatever Branch B then says. It is no part of the check's pass rule.
 
+## Hearten (#1760)
+
+A leader can clear the bad effects off his men. The maintainer asked for it on 2026-12-05 and chose the name: the ability is
+Hearten, and the feed line is Heartened.
+
+- **Who and how far.** The general of a side (role `commander`) rolls for every man of his side; every other hero (role
+  `captain`) rolls for every man of the formation he is in, himself included, and of each formation he captains. The second
+  part is for the player: in an army he does not lead, the engine puts him in the general's formation but makes him captain
+  of his own troops (`GeneralsAndCaptainsAssignmentLogic.OnDeploymentFinished`). The data is the `hearten` row of each
+  function in `troop_roles.json` ([troop-roles.md](troop-roles.md#hearten-1760)).
+- **When.** Each living leader rolls once every 30 s: 5 % for a commander, 8 % for a captain. The first roll comes a full
+  30 s after the battle starts, plus 0 to 2.25 s of stagger (one of ten 0.25 s steps), so the leaders do not all roll in one
+  frame. A panicked leader skips his roll. A captain with no formation does not roll and is not counted.
+- **Co-op.** Each peer rolls for each leader on its own and clears only the men it owns, so the rate for each man is the
+  rate of a single-player battle, but one win is not one event for the whole side. Whether a leader that another peer
+  runs has a `CommonAIComponent` here (and so can be seen as panicked) is UNVERIFIED.
+- **What it removes.** On a win, one draw for the pulse picks 1 (60 %), 2 (30 %) or all (10 %) effects, and each man in reach
+  loses that many of his bad effects, picked at random. The six kinds: the wound (Bleed and Puncture share it), Poison, Armour
+  Dented, Mount Slowed, the morale drain (Suppressed and Demoralised share it) and Unsteadied. Health and morale already lost
+  stay lost: Hearten ends effects and heals nothing. A man cleared of Unsteadied keeps its 4 s calm, so a rider cannot shake
+  him again at once. A mount cleared of its slow gets its speed back at the next stat rebuild.
+- **What the player sees.** The effect bar and the crosshair plate drop a cleared row on the next frame. A winning pulse of a
+  leader on the player's side that cleared at least one man writes "Heartened" once in the personal combat feed.
+- **The line.** `taom.troop-roles.hearten` with `sources= rolls= wins= cleansed= effects=`; `tools/ingame_checks/1760.toml`.
+
 ## Architecture
 
 ### Design Challenge
@@ -957,6 +983,12 @@ the default). No new campaign is needed.
       (a troll battle often ends with `landed=0`; then `taom.troop-roles.rage` says why). A person must see that a troll which the message line names
       leaves its formation, obeys no order, and comes back; and that no troll flees. A siege with gate breakers: `kept_orders=` counts and the breakers go on with the gate.
 
+10. OWED (#1760, `python tools/ingame_verdict.py --issue 1760`): a campaign field battle of over two minutes with lords on
+    both sides and effects landing (berserkers and archers). Only a hero has the commander or captain role
+    (`TroopRoleRuntime.ProfileOf`, `character.IsHero`), and a Custom Battle of the command trial fields none: two `roles_show`
+    runs on 2026-12-05 (`E:/Temp/command-trial-runs/20261205-024311`, `-024837`) wrote `reason=no-sources`. `taom.troop-roles.hearten` passes with `wins=`, `cleansed=` and `effects=`
+    above 0. A person checks the "Heartened" line in the feed, the rows that leave the bar and the plate, and a cleared mount's speed.
+
 ## How to give a role an effect
 
 1. Add the `bleed`, `puncture`, `sunder`, `stun`, `suppress`, `demoralize` or `slow` row to the function (or the race or troop override) in
@@ -979,6 +1011,8 @@ the default). No new campaign is needed.
 
 ## Changelog
 
+- 2026-12-05 (#1760), on the maintainer's words: Hearten. Commanders and captains may clear bad effects from their side or
+  formation ("Hearten (#1760)"), with the feed line Heartened and the check line `taom.troop-roles.hearten`. Not played yet.
 - 2026-12-04 (#1735): `weaker=` on `taom.troop-roles.charged` counts only a melee call that struck an agent, as the damage line does
   ([troop-roles.md](troop-roles.md)).
 - 2026-12-04 (#1737 to #1740): #1690, #1719 and #1727 closed. Their four checks that no battle had reached moved to one issue each, with its own manifest:

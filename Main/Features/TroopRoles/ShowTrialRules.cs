@@ -159,6 +159,18 @@ internal static class ShowTrialRules
         return best;
     }
 
+    /// <summary>The place in <paramref name="formations"/> of the last regular formation with no man (Index, Units), where the hero charges alone so the enemy reaches him and not the front rank of a big formation; -1 when every regular one holds men. The engine puts each first-spawned man in the slot of his troop class, so any empty slot is free; the last is chosen.</summary>
+    internal static int LoneFormation(IReadOnlyList<(int Index, int Units)> formations, int regularFormations)
+    {
+        for (var i = formations.Count - 1; i >= 0; i--)
+        {
+            if (formations[i].Index < regularFormations && formations[i].Units == 0)
+                return i;
+        }
+
+        return -1;
+    }
+
     /// <summary>Chooses the soldier to look at in the look phase: keeps <paramref name="currentIndex"/> for at least <see cref="LookHoldSeconds"/> while alive and within <see cref="LookKeepMetres"/>, else nearest enemy within <see cref="LookNearMetres"/>, else nearest friend within <see cref="LookNearMetres"/>, else nearest enemy, else -1.</summary>
     internal static int ChooseLookTarget(IReadOnlyList<ShowCandidate> candidates, int currentIndex, float keptSeconds)
     {

@@ -1782,3 +1782,15 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_effect_feed_suppress` | Suppressed | The player's missile drains the enemy's morale for a few seconds |
 | `taom_effect_feed_demoralize` | Demoralised | The player's melee blow drains the enemy's morale for a few seconds |
 | `taom_effect_feed_unsteady` | Unsteadied | The player's charge or blow from the saddle shook a man on foot: for a few seconds he fears more and hits weaker |
+
+## Hearten (#1760)
+
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- `{SECONDS}` and `{CHANCE}` are whole numbers. Keep the name Hearten and the line Heartened as one word each.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_effect_feed_heartened` | Heartened | A line in the personal combat feed at the bottom centre of the battle screen: a leader on the player's side cleared bad effects from his men |
+| `taom_troop_trait_hearten_side` | Hearten: every {SECONDS} s, a {CHANCE}% chance to clear bad effects from his side | A trait line under "Role" for a general: his whole side |
+| `taom_troop_trait_hearten_formation` | Hearten: every {SECONDS} s, a {CHANCE}% chance to clear bad effects from his formation | A trait line under "Role" for a captain: the formation he is in |

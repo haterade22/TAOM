@@ -13,7 +13,7 @@ internal partial interface ICommandTrialHost
     /// <summary>Writes the main agent's health. An agent write: call right after the in-mission-tick marker.</summary>
     void ShowHealHero(float health);
 
-    /// <summary>Puts a main agent who stands in no formation, or in the general's own one as after the deployment, into the largest formation of foot soldiers of his team. An agent write: call right after the in-mission-tick marker.</summary>
+    /// <summary>Puts a main agent who stands in no formation, or in the general's own one as after the deployment, into an empty regular formation of his team, off AI control and charging, so he meets the enemy himself; into the largest formation of foot soldiers when none is empty. An agent write: call right after the in-mission-tick marker.</summary>
     void ShowEnsureHeroFootFormation();
 
     /// <summary>Hands the main agent to the AI through <c>ISeatHeroAdapter.BeginFighting</c>, which also wakes him from the pause of the deployment, and raises the Seat's own flag, so he does not panic. Null, or why it was refused. An agent write: call right after the in-mission-tick marker.</summary>

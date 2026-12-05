@@ -211,6 +211,24 @@ public sealed class TroopRoleSnapshot
 
     public bool RallyStoodDown { get; set; }
 
+    /// <summary>Distinct leaders with hearten registered this mission (#1760).</summary>
+    public long HeartenSources { get; set; }
+
+    /// <summary>Hearten rolls drawn by living leaders this mission (#1760).</summary>
+    public long HeartenRolls { get; set; }
+
+    /// <summary>Hearten rolls that won (#1760).</summary>
+    public long HeartenWins { get; set; }
+
+    /// <summary>Soldier cleanses that removed at least one bad effect (#1760).</summary>
+    public long HeartenCleansed { get; set; }
+
+    /// <summary>Total bad effect slots removed by hearten (#1760).</summary>
+    public long HeartenEffectsRemoved { get; set; }
+
+    /// <summary>The hearten runner threw and stopped for the mission (#1760).</summary>
+    public bool HeartenStoodDown { get; set; }
+
     /// <summary>Aura sources (#1652 slice 7) that are not plain rally rows: a soldier with an aura row of his own, or a banner bearer, counted once however often he took a standard up.</summary>
     public long AuraSources { get; set; }
 

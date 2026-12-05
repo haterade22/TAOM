@@ -66,7 +66,6 @@ public class ShowTrialWiringTests
 
     [DataTestMethod]
     [DataRow("public void ShowHealHero(float health)", "ShowHealHero", "hero.Health = health;")]
-    [DataRow("public void ShowEnsureHeroFootFormation()", "ShowEnsureHeroFootFormation", "hero.Formation = formations[best];")]
     [DataRow("public string? ShowBeginHeroFight()", "ShowBeginHeroFight", "Hero.BeginFighting()")]
     [DataRow("public void ShowEndHeroFight()", "ShowEndHeroFight", "Hero.EndFighting();")]
     public void EveryAgentWrite_IsMarkedInItsOwnMethod_BeforeIt(string signature, string name, string write)
@@ -78,7 +77,10 @@ public class ShowTrialWiringTests
     public void TheFootFormation_AsksThePureRules_WithTheEnginesBorder()
     {
         InOrder(BodyAfter("public void ShowEnsureHeroFootFormation()"), "!ShowTrialRules.NeedsFootFormation((int?)hero.Formation?.FormationIndex, (int)FormationClass.NumberOfRegularFormations)",
-            "ShowTrialRules.LargestFootFormation(", "(int)FormationClass.NumberOfRegularFormations);", "if (best < 0)");
+            "ShowTrialRules.LoneFormation(formations.Select(f => ((int)f.FormationIndex, f.CountOfUnits)).ToList(), (int)FormationClass.NumberOfRegularFormations);", "if (lone >= 0)",
+            "NoteWrite(\"CommandTrialHost.ShowEnsureHeroFootFormation\");", "hero.Formation = alone;", "alone.SetControlledByAI(false);", "alone.SetMovementOrder(MovementOrder.MovementOrderCharge);", "return;",
+            "ShowTrialRules.LargestFootFormation(", "(int)FormationClass.NumberOfRegularFormations);", "if (best < 0)",
+            "NoteWrite(\"CommandTrialHost.ShowEnsureHeroFootFormation\");", "hero.Formation = formations[best];");
     }
 
     [TestMethod]

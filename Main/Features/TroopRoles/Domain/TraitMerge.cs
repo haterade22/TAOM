@@ -53,6 +53,7 @@ public static class TraitMerge
                 : new TerrorRow { Percent = Scaled(first?.Terror?.Percent, firstFactor) + Scaled(second?.Terror?.Percent, secondFactor) },
             Fearless = first?.Fearless == null && second?.Fearless == null ? (bool?)null : first?.Fearless == true || second?.Fearless == true,
             Reckless = RecklessOf(first?.Reckless, firstFactor, second?.Reckless, secondFactor),
+            Hearten = HeartenOf(first?.Hearten, firstFactor, second?.Hearten, secondFactor),
         };
 
     /// <summary>The traits the override names replace the base's whole; the rest of the base stays.</summary>
@@ -95,6 +96,7 @@ public static class TraitMerge
                 Terror = overrides.Terror ?? baseSet.Terror,
                 Fearless = overrides.Fearless ?? baseSet.Fearless,
                 Reckless = overrides.Reckless ?? baseSet.Reckless,
+                Hearten = overrides.Hearten ?? baseSet.Hearten,
             };
 
     private static ChargeImpactRow? Charge(ChargeImpactRow? a, float aFactor, ChargeImpactRow? b, float bFactor)
@@ -313,6 +315,23 @@ public static class TraitMerge
                 MaxSeconds = Math.Max(a?.MaxSeconds ?? 0f, b?.MaxSeconds ?? 0f),
                 CalmSeconds = Math.Max(a?.CalmSeconds ?? 0f, b?.CalmSeconds ?? 0f),
             };
+
+    /// <summary>Only the chance of hearten (#1760) scales by its side's factor (held to <see cref="EffectLimits.HeartenChanceMax"/> in the builder); interval, reach and shares never scale, and the second side's stand.</summary>
+    private static HeartenRow? HeartenOf(HeartenRow? a, float aFactor, HeartenRow? b, float bFactor)
+    {
+        if (a == null && b == null)
+            return null;
+        var shape = b ?? a!;
+        return new HeartenRow
+        {
+            Chance = Scaled(a?.Chance, aFactor) + Scaled(b?.Chance, bFactor),
+            IntervalSeconds = shape.IntervalSeconds,
+            Reach = shape.Reach,
+            OneShare = shape.OneShare,
+            TwoShare = shape.TwoShare,
+            AllShare = shape.AllShare,
+        };
+    }
 
     /// <summary>The percent and the chance add, each scaled by its side's factor (the builder holds the chance to one); the speeds are never scaled, and the second side's stand, as a charge's do.</summary>
     private static SetSpearRow? SetSpearOf(SetSpearRow? a, float aFactor, SetSpearRow? b, float bFactor)

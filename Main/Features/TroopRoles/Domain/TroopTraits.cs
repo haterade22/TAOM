@@ -227,6 +227,9 @@ public sealed class TroopTraits
     /// <summary>Reckless kill morale gain and rage parameters for a fearless beast; null for nearly every troop.</summary>
     public RecklessTrait? Reckless { get; init; }
 
+    /// <summary>Hearten (#1760): a leader's periodic chance to cleanse bad role effects from his formation or side; null for nearly every troop.</summary>
+    public HeartenTrait? Hearten { get; init; }
+
     public MightTrait? Might { get; init; }
 
     public ResistTrait? Resist { get; init; }
@@ -316,7 +319,7 @@ public sealed class TroopTraits
 
     /// <summary>True when no trait does anything; <see cref="TroopTraitsBuilder"/> then returns <see cref="None"/>.</summary>
     public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HoldsBlock || Frenzy != null || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null || Marksman != null
-        || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f || HasMeleeEffect || Stun != null || Suppress != null || Wheels != null || ChargeDefence != null || TerrorPercent > 0f || Fearless || Reckless != null);
+        || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f || HasMeleeEffect || Stun != null || Suppress != null || Wheels != null || ChargeDefence != null || TerrorPercent > 0f || Fearless || Reckless != null || Hearten != null);
 
     private static readonly Func<DynamicRule, bool> MightRules = rule => rule.Might != null;
 

@@ -177,6 +177,15 @@ public class ShowTrialRulesTests
         Assert.AreEqual(1, ShowTrialRules.LargestFootFormation(new[] { (8, 90), (5, 10) }, 8), "a special formation never counts");
     }
 
+    [TestMethod]
+    public void LoneFormation_IsTheLastEmptyRegularOne()
+    {
+        Assert.AreEqual(-1, ShowTrialRules.LoneFormation(Array.Empty<(int, int)>(), 8));
+        Assert.AreEqual(-1, ShowTrialRules.LoneFormation(new[] { (0, 20), (1, 5) }, 8), "every regular formation holds men");
+        Assert.AreEqual(3, ShowTrialRules.LoneFormation(new[] { (0, 20), (1, 0), (2, 5), (7, 0), (8, 0) }, 8), "the last empty one, never a special one");
+        Assert.AreEqual(1, ShowTrialRules.LoneFormation(new[] { (0, 20), (1, 0), (2, 5) }, 8));
+    }
+
     // ---- look target selection and hysteresis ----
 
     [TestMethod]

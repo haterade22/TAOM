@@ -2311,3 +2311,9 @@ The end of a rage took the beast off the list first and then gave its group flag
 - **Why missed:** the fix lived only as comments in `LongDefeatMissionLauncher.cs:94-96` and `StoryMissionLauncher.cs:75-77`, and the board's launcher has the shape of `FordsMissionLauncher`, which binds nothing to Tab and keeps the default.
 - **Prevent:** a launcher keeps the mission `OpenNew` returns and states the friendly flag. Before a mode binds a key, read the engine's binding of that key in `GenericGameKeyContext` and what the mission does with it. Pin the flag with a test (`BoardMissionLauncherTests`).
 - **Source:** [rca-board-is-set-2026-12-04.md](../rca-board-is-set-2026-12-04.md) F2.
+
+### The player who does not lead the army stands in the general's formation (Hearten, #1760, 2026-12-05)
+A captain's Hearten walked `leader.Formation`. In an army that an AI lord leads, the engine first makes the player captain of the formation he leads (`AssignPlayerRoleInTeamMissionController.AssignSergeant`, `formationToLead.Captain = sergeant`) and then, at the end of deployment, moves his body into the general's formation (`GeneralsAndCaptainsAssignmentLogic.OnDeploymentFinished`, `initialPlayerAgent.Formation = playerTeam.GetFormation(FormationClass.NumberOfRegularFormations)`). His Hearten reached only the general and himself.
+- **Why missed:** the design read "the formation he is in" as "the formation he leads"; for an AI captain they are the same (`OnCaptainAssignedToFormation` moves him in).
+- **Prevent:** for "the men this leader commands", read `Formation.Captain == leader` (and `PlayerOwner` where the player's order controller counts), not `leader.Formation`.
+- **Source:** `Main/Features/TroopRoles/Hooks/HeartenRunner.cs` (`InReach`); the engine behaviour lens of the #1760 deep review.

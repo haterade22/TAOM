@@ -3916,6 +3916,46 @@ class BoardBandManifestTests(BoardIsSetManifestTests):
         return self.t.run(["--issue", "1751"])
 
 
+class Claims1760Tests(unittest.TestCase):
+    """The real #1760 manifest against the hearten check line written by TroopRoleChecks.Hearten (#1760)."""
+
+    CHECK_ID = "taom.troop-roles.hearten"
+
+    def setUp(self):
+        self.check = iv.load_manifest(TOOLS / "ingame_checks" / "1760.toml", 1760).checks[0]
+        checks_src = (REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs").read_text(encoding="utf-8")
+        self.assertIn(f'HeartenId = "{self.CHECK_ID}"', checks_src)
+        self.assertIn('"sources={0} rolls={1} wins={2} cleansed={3} effects={4}"', checks_src)
+        runner_src = (REPO / "Main" / "Features" / "TroopRoles" / "Hooks" / "HeartenRunner.cs").read_text(encoding="utf-8")
+        self.assertIn("[TroopRoles] hearten stands down for this mission", runner_src)
+
+    def line(self, result, detail):
+        return f"[2026-12-05 02:00:00] [INFO] [Check] id={self.CHECK_ID} result={result} {detail}"
+
+    def verdict(self, rows):
+        return iv.judge_segment(self.check, [(None, i + 1, row) for i, row in enumerate(rows)], []).verdict
+
+    def test_a_cleansing_battle_passes(self):
+        self.assertEqual(self.verdict([self.line("pass", "sources=4 rolls=12 wins=2 cleansed=5 effects=8")]), iv.PASS)
+
+    def test_a_fail_line_fails(self):
+        self.assertEqual(self.verdict([self.line("fail", "reason=stood-down sources=4 rolls=1 wins=0 cleansed=0 effects=0")]), iv.FAIL)
+
+    def test_a_stand_down_log_line_fails(self):
+        stood = "[2026-12-05 02:00:01] [ERROR] [TroopRoles] hearten stands down for this mission after NullReferenceException: x"
+        rows = [self.line("pass", "sources=4 rolls=12 wins=2 cleansed=5 effects=8"), stood]
+        self.assertEqual(self.verdict(rows), iv.FAIL)
+
+    def test_an_impossible_count_fails(self):
+        self.assertEqual(self.verdict([self.line("fail", "sources=4 rolls=1 wins=3 cleansed=5 effects=8")]), iv.FAIL)
+
+    def test_none_cleansed_skip_is_not_reached(self):
+        self.assertEqual(self.verdict([self.line("skip", "reason=none-cleansed sources=4 rolls=12 wins=1 cleansed=0 effects=0")]), iv.NOT_REACHED)
+
+    def test_no_line_is_not_reached(self):
+        self.assertEqual(self.verdict([]), iv.NOT_REACHED)
+
+
 class BoardPlateManifestTests(BoardIsSetManifestTests):
     """The real #1762 manifest judges the same [Check] line as #1721, so the same fixtures prove it: a match played on a build with the new squad plate."""
 

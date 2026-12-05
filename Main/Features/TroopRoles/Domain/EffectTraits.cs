@@ -92,6 +92,13 @@ public static class EffectLimits
     public const float RecklessMaxSecondsMax = 60f;
 
     public const float RecklessCalmSecondsMax = 120f;
+
+    /// <summary>Limits for a leader's hearten trait (#1760).</summary>
+    public const float HeartenChanceMax = 0.5f;
+
+    public const float HeartenMinIntervalSeconds = 1f;
+
+    public const float HeartenMaxIntervalSeconds = 120f;
 }
 
 /// <summary>What kind of hit entered the effect inbox: a melee blow, a missile that wounded, or a missile a shield stopped.</summary>

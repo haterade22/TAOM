@@ -55,6 +55,7 @@ public static class TroopTraitsBuilder
             TerrorPercent = set.Terror == null ? 0f : Bound(set.Terror.Percent, 0f, TraitValidator.TerrorMax),
             Fearless = set.Fearless == true,
             Reckless = BuildReckless(set.Reckless),
+            Hearten = BuildHearten(set.Hearten),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             HoldsBlock = set.HoldBlock == true,
@@ -275,6 +276,27 @@ public static class TroopTraitsBuilder
         var maxSeconds = float.IsNaN(row.MaxSeconds) ? seconds : Math.Max(seconds, Math.Min(EffectLimits.RecklessMaxSecondsMax, row.MaxSeconds));
         var calmSeconds = Bound(row.CalmSeconds, 0f, EffectLimits.RecklessCalmSecondsMax);
         return new RecklessTrait(killMorale, chance, seconds, killSeconds, maxSeconds, calmSeconds, damage, swing);
+    }
+
+    /// <summary>The hearten trait of a merged row (#1760): chance held to <see cref="EffectLimits.HeartenChanceMax"/>; returns null when any defining field is invalid.</summary>
+    private static bool IsShare(float value) => value >= 0f && value <= 1f;
+
+    internal static HeartenTrait? BuildHearten(HeartenRow? row)
+    {
+        if (row == null)
+            return null;
+        var chance = Bound(row.Chance, 0f, EffectLimits.HeartenChanceMax);
+        if (!(chance > 0f))
+            return null;
+        if (float.IsNaN(row.IntervalSeconds) || float.IsInfinity(row.IntervalSeconds)
+            || row.IntervalSeconds < EffectLimits.HeartenMinIntervalSeconds || row.IntervalSeconds > EffectLimits.HeartenMaxIntervalSeconds)
+            return null;
+        if (!HeartenRules.TryParseReach(row.Reach, out var reach))
+            return null;
+        if (!IsShare(row.OneShare) || !IsShare(row.TwoShare) || !IsShare(row.AllShare)
+            || Math.Abs(row.OneShare + row.TwoShare + row.AllShare - 1f) > 0.001f)
+            return null;
+        return new HeartenTrait(chance, row.IntervalSeconds, reach, row.OneShare, row.TwoShare, row.AllShare);
     }
 
     private static float Speed(float value, float fallback) => float.IsNaN(value) ? fallback : Math.Max(0f, Math.Min(SpearLimits.SpeedMax, value));
