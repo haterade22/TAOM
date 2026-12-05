@@ -4,7 +4,7 @@
 
 A save can leave out the links between factions that hold no information. A fresh campaign has about 44,000 of them, 22 % of the saved bytes and 25 % of the saved objects. The map stands still while a save is serialized, so fewer objects mean a shorter stop.
 
-**The filter is off in the build.** `SaveSlimmingService.FilterEverySaveInThisBuild` is `false` until the game run below has proved it. Only `taom.save_probe` filters, and only its own files.
+**The filter is off in the build.** `SaveSlimmingService.FilterEverySaveInThisBuild` is `false`. Only `taom.save_probe` filters, and only its own files. The compare passed on day 3 of a new campaign (21.6 % shorter) and failed on a day-200 save (13.4 %, the gate is 15 %), so the filter does not ship (2026-12-04, "Known Limitations").
 
 ## Why This Exists
 
@@ -126,11 +126,11 @@ One different checksum, or less than 15 %, and the filter does not ship. When it
 
 ## Known Limitations
 
-- **The gain falls in a long campaign.** When a clan joins a kingdom, the engine stamps the peace date on every neutral link of that clan (`ChangeKingdomAction.cs:39-42`, `FactionHelper.cs:386-409`, `StanceLink.cs:486-490`), about 300 links for each join. A stamped link is not empty and stays in the save. How many links are still empty on day 100 or 400 is not measured: read `left_out` there before the filter ships.
+- **The gain falls in a long campaign.** When a clan joins a kingdom, the engine stamps the peace date on every neutral link of that clan (`ChangeKingdomAction.cs:39-42`, `FactionHelper.cs:386-409`, `StanceLink.cs:486-490`), about 300 links for each join. A stamped link is not empty and stays in the save. Measured on 2026-12-04 with `taom.save_probe 1 d200 compare keep` on a day-200 save (run `20261204-190200`, build 3b904e038): `left_out=38983 kept=4460`, so 90 % of the links were still empty. The rest of the save grew more: 215,066 objects against 192,862 on day 3, so the left-out links were 18 % of the objects, not 22 %. The save took 2,610 ms full and 2,261 ms slim (the engine's `SaveContext::Save completed in` lines: 2.61 s and 2.238 s), 13.4 % shorter, and the file shrank from 161.6 MB to 134.9 MB. The war-state checksums of the two saves were equal. The check failed the 15 % gate, so the filter stays off.
 - **Diplomacy-model toggle changes across save and load.** The engine makes a missing stance link from what its diplomacy model answers at load (`FactionManager.GetStanceLinkInternal`). A save made with the War of the Ring switch off and loaded with it on can turn a left-out neutral pair of a pledged realm into a war. This matters only when the filter is on.
 - A filtered single player save that is later hosted in Coop is not tested. Coop replaces `GetStanceLinkInternal` and sends a message for each link it makes.
 - In a scenario run the engine writes the config file after each save, while the run holds the "stop game on focus lost" setting at off. The run puts the setting back at its end; a game that dies between the two leaves it off.
-- The filter's own time (about 44,000 questions to the diplomacy model) and the checksum's are logged, not yet measured in a game.
+- The filter's own time (about 44,000 questions to the diplomacy model) and the checksum's: 11 ms and 12 ms on the day-200 save.
 
 ## Performance
 
@@ -139,6 +139,7 @@ The filter runs once for each save, on the game thread, and allocates one table 
 ## Changelog
 
 - 2026-12-03: built, off in the build (#1713).
+- 2026-12-04: the day-200 compare failed the 15 % gate (13.4 %); the filter stays off (#1713).
 
 ## GitHub Issue
 
