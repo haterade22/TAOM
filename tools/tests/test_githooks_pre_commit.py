@@ -322,8 +322,9 @@ class DocBudgetGate(RepoCase):
 
     def test_each_surface_the_claude_gate_watches_runs_the_linter(self):
         for rel in ("AGENTS.md", "docs/ai-includes/orientation.md", "docs/features/a.md",
-                    "docs/reviews/rca-x-2026-11-03.md", ".claude/rules/a.md",
-                    ".claude/pinned-game-version.txt", "Main/_Module/ModuleData/a.json",
+                    "docs/reviews/rca-x-2026-11-03.md", "docs/reviews/lessons/a.md",
+                    ".claude/rules/a.md", ".claude/pinned-game-version.txt",
+                    "Main/_Module/ModuleData/a.json",
                     "docs/reference/taleworlds-api-snapshot/a.md"):
             with self.subTest(rel=rel):
                 self.forget_runs()

@@ -1,6 +1,6 @@
 # Lessons — Misc
 
-> Category file of the master lessons record — index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Misc lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record; index and house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Misc lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### A working reference implementation is the least informative thing in the room
 Every wrong turn in the mumakil crew platform traces to one assumption: the elephant's howdah works, so the howdah's mechanism works. It was treated as proven design when it was a hack inside its envelope. The howdah is 3.2 m up, scale 1.0, one deck, two archers. The mumakil is 9 to 13.8 m, scale 3.0, three decks, eight archers. **Every one of those differences produced a defect**, and the clone inherited no rules for any of them because none existed. The previous day's RCA had already named this pattern and written the preventive action, and it still was not applied, because it read as being about geometry when it was equally about mechanism: the howdah's teleport is not a smaller version of what the mumakil needs, it is a different thing that resembles it.

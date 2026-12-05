@@ -1,6 +1,6 @@
 ﻿# Lessons — Localization & UI
 
-> Category file of the master lessons record — index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Localization & UI lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record; index and house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Localization & UI lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### Any `[GameStateScreen]` class MUST implement `IGameStateListener`
 A class decorated with `[GameStateScreen(typeof(XxxState))]` must implement `IGameStateListener` or it NREs on open. Without it, `GameStateScreenManager.OnCreateState()` registers null as the listener via `(IGameStateListener)(object)((val is IGameStateListener) ? val : null)`, causing an NRE in `GameState.HandleInitialize()`. Always add `IGameStateListener` with empty `OnInitialize()`/`OnFinalize()`/`OnActivate()`/`OnDeactivate()` methods.

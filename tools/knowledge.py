@@ -26,6 +26,7 @@ Usage (from any folder):
                                                       when the commit can change the verdict (see `staged_matters`)
   python tools/knowledge.py for <path> [<path> ...]   the entries whose triggers match these files
   python tools/knowledge.py find <word> [<word> ...]  the entries, procedures and task-table rows with these words
+  python tools/knowledge.py lessons <word> [<word> ...]  the lessons in docs/reviews/lessons that hold every word
   python tools/knowledge.py show <id>                 one entry
   python tools/knowledge.py brief --paths <p> ... --task <phrase> ...  the block for a subagent's spawn brief
   python tools/knowledge.py debt [--json]             counts by area and level; the entries that do not act yet
@@ -81,6 +82,9 @@ SOURCE_KINDS = ("lesson", "teardown", "adopt", "issue", "maintainer")
 LINE_MAX = 220
 TITLE_MAX = 100
 BRIEF_MAX = 12
+LESSONS_MAX = 15
+PREVENT_MAX = 200
+_PREVENT_RE = re.compile(r"^\s*(?:[-*]\s+)?\*\*Prevent:\*\*\s*(.*)$")
 ID_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 ID_MAX = 60
 GLOB_CHARS_RE = re.compile(r"[a-z0-9/_.*-]+")
@@ -930,6 +934,71 @@ def find_procedures(root: Path, words: list) -> tuple:
             [(cell, targets) for _, cell, targets in sorted(rows, key=lambda t: (t[0], t[1]))])
 
 
+def _lesson_entries(root: Path) -> list:
+    """(repo-relative path, line number, title, body lines) for each `### ` entry in docs/reviews/lessons/*.md."""
+    folder = Path(root) / LESSONS_REL
+    if not folder.is_dir():
+        return []
+    entries = []
+    for path in sorted(folder.glob("*.md")):
+        if not path.is_file():
+            continue
+        rel = "%s/%s" % (LESSONS_REL, path.name)
+        current, fence = None, None
+        for lineno, line in enumerate(read_text(path).split("\n"), start=1):
+            marker = re.match(r"\s*(`{3,}|~{3,})", line)
+            if marker and fence is None:
+                fence = marker.group(1)
+            elif marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= len(fence):
+                fence = None
+            if fence is not None or marker:
+                if current is not None:
+                    current[3].append(line)
+            elif line.startswith("### "):
+                if current is not None:
+                    entries.append(current)
+                current = (rel, lineno, line[4:].strip(), [])
+            elif line.startswith("## "):
+                if current is not None:
+                    entries.append(current)
+                    current = None
+            elif current is not None:
+                current[3].append(line)
+        if current is not None:
+            entries.append(current)
+    return entries
+
+
+def _lesson_prevent(body_lines: list) -> str:
+    for i, line in enumerate(body_lines):
+        m = _PREVENT_RE.match(line)
+        if not m:
+            continue
+        parts = [m.group(1).strip()] if m.group(1).strip() else []
+        for cont in body_lines[i + 1:]:
+            if cont.startswith((" ", "\t")) and cont.strip() and not re.match(r"^\s*[-*]\s+", cont):
+                parts.append(cont.strip())
+            else:
+                break
+        return " ".join(parts)
+    return ""
+
+
+def search_lessons(root: Path, words: list) -> tuple:
+    """(hits, entries_scanned) for literal casefolded substring matches across docs/reviews/lessons/*.md."""
+    entries = _lesson_entries(root)
+    needles = [w.casefold() for w in words]
+    hits = []
+    for rel, lineno, title, body_lines in entries:
+        title_cf = title.casefold()
+        full_cf = (title + "\n" + "\n".join(body_lines)).casefold()
+        if all(n in full_cf for n in needles):
+            in_title = all(n in title_cf for n in needles)
+            hits.append((0 if in_title else 1, rel, lineno, title, _lesson_prevent(body_lines)))
+    hits.sort(key=lambda t: (t[0], t[1], t[2]))
+    return [(rel, lineno, title, prevent) for _, rel, lineno, title, prevent in hits], len(entries)
+
+
 # --- command line --------------------------------------------------------------------------------------------------
 
 def _show(e: Entry) -> str:
@@ -970,6 +1039,8 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("paths", nargs="+")
     s.add_argument("--all", action="store_true", help="retired entries too")
     s = sub.add_parser("find", parents=[common], help="the entries, procedures and task-table rows that hold these words")
+    s.add_argument("words", nargs="+")
+    s = sub.add_parser("lessons", parents=[common], help="the lessons in docs/reviews/lessons that hold every word")
     s.add_argument("words", nargs="+")
     s = sub.add_parser("show", parents=[common], help="one entry")
     s.add_argument("id")
@@ -1069,6 +1140,24 @@ def main(argv: list) -> int:
             traceback.print_exc(limit=6)
             print("knowledge: the check itself failed, so the store was NOT judged", file=sys.stderr)
             return 2
+
+    if args.command == "lessons":
+        hits, total = search_lessons(root, args.words)
+        if not total:
+            print("knowledge: no lesson entry under %s in %s, so nothing was searched: UNCHECKED"
+                  % (LESSONS_REL, root), file=sys.stderr)
+            return 2
+        if not hits:
+            print("no lesson holds %s (%d entries scanned in %s)" % (" ".join(args.words), total, LESSONS_REL))
+            return 0
+        for rel, lineno, title, prevent in hits[:LESSONS_MAX]:
+            print("%s:%d: %s" % (rel, lineno, title))
+            if prevent:
+                shown = prevent if len(prevent) <= PREVENT_MAX else prevent[:PREVENT_MAX] + "..."
+                print("  Prevent: %s" % shown)
+        if len(hits) > LESSONS_MAX:
+            print("... %d more: add a word to narrow the search" % (len(hits) - LESSONS_MAX))
+        return 0
 
     store = load(root)
     if not store.exists:

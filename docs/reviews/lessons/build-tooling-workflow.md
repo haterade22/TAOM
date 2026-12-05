@@ -1,6 +1,6 @@
 ﻿# Lessons — Build, Tooling & Workflow
 
-> Category file of the master lessons record — index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Build, Tooling & Workflow lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record; index and house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Build, Tooling & Workflow lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### A build step that agent builds switch off needs its own proving run (TAOM.Client deploy, 2026-10-23)
 `DeployTaomClientToTaomModule` selected the built core with unqualified `%(Filename)` and
@@ -6428,3 +6428,12 @@ A hold that another clock can outlast is no hold. The first fix held a verdict t
 **Prevent:** Before you write a cleaner, list every channel that leaves the PC: file contents in each encoding, file and archive entry names, summary and metadata fields, free text the player types, and any truncation or excerpt. Clean before you truncate. Write one test per channel with the same private value, and state in the player-facing text what stays uncleaned (here, the dump).
 
 **Source:** [rca-player-crash-files-2026-12-05.md](../rca-player-crash-files-2026-12-05.md) findings B3 to B7.
+
+### A skill body shown from earlier in the session is a copy: read its SKILL.md on disk before you follow a phase (#1759, 2026-12-04)
+
+In a long session the outside-team skill's body came back in context as the copy from its first use, hours earlier. Trunk had since changed its build phase to name `tools/apply_model_report.py`, which keeps each file's line ends. I followed the copy and wrote my own apply wrapper. It turned each file to LF, ran `git apply`, and turned every LF into CRLF; but under this repository's `core.autocrlf=true`, `git apply` had already written CRLF (a scratch repository shows it also writes CRLF into an LF file that no `.gitattributes` rule pins), so four test files came out with `\r\r\n` on every line.
+
+- **Why missed:** the copy in context looked current, and nothing in it says which version of the file it was taken from.
+- **Prevent:** before a phase of a skill invoked earlier in the session, read its `SKILL.md` on disk in the checkout you work in, and use the tool it names before you write one. After any apply, run `file` on each changed path: `CR` in the output means doubled line ends.
+- **Acts:** advisory: no hook compares a skill body in context with the file on disk. A hook that names the skills trunk changed since the session invoked them would make it act.
+- **Source:** #1759 build (2026-12-04); the four files were repaired before any test ran.

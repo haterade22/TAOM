@@ -1,6 +1,6 @@
 # Lessons — Native C++ Port
 
-> Category file of the master lessons record — index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Native C++ Port lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record; index and house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Native C++ Port lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### Audit a vendored C++ port from scratch — "upstream worked" only means "produced correct output"
 When the changeset includes `Dependencies/*.NativeHooks/` or any C++ port from an upstream mod, do NOT rely on "the upstream worked" for perf or safety. Audit four things as if writing from scratch: (1) every `LogLine` / `fprintf` / `OutputDebugString` on a per-frame / per-render / per-asset-load path MUST be sample-gated (atomic counter + summary on uninstall) or removed; (2) every `__try`/`__except` filter must use `GetExceptionCode()` to narrow to the specific expected violation (catch-all `EXCEPTION_EXECUTE_HANDLER` is a code smell); (3) every static counter touched from the hot path must be `volatile LONG64` + `InterlockedIncrement64`; (4) every SRWLock must use shared-read for queries, exclusive-write for mutations (verify reader/writer balance).

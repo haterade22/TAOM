@@ -257,6 +257,8 @@ class LintReport:
     dashes: list[tuple[Path, int, str, str]] = field(default_factory=list)
     rca_followups: list[tuple[Path, int, str, str]] = field(default_factory=list)
     feature_verify: list[tuple[Path, int, str, str]] = field(default_factory=list)
+    feature_record: list[tuple[Path, int, str, str]] = field(default_factory=list)
+    lesson_acts: list[tuple[Path, int, str, str]] = field(default_factory=list)
     git_diff_failures: list[tuple[Path, int, str, str]] = field(default_factory=list)
     rule_drift: list[tuple[Path, int, str, str]] = field(default_factory=list)
     adr_symbols: list[tuple[Path, int, str, str]] = field(default_factory=list)
@@ -277,6 +279,8 @@ class LintReport:
             + len(self.dashes)
             + len(self.rca_followups)
             + len(self.feature_verify)
+            + len(self.feature_record)
+            + len(self.lesson_acts)
             + len(self.git_diff_failures)
             + len(self.rule_drift)
             + len(self.adr_symbols)
@@ -1539,6 +1543,11 @@ def _diff_failure(path: Path, base: str, proc: subprocess.CompletedProcess) -> t
 _HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
 
 
+# A user's diff settings (color.diff=always, diff.mnemonicPrefix, diff.noprefix, diff.external)
+# change the text the hunk parser below reads; these options pin it.
+_DIFF_FORM = ("--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/")
+
+
 def _changed_markdown_lines(
     base: str, staged: bool = False, pathspec: str | list[str] = "*.md",
     failures: list[tuple[Path, int, str, str]] | None = None,
@@ -1554,11 +1563,11 @@ def _changed_markdown_lines(
     changed: dict[Path, set[int] | None] = {}
     cached = ["--cached"] if staged else []
     specs = [pathspec] if isinstance(pathspec, str) else list(pathspec)
-    proc = _git_run("-c", "core.quotePath=false", "diff", *cached, "-U0", base, "--", *specs)
+    proc = _git_run("-c", "core.quotePath=false", "diff", *_DIFF_FORM, *cached, "-U0", base, "--", *specs)
     if proc is not None and proc.returncode != 0 and base == "HEAD" and _is_unborn_head():
         # The first commit of a repository is read in full, against the empty tree.
         base = _EMPTY_TREE
-        proc = _git_run("-c", "core.quotePath=false", "diff", *cached, "-U0", base, "--", *specs)
+        proc = _git_run("-c", "core.quotePath=false", "diff", *_DIFF_FORM, *cached, "-U0", base, "--", *specs)
     diff = proc.stdout if proc is not None and proc.returncode == 0 else None
     if proc is not None and proc.returncode != 0 and failures is not None:
         inside = _git_run("rev-parse", "--is-inside-work-tree")
@@ -1764,6 +1773,18 @@ VERIFY_HEADING = "## How to verify in game"
 _FEATURE_DOC_SKIP = {"TEMPLATE.md", "README.md"}
 _FEATURE_DOC_PATHSPEC = "docs/features/*.md"
 
+RECORD_FIELDS = (
+    "**Who asked and decided:**",
+    "**Where this lives:**",
+    "**Open:**",
+    "**Dead ends:**",
+    "**Next step:**",
+)
+_RECORD_FIELD_PATTERNS = tuple(
+    (label, re.compile(r"^\s*[-*+]\s+" + re.escape(label) + r"\s*\S"))
+    for label in RECORD_FIELDS
+)
+
 
 def _has_verify_section(text: str) -> bool:
     """True when `## How to verify in game` sits outside a code fence and its section (up to the
@@ -1783,6 +1804,24 @@ def _has_verify_section(text: str) -> bool:
     return False
 
 
+def _record_values(text: str) -> dict[str, str]:
+    """The text after each Record label, from the first line outside code fences that fills it."""
+    values: dict[str, str] = {}
+    for _lineno, line in iter_lines_outside_code_fences(text.lstrip("\ufeff")):
+        for label, pat in _RECORD_FIELD_PATTERNS:
+            if label not in values and pat.match(line):
+                values[label] = line.split(label, 1)[1].strip()
+    return values
+
+
+def _missing_record_fields(text: str, template: dict[str, str] | None = None) -> list[str]:
+    """Which of RECORD_FIELDS are absent or empty outside code fences, or still hold the
+    template's own words (`template`: the _record_values of TEMPLATE.md)."""
+    values = _record_values(text)
+    template = template or {}
+    return [label for label in RECORD_FIELDS if label not in values or values[label] == template.get(label)]
+
+
 def _merge_heads() -> list[str]:
     """The commits an in-progress merge brings in (MERGE_HEAD, one per line), or none."""
     path = _git_out("rev-parse", "--git-path", "MERGE_HEAD")
@@ -1797,19 +1836,11 @@ def _merge_heads() -> list[str]:
         return []
 
 
-def check_feature_doc_verify_section(
+def _added_feature_docs(
     base: str = "HEAD", staged: bool = False, also_new: list[str] | None = None,
     only_paths: list[str] | None = None,
-) -> list[tuple[Path, int, str, str]]:
-    """A NEW docs/features/*.md with no `## How to verify in game` section that has a body.
-
-    New means ADDED against `base` (`git diff --name-status --diff-filter=A`; staged=True diffs the
-    index and reads the file from it). Working-tree mode also counts untracked files. A modified
-    existing doc is never checked, and neither are TEMPLATE.md, README.md and a subdirectory doc.
-    `also_new` names paths a pending `git add` in the same command will add: each one absent from
-    HEAD and present in the working tree is checked from the working tree. `only_paths` narrows the
-    check to those paths' working copies, whatever `staged` says: what `git commit -- <paths>` records.
-    """
+) -> list[tuple[Path, str]]:
+    """(path, text) for each NEW docs/features/*.md (excluding TEMPLATE.md, README.md and subdirectories)."""
     names: list[str] = []
     if only_paths:
         staged = False
@@ -1842,7 +1873,7 @@ def check_feature_doc_verify_section(
                 or not path.is_file() or _git_out("cat-file", "-e", f"HEAD:{name}") is not None:
             continue
         pending.add(name)
-    findings: list[tuple[Path, int, str, str]] = []
+    docs: list[tuple[Path, str]] = []
     for name in sorted(set(names) | pending):
         path = REPO_ROOT / name
         if path.parent != REPO_ROOT / "docs" / "features" or path.name in _FEATURE_DOC_SKIP:
@@ -1856,12 +1887,153 @@ def check_feature_doc_verify_section(
                 text = path.read_text(encoding="utf-8-sig")
             except Exception:
                 continue
+        docs.append((path, text))
+    return docs
+
+
+def check_feature_doc_verify_section(
+    base: str = "HEAD", staged: bool = False, also_new: list[str] | None = None,
+    only_paths: list[str] | None = None,
+    added_docs: list[tuple[Path, str]] | None = None,
+) -> list[tuple[Path, int, str, str]]:
+    """A NEW docs/features/*.md with no `## How to verify in game` section that has a body.
+
+    New means ADDED against `base` (`git diff --name-status --diff-filter=A`; staged=True diffs the
+    index and reads the file from it). Working-tree mode also counts untracked files. A modified
+    existing doc is never checked, and neither are TEMPLATE.md, README.md and a subdirectory doc.
+    `also_new` names paths a pending `git add` in the same command will add: each one absent from
+    HEAD and present in the working tree is checked from the working tree. `only_paths` narrows the
+    check to those paths' working copies, whatever `staged` says: what `git commit -- <paths>` records.
+    """
+    docs = _added_feature_docs(base, staged=staged, also_new=also_new, only_paths=only_paths) \
+        if added_docs is None else added_docs
+    findings: list[tuple[Path, int, str, str]] = []
+    for path, text in docs:
         if _has_verify_section(text):
             continue
         findings.append((path, 1, "no-verify-section",
                          f"the doc lacks a `{VERIFY_HEADING}` section with a body (see "
                          "docs/features/TEMPLATE.md); "
                          'write the steps, or write "Not applicable:" with a reason under the heading'))
+    return findings
+
+
+def check_feature_doc_record_fields(
+    base: str = "HEAD", staged: bool = False, also_new: list[str] | None = None,
+    only_paths: list[str] | None = None,
+    added_docs: list[tuple[Path, str]] | None = None,
+) -> list[tuple[Path, int, str, str]]:
+    """A NEW docs/features/*.md missing, leaving empty or keeping TEMPLATE.md's words in any of
+    the five Record labels.
+
+    Shares the added-doc listing and exclusions with check_feature_doc_verify_section.
+    """
+    docs = _added_feature_docs(base, staged=staged, also_new=also_new, only_paths=only_paths) \
+        if added_docs is None else added_docs
+    try:
+        template = _record_values((REPO_ROOT / "docs" / "features" / "TEMPLATE.md").read_text(encoding="utf-8-sig"))
+    except OSError:
+        template = {}
+    findings: list[tuple[Path, int, str, str]] = []
+    for path, text in docs:
+        missing = _missing_record_fields(text, template)
+        if not missing:
+            continue
+        names = ", ".join(missing)
+        findings.append((path, 1, "no-record-fields",
+                         f"the doc is missing, leaves empty or keeps the template's words for: {names} "
+                         "(the shape is in docs/features/TEMPLATE.md under `## Record`)"))
+    return findings
+
+
+_LESSONS_PATHSPEC = "docs/reviews/lessons/*.md"
+_LESSON_ACTS_RE = re.compile(r"^(?:[-*]\s+)?\*\*Acts:\*\*\s*(?!advisory:\s*$)\S")
+_LESSON_POINTER_RE = re.compile(r"^(?:[-*]\s+)?\*\*(?:Same cause|Retired):\*\*\s*\S")
+
+
+def _is_lesson_doc(path: Path) -> bool:
+    return path.parent == REPO_ROOT / "docs" / "reviews" / "lessons" and path.suffix == ".md"
+
+
+def scan_text_for_lesson_acts(
+    path: Path, text: str, added_lines: set[int] | None, base_headings: set[str],
+) -> list[tuple[Path, int, str, str]]:
+    """Report each newly added `### ` entry whose heading no lessons file held at base and whose
+    body has no `- **Acts:** <text>` (an empty `advisory:` does not count), `- **Same cause:** <text>`
+    or `- **Retired:** <text>` line."""
+    text = text.lstrip("\ufeff")
+    outside = dict(iter_lines_outside_code_fences(text))
+    entries: list[tuple[int, str, list[str]]] = []
+    current: tuple[int, str, list[str]] | None = None
+    for lineno, line in outside.items():
+        if line.startswith("### "):
+            if current is not None:
+                entries.append(current)
+            current = (lineno, line.rstrip(), [])
+        elif line.startswith("## "):
+            if current is not None:
+                entries.append(current)
+                current = None
+        elif current is not None:
+            current[2].append(line)
+    if current is not None:
+        entries.append(current)
+    findings: list[tuple[Path, int, str, str]] = []
+    for start_lineno, heading, body in entries:
+        if added_lines is not None and start_lineno not in added_lines:
+            continue
+        if heading in base_headings:
+            continue
+        if any(_LESSON_ACTS_RE.match(ln) or _LESSON_POINTER_RE.match(ln) for ln in body):
+            continue
+        findings.append((
+            path, start_lineno, "lesson-acts",
+            "new lesson entry lacks `- **Acts:**` (or `- **Same cause:**` / `- **Retired:**`): "
+            "name the check or code that enforces the lesson, or write `advisory:` with why it "
+            "does not act and what would make it act; a changed `### ` title counts as a new entry",
+        ))
+    return findings
+
+
+def check_lesson_acts(
+    base: str = "HEAD", staged: bool = False, only_paths: list[str] | None = None,
+    failures: list[tuple[Path, int, str, str]] | None = None,
+) -> list[tuple[Path, int, str, str]]:
+    """A new `### ` entry in docs/reviews/lessons/*.md with no `- **Acts:**` (or pointer) line."""
+    findings: list[tuple[Path, int, str, str]] = []
+    failures = [] if failures is None else failures
+    pathspec: str | list[str] = _LESSONS_PATHSPEC
+    if only_paths:
+        staged = False
+        listed = _git_out("-c", "core.quotePath=false", "ls-files", "--", *only_paths) or ""
+        pathspec = [n for n in dict.fromkeys(x.strip() for x in listed.splitlines())
+                    if n and _is_lesson_doc(REPO_ROOT / n)]
+        if not pathspec:
+            return findings
+    changed = _changed_markdown_lines(base, staged=staged, pathspec=pathspec, failures=failures)
+    # An entry moved within its file or to another lessons file keeps its title, so it is not new.
+    # git grep reads fenced lines too: a larger set only skips more.
+    base_headings: set[str] = set()
+    for ref in (base, *_merge_heads()):
+        listing = _git_out("grep", "--no-color", "-h", "-e", "^### ", ref, "--", _LESSONS_PATHSPEC)
+        base_headings.update(ln.rstrip() for ln in (listing or "").splitlines())
+    for path, lines in sorted(changed.items(), key=lambda kv: str(kv[0])):
+        if not _is_lesson_doc(path):
+            continue
+        rel_path = path.relative_to(REPO_ROOT).as_posix()
+        if staged:
+            text = _git_out("show", f":{rel_path}")
+            if text is None:
+                continue
+            text = text.lstrip("\ufeff")
+        else:
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text(encoding="utf-8-sig")
+            except Exception:
+                continue
+        findings.extend(scan_text_for_lesson_acts(path, text, lines, base_headings))
     return findings
 
 
@@ -1882,6 +2054,8 @@ def format_report(report: LintReport, quick: bool, drift_only: bool = False) -> 
         f"- Context budget (entry docs, trap index, rules, skills{'' if CONTEXT_BUDGET_ENFORCE else ', warn-only'}): **{len(report.budget)}**",
         f"- RCA FOLLOW-UP lines with no issue or reason (new lines only): **{len(report.rca_followups)}**",
         f"- New feature docs with no `{VERIFY_HEADING}` section: **{len(report.feature_verify)}**",
+        f"- New feature docs missing `## Record` fields: **{len(report.feature_record)}**",
+        f"- New lesson entries with no `- **Acts:**` line: **{len(report.lesson_acts)}**",
         f"- Git diff failed, so the new-lines checks could not run: **{len(report.git_diff_failures)}**",
         f"- Rule text drift (dead memory citations, missing symbols, unflagged dotnet): **{len(report.rule_drift)}**",
     ]
@@ -2025,6 +2199,26 @@ def format_report(report: LintReport, quick: bool, drift_only: bool = False) -> 
             for f, lineno, kind, snippet in report.feature_verify:
                 out.append(f"- `{rel(f)}:{lineno}` [{kind}] {snippet}")
             out.append("")
+        if report.feature_record:
+            out.append("## Feature docs missing Record fields")
+            out.append("")
+            out.append("A newly added `docs/features/*.md` needs the five Record labels "
+                       "(docs/features/TEMPLATE.md under `## Record`). Existing docs are not checked.")
+            out.append("")
+            for f, lineno, kind, snippet in report.feature_record:
+                out.append(f"- `{rel(f)}:{lineno}` [{kind}] {snippet}")
+            out.append("")
+        if report.lesson_acts:
+            out.append("## New lesson entries with no Acts line")
+            out.append("")
+            out.append("A newly added `### ` entry in `docs/reviews/lessons/*.md` needs `- **Acts:**` "
+                       "(naming the check or code that enforces it, or `advisory:` with why it does not "
+                       "act and what would make it act), `- **Same cause:**`, or `- **Retired:**`. "
+                       "Existing entries are not checked.")
+            out.append("")
+            for f, lineno, kind, snippet in report.lesson_acts:
+                out.append(f"- `{rel(f)}:{lineno}` [{kind}] {snippet}")
+            out.append("")
     if report.rule_drift:
         out.append("## Rule text drift")
         out.append("")
@@ -2093,7 +2287,8 @@ def main(argv: list[str]) -> int:
                     help="Exit 1 on config-example drift, a version mismatch, a context-budget "
                          "breach (size-warn findings excepted), a newly written RCA FOLLOW-UP "
                          "line with no issue or reason, a new feature doc with no "
-                         "'## How to verify in game' section, or rule text drift.")
+                         "'## How to verify in game' section or missing Record fields, a new "
+                         "lesson entry without '- **Acts:**', or rule text drift.")
     ap.add_argument("--drift-only", action="store_true",
                     help="Run only the checks --fail-on-drift gates on, and gate on them.")
     ap.add_argument("--staged", action="store_true",
@@ -2103,7 +2298,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--clean-merge", action="store_true",
                     help="The index is a clean merge's (.githooks/pre-merge-commit). Git writes "
                          "MERGE_HEAD only after that hook, so a doc the merged branch holds looks new: "
-                         "skip the new-feature-doc check, which that branch's own commit passed.")
+                         "skip the new-feature-doc and new-lesson checks, which that branch's own "
+                         "commit passed.")
     ap.add_argument("--also-new", action="append", default=[], metavar="PATH",
                     help="A docs/features/*.md that a pending `git add` will add (repeatable): "
                          "checked from the working tree if HEAD lacks it.")
@@ -2173,9 +2369,14 @@ def main(argv: list[str]) -> int:
             args.dash_base, staged=args.staged, only_paths=args.only_paths,
             failures=report.git_diff_failures)
         if not args.clean_merge:
-            report.feature_verify = check_feature_doc_verify_section(args.dash_base, staged=args.staged,
-                                                                      also_new=args.also_new,
-                                                                      only_paths=args.only_paths)
+            added_feature_docs = _added_feature_docs(args.dash_base, staged=args.staged,
+                                                     also_new=args.also_new,
+                                                     only_paths=args.only_paths)
+            report.feature_verify = check_feature_doc_verify_section(added_docs=added_feature_docs)
+            report.feature_record = check_feature_doc_record_fields(added_docs=added_feature_docs)
+            report.lesson_acts = check_lesson_acts(
+                args.dash_base, staged=args.staged, only_paths=args.only_paths,
+                failures=report.git_diff_failures)
         report.rule_drift = _rule_drift(commit)
 
     if args.summary:
@@ -2187,12 +2388,14 @@ def main(argv: list[str]) -> int:
             ("version_mismatch", report.version_mismatches), ("context_budget", report.budget),
             ("model_registry", report.model_registry), ("ai_dashes", report.dashes),
             ("rca_followups", report.rca_followups), ("feature_verify", report.feature_verify),
+            ("feature_record", report.feature_record), ("lesson_acts", report.lesson_acts),
             ("git_diff_failed", report.git_diff_failures),
             ("rule_drift", report.rule_drift), ("adr_symbols", report.adr_symbols),
         ]
         if args.drift_only:
             counters = [c for c in counters if c[0] in ("config_drift", "version_mismatch", "context_budget", "rca_followups",
-                                                  "feature_verify", "git_diff_failed", "rule_drift")]
+                                                  "feature_verify", "feature_record", "lesson_acts",
+                                                  "git_diff_failed", "rule_drift")]
         summary = "\n".join(["---"]
                             + [f"{(name + ':').ljust(19)}{len(items)}" for name, items in counters]
                             + [f"total_findings:    {report.total}", "---", ""])
@@ -2221,6 +2424,8 @@ def main(argv: list[str]) -> int:
         or (CONTEXT_BUDGET_ENFORCE and gating_budget)
         or report.rca_followups
         or report.feature_verify
+        or report.feature_record
+        or report.lesson_acts
         or report.git_diff_failures
         or report.rule_drift
     ):

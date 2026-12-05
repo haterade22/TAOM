@@ -55,7 +55,7 @@ docs/knowledge/teardowns/*.md             the measured record behind a group of 
             |       \
             |        ---- index ---->  <ledger>/<session>.kindex
             |                                   |
-   for / find / show / brief / debt      .claude/hooks/point-knowledge.sh
+   for / find / lessons / show / brief / debt  .claude/hooks/point-knowledge.sh
    procedures (computed from skills,      (PostToolUse Read|Edit|Write: the entries
    workflow docs, the task table)          beside the tool result, three at a time)
 ```
@@ -245,7 +245,7 @@ file from reference text. An entry with `see` is the way to bring one of them in
 | `docs/knowledge/techniques/*.toml` | The entries |
 | `docs/knowledge/teardowns/*.md` | The measured record behind the entries of one teardown |
 | `docs/knowledge/README.md` | The short form of this doc, beside the entries |
-| `tools/knowledge.py` | `check`, `for`, `find`, `show`, `brief`, `debt`, `procedures`, `index` |
+| `tools/knowledge.py` | `check`, `for`, `find`, `lessons`, `show`, `brief`, `debt`, `procedures`, `index` |
 | `.claude/hooks/point-knowledge.sh` | The hook that prints matching entries |
 | `.claude/skills/teardown/SKILL.md` | The steps that take a better result apart and write its record and entries |
 | `.githooks/pre-commit` | Runs `check --staged` |
@@ -310,7 +310,11 @@ with `teardown = "<the record's file stem>"` as its source.
 
 `python tools/knowledge.py find <words>` prints the entries, the procedures and the rows of the task table that hold
 any of the words as whole words, the ones with the most words first: at most 15 entries, 10 procedures and 10
-rows. `python tools/knowledge.py procedures` prints the whole computed list.
+rows. `python tools/knowledge.py lessons <words>` scans `docs/reviews/lessons/*.md` for entries whose title and body
+hold every word as a casefolded literal substring (without loading the technique store), putting title hits first,
+printing up to 15 hits with `Prevent:` cut at 200 characters, and reporting the scanned count when nothing matches.
+A `### ` line inside a code fence does not start an entry, as in the `lesson-acts` check of `tools/lint_docs.py`; the search still reads it as part of the entry around it.
+`python tools/knowledge.py procedures` prints the whole computed list.
 
 ## Limits
 
@@ -349,6 +353,8 @@ rows. `python tools/knowledge.py procedures` prints the whole computed list.
   (#1613). ADR-016 proposed.
 - 2026-12-02: the hook is registered and proved live, and ADR-016 is accepted with its amendments of ADR-011 and
   ADR-010. CLAUDE.md names the route, and #1613 is closed.
+- 2026-12-04: `lessons <words...>` subcommand added to search `docs/reviews/lessons/*.md` by literal casefolded
+  substrings without requiring the technique store to load; a fenced `### ` line does not start an entry.
 
 ## GitHub Issue
 

@@ -20,7 +20,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 | Starting a Codex session | [Codex operating guide](ai-includes/codex-operating-guide.md): instruction discovery, five workflow skills, tools, checks and paid-dispatch boundaries |
 | A fresh Claude session orienting itself | [CLAUDE.md](../CLAUDE.md) → this file → relevant topical section below |
 | Looking for one feature's canonical docs | The "By major system" section below, or directly [docs/features/<name>.md](features/) |
-| Debugging a regression | [reviews/](reviews/) (search for `rca-<feature>-<date>.md`), then the subsystem's lessons file: `grep -n '^### ' docs/reviews/lessons/<category>.md` ([index](reviews/LESSONS-LEARNED.md)) |
+| Debugging a regression | [reviews/](reviews/) (search for `rca-<feature>-<date>.md`), then the lessons: `python tools/knowledge.py lessons <words>` ([index](reviews/LESSONS-LEARNED.md)) |
 | Authoring a new feature module | [ai-includes/architecture.md](ai-includes/architecture.md) + [ADR-002](adrs/002-thin-entry-points.md) + [ADR-007](adrs/007-adapter-pattern.md), then pick the nearest existing feature doc as a template |
 | Authoring a new culture's armor + troops end-to-end | [ai-includes/new-culture-authoring.md](ai-includes/new-culture-authoring.md) |
 | Adding or fixing lord skills + traits (any culture) | [ai-includes/lord-skills-authoring.md](ai-includes/lord-skills-authoring.md) |

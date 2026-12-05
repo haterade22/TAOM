@@ -11,6 +11,36 @@ these slash commands. Codex uses the [operating guide](codex-operating-guide.md)
 and repository workflow skills. External writes require task authority, not just
 this document.
 
+### Knowledge
+
+Every task, from its start to its report, so that anyone can pick the work up later and every doc stays
+true. ADR-011 and CLAUDE.md "Where new knowledge goes" name the home of each kind of fact; the general
+form is G6 in [general-agent-rules.md](../reference/general-agent-rules.md#g6-knowledge). Steps 2 and 5
+are for work a later reader needs; a change no later reader needs keeps only its commit body.
+
+1. Read the work's record (its `docs/features/<name>.md`, or its issue) and the area rules. Unless no
+   later reader needs the work, search the lessons by its terms (`python tools/knowledge.py lessons
+   <words>`); name the matches and build them into the plan.
+2. Start the record at the first result: `docs/features/<name>.md` from `TEMPLATE.md`, with its
+   `## Record`.
+3. After each result, before the next step, update the record and the docs it makes false or necessary.
+   File a costly mistake or surprise once, by root cause, in its lessons file
+   ([how](../reviews/LESSONS-LEARNED.md)); put a method worth repeating where it fires.
+4. Before finishing, search the docs, rules and lessons for facts the change made false.
+   `python tools/stale_names.py` lists removed names and moved files; `--fact "<old value>"`, once for
+   each prose form of an old value, prints the doc and lesson lines that hold it
+   ([lesson](../reviews/lessons/misc.md), "Sweep docs for the facts a change alters"). Grep a moved
+   folder, and the old value in the code, hints and language files, by hand. Fix each hit that
+   states a false fact; a dated or historical line stays.
+5. Read the record as a stranger who cannot re-analyze the work: who, what, when, where, why, how, open
+   items, dead ends, next step. Fill each gap; mark one that no source settles `unknown` or `undecided`.
+6. Report the result, and name the docs you could not change and the checks owed.
+7. Then do the follow-ups you found: wrong docs, new or stronger triggers for a lesson, and merges of
+   lessons that share a root cause ([how](../reviews/LESSONS-LEARNED.md)). Never delete a lesson because it is old.
+
+A doc claim that looks wrong: check it at its source, and fix it if it is wrong. Mark it `UNVERIFIED`,
+with the date, what you checked and what would settle it, only when nobody can check it.
+
 ### GitHub Issues — Create for ALL Work
 
 Every feature, bug fix, crash fix or system change gets a GitHub issue before implementation, unless the maintainer waives it for that work. Creating one is public: without a standing word for this work, ask once. A waiver or decline goes in the commit body.
@@ -65,7 +95,8 @@ The file list (Files changed, or Implementation for a feature) names every shipp
 
 Every completed feature MUST have a documentation file at `docs/features/<feature-name>.md`. This is the **knowledge base** that prevents future sessions from re-analyzing solved problems.
 
-**Use template:** `docs/features/TEMPLATE.md`; `tools/lint_docs.py` blocks a new doc without `## How to verify in game`.
+**Use template:** `docs/features/TEMPLATE.md`; `tools/lint_docs.py` blocks a new doc without `## How to verify in game`, or without the five
+labels of `## Record`.
 
 **Existing examples:** `docs/features/race-age-system.md`, `docs/features/offspring-race-inheritance.md`
 
@@ -82,9 +113,8 @@ Before closing out a feature or fix, run this sequence. `/ship` runs it for you.
 4. Re-review a fix only as `/deep-review` "Fix-loop guidance" says.
 5. `/verify` again: the final build and tests pass.
 6. Close out: close the GitHub issue with full details, write or update `docs/features/<name>.md`, and
-   write the commit body as the changelog entry (`/release` generates `CHANGELOG.md`). List each fact the
-   change makes false and grep the docs for that fact's words and numbers, not only the feature's names
-   ([lesson](../reviews/lessons/misc.md), "Sweep docs for the facts a change alters").
+   write the commit body as the changelog entry (`/release` generates `CHANGELOG.md`). Run
+   [Knowledge](#knowledge) steps 4 and 5 first.
 7. Clean up before the final report, unasked (Mike, 2026-12-01): scratch files, work claims, pushed or
    merged branches and worktrees, background tasks and every process you started (`python tools/stale_processes.py`),
    browser tabs you opened, stale git remotes, and any

@@ -360,5 +360,5 @@ TAOM keeps its own versions, which name its tools and history: the AGENTS.md row
 general rules carry points the TAOM text lacks (for example G1.2's time limit on each launch, G2.1's
 "come from, or be calculated from, evidence read this turn", G3.3's "ship neither unless its requester, told win and cost,
 still insists", G4.4's hold only for dependents beyond reach). Folding them in is a separate change,
-because the always-loaded budget is nearly full. Folding G6 into TAOM's texts, tools and checks is
-#1759.
+because the always-loaded budget is nearly full. TAOM applies G6 through the
+knowledge steps in [completion-workflow.md](../ai-includes/completion-workflow.md#knowledge) (#1759).

@@ -576,6 +576,147 @@ class CliTests(Case):
         self.assertEqual(code, 2)
 
 
+class LessonsTests(Case):
+    def write_lesson(self, name, text):
+        p = Path(self.tmp) / "docs" / "reviews" / "lessons" / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8", newline="\n")
+
+    def run_lessons(self, *words):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = kn.main(["lessons", *words, "--root", self.tmp])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_lessons_prints_an_entry_that_holds_every_word(self):
+        self.write_lesson(
+            "build-tooling-workflow.md",
+            "# Lessons\n\n"
+            "### Match both words here\n"
+            "- **Why missed:** alpha happened.\n"
+            "- **Prevent:** check beta before release.\n"
+            "- **Source:** #1.\n\n"
+            "### Only one word here\n"
+            "- **Why missed:** alpha only.\n"
+            "- **Prevent:** nothing about the second word.\n",
+        )
+        code, out, _ = self.run_lessons("alpha", "beta")
+        self.assertEqual(code, 0, out)
+        self.assertIn("docs/reviews/lessons/build-tooling-workflow.md:3: Match both words here", out)
+        self.assertIn("  Prevent: check beta before release.", out)
+        self.assertNotIn("Only one word here", out)
+
+    def test_a_fenced_heading_does_not_start_a_lesson(self):
+        self.write_lesson(
+            "misc.md",
+            "# Lessons\n\n### Real lesson\n```\n### Example heading\n```\n- **Prevent:** check the real body for quartz.\n",
+        )
+        code, out, _ = self.run_lessons("quartz")
+        self.assertEqual(code, 0, out)
+        self.assertIn("docs/reviews/lessons/misc.md:3: Real lesson", out)
+        self.assertNotIn(": Example heading", out)
+
+    def test_lessons_puts_title_hits_before_body_hits(self):
+        self.write_lesson(
+            "aaa.md",
+            "# A\n\n### Unrelated heading\n- **Prevent:** quartz and cobalt in body.\n",
+        )
+        self.write_lesson(
+            "zzz.md",
+            "# Z\n\n### Quartz and Cobalt in heading\n- **Prevent:** verify both.\n",
+        )
+        code, out, _ = self.run_lessons("quartz", "cobalt")
+        self.assertEqual(code, 0, out)
+        self.assertLess(
+            out.index("docs/reviews/lessons/zzz.md:3: Quartz and Cobalt in heading"),
+            out.index("docs/reviews/lessons/aaa.md:3: Unrelated heading"),
+        )
+
+    def test_lessons_treats_a_parenthesis_as_text(self):
+        self.write_lesson(
+            "testing.md",
+            "# Testing\n\n"
+            "### Literal paren call\n- **Prevent:** wrap values in set(items).\n\n"
+            "### Plain word only\n- **Prevent:** use a set of items.\n",
+        )
+        code, out, _ = self.run_lessons("set(")
+        self.assertEqual(code, 0, out)
+        self.assertIn("docs/reviews/lessons/testing.md:3: Literal paren call", out)
+        self.assertNotIn("Plain word only", out)
+
+    def test_lessons_with_no_lesson_entry_at_all_is_unchecked(self):
+        code, out, err = self.run_lessons("anything")
+        self.assertEqual(code, 2, out)
+        self.assertIn("UNCHECKED", err)
+        self.assertNotIn("no lesson holds", out)
+
+    def test_lessons_names_the_scope_when_nothing_matches(self):
+        self.write_lesson(
+            "testing.md",
+            "# Testing\n\n### First entry\n- **Prevent:** one.\n\n### Second entry\n- **Prevent:** two.\n",
+        )
+        code, out, _ = self.run_lessons("no-such-token-xyz")
+        self.assertEqual(code, 0, out)
+        self.assertIn("docs/reviews/lessons", out)
+        self.assertIn("2 entries scanned", out)
+        self.assertIn("no lesson holds no-such-token-xyz", out)
+
+    def test_lessons_caps_at_fifteen_and_reports_the_rest(self):
+        body = "# Many\n\n" + "".join(
+            "### Entry %02d with needle\n- **Prevent:** fix %02d.\n\n" % (i, i) for i in range(16)
+        )
+        self.write_lesson("many.md", body)
+        code, out, _ = self.run_lessons("needle")
+        self.assertEqual(code, 0, out)
+        hit_lines = [ln for ln in out.splitlines() if ln.startswith("docs/reviews/lessons/many.md:")]
+        self.assertEqual(len(hit_lines), 15, out)
+        self.assertIn("... 1 more: add a word to narrow the search", out)
+
+    def test_lessons_cuts_the_prevent_line_at_200_characters(self):
+        long_text = "x" * 200 + "TAIL"
+        self.write_lesson(
+            "long.md",
+            "# Long\n\n### Long prevent\n- **Prevent:** " + long_text + "\n",
+        )
+        code, out, _ = self.run_lessons("Long")
+        self.assertEqual(code, 0, out)
+        self.assertIn("  Prevent: " + "x" * 200 + "...", out)
+        self.assertNotIn("TAIL", out)
+
+    def test_lessons_ignores_the_referenced_by_footer(self):
+        self.write_lesson(
+            "footer.md",
+            "# Header mentions preambleonly\n\n"
+            "### Real lesson\n- **Prevent:** keep it short.\n\n"
+            "## Referenced by\n\n- [other](footeronly.md)\n",
+        )
+        code, out, _ = self.run_lessons("footeronly")
+        self.assertEqual(code, 0, out)
+        self.assertIn("no lesson holds footeronly (1 entries scanned in docs/reviews/lessons)", out)
+        code2, out2, _ = self.run_lessons("preambleonly")
+        self.assertEqual(code2, 0, out2)
+        self.assertIn("no lesson holds preambleonly (1 entries scanned in docs/reviews/lessons)", out2)
+
+    def test_lessons_with_no_words_exits_2(self):
+        self.write_lesson("a.md", "# A\n\n### One\n- **Prevent:** x.\n")
+        code, _out, err = self.run_lessons()
+        self.assertEqual(code, 2)
+        self.assertIn("words", err)
+
+    def test_lessons_runs_without_a_technique_store(self):
+        self.write_lesson("a.md", "# A\n\n### Works with no store\n- **Prevent:** check standalone.\n")
+        self.assertFalse((Path(self.tmp) / "docs" / "knowledge").exists())
+        code, out, err = self.run_lessons("standalone")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("docs/reviews/lessons/a.md:3: Works with no store", out)
+        broken = Path(self.tmp) / "docs" / "knowledge" / "techniques" / "broken.toml"
+        broken.parent.mkdir(parents=True, exist_ok=True)
+        broken.write_text("title = \n[[[\n", encoding="utf-8", newline="\n")
+        code2, out2, err2 = self.run_lessons("standalone")
+        self.assertEqual(code2, 0, out2 + err2)
+        self.assertIn("docs/reviews/lessons/a.md:3: Works with no store", out2)
+
+
 class SurvivorTests(Case):
     """One test for each check that the mutation run of 2026-11-26 could remove with every test still green."""
 

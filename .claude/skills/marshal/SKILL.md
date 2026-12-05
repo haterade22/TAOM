@@ -31,8 +31,8 @@ with it.
 
 1. **Claim.** `python tools/work_claims.py claim <issue or key> --note "<what>"`. Done when it
    exits 0. On exit 3 stop and ask the maintainer. On any other exit report it and do not go on.
-2. **Query.** Collect the pointers before you write the brief: the issue, the resume card, the lesson
-   headings of the subsystem (`grep -n '^### ' docs/reviews/lessons/<category>.md`), and
+2. **Query.** Collect the pointers before you write the brief: the issue, the resume card, the lessons
+   that hold the task's terms (`python tools/knowledge.py lessons <words>`), and
    `python tools/knowledge.py brief --paths <files> --task <phrases>`. Done when each of the four is
    named or stated as absent.
 3. **Tier.** Pick the agent, model and effort by model-effort-selection.md and write its one
