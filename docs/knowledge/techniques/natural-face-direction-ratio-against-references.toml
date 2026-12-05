@@ -1,0 +1,26 @@
+title = "Measure the direction ratio of a natural face against the references before the relief is built"
+line = "Measure gradient energy across over down at 0.4 to 1.5 m on the references and on the mass. Do not turn a relief sample to one direction when the mass already has that direction."
+why = "Ribs that all run down a face read as a flow. A sample turned so that its splits stand vertical, on a mass that is already ribbed, doubles one direction, and no reference shows a ratio that high."
+area = "asset-craft"
+status = "active"
+ask = "What is the direction ratio of this surface at 0.4 to 1.5 m, and what do the references measure?"
+next = "The rock chain prints the direction ratio of the mass and of the tile and refuses a result outside the references' range. sample_prep.py, which turns the sample so that its splits stand vertical, stands against it. The range 0.8 to 1.5 is the session's target, from four pictures."
+
+[when]
+outside = ["*/mountain/src/sample_prep.py", "*/mountain/src/plates_r*.py"]
+tasks = ["rock direction", "vertical ribs", "cliff relief", "relief sample"]
+
+[[evidence]]
+grade = "measured"
+value = "Front views: the references 1.22 and 0.81, ours 2.69 to 3.06. Close: the references 1.47 and 1.49, ours 0.98 to 1.09, so the fault is in the front views. On the mesh the slope ratio is about 5 at 0.25 to 4 m; the remeshed mass alone has 2.7 at 1 to 4 m; the chain's tile 3.9 to 4.5; the sample itself 9.5 to 12."
+method = "the teardown record docs/knowledge/teardowns/2026-11-29-mountain-rock-surface.md; planted vertical ribs read far over 1 and cross ribs under 0.1 (probe_selftest.json). Light and view differ: loosely comparable"
+date = 2026-11-29
+
+[[evidence]]
+grade = "measured"
+value = "The pilot at 60 m: sculpted plates 0.92 to 0.96, sculpted flakes 0.54 to 0.59, the rock as packed 2.70."
+method = "ROCK_PILOT_NUMBERS_r3.md of the pilot, view eye60"
+date = 2026-11-29
+
+[[source]]
+teardown = "2026-11-29-mountain-rock-surface"
