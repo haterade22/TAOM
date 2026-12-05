@@ -86,6 +86,26 @@ public sealed class EffectStackTable<TAgent>
         return _owner[index];
     }
 
+    /// <summary>
+    /// Ends <paramref name="agent"/>'s active stack early at <paramref name="now"/> under the seqlock, keeping the owner
+    /// reference intact so <see cref="SlowStacks{TAgent}.Refresh"/> can still rebuild the mount's engine speed.
+    /// Returns false when the index is out of range, belongs to another agent, or is already expired. Main thread.
+    /// </summary>
+    public bool Expire(int index, TAgent? agent, float now)
+    {
+        if ((uint)index >= Slots || agent == null || float.IsNaN(now) || float.IsInfinity(now))
+            return false;
+        if (!ReferenceEquals(_owner[index], agent) || !(now < _until[index]))
+            return false;
+        var version = _version[index];
+        Volatile.Write(ref _version[index], version + 1);
+        Thread.MemoryBarrier();
+        _value[index] = 0f;
+        _until[index] = float.NegativeInfinity;
+        Volatile.Write(ref _version[index], version + 2);
+        return true;
+    }
+
     /// <summary>Forgets every stack and lets every agent go. Main thread, with no reader in flight: the mission has ended.</summary>
     public void Clear()
     {

@@ -29,6 +29,7 @@ public sealed class AuraPulse
     private readonly TroopRoleRuntime _runtime;
     private readonly AuraSourceBook<Agent> _book = new AuraSourceBook<Agent>();
     private readonly AuraPulsePlan _plan = new AuraPulsePlan();
+    private readonly HeartenRunner _hearten;
     private readonly BannerBearerWatch _watch;
     private readonly Func<Agent, bool> _wantsBearer;
     private readonly Func<Agent, bool> _isGone;
@@ -63,6 +64,7 @@ public sealed class AuraPulse
     public AuraPulse(TroopRoleRuntime runtime)
     {
         _runtime = runtime;
+        _hearten = new HeartenRunner(runtime);
         _watch = new BannerBearerWatch(_book.Nominate);
         _wantsBearer = WantsBearer;
         _isGone = IsGone;
@@ -115,6 +117,9 @@ public sealed class AuraPulse
     /// <summary>True once a throw has stopped the pulse for the mission: the check lines fail on it.</summary>
     public bool StoodDown => _disabled;
 
+    /// <summary>Hearten runner delegated from this pulse so <see cref="TroopRolesMissionLogic"/> stays under 150 lines (#1760).</summary>
+    internal HeartenRunner Hearten => _hearten;
+
     /// <summary>The gate opened at this mission time: the zero of <see cref="SlowestAtSeconds"/>, and the start of listening for banner events.</summary>
     public void GateOpened(Mission mission, float now)
     {
@@ -128,7 +133,10 @@ public sealed class AuraPulse
     /// </summary>
     public void TryRegister(Agent? agent, float now)
     {
-        if (_disabled || agent == null || !agent.IsHuman || agent.IsMount)
+        if (agent == null || !agent.IsHuman || agent.IsMount)
+            return;
+        _hearten.TryRegister(agent, now);
+        if (_disabled)
             return;
         try
         {
@@ -157,28 +165,36 @@ public sealed class AuraPulse
 
     public void Tick(Mission mission, float now)
     {
-        if (_disabled)
-            return;
-        if (float.IsNaN(_battleStart))
+        if (!_disabled)
         {
-            _battleStart = now;
-            _book.Restart(now);
+            if (float.IsNaN(_battleStart))
+            {
+                _battleStart = now;
+                _book.Restart(now);
+            }
+            try
+            {
+                _book.Admit(now, _wantsBearer);
+                if (_runtime.Boosts.AnyArmed)
+                    _runtime.Board.SetNow(now);
+                if (_book.Count > 0)
+                    Pulse(mission, now);
+            }
+            catch (Exception ex)
+            {
+                StandDown(ex);
+            }
         }
-        try
-        {
-            _book.Admit(now, _wantsBearer);
-            if (_runtime.Boosts.AnyArmed)
-                _runtime.Board.SetNow(now);
-            if (_book.Count > 0)
-                Pulse(mission, now);
-        }
-        catch (Exception ex)
-        {
-            StandDown(ex);
-        }
+        _hearten.Tick(mission, now);
     }
 
     public void Clear()
+    {
+        ClearAura();
+        _hearten.Clear();
+    }
+
+    private void ClearAura()
     {
         _watch.Detach();
         _book.Clear();
@@ -356,7 +372,7 @@ public sealed class AuraPulse
     private void StandDown(Exception ex)
     {
         _disabled = true;
-        Clear();
+        ClearAura();
         _runtime.Boosts.Clear();
         _runtime.Logger.LogError($"[TroopRoles] the aura pulse stands down for this mission after {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
     }

@@ -275,6 +275,22 @@ public sealed class FrenzyRow
     public float BelowHealthPercent { get; set; }
 }
 
+/// <summary>hearten (#1760): a leader's periodic chance to cleanse bad role effects from his formation or side. Only <see cref="Chance"/> scales by a culture factor, held to <see cref="EffectLimits.HeartenChanceMax"/>.</summary>
+public sealed class HeartenRow
+{
+    public float Chance { get; set; }
+
+    public float IntervalSeconds { get; set; }
+
+    public string? Reach { get; set; }
+
+    public float OneShare { get; set; }
+
+    public float TwoShare { get; set; }
+
+    public float AllShare { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -370,6 +386,9 @@ public sealed class TraitSet
 
     /// <summary>reckless: kill morale gain and rage state for a fearless beast when role effects are live. Baked only.</summary>
     public RecklessRow? Reckless { get; set; }
+
+    /// <summary>hearten (#1760): a leader's periodic chance to cleanse bad role effects from men in his formation or on his side. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public HeartenRow? Hearten { get; set; }
 }
 
 /// <summary>

@@ -1549,3 +1549,15 @@ The reckless check counted each `ApplyDamageScaling` call it raised for a raging
 - **Why missed:** the tests built a collision with the default result, `None`, and called it a melee strike. A unit test cannot show which calls the engine makes with no blow after them.
 - **Prevent:** a counter or an effect in the damage model that stands for "a blow landed" requires `CollisionResult == StrikeAgent`, or counts in a hit callback. Before a check counts model calls, compare its count with the `[BlowDiag]` blow lines of one battle. A field whose meaning changes gets a new name, so the verdict tool does not count the old lines.
 - **Source:** `Main/Features/TroopRoles/Hooks/TroopRoleHooks.Beasts.cs` (`IsMeleeBodyStrike`); the troll battles of the 2026-12-04 sessions 00-19-58, 00-26-08 and 04-18-27.
+
+### A shortcut that skips an engine rebuild must prove the engine holds nothing (Hearten, #1760, 2026-12-05)
+The first build of Hearten took a cancelled mount slow off the refresh list at once when its slot was marked unbuilt, to save one stat rebuild. But `SlowStacks.Add` marks a slot unbuilt whenever a new slow starts, also when the engine still holds an older slow whose end was not yet rebuilt. Cancelled again before the refresh reached it, that mount kept its slow speed with nothing left to restore it. Two outside reviewers found it blind; the unit tests passed.
+- **Why missed:** the test built only the plain case, a slow never built, and read the mark as "the engine holds nothing". The mark meant "this stack's value was not built".
+- **Prevent:** a path that skips an engine write (a stat rebuild, a morale or health write) proves from the engine side that nothing is owed, not from one flag of the store. When the saving is one call, keep the write.
+- **Source:** `Main/Features/TroopRoles/Domain/SlowStacks.cs` (`Cancel`); the Codex and Grok reviews of 2026-12-05.
+
+### A double in [0, 1) cast to float can be 1 (Hearten, #1760, 2026-12-05)
+`_roll = () => (float)_random.NextDouble()` fed rules that take a roll in [0, 1) and return 0 for 1. `NextDouble` can return 1 - 2^-53, which rounds to 1.0f, so a won pulse could clear nothing after `Wins++`. The unit tests passed: they feed fixed rolls.
+- **Why missed:** the range of the source was checked as a double, not after the cast.
+- **Prevent:** draw a float in [0, 1) as `random.Next(1 << 24) * (1f / (1 << 24))`, or test the cast value against 1 before use.
+- **Source:** `Main/Features/TroopRoles/Hooks/HeartenRunner.cs` (constructor); the Gemini pre-review of 2026-12-05.

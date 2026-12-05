@@ -1,0 +1,34 @@
+# In-game checks for #1760 (Hearten: commanders and captains periodically clear bad role effects from their side or
+# formation), read by tools/ingame_verdict.py. Design: docs/features/troop-roles.md.
+# The check line comes from Main/Features/TroopRoles/TroopRoleChecks.cs (Hearten) at a mission's end when the troop
+# roles gate was open.
+issue = 1760
+title = "Troop Roles: Hearten on commanders and captains clears bad role effects"
+fixed_in = "7e383d356"   # the base on origin: the check line ships with this manifest, so a build between them writes none
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.hearten"
+needs = "a battle lasting over 30 s with Enable Role Effects on, leaders present, and bad role effects landing on soldiers"
+reached = ['\[Check\] id=taom\.troop-roles\.hearten result=(pass|fail|skip reason=none-cleansed) ']
+pass = ['\[Check\] id=taom\.troop-roles\.hearten result=pass sources=[1-9][0-9]* rolls=[1-9][0-9]* wins=[1-9][0-9]* cleansed=[1-9][0-9]* effects=[1-9][0-9]*$']
+fail = [
+  '\[Check\] id=taom\.troop-roles\.hearten result=fail ',
+  '\[TroopRoles\] hearten stands down for this mission',
+]
+absence = "not-reached"
+
+[[human]]
+claim = "#1760: when a leader on the player's side triggers Hearten and cleanses at least one man, the personal combat feed shows 'Heartened' once for that pulse."
+
+[[human]]
+claim = "#1760: when Hearten removes a bad effect from the player, its row leaves the player's effect bar on the next frame."
+
+[[human]]
+claim = "#1760: when Hearten removes a bad effect from the soldier at the crosshair, its row leaves the crosshair plate on the next frame."
+
+[[human]]
+claim = "#1760: a mount whose Mount Slowed effect Hearten removed moves at its full speed again within a moment."
+
+[[human]]
+claim = "#1760: in a battle inside an AI lord's army, a Hearten win of the player's hero clears effects from the troops he commands, not only from the general's formation."

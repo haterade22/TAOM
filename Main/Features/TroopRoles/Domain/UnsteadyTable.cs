@@ -85,6 +85,33 @@ public sealed class UnsteadyTable<TAgent>
         return true;
     }
 
+    /// <summary>
+    /// Ends <paramref name="agent"/>'s shaken phase early at <paramref name="now"/> under the seqlock (#1760), keeping
+    /// the <see cref="EffectLimits.UnsteadyCalmSeconds"/> calm window (<c>_end = now + 4</c>) so nearby cavalry cannot
+    /// re-unsteady him on the next frame. Returns false when he is not shaken (including during his calm window). Main thread.
+    /// </summary>
+    public bool EndShaken(int index, TAgent? agent, float now)
+    {
+        if (!_any || (uint)index >= Slots || agent == null || float.IsNaN(now) || float.IsInfinity(now))
+            return false;
+        if (!ReferenceEquals(_owner[index], agent))
+            return false;
+        var shakenUntil = _end[index] - EffectLimits.UnsteadyCalmSeconds;
+        if (!(now < shakenUntil))
+            return false;
+        var end = now + EffectLimits.UnsteadyCalmSeconds;
+        if (now < end - EffectLimits.UnsteadyCalmSeconds)
+            end -= Math.Max(1e-6f, (end - EffectLimits.UnsteadyCalmSeconds - now) * 2f);
+        var version = _version[index];
+        Volatile.Write(ref _version[index], version + 1);
+        Thread.MemoryBarrier();
+        _fearPercent[index] = 0f;
+        _meleePercent[index] = 0f;
+        _end[index] = end;
+        Volatile.Write(ref _version[index], version + 2);
+        return true;
+    }
+
     /// <summary>Forgets every entry and lets every agent go. The version numbers stay, so none comes twice and a reader across a clear and a new write sees the change. Main thread.</summary>
     public void Clear()
     {

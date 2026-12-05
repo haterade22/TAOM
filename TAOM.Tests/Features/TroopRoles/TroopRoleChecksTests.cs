@@ -171,6 +171,11 @@ public class TroopRoleChecksTests
         RoutedBack = 2,
         FormationGate = PlayerFormationGate.Open,
         Commanders = 2,
+        HeartenSources = 4,
+        HeartenRolls = 12,
+        HeartenWins = 2,
+        HeartenCleansed = 5,
+        HeartenEffectsRemoved = 8,
     };
 
     [TestMethod]
@@ -180,7 +185,7 @@ public class TroopRoleChecksTests
         {
             TroopRoleChecks.ArmedId, TroopRoleChecks.DamageId, TroopRoleChecks.WardId, TroopRoleChecks.KnockdownId,
             TroopRoleChecks.PierceId, TroopRoleChecks.ShieldId, TroopRoleChecks.MarksmanId, TroopRoleChecks.RangeId, TroopRoleChecks.RallyId, TroopRoleChecks.FormationsId, TroopRoleChecks.GeneralId,
-            TroopRoleChecks.WallsId, TroopRoleChecks.HoldsId, TroopRoleChecks.RageId, TroopRoleChecks.CareerLeadId,
+            TroopRoleChecks.WallsId, TroopRoleChecks.HoldsId, TroopRoleChecks.RageId, TroopRoleChecks.CareerLeadId, TroopRoleChecks.HeartenId,
         })
             Assert.IsTrue(OutcomeLog.IsValidId(id), id + " would be counted as an error and write no line");
     }
@@ -749,10 +754,11 @@ public class TroopRoleChecksTests
         Assert.AreEqual("taom.troop-roles.holds", TroopRoleChecks.HoldsId);
         Assert.AreEqual("taom.troop-roles.rage", TroopRoleChecks.RageId);
         Assert.AreEqual("taom.troop-roles.career-lead", TroopRoleChecks.CareerLeadId);
+        Assert.AreEqual("taom.troop-roles.hearten", TroopRoleChecks.HeartenId);
     }
 
     [TestMethod]
-    public void AtMissionEnd_Live_WritesEachOfTheThirtyTwoLinesOnce()
+    public void AtMissionEnd_Live_WritesEachOfTheThirtyThreeLinesOnce()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Busy(), i => "S" + i);
 
@@ -788,11 +794,12 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.HoldsId, Key, "crushes=20 held=4 no_wall=1 detached=2 mounted=3 beast=5");
         _log.Received(1).Pass(TroopRoleChecks.RageId, Key, "landed=9 unlanded=6 blocked=2 other=1");
         _log.Received(1).Pass(TroopRoleChecks.CareerLeadId, Key, "heroes=1 troops=40 no_leader=120 no_career=2 no_theme=3 no_rows=4 fault=5");
-        Assert.AreEqual(32, _log.ReceivedCalls().Count());
+        _log.Received(1).Pass(TroopRoleChecks.HeartenId, Key, "sources=4 rolls=12 wins=2 cleansed=5 effects=8");
+        Assert.AreEqual(33, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]
-    public void AtMissionEnd_LiveWithNothingHappening_WritesThirtyTwoSkips()
+    public void AtMissionEnd_LiveWithNothingHappening_WritesThirtyThreeSkips()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, new TroopRoleSnapshot(), i => "S" + i);
 
@@ -828,7 +835,8 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.HoldsId, Key, "reason=no-crushes");
         _log.Received(1).Skip(TroopRoleChecks.RageId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.CareerLeadId, Key, "reason=effects-off");
-        Assert.AreEqual(32, _log.ReceivedCalls().Count());
+        _log.Received(1).Skip(TroopRoleChecks.HeartenId, Key, "reason=effects-off");
+        Assert.AreEqual(33, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]

@@ -77,6 +77,10 @@ public sealed class RoleEffectStore<TAgent>
     private readonly UnsteadyTable<TAgent> _unsteady = new UnsteadyTable<TAgent>();
     private readonly Hit[] _inbox = new Hit[InboxSize];
     private readonly Hit[] _drained = new Hit[InboxSize];
+    /// <summary>The kinds one cleanse can end: wound, poison, dented armour, mount slow, morale drain, unsteady.</summary>
+    public const int CleanseKinds = 6;
+
+    private readonly byte[] _cleanseSlots = new byte[CleanseKinds];
     private readonly object _gate = new object();
 
     private int _pending;
@@ -245,6 +249,66 @@ public sealed class RoleEffectStore<TAgent>
         secondsLeft = 0f;
         return false;
     }
+
+    /// <summary>
+    /// Removes up to <paramref name="maxToRemove"/> active bad effects from <paramref name="man"/> (and any active slow
+    /// on his <paramref name="mount"/>) without refunding past health or morale losses (#1760). Bleed and Puncture share
+    /// one slot, as do Suppressed and Demoralised; at most six slots exist. Zero allocation; main thread only.
+    /// </summary>
+    public int Cleanse(TAgent man, int index, TAgent? mount, int mountIndex, int maxToRemove, Func<int, int> nextInt)
+    {
+        if (_stoodDown || man == null || maxToRemove <= 0 || nextInt == null)
+            return 0;
+        var now = _now;
+        var found = 0;
+        if (_bleeds.TryHeld(index, man, now, out _, out _))
+            _cleanseSlots[found++] = 0;
+        if (_poisons.TryHeld(index, man, now, out _, out _))
+            _cleanseSlots[found++] = 1;
+        if (_anySunder && _sunders.TryHeld(index, man, now, out _, out _))
+            _cleanseSlots[found++] = 2;
+        if (mount != null && _slows.TryHeld(mountIndex, mount, now, out _, out _))
+            _cleanseSlots[found++] = 3;
+        if (_fears.Paying > 0 && _fears.TryHeld(index, man, now, out EffectMark _, out _))
+            _cleanseSlots[found++] = 4;
+        if (_unsteady.TryHeld(index, man, now, out _, out _))
+            _cleanseSlots[found++] = 5;
+        if (found == 0)
+            return 0;
+        var target = maxToRemove >= found ? found : maxToRemove;
+        var removed = 0;
+        for (var i = 0; i < target; i++)
+        {
+            int pick;
+            if (target == found)
+            {
+                pick = i;
+            }
+            else
+            {
+                var remaining = found - i;
+                var raw = nextInt(remaining);
+                var offset = (uint)raw < (uint)remaining ? raw : 0;
+                pick = i + offset;
+            }
+            var slot = _cleanseSlots[pick];
+            _cleanseSlots[pick] = _cleanseSlots[i];
+            if (RemoveSlot(slot, man, index, mount, mountIndex, now))
+                removed++;
+        }
+        return removed;
+    }
+
+    private bool RemoveSlot(byte slot, TAgent man, int index, TAgent? mount, int mountIndex, float now) => slot switch
+    {
+        0 => _bleeds.Remove(index, man, now),
+        1 => _poisons.Remove(index, man, now),
+        2 => _sunders.Expire(index, man, now),
+        3 => mount != null && _slows.Cancel(mountIndex, mount, now),
+        4 => _fears.Remove(index, man, now),
+        5 => _unsteady.EndShaken(index, man, now),
+        _ => false,
+    };
 
     /// <summary>One frame of the battle. Main thread.</summary>
     public void Frame(float now, IRoleEffectWorld<TAgent> world)

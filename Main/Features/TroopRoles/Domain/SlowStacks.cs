@@ -62,6 +62,18 @@ internal sealed class SlowStacks<TAgent>
         return result;
     }
 
+    /// <summary>
+    /// Ends <paramref name="mount"/>'s active slow early under the seqlock (#1760). The mount stays listed, so
+    /// <see cref="Refresh"/> rebuilds its speed and then lets it go. It is never unlisted here: an unbuilt mark can hide an
+    /// older slow the engine still holds (a cancelled slow renewed before its rebuild). Main thread.
+    /// </summary>
+    public bool Cancel(int index, TAgent? mount, float now)
+    {
+        if ((uint)index >= EffectStackTable<TAgent>.Slots)
+            return false;
+        return _stacks.Expire(index, mount, now);
+    }
+
     /// <summary>One frame: the next mounts whose speed no longer fits their stack get a stat update. One that is gone costs no update.</summary>
     public void Refresh(float now, IRoleEffectWorld<TAgent> world)
     {

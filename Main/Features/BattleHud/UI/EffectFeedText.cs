@@ -25,4 +25,10 @@ public static class EffectFeedText
 
     /// <summary>Builds the localised feed line for <paramref name="mark"/>, or null for <see cref="EffectMark.Stun"/> and <see cref="EffectMark.Knockdown"/>.</summary>
     public static string? LineOf(EffectMark mark) => TextObjectOf(mark)?.ToString();
+
+    /// <summary>Returns the keyed <see cref="TextObject"/> for a leader's hearten pulse (#1760).</summary>
+    public static TextObject HeartenedTextObject() => new TextObject("{=taom_effect_feed_heartened}Heartened");
+
+    /// <summary>Builds the localised feed line for a leader's hearten pulse (#1760).</summary>
+    public static string HeartenedLine() => HeartenedTextObject().ToString();
 }

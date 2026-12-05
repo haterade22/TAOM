@@ -156,6 +156,7 @@ public static class TraitValidator
         ?? TerrorProblem(set.Terror)
         ?? RecklessProblem(set.Reckless)
         ?? FrenzyProblem(set.Frenzy)
+        ?? HeartenProblem(set.Hearten)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -372,6 +373,26 @@ public static class TraitValidator
     /// <summary>A frenzy row (#1727): belowHealthPercent must be finite and within 10 to 90.</summary>
     private static string? FrenzyProblem(FrenzyRow? row) =>
         row == null ? null : Ranged(row.BelowHealthPercent, "frenzy.belowHealthPercent", FrenzyMin, FrenzyMax);
+
+    /// <summary>A hearten row (#1760): chance above 0 and up to 1 (builder holds merged sum to 0.5), interval from 1 to 120 s, reach "formation" or "side", and finite non-negative shares summing to 1.</summary>
+    private static string? HeartenProblem(HeartenRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "hearten.chance", 0f, 1f)
+            ?? Ranged(row.IntervalSeconds, "hearten.intervalSeconds", EffectLimits.HeartenMinIntervalSeconds, EffectLimits.HeartenMaxIntervalSeconds)
+            ?? Ranged(row.OneShare, "hearten.oneShare", 0f, 1f)
+            ?? Ranged(row.TwoShare, "hearten.twoShare", 0f, 1f)
+            ?? Ranged(row.AllShare, "hearten.allShare", 0f, 1f);
+        if (problem != null)
+            return problem;
+        if (!(row.Chance > 0f))
+            return "hearten.chance must be above 0";
+        if (!HeartenRules.TryParseReach(row.Reach, out _))
+            return string.IsNullOrWhiteSpace(row.Reach) ? "hearten.reach must be formation or side" : "hearten.reach names " + row.Reach + ", which must be formation or side";
+        var sum = row.OneShare + row.TwoShare + row.AllShare;
+        return Math.Abs(sum - 1f) <= 0.001f ? null : "hearten shares (oneShare, twoShare, allShare) must sum to 1";
+    }
 
     private static string? Ranged(float value, string name, float min, float max) =>
         FiniteFloatValidator.IsFiniteInRange(value, min, max)

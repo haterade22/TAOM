@@ -108,6 +108,7 @@ public class TroopRoleDescriber
             AddEffects(lines, traits, troop.WeaponClasses);
             if (traits.ChargeDefence != null)
                 lines.Add(new TextObject("{=taom_troop_trait_charge_defence}Stands against horses: behind his shield in a Shield Wall or a Square, the weight of a horse alone does not floor him from the front"));
+            AddHearten(lines, traits.Hearten);
         }
         AddSetSpear(lines, traits.SetSpear);
         AddReach(lines, traits.Reach);
@@ -717,6 +718,20 @@ public class TroopRoleDescriber
         if (radius > 0f && rally.MoralePerSecond > 0f)
             lines.Add(new TextObject("{=taom_troop_trait_rally}Rally: allies within {RADIUS} m regain morale, up to a morale of {CEILING}")
                 .SetTextVariable("RADIUS", Whole(radius)).SetTextVariable("CEILING", Whole(rally.Ceiling)));
+    }
+
+    private static void AddHearten(List<TextObject> lines, HeartenTrait? hearten)
+    {
+        if (hearten == null)
+            return;
+        var chance = Whole(hearten.Chance * 100f);
+        var seconds = Whole(hearten.IntervalSeconds);
+        if (chance <= 0 || seconds <= 0)
+            return;
+        var template = hearten.Reach == HeartenReach.Side
+            ? "{=taom_troop_trait_hearten_side}Hearten: every {SECONDS} s, a {CHANCE}% chance to clear bad effects from his side"
+            : "{=taom_troop_trait_hearten_formation}Hearten: every {SECONDS} s, a {CHANCE}% chance to clear bad effects from his formation";
+        lines.Add(new TextObject(template).SetTextVariable("SECONDS", seconds).SetTextVariable("CHANCE", chance));
     }
 
     /// <summary>

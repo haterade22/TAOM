@@ -2045,6 +2045,7 @@ Main/Features/TroopProgression/TroopProgressionIoC.cs	3
 Main/Features/TroopProgression/VolunteerContext.cs	6
 Main/Features/TroopProgression/VolunteerRecruitmentService.cs	31
 Main/Features/TroopProgression/WageModifierService.cs	6
+Main/Features/TroopRoles/Hooks/HeartenRunner.cs	1
 Main/Features/TroopRoles/Hooks/SwayRunner.cs	1
 Main/Features/TroopWeight/Cheats/TroopWeightCheats.cs	7
 Main/Features/TroopWeight/Diagnostics/TroopCountDiagnosticsBehavior.cs	5

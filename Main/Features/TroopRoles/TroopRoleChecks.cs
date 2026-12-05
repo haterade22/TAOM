@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other thirty-two once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other thirty-three once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -48,6 +48,7 @@ public static class TroopRoleChecks
     public const string HoldsId = "taom.troop-roles.holds";
     public const string RageId = "taom.troop-roles.rage";
     public const string CareerLeadId = "taom.troop-roles.career-lead";
+    public const string HeartenId = "taom.troop-roles.hearten";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -68,7 +69,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the thirty-two lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the thirty-three lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -107,6 +108,7 @@ public static class TroopRoleChecks
         Holds(log, key, s);
         Rage(log, key, s);
         CareerLead(log, key, s);
+        Hearten(log, key, s);
     }
 
     public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -570,6 +572,29 @@ public static class TroopRoleChecks
             log.Skip(CareerLeadId, key, "reason=none");
         else
             log.Skip(CareerLeadId, key, "reason=none-led " + detail);
+    }
+
+    /// <summary>Hearten (#1760): leaders registered, rolls drawn, winning pulses, men cleansed and bad effect slots removed. Fails on a stand-down or an impossible count.</summary>
+    public static void Hearten(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var detail = Text("sources={0} rolls={1} wins={2} cleansed={3} effects={4}",
+            s.HeartenSources, s.HeartenRolls, s.HeartenWins, s.HeartenCleansed, s.HeartenEffectsRemoved);
+        if (s.HeartenStoodDown)
+            log.Fail(HeartenId, key, "reason=stood-down " + detail);
+        else if (s.HeartenWins > s.HeartenRolls || (s.HeartenRolls > 0 && s.HeartenSources == 0)
+                 || (s.HeartenCleansed > 0 && s.HeartenWins == 0) || s.HeartenEffectsRemoved < s.HeartenCleansed
+                 || s.HeartenEffectsRemoved > s.HeartenCleansed * RoleEffectStore<object>.CleanseKinds)
+            log.Fail(HeartenId, key, detail);
+        else if (!s.EffectsOn && s.HeartenRolls == 0)
+            log.Skip(HeartenId, key, "reason=effects-off");
+        else if (s.HeartenSources == 0)
+            log.Skip(HeartenId, key, "reason=no-sources");
+        else if (s.HeartenRolls == 0)
+            log.Skip(HeartenId, key, "reason=no-rolls " + detail);
+        else if (s.HeartenCleansed == 0)
+            log.Skip(HeartenId, key, "reason=none-cleansed " + detail);
+        else
+            log.Pass(HeartenId, key, detail);
     }
 
     /// <summary>The value rounded to the digits it is written with, with a negative zero turned into zero: "0.0" would otherwise print "-0.0".</summary>

@@ -22,6 +22,7 @@ internal abstract class PaidStacks<TAgent>
 
     /// <summary>The indices of the men who pay, packed, and for each index whether it is listed and when he last paid.</summary>
     private readonly int[] _paying = new int[EffectStackTable<TAgent>.Slots];
+    private readonly int[] _place = new int[EffectStackTable<TAgent>.Slots];
     private readonly bool[] _listed = new bool[EffectStackTable<TAgent>.Slots];
     private readonly float[] _paidTo = new float[EffectStackTable<TAgent>.Slots];
 
@@ -60,6 +61,7 @@ internal abstract class PaidStacks<TAgent>
         if (!_listed[index])
         {
             _listed[index] = true;
+            _place[index] = Paying;
             _paying[Paying++] = index;
         }
         Strongest = Math.Max(Strongest, _stacks.Read(index, agent, now));
@@ -74,7 +76,18 @@ internal abstract class PaidStacks<TAgent>
     {
         for (var i = Paying - 1; i >= 0; i--)
             if (!Pay(_paying[i], now, world))
-                Remove(i);
+                RemoveAt(i);
+    }
+
+    /// <summary>Ends <paramref name="agent"/>'s live stack early without refunding health or morale already taken (#1760). Main thread.</summary>
+    public bool Remove(int index, TAgent? agent, float now)
+    {
+        if ((uint)index >= EffectStackTable<TAgent>.Slots || !_listed[index])
+            return false;
+        if (!_stacks.Expire(index, agent, now))
+            return false;
+        RemoveAt(_place[index]);
+        return true;
     }
 
     /// <summary>Lets every man go. The counts stay.</summary>
@@ -122,10 +135,17 @@ internal abstract class PaidStacks<TAgent>
     }
 
     /// <summary>Takes the man at this place of the list off it: the last one fills his place.</summary>
-    private void Remove(int place)
+    private void RemoveAt(int place)
     {
-        _listed[_paying[place]] = false;
-        _paying[place] = _paying[--Paying];
+        var removedIndex = _paying[place];
+        _listed[removedIndex] = false;
+        var lastPlace = --Paying;
+        if (place < lastPlace)
+        {
+            var movedIndex = _paying[lastPlace];
+            _paying[place] = movedIndex;
+            _place[movedIndex] = place;
+        }
     }
 }
 

@@ -11,7 +11,7 @@ using TaleWorlds.MountAndBlade.ViewModelCollection.HUD.KillFeed;
 namespace TAOM.Client.Features.BattleHud;
 
 /// <summary>
-/// Writes a personal kill-feed line when the player starts a lasting role effect (ADR-013, #1746).
+/// Writes a personal kill-feed line when the player starts a lasting role effect, or for a Hearten win (ADR-013, #1746, #1760).
 /// Replaces core's <see cref="NullEffectFeedAdapter"/> in <see cref="TaomClientComposition"/>.
 /// A throw latches the adapter off for the session after one <see cref="Outcomes.Swallowed"/> record
 /// so it never reaches <c>RoleEffectRunner.Tick</c> and stands down combat effects.
@@ -33,7 +33,11 @@ internal sealed class EffectFeedAdapter : IEffectFeedAdapter
             : null;
     }
 
-    public void Started(EffectMark mark)
+    public void Started(EffectMark mark) => Send(mark, heartened: false);
+
+    public void Heartened() => Send(default, heartened: true);
+
+    private void Send(EffectMark mark, bool heartened)
     {
         var dataSource = DataSourceField;
         if (_faulted || dataSource == null)
@@ -48,7 +52,7 @@ internal sealed class EffectFeedAdapter : IEffectFeedAdapter
             var feed = dataSource(handler);
             if (feed == null)
                 return;
-            var text = EffectFeedText.LineOf(mark);
+            var text = heartened ? EffectFeedText.HeartenedLine() : EffectFeedText.LineOf(mark);
             if (text != null)
                 feed.OnPersonalMessage(text);
         }

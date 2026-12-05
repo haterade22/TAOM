@@ -10,4 +10,7 @@ public interface IEffectFeedAdapter
 {
     /// <summary>Reports that the player's hit started <paramref name="mark"/> on an enemy. Main thread.</summary>
     void Started(EffectMark mark);
+
+    /// <summary>Reports that a leader on the player's side heartened at least one soldier (#1760). Main thread.</summary>
+    void Heartened();
 }

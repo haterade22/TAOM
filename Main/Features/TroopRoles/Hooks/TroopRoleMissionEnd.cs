@@ -32,6 +32,12 @@ internal static class TroopRoleMissionEnd
         snapshot.RallySlowestAt = pulse.SlowestAtSeconds;
         snapshot.RallyTotalMs = pulse.TotalFrameMs;
         snapshot.RallyStoodDown = pulse.StoodDown;
+        snapshot.HeartenSources = pulse.Hearten.Sources;
+        snapshot.HeartenRolls = pulse.Hearten.Rolls;
+        snapshot.HeartenWins = pulse.Hearten.Wins;
+        snapshot.HeartenCleansed = pulse.Hearten.Cleansed;
+        snapshot.HeartenEffectsRemoved = pulse.Hearten.EffectsRemoved;
+        snapshot.HeartenStoodDown = pulse.Hearten.StoodDown;
         snapshot.AuraSources = pulse.AuraSources;
         snapshot.AuraBearers = pulse.AuraBearers;
         snapshot.AuraPulses = pulse.AuraPulses;
