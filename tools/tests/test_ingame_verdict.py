@@ -3951,6 +3951,7 @@ class BoardManifestBindingTests(unittest.TestCase):
     FEATURE_FILE = {
         "1751.toml": "Client/Features/BoardIsSet/BoardBandVM.cs",
         "1762.toml": "Client/Features/BoardIsSet/BoardPlateVM.cs",
+        "1768.toml": "Client/Features/BoardIsSet/BoardFolioVM.cs",
     }
 
     def test_fixed_in_is_the_commit_that_brought_the_feature(self):

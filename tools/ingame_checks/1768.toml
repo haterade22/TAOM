@@ -1,10 +1,10 @@
 # In-game checks for #1768 (The Board Is Set: the bottom strip), read by tools/ingame_verdict.py.
 # The machine check is the match-end [Check] line of #1721 (Main/Features/BoardIsSet/BoardRunReport.cs): a match played to its end on a build with the new strip.
 # It proves the strip's build ran a match without an error; the look of the strip is a person's to judge, in the [[human]] claims below.
-# fixed_in is the trunk commit before the strip, so a build without it reads NOT REACHED.
+# fixed_in is the strip commit itself: older builds already write the #1721 match line, so the commit before it would bind trunk builds without the change. A build without it reads NOT REACHED.
 issue = 1768
 title = "The Board Is Set: flank folios, open middle and crimson End turn"
-fixed_in = "015a53a0c5498c3bbedf903a238f7e82b79f9f17"
+fixed_in = "1b90aeb83a334f7849f2dcdfde36da5daa250648"
 logs = ["taom"]
 
 [[check]]
