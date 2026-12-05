@@ -33,7 +33,7 @@ Exit codes of `run`: 0 done, or nothing to do; 1 stopped (the report says where,
 that stage, three attempts at most; a stop that is a verdict waits for a person and `run --now` or `run --overrule REASON`;
 a configuration value that only the run reads stops it too); 2 the configuration, the machine or an escape file cannot be
 used before a run starts, or `--overrule` cannot apply (an empty reason, nothing waits, a wait from before this version,
-or a checkout that is gone).
+a checkout that is gone, or a verdict or run that changed while it waited for the lock).
 """
 
 import argparse
@@ -54,6 +54,11 @@ import tomllib
 import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 READ_TOOLS = ["Read", "Grep", "Glob"]
 DENIED = ["WebFetch", "WebSearch", "Agent", "Workflow", "NotebookEdit", "Skill"]
@@ -203,11 +208,12 @@ class Machine:
             return None
         return {line.split('","')[0].strip('" ').rsplit("/", 1)[-1].lower() for line in out.splitlines() if line.strip()}
 
-    def notify(self, title, body):
-        """A Windows notification. The text goes in through the environment, never into the script."""
+    def notify(self, title, body) -> bool:
+        """A Windows notification; False when it was not shown. Elsewhere the printed line is the notice. The text goes in
+        through the environment, never into the script."""
         print(f"NOTICE: {title}: {body}")
         if os.name != "nt":
-            return
+            return True
         script = (
             "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;"
             "$x = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent("
@@ -218,10 +224,11 @@ class Machine:
             "'{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe')"
             ".Show([Windows.UI.Notifications.ToastNotification]::new($x))")
         try:
-            subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, timeout=30,
-                           creationflags=NO_WINDOW, env={**os.environ, "RR_TITLE": title, "RR_BODY": body})
+            return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                                  timeout=30, creationflags=NO_WINDOW,
+                                  env={**os.environ, "RR_TITLE": title, "RR_BODY": body}).returncode == 0
         except (OSError, subprocess.TimeoutExpired):
-            pass
+            return False
 
 
 def end_tree(proc):
@@ -568,15 +575,8 @@ class Run:
         print(text)
         self.state["stops"].append(text)
         if isinstance(ex, Verdict):  # its text names no local path, so the pull request may show it once a person goes on
-            self.state.update(attempts=MAX_ATTEMPTS, told=True, waits=str(ex), waits_on=ex.kind)
+            self.state.update(attempts=MAX_ATTEMPTS, told=False, waits=str(ex), waits_on=ex.kind)
             self.state["notes"].append(f"stopped for a person: {ex}")
-            self.save()
-            self.machine.notify(f"{self.cfg['name']}: the review refresh waits for a person",
-                                f"{ex}. The checkout is {self.tree.as_posix()}: change the files there if you accept the verdict "
-                                "(after a dispute, settle the finding and delete the ## Disputed section of the record), "
-                                "then `run --now` goes on with it and checks again; or `run --overrule REASON` goes on past "
-                                f"it as a draft pull request. State: {self.state_file}")
-            return
         self.save()
         self.gave_up()
 
@@ -602,11 +602,22 @@ class Run:
         self.save()
 
     def gave_up(self):
-        """One notice, when the last attempt is spent."""
+        """One notice, when the last attempt is spent or a verdict waits for a person. It goes out before `told` is
+        recorded, and only a notice that was shown is recorded: else the next run sends it again."""
         if self.state["attempts"] >= MAX_ATTEMPTS and not self.state["told"]:
+            if waits := self.state.get("waits"):
+                title = "waits for a person"
+                body = (f"{waits}. The checkout is {self.tree.as_posix()}: change the files there if you accept the verdict "
+                        "(after a dispute, settle the finding and delete the ## Disputed section of the record), "
+                        "then `run --now` goes on with it and checks again; or `run --overrule REASON` goes on past "
+                        f"it as a draft pull request. State: {self.state_file}")
+            else:
+                title, body = "gave up", f"Read {self.state_file}"
+            if not self.machine.notify(f"{self.cfg['name']}: the review refresh {title}", body):
+                print("the notice was not shown: the next run sends it again")
+                return
             self.state["told"] = True
             self.save()
-            self.machine.notify(f"{self.cfg['name']}: the review refresh gave up", f"Read {self.state_file}")
 
     def discard(self):
         """The checkout and the local branch that an unfinished run left."""
@@ -1294,34 +1305,40 @@ def export(cfg, out: Path) -> Path:
 # --- commands -----------------------------------------------------------------------------------------------------------
 
 def take_lock(folder: Path):
-    """One run at a time. A lock older than 12 hours is taken over: after a reboot, wait for that or delete it."""
+    """One run at a time. The system frees the lock when its process ends, so a crash or a reboot leaves no lock
+    behind. The `.lock` file stays: deleting it would let two runs lock two different files."""
     folder.mkdir(parents=True, exist_ok=True)
-    lock = folder / ".lock"
-    for _ in range(2):
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            age = datetime.datetime.now().timestamp() - lock.stat().st_mtime
-            if age < 12 * 3600:
-                return None
-            lock.unlink(missing_ok=True)
-            continue
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(str(os.getpid()))
-        return lock
-    return None
+    handle = open(folder / ".lock", "a+b")
+    try:
+        if os.name == "nt":
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return None
+    return handle
 
 
-def release_lock(lock: Path):
-    """Only the owner removes it: a lock that was taken over belongs to the new run."""
-    with contextlib.suppress(OSError):
-        if lock.read_text(encoding="utf-8") == str(os.getpid()):
-            lock.unlink()
+def release_lock(lock):
+    """Release the lock and close its handle. The `.lock` file stays so two runs never lock two different files."""
+    if os.name == "nt":
+        with contextlib.suppress(OSError):
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+    lock.close()
 
 
 def newest_run(folder: Path):
     runs = sorted(folder.glob("20*/state.json"))
     return runs[-1].parent if runs else None
+
+
+def runs_seen(folder: Path):
+    """The newest run and its state as read now: a run that chose from them chooses again when either changed."""
+    run = newest_run(folder)
+    return run, (run / "state.json").read_bytes() if run else b""
 
 
 def unfinished(folder: Path, retry=False):
@@ -1352,23 +1369,35 @@ def too_soon(cfg, machine, folder: Path) -> str:
     return ""
 
 
+def overrule_check(cfg, machine, folder):
+    """(why `--overrule` cannot go on with this run or "", its state). Before the fetch, and again under the lock."""
+    data = json.loads((folder / "state.json").read_text(encoding="utf-8")) if folder else {}
+    if not data.get("waits"):
+        return "nothing waits for a person", data
+    if data.get("waits_on") not in VERDICT_KINDS:
+        return f"{folder.name} waits for a person without a verdict kind: use `run --now`", data
+    if not Run(cfg, machine, folder, "").tree.exists():  # go() would start the run again, and the verdict with it
+        return f"the checkout of {folder.name} is gone, and its verdict with it: `run --now` starts the run again", data
+    return "", data
+
+
+def verdict_of(data) -> tuple:
+    """What tells one verdict from another: its text, its kind, and the count of stops, which a later verdict raises."""
+    return data.get("waits"), data.get("waits_on"), len(data.get("stops", []))
+
+
 def command_run(cfg, machine, now=False, dry_run=False, overrule=None) -> int:
     home = Path(cfg["state_dir"])
+    waiting, data = None, {}
     if overrule is not None:
         overrule = overrule.strip()
         if not overrule:
             print("--overrule requires a reason")
             return 2
         waiting = unfinished(home, retry=True)
-        data = json.loads((waiting / "state.json").read_text(encoding="utf-8")) if waiting else {}
-        if not data.get("waits"):
-            print("nothing waits for a person")
-            return 2
-        if data.get("waits_on") not in VERDICT_KINDS:
-            print(f"{waiting.name} waits for a person without a verdict kind: use `run --now`")
-            return 2
-        if not Run(cfg, machine, waiting, "").tree.exists():  # go() would start the run again, and the verdict with it
-            print(f"the checkout of {waiting.name} is gone, and its verdict with it: `run --now` starts the run again")
+        error, data = overrule_check(cfg, machine, waiting)
+        if error:
+            print(error)
             return 2
         now = True
     git(machine, cfg.root, "fetch", "--prune", cfg["remote"])
@@ -1387,6 +1416,7 @@ def command_run(cfg, machine, now=False, dry_run=False, overrule=None) -> int:
             finally:
                 release_lock(lock)
     again = unfinished(home, retry=now)
+    seen = runs_seen(home)
     is_due, reason = True, ""
     if not again:  # a stopped run goes on whatever the trunk's evidence says
         try:
@@ -1413,6 +1443,17 @@ def command_run(cfg, machine, now=False, dry_run=False, overrule=None) -> int:
         print("another run holds the lock; nothing done")
         return 0
     try:
+        if runs_seen(home) != seen:  # the choice was made before the lock, from what may have changed since
+            print("the runs changed while this run waited for the lock; nothing done")
+            return 2 if overrule is not None else 0
+        if overrule is not None:  # the verdict that the person read, and no other, is overruled
+            error, current = overrule_check(cfg, machine, again)
+            if not error and (again != waiting or verdict_of(current) != verdict_of(data)):
+                error = (f"the verdict of {waiting.name} changed while this run waited for the lock; nothing done: "
+                         "read `status`, then overrule again")
+            if error:
+                print(error)
+                return 2
         for old in past:
             if old.folder != again:
                 old.discard()
