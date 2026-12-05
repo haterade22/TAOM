@@ -8,6 +8,7 @@ internal sealed partial class ScenarioAutorunDriver
 
     private void DaysRan()
     {
+        RunCommands(_plan.AfterCommands);
         if (_plan.MapTour == null)
             Finish(ScenarioAutorunDone.ReasonOk);
         else

@@ -363,11 +363,34 @@ public class ScenarioPlanTests
     [TestMethod]
     public void Resolve_OfferKeysUnderOtherKinds_AreIgnoredWithoutAWarning()
     {
-        var plan = Resolve(Head + "event=hornburg\nchoice=defend\nafter=taom.x\n");
+        var plan = Resolve(Head + "event=hornburg\nchoice=defend\n");
 
         Assert.IsTrue(plan.Armed);
         Assert.AreEqual("-", plan.EventId);
         Assert.AreEqual("-", plan.Choice);
+        Assert.AreEqual(0, plan.Warnings.Count);
+    }
+
+    // #1755: the two campaign kinds read after= too; the driver runs those commands once when the wanted days are done.
+    [DataTestMethod]
+    [DataRow(Head)]
+    [DataRow(LoadHead)]
+    public void Resolve_AfterRowsUnderACampaignKind_AreReadInOrder(string head)
+    {
+        var plan = Resolve(head + "after=taom.print_town_ledger town_EW1\nafter=\nafter=taom.b 2\n");
+
+        Assert.IsTrue(plan.Armed, plan.Problem);
+        CollectionAssert.AreEqual(new[] { "taom.print_town_ledger town_EW1", "taom.b 2" }, plan.AfterCommands.ToArray());
+        Assert.AreEqual(0, plan.Commands.Count);
+        Assert.AreEqual(0, plan.Warnings.Count);
+    }
+
+    [TestMethod]
+    public void Resolve_AfterRowsUnderAStoryMission_AreIgnoredWithoutAWarning()
+    {
+        var plan = Resolve("kind=story-mission\nout=E:\\x\\out\nmission=helms_deep_defend\nafter=taom.x\n");
+
+        Assert.IsTrue(plan.Armed, plan.Problem);
         Assert.AreEqual(0, plan.AfterCommands.Count);
         Assert.AreEqual(0, plan.Warnings.Count);
     }

@@ -89,7 +89,10 @@ internal sealed class ScenarioPlan
     /// </summary>
     public bool OpenByDate { get; internal init; }
 
-    /// <summary>Console command lines (<c>after=</c>, repeatable) run once after the story offer finished, in order; only the <see cref="KindStoryOffer"/> kind reads them.</summary>
+    /// <summary>
+    /// Console command lines (<c>after=</c>, repeatable) run once, in order: after the story offer finished, or when a campaign kind's wanted
+    /// days are done (#1755); the <see cref="KindStoryMission"/> kind ignores them.
+    /// </summary>
     public IReadOnlyList<string> AfterCommands { get; internal init; } = Array.Empty<string>();
 
     /// <summary>

@@ -83,7 +83,7 @@ UTF-8 `key=value` lines. An unknown key or a bad value is a warning and keeps th
 | `event` | string | `story-offer` only, required: the War Chronicle event id the run waits to be offered (a missing one, or `-`, is unarmed). Ignored under the other kinds |
 | `choice` | string | `story-offer` only, required: `defend`, `attack` or `fate` (any case; another value is unarmed) |
 | `open_by_date` | 0 or 1 | `story-offer` only (default 0): the run arms no open command and waits, on fast forward at `speed`, for the event's window to open on its own day; the wait for the popup is then the whole `wall_limit_seconds`, not 120 s |
-| `after` | string, repeatable | `story-offer` only: a console command line run once when the offer ended, like `command=` and appended to `commands.txt` |
+| `after` | string, repeatable | A console command line run once at the end, like `command=` and appended to `commands.txt`: for `story-offer` when the offer ended; for `campaign-new` and `campaign-load` when the wanted days are done, before a map tour (#1755). A run that ends early runs none. `story-mission` ignores it |
 | `culture` | string | New-campaign kinds only: the player's culture id (default `gondor`; a kingdom id such as `empire_w` fails); checked at the culture stage. Ignored under `campaign-load` |
 | `days` | int | Campaign days to run, 1 to 1000 (default 3); 0 is taken for `campaign-new` when `map_tour` is set |
 | `map_tour` | JSON, one line | `campaign-new` only (`--map-tour`): the plan of a [map tour](map-tour.md) the run makes after its days (#1709). The driver waits at most 60 s for a free map (no menu, popup or notice open, and nobody holding the time lock), starts it and waits for its end, under `wall_limit_seconds` |
@@ -203,7 +203,9 @@ click beyond the closing of its event window, and any event with no story block.
 
 ### The campaign-load kind
 
-`python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 3 [--speed 15] [--command ...]` (#1075).
+`python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 3 [--speed 15] [--command ...] [--after-command ...]` (#1075).
+`--after-command` (`campaign-new` too) arms an `after=` row: use it for a command that needs days of data, such as
+`taom.print_town_ledger <town>`, whose ledger starts empty at each load (#1755).
 
 - **Staging and cleanup:** at startup, the runner prints any leftover `TAOMAutorun_load_*.sav` files left by an older, killed run, notes
   that they can be deleted by hand, and deletes none. Before the game starts, it copies the source `.sav` read-only into
@@ -393,7 +395,7 @@ UNVERIFIED: that a layer tick runs between two application ticks, which the seco
   text and outcomes, and the client wiring (`ScenarioClientWiringTests`, `RequiresGame`).
 - `TAOM.Tests/Features/Autorun/Scenario/ScenarioLoadDriverTests.cs`: the `campaign-load` phase, load failures, inquiries, late-save day count, and stuck menus.
 - `TAOM.Tests/Features/Autorun/Scenario/ScenarioOfferDriverTests.cs`: the story-offer phases against the fake host.
-- `TAOM.Tests/Features/Autorun/Scenario/ScenarioMapTourTests.cs`: the map tour's arm key, phase and done line.
+- `TAOM.Tests/Features/Autorun/Scenario/ScenarioMapTourTests.cs`: the map tour's arm key, phase and done line, and the `after=` rows before the tour.
 - `tools/tests/test_run_scenario.py`: the launcher's arguments, arm file and judge, the story-offer kind included.
 - Co-op: the feature adds no campaign behavior; a dedicated server keeps the null host.
 
@@ -428,6 +430,10 @@ so it needs Mike's word.
    The TAOM log shows `[Check] id=taom.autorun.campaign-load.done result=pass reason=ok`, no `[SaveLoad]` load failure, the staged copy
    is deleted after exit, and `BannerlordConfig.txt` keeps its prior `StopGameOnFocusLost`, playthrough unlock flags and `LatestSaveGameName`.
 
+7. After commands (owed, #1755; `cheat_mode = 1`): `python tools/run_scenario.py --kind campaign-load --save <path.sav> --days 5
+   --after-command "taom.print_town_ledger <town>"`. The log shows `[Autorun][Scenario] command taom.print_town_ledger` after the
+   `phase Running` line and before `done reason=ok`, and `commands.txt` in the run folder holds that town's ledger with five days of rows.
+
 The first story run (`E:\Temp\scenario-runs\20261116-075342`, build 4baa2f53a) settled what only a game can prove. The click opened
 the scene: `phase MissionOpen -> InMission` came 32 s after the game started, with `[StoryMissions] launching ... for
 'helms_deep_defend' (story1, autoplay True)`. The autoplayed lord and the hosted run ended the mission with no input in a campaign:
@@ -447,6 +453,8 @@ run took 432 s of game time, hid three inquiries, closed no event window, and un
 - 2026-12-04: a question open on the first map frame of a loaded save no longer ends a `campaign-load` run as `load_inquiry`: `WaitMap`
   hides it. TAOM's interface tour offer had ended both load runs of the night series (`20261204-015722`, `20261204-015904`) there.
   Not run in the game yet.
+- 2026-12-04: `campaign-new` and `campaign-load` read `after=` rows (`--after-command`, #1755): console commands once when the
+  wanted days are done. Not run in the game yet.
 
 ## GitHub Issue
 

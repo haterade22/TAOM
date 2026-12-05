@@ -104,6 +104,22 @@ public class ScenarioMapTourTests
         Assert.AreEqual(0, _host.Ends);
     }
 
+    // #1755: the after commands run when the days are done, before the tour stops the campaign's time.
+    [TestMethod]
+    public void Running_DaysDoneWithATourAndAfterCommands_RunsTheCommandsBeforeTheTour()
+    {
+        var driver = ToTheEndOfTheDays("days=1\nafter=taom.x\nmap_tour=" + Tour + "\n");
+
+        CollectionAssert.AreEqual(new[] { "taom.x" }, _host.CommandsRun);
+        Assert.AreEqual("MapTour", driver.PhaseName);
+        Assert.AreEqual(0, _host.MapToursStarted.Count);
+
+        Run(driver, 3);
+
+        CollectionAssert.AreEqual(new[] { Tour }, _host.MapToursStarted);
+        Assert.AreEqual(1, _host.CommandsRun.Count);
+    }
+
     [TestMethod]
     public void Running_DaysDoneWithoutAMapTour_Finishes()
     {

@@ -121,6 +121,29 @@ class ArmTextTests(unittest.TestCase):
             lines = [line for line in text.splitlines() if line.startswith("command=")]
             self.assertEqual(lines, ["command=taom.audit_settlement_entrances", "command=taom.other 2 x"])
 
+    # #1755: console commands after the days, one after= line each, in order, after the command= lines.
+    def test_after_commands_write_one_after_line_each_in_order(self):
+        known, _ = parse(["--command", "taom.first", "--after-command", "taom.print_town_ledger town_EW1", "--after-command", "taom.other 2 x"])
+        text, _ = rs.arm_text_for(Path(r"E:\x"), known, SimpleNamespace(wall_limit=None))
+        lines = [line for line in text.splitlines() if line.startswith(("command=", "after="))]
+        self.assertEqual(lines, ["command=taom.first", "after=taom.print_town_ledger town_EW1", "after=taom.other 2 x"])
+
+    def test_no_after_command_writes_no_after_line(self):
+        known, _ = parse([])
+        text, _ = rs.arm_text_for(Path(r"E:\x"), known, SimpleNamespace(wall_limit=None))
+        self.assertNotIn("after=", text)
+
+    def test_after_command_is_refused_for_the_story_kinds(self):
+        for argv in (["--kind", "story-mission", "--mission", "helms_deep_defend"], ["--kind", "story-offer", "--event", "breaking", "--choice", "defend"]):
+            with self.subTest(kind=argv[1]):
+                self.assertIn("--after-command is only for --kind campaign-new or --kind campaign-load",
+                              parse_fails(argv + ["--after-command", "taom.x"]))
+
+    def test_an_after_command_that_is_not_one_non_empty_line_is_refused(self):
+        for bad in ("taom.a\nkind=story-mission", "taom.a\rkind=x", "   "):
+            with self.subTest(bad=bad):
+                self.assertIn("one non-empty line", parse_fails(["--after-command", bad]))
+
     # #1521: the Birth and Aging check, campaign-new only.
     def test_life_death_writes_its_key(self):
         for value in ("0", "1"):
@@ -1101,6 +1124,16 @@ class StoryWiringTests(unittest.TestCase):
                     self.assertEqual(written, "TOKEN_1434" in out.getvalue())
                     self.assertEqual(not written, any("wrote no commands.txt" in m for m in messages))
 
+    # #1755: a run with only after= lines that wrote no commands.txt (a build that drops them, or an early end) gets a note that says when they run.
+    def test_the_printer_names_a_missing_commands_txt_when_only_after_commands_were_armed(self):
+        for arm, named in (("kind=campaign-load\nafter=taom.x\n", True), ("kind=campaign-load\nsave=x\n", False)):
+            with self.subTest(arm=arm), tempfile.TemporaryDirectory() as folder:
+                (Path(folder) / "arm.txt").write_text(arm, encoding="utf-8")
+                messages = []
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rs.show_commands(folder, messages.append)
+                self.assertEqual(named, any("wrote no commands.txt" in m and "when the run reaches its end" in m for m in messages))
+
     def test_the_printers_say_nothing_about_arming_for_an_armed_build(self):
         for printer in (rs.show_story_results, rs.show_results):
             with self.subTest(printer=printer.__name__), tempfile.TemporaryDirectory() as folder:
@@ -2028,7 +2061,15 @@ class CampaignLoadTests(unittest.TestCase):
         self.assertNotIn("culture", keys)
         self.assertNotIn("life_death", keys)
         self.assertNotIn("map_tour", keys)
+        self.assertNotIn("after", keys)
         self.assertEqual(wall, rs.default_wall_limit(5, rs.LOAD_ALLOWANCE_SECONDS))
+
+    # #1755: the town gold ledger starts empty at each load, so its command goes after the days.
+    def test_campaign_load_writes_the_after_commands(self):
+        sav, _ = self.make_sav()
+        known, _ = parse(["--kind", "campaign-load", "--save", str(sav), "--days", "5", "--after-command", "taom.print_town_ledger town_EW1"])
+        text, _ = rs.arm_text_for(Path(r"E:\x\run"), known, SimpleNamespace(wall_limit=None))
+        self.assertEqual([line for line in text.splitlines() if line.startswith("after=")], ["after=taom.print_town_ledger town_EW1"])
 
     def test_save_flag_and_new_campaign_flags_refusals(self):
         sav, tmp = self.make_sav()

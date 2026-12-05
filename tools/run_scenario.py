@@ -31,6 +31,8 @@ Own arguments (everything else goes to the Fords runner, for example --dry-run, 
   1 by default and may be 0)
   --command LINE (repeatable: a console command run once the map is ready; output in the TAOM log and commands.txt.
   A taom.* command needs cheat_mode = 1 in engine_config.txt, or its output says cheat mode is disabled)
+  --after-command LINE (campaign-new and campaign-load only, repeatable: a console command run once when the wanted days are done, before a
+  map tour; a run that ends early runs none. For a command that needs days of data, such as taom.print_town_ledger: #1755)
   --mission ID (story-mission only, required: a story mission id of Main/_Module/ModuleData/story_missions/story_missions.json, for
   example helms_deep_defend or helms_deep_attack; an unknown id is refused)
   --by-date (story-offer only: no open command, fast forward at --speed, default 15, until the window opens by its date)
@@ -469,6 +471,9 @@ def build_own_parser():
     parser.add_argument("--command", action="append", default=[], type=command_arg,
                         help="a console command line to run once the map is ready, repeatable; the output goes to the TAOM log and "
                              "commands.txt in the run folder (#1434)")
+    parser.add_argument("--after-command", action="append", default=[], type=command_arg,
+                        help="campaign-new and campaign-load only: a console command line to run once when the wanted days are done, before a "
+                             "map tour, repeatable; a run that ends early runs none. The output goes where --command's goes (#1755)")
     parser.add_argument("--life-death", type=int, choices=(0, 1), default=None,
                         help="campaign-new only: set the Birth and Aging box at character creation (0 off, 1 on) and write the "
                              "taom.autorun.life-death.cycle check when the run ends (#1521)")
@@ -499,6 +504,8 @@ def parse_own(argv):
         parser.error("--life-death is only for --kind campaign-new")
     if known.kind != KIND_CAMPAIGN and known.map_tour is not None:
         parser.error("--map-tour is only for --kind campaign-new")
+    if known.kind not in (KIND_CAMPAIGN, KIND_LOAD) and known.after_command:
+        parser.error("--after-command is only for --kind campaign-new or --kind campaign-load; the story kinds end without campaign days")
     if known.kind == KIND_OFFER:
         parse_offer(parser, known)
     elif known.kind == KIND_STORY:
@@ -637,12 +644,14 @@ def arm_text_for(out, known, args):
         pairs = [("kind", known.kind), ("out", out), ("scenario", known.scenario), ("save", known.save_name), ("days", known.days),
                  ("speed", number_text(known.speed)), ("stall_seconds", known.stall_seconds),
                  ("wall_limit_seconds", number_text(wall_limit)), ("quit", 1)] + [("command", c) for c in known.command]
+        pairs += [("after", c) for c in getattr(known, "after_command", [])]
         return "".join(f"{key}={value}\n" for key, value in pairs), wall_limit
     tour = getattr(known, "map_tour", None)
     wall_limit = args.wall_limit if args.wall_limit else default_wall_limit(known.days) + (map_tour_seconds(tour) if tour else 0)
     pairs = [("kind", known.kind), ("out", out), ("scenario", known.scenario), ("culture", known.culture), ("days", known.days),
              ("speed", number_text(known.speed)), ("stall_seconds", known.stall_seconds),
              ("wall_limit_seconds", number_text(wall_limit)), ("quit", 1)] + [("command", c) for c in known.command]
+    pairs += [("after", c) for c in getattr(known, "after_command", [])]
     if getattr(known, "life_death", None) is not None:
         pairs.append(("life_death", known.life_death))
     if tour:
@@ -1040,8 +1049,12 @@ def show_commands(folder, say):
         print(f"---- {COMMANDS_FILE} ----\n" + path.read_text(encoding="utf-8", errors="replace").strip())
         return
     arm = Path(folder) / "arm.txt"
-    if arm.is_file() and "\ncommand=" in "\n" + arm.read_text(encoding="utf-8", errors="replace"):
+    armed = "\n" + arm.read_text(encoding="utf-8", errors="replace") if arm.is_file() else ""
+    if "\ncommand=" in armed:
         say(f"the arm file asked for console commands, but the run wrote no {COMMANDS_FILE}")
+    elif "\nafter=" in armed:
+        say(f"the arm file asked for console commands at the end of the run, but the run wrote no {COMMANDS_FILE}; "
+            "they run only when the run reaches its end")
 
 
 def show_story_results(done_text, log_copy, report_json, say):
