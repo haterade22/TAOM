@@ -7,6 +7,7 @@ using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem;
 using TAOM.Features.CareerSystem.Abilities;
 using TAOM.Features.CareerSystem.Domain;
+using TAOM.Features.MissionPerf;
 
 namespace TAOM.Tests.Features.CareerSystem;
 
@@ -297,12 +298,12 @@ public class CareerAgentStatServiceTests
     [TestMethod]
     public void CalculateDamageAmplification_PassiveMovedTheNumber_LogsDebugWithBaseAndResult()
     {
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+        _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, AttackTypeMask.Melee | AttackTypeMask.Cut).Returns(0.10f);
 
         var result = _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee | AttackTypeMask.Cut, 50f);
 
         Assert.AreEqual(55f, result, 0.01f);
-        _logger.Received(1).LogDebug(Arg.Is<string>(s => s.StartsWith("[CareerPerks]") && s.Contains("hero1") && s.Contains("50.0") && s.Contains("55.0") && s.Contains("ArmorPenetration")));
+        _logger.Received(1).LogDebug(Arg.Is<string>(s => s.StartsWith("[CareerPerks]") && s.Contains("hero1") && s.Contains("50.0") && s.Contains("55.0") && s.Contains("Damage +10%")));
     }
 
     [TestMethod]
@@ -328,7 +329,7 @@ public class CareerAgentStatServiceTests
     [TestMethod]
     public void CalculateDamageAmplification_SameHeroAndTerms_LogsOncePerMission()
     {
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+        _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, AttackTypeMask.Melee | AttackTypeMask.Cut).Returns(0.10f);
 
         _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee | AttackTypeMask.Cut, 50f);
         _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee | AttackTypeMask.Cut, 40f);
@@ -390,7 +391,7 @@ public class CareerAgentStatServiceTests
     [TestMethod]
     public void ResetDiagnostics_ClearsTheHitDedupe_SoTheNextBattleLogsAgain()
     {
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+        _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, AttackTypeMask.Melee).Returns(0.10f);
         _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee, 50f);
 
         _sut.ResetDiagnostics();
@@ -478,11 +479,11 @@ public class CareerAgentStatServiceTests
     [TestMethod]
     public void CalculateDamageAmplification_HeroSubject_IsTalliedUnderClassNone()
     {
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+        _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, AttackTypeMask.Melee | AttackTypeMask.Cut).Returns(0.10f);
 
         _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee | AttackTypeMask.Cut, 50f);
 
-        _logger.Received(1).LogDebug("[CareerPerks] hit amp for 'hero1' [Melee, Cut]: 50.0 -> 55.0 (ArmorPenetration +10%)");
+        _logger.Received(1).LogDebug("[CareerPerks] hit amp for 'hero1' [Melee, Cut]: 50.0 -> 55.0 (Damage +10%)");
     }
 
     // Plan 030 amendment (DECISIONS D6): the hit lines after the first are not written, so the mission-end teardown writes
@@ -562,12 +563,12 @@ public class CareerAgentStatServiceTests
     [TestMethod]
     public void CalculateDamageAmplification_FirstHit_WritesTheUnchangedDebugLine()
     {
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
         _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, AttackTypeMask.Melee | AttackTypeMask.Cut).Returns(0.20f);
+        _passives.GetTroopMagnitude("lord1", PassiveEffectType.TroopDamage, Arg.Any<TroopClassMask>(), Arg.Any<AttackTypeMask?>()).Returns(0.10f);
 
-        _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee | AttackTypeMask.Cut, 50f);
+        _sut.CalculateDamageAmplification("hero1", "lord1", TroopClassMask.None, AttackTypeMask.Melee | AttackTypeMask.Cut, 50f);
 
-        _logger.Received(1).LogDebug("[CareerPerks] hit amp for 'hero1' [Melee, Cut]: 50.0 -> 66.0 (ArmorPenetration +10% Damage +20%)");
+        _logger.Received(1).LogDebug("[CareerPerks] hit amp for 'hero1' [Melee, Cut]: 50.0 -> 66.0 (Damage +20% TroopDamage +10%)");
     }
 
     [TestMethod]
@@ -584,7 +585,7 @@ public class CareerAgentStatServiceTests
     [TestMethod]
     public void ResetDiagnostics_NoHitsSinceTheLastReset_WritesNoSummary()
     {
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+        _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, AttackTypeMask.Melee).Returns(0.10f);
         _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee, 50f);
         _sut.ResetDiagnostics();
         _logger.ClearReceivedCalls();
@@ -597,7 +598,7 @@ public class CareerAgentStatServiceTests
     [TestMethod]
     public void ResetDiagnostics_TwoCombinations_AmpLinesBeforeReductionLines()
     {
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+        _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, AttackTypeMask.Melee).Returns(0.10f);
         _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Resistance, AttackTypeMask.Melee).Returns(0.10f);
         _sut.CalculateDamageReduction("hero1", null, null, TroopClassMask.None, AttackTypeMask.Melee, 10f);
         _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee, 10f);
@@ -607,7 +608,7 @@ public class CareerAgentStatServiceTests
         Received.InOrder(() =>
         {
             _logger.LogInfo("[CareerPerks] hit summary for this mission: 2 combination(s), 2 hit(s)");
-            _logger.LogInfo("[CareerPerks] hit amp summary for 'hero1' [Melee] (ArmorPenetration): hits=1 multiplier min=1.100 avg=1.100 max=1.100 damage 10.0 -> 11.0");
+            _logger.LogInfo("[CareerPerks] hit amp summary for 'hero1' [Melee] (Damage): hits=1 multiplier min=1.100 avg=1.100 max=1.100 damage 10.0 -> 11.0");
             _logger.LogInfo("[CareerPerks] hit reduction summary for 'hero1' [Melee] (Resistance): hits=1 multiplier min=0.900 avg=0.900 max=0.900 damage 10.0 -> 9.0");
         });
     }
@@ -618,23 +619,23 @@ public class CareerAgentStatServiceTests
     public void CalculateDamageAmplification_NewTermSetForTheSameSubjectAndMask_LogsAgainAndSummarizesApart()
     {
         var mask = AttackTypeMask.Melee | AttackTypeMask.Cut;
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
-        _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, mask, 50f);
         _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, mask).Returns(0.20f);
-        _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, mask, 50f);
-        _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, mask, 50f);
+        _sut.CalculateDamageAmplification("hero1", "lord1", TroopClassMask.None, mask, 50f);
+        _passives.GetTroopMagnitude("lord1", PassiveEffectType.TroopDamage, Arg.Any<TroopClassMask>(), Arg.Any<AttackTypeMask?>()).Returns(0.10f);
+        _sut.CalculateDamageAmplification("hero1", "lord1", TroopClassMask.None, mask, 50f);
+        _sut.CalculateDamageAmplification("hero1", "lord1", TroopClassMask.None, mask, 50f);
 
         _logger.Received(2).LogDebug(Arg.Any<string>());
-        _logger.Received(1).LogDebug("[CareerPerks] hit amp for 'hero1' [Melee, Cut]: 50.0 -> 55.0 (ArmorPenetration +10%)");
-        _logger.Received(1).LogDebug("[CareerPerks] hit amp for 'hero1' [Melee, Cut]: 50.0 -> 66.0 (ArmorPenetration +10% Damage +20%)");
+        _logger.Received(1).LogDebug("[CareerPerks] hit amp for 'hero1' [Melee, Cut]: 50.0 -> 60.0 (Damage +20%)");
+        _logger.Received(1).LogDebug("[CareerPerks] hit amp for 'hero1' [Melee, Cut]: 50.0 -> 66.0 (Damage +20% TroopDamage +10%)");
 
         _sut.ResetDiagnostics();
 
         Received.InOrder(() =>
         {
             _logger.LogInfo("[CareerPerks] hit summary for this mission: 2 combination(s), 3 hit(s)");
-            _logger.LogInfo("[CareerPerks] hit amp summary for 'hero1' [Melee, Cut] (ArmorPenetration): hits=1 multiplier min=1.100 avg=1.100 max=1.100 damage 50.0 -> 55.0");
-            _logger.LogInfo("[CareerPerks] hit amp summary for 'hero1' [Melee, Cut] (ArmorPenetration, Damage): hits=2 multiplier min=1.320 avg=1.320 max=1.320 damage 100.0 -> 132.0");
+            _logger.LogInfo("[CareerPerks] hit amp summary for 'hero1' [Melee, Cut] (Damage): hits=1 multiplier min=1.200 avg=1.200 max=1.200 damage 50.0 -> 60.0");
+            _logger.LogInfo("[CareerPerks] hit amp summary for 'hero1' [Melee, Cut] (Damage, TroopDamage): hits=2 multiplier min=1.320 avg=1.320 max=1.320 damage 100.0 -> 132.0");
         });
     }
 
@@ -1041,20 +1042,159 @@ public class CareerAgentStatServiceTests
     }
 
     [TestMethod]
-    public void CalculateDamageAmplification_ZeroArmorPenAndZeroDamage_ReturnsBaseUnchanged()
+    public void CalculateDamageAmplification_ZeroDamage_ReturnsBaseUnchanged()
     {
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0f);
         _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, AttackTypeMask.Melee).Returns(0f);
         var result = _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee, baseResult: 100f);
         Assert.AreEqual(100f, result);
     }
 
     [TestMethod]
-    public void CalculateDamageAmplification_NonZeroArmorPen_MultipliesBase()
+    public void CalculateDamageAmplification_ArmorPenetrationPassive_LeavesDamageToTheArmourStep()
     {
         _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.25f);
         var result = _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee, baseResult: 100f);
-        Assert.AreEqual(125f, result, 0.01f);
+        Assert.AreEqual(100f, result, 0.01f);
+    }
+
+    [TestMethod]
+    public void PierceArmor_HeroWithArmorPenetration_LowersTheArmourByThatShare()
+    {
+        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+        Assert.AreEqual(36f, _sut.PierceArmor("hero1", 40f), 0.001f);
+    }
+
+    [TestMethod]
+    public void PierceArmor_NoArmorPenetration_ReturnsTheArmour()
+    {
+        Assert.AreEqual(40f, _sut.PierceArmor("hero1", 40f));
+    }
+
+    [TestMethod]
+    public void PierceArmor_NoHero_ReturnsTheArmourWithoutALookup()
+    {
+        Assert.AreEqual(40f, _sut.PierceArmor(null, 40f));
+        _passives.DidNotReceive().GetPassiveMagnitude(Arg.Any<string>(), Arg.Any<PassiveEffectType>());
+    }
+
+    [TestMethod]
+    public void PierceArmor_ShareAboveOne_LeavesNoArmour()
+    {
+        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(1.5f);
+        Assert.AreEqual(0f, _sut.PierceArmor("hero1", 40f));
+    }
+
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(-0.2f)]
+    public void PierceArmor_ShareNotAPositiveNumber_ReturnsTheArmour(float share)
+    {
+        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(share);
+        Assert.AreEqual(40f, _sut.PierceArmor("hero1", 40f));
+    }
+
+    [DataTestMethod]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(float.NaN)]
+    [DataRow(0f)]
+    [DataRow(-5f)]
+    public void PierceArmor_ArmourNotAPositiveFiniteNumber_ReturnsItUnchanged(float armor)
+    {
+        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(1.5f);
+        Assert.AreEqual(armor, _sut.PierceArmor("hero1", armor));
+    }
+
+    [TestMethod]
+    public void PierceArmor_ManyBlowsAfterTheFirst_AllocateNothing()
+    {
+        Assert.IsTrue(AllocationCounter.Available, "without the counter this test proves nothing");
+        var sut = new CareerAgentStatService(new FixedPassives(0.10f), Substitute.For<IModLogger>());
+        sut.PierceArmor("hero1", 40f);
+        sut.PierceArmor("other", 40f);
+
+        const int batch = 200;
+        var allocated = long.MaxValue;
+        for (var run = 0; run < 5 && allocated != 0; run++)
+        {
+            var before = AllocationCounter.ReadOrZero();
+            for (var i = 0; i < batch; i++)
+            {
+                sut.PierceArmor("hero1", 40f);
+                sut.PierceArmor(null, 40f);
+            }
+            allocated = System.Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
+        }
+
+        Assert.AreEqual(0, allocated, "bytes for 200 pierced blows and 200 blows with no hero");
+        Assert.AreEqual(36f, sut.PierceArmor("hero1", 40f), 0.001f);
+    }
+
+    /// <summary>A passive service with one fixed magnitude and no allocation, for the allocation test.</summary>
+    private sealed class FixedPassives : ICareerPassiveService
+    {
+        private readonly float _magnitude;
+        public FixedPassives(float magnitude) => _magnitude = magnitude;
+        public void RefreshCache(ICareerDataService dataService, ICareerRegistry registry) { }
+        public float GetPassiveMagnitude(string? heroStringId, PassiveEffectType type) => _magnitude;
+        public float GetMaskedMagnitude(string? heroStringId, PassiveEffectType type, AttackTypeMask hitMask) => _magnitude;
+        public float GetTroopMagnitude(string? heroStringId, PassiveEffectType type, TroopClassMask troopClass, AttackTypeMask? hitMask = null) => _magnitude;
+        public void ApplyFactor(string? heroStringId, ref TaleWorlds.CampaignSystem.ExplainedNumber result, PassiveEffectType type) { }
+        public void ApplyFlat(string? heroStringId, ref TaleWorlds.CampaignSystem.ExplainedNumber result, PassiveEffectType type, TroopClassMask troopClass = TroopClassMask.None) { }
+        public float ScaleByPassive(string? heroStringId, float value, PassiveEffectType type) => value;
+        public void ApplyWoundRecovery(string? heroStringId, bool isPrisoner, ref TaleWorlds.CampaignSystem.ExplainedNumber result) { }
+    }
+
+    [TestMethod]
+    public void ArmorPierceCheckId_IsValid()
+    {
+        Assert.IsTrue(OutcomeLog.IsValidId(CareerAgentStatService.ArmorPierceCheckId));
+    }
+
+    [TestMethod]
+    public void PierceDetail_SwedishCulture_WritesInvariantNumbers()
+    {
+        var saved = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("sv-SE");
+            Assert.AreEqual("share=0.1 armor=40 pierced=36", CareerAgentStatService.PierceDetail(0.1f, 40f, 36f));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = saved;
+        }
+    }
+
+    [TestMethod]
+    public void PierceArmor_ManyBlowsInOneMission_LogsTheFirstOnly()
+    {
+        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+
+        _sut.PierceArmor("hero1", 40f);
+        _sut.PierceArmor("hero1", 30f);
+
+        _logger.Received(1).LogDebug(Arg.Any<string>());
+        _logger.Received(1).LogDebug("[CareerPerks] armour pierce for 'hero1': 40.0 -> 36.0 (ArmorPenetration +10%)");
+    }
+
+    [TestMethod]
+    public void PierceArmor_AfterResetDiagnostics_LogsAgain()
+    {
+        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+
+        _sut.PierceArmor("hero1", 40f);
+        _sut.ResetDiagnostics();
+        _sut.PierceArmor("hero1", 40f);
+
+        _logger.Received(2).LogDebug(Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void PierceArmor_NoArmour_ReturnsZero()
+    {
+        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.10f);
+        Assert.AreEqual(0f, _sut.PierceArmor("hero1", 0f));
     }
 
     [TestMethod]
@@ -1076,12 +1216,11 @@ public class CareerAgentStatServiceTests
     }
 
     [TestMethod]
-    public void CalculateDamageAmplification_ArmorPenAndDamageStack_MultiplyTogether()
+    public void CalculateDamageAmplification_DamageAndTroopDamageStack_MultiplyTogether()
     {
-        _passives.GetPassiveMagnitude("hero1", PassiveEffectType.ArmorPenetration).Returns(0.20f);
         _passives.GetMaskedMagnitude("hero1", PassiveEffectType.Damage, AttackTypeMask.Melee).Returns(0.10f);
-        var result = _sut.CalculateDamageAmplification("hero1", null, TroopClassMask.None, AttackTypeMask.Melee, baseResult: 100f);
-        // 100 * 1.20 * 1.10 = 132
+        _passives.GetTroopMagnitude("lord1", PassiveEffectType.TroopDamage, Arg.Any<TroopClassMask>(), Arg.Any<AttackTypeMask?>()).Returns(0.20f);
+        var result = _sut.CalculateDamageAmplification("hero1", "lord1", TroopClassMask.None, AttackTypeMask.Melee, baseResult: 100f);
         Assert.AreEqual(132f, result, 0.01f);
     }
 

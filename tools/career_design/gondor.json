@@ -49,7 +49,7 @@
            "effects": [{"type": "Resistance", "magnitude": 0.20}]},
           {"name": "Guard of the Citadel", "description": "Your infantry take 12% less damage.",
            "effects": [{"type": "TroopResistance", "magnitude": 0.12, "troop_class": "Infantry"}]},
-          {"name": "Horn of Gondor", "description": "Your Career Ability lasts 8 seconds longer and reaches 20 meters further.",
+          {"name": "Horn of Gondor", "description": "Hold the Line lasts 8 seconds longer and its radius is 20 m larger.",
            "vu": 5, "mutations": [
              {"property": "Duration", "calculator": "flat", "value": 8, "operation": "Add"},
              {"property": "Radius", "calculator": "flat", "value": 20, "operation": "Add"}]}
@@ -103,7 +103,7 @@
            "effects": [{"type": "Resistance", "magnitude": 0.20}]},
           {"name": "Green-cloaked Wardens", "description": "Your ranged troops take 12% less damage.",
            "effects": [{"type": "TroopResistance", "magnitude": 0.12, "troop_class": "Ranged"}]},
-          {"name": "Hidden Watch", "description": "Your Career Ability lasts 8 seconds longer and reaches 20 meters further.",
+          {"name": "Hidden Watch", "description": "Ambush lasts 8 seconds longer and its radius is 20 m larger.",
            "vu": 5, "mutations": [
              {"property": "Duration", "calculator": "flat", "value": 8, "operation": "Add"},
              {"property": "Radius", "calculator": "flat", "value": 20, "operation": "Add"}]}
@@ -157,7 +157,7 @@
            "effects": [{"type": "Resistance", "magnitude": 0.20}]},
           {"name": "Swan Guard", "description": "Your cavalry take 12% less damage.",
            "effects": [{"type": "TroopResistance", "magnitude": 0.12, "troop_class": "Cavalry"}]},
-          {"name": "Stampede of Belfalas", "description": "Your Career Ability lasts 8 seconds longer and reaches 20 meters further.",
+          {"name": "Stampede of Belfalas", "description": "Stampede lasts 8 seconds longer and its radius is 20 m larger.",
            "vu": 5, "mutations": [
              {"property": "Duration", "calculator": "flat", "value": 8, "operation": "Add"},
              {"property": "Radius", "calculator": "flat", "value": 20, "operation": "Add"}]}

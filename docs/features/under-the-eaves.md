@@ -68,7 +68,7 @@ Day, no perks (base sight is 12 plus 0.06 per Scouting point; at night 6 plus th
 
 ## Interactions
 
-- **Vanilla's target-side rule is untouched.** A party in forest already has its ratio multiplied by 0.7 for the player, so a host in the wood seen from the wood has about 0.49 of the open-ground reach (0.7 for the spotter's cut, 0.7 for the target). The seam is keyed on the spotter and cannot express a target rule; a stronger one would belong in `TaomMapVisibilityModel.GetPartySpottingRatioForMainPartySeeingRange`, which TAOM already overrides.
+- **Vanilla's target-side rule is untouched.** A party in forest already has its ratio multiplied by 0.7 for the player, so a host in the wood seen from the wood has about 0.49 of the open-ground reach (0.7 for the spotter's cut, 0.7 for the target). The seam is keyed on the spotter and cannot express a target rule; a stronger one would need an override of `GetPartySpottingRatioForMainPartySeeingRange` in `TaomMapVisibilityModel`, which has none since #614 (2026-12-04) removed the StealthBonus one.
 - **Settlements.** A party inside a settlement is not travelling the wood, and 111 settlement gates stand on forest faces, so the penalty is skipped while `CurrentSettlement` is set.
 - **Keen Sight.** The scout's perk halves the penalty (see Configuration).
 - **Dunland and Khand.** TAOM gives both the Battanian forest speed feat, so vanilla's `+0.15` forest sight stays and nets against the penalty: `-0.15` for them (with Keen Sight too the penalty is `-0.15` and the feat `+0.15`, which is 0).

@@ -1,0 +1,18 @@
+# In-game checks for #614, read by tools/ingame_verdict.py. The taom.career.stealth-hunt [Check] line comes from
+# Main/Features/CareerSystem/Hooks/Patch27_CareerSystem/AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch.cs, a
+# postfix on AiEngagePartyBehavior.AiHourlyTick. It writes once per process, the first time an enemy lord's score for
+# hunting a party is lowered by that party leader's career StealthBonus. A [Session] counter line counts every lowered score.
+issue = 614
+title = "Career stealth lowers enemy lords' wish to hunt the party"
+fixed_in = "ef6559790"   # the base on origin: the emitter ships with this manifest, so a build between them writes no line
+logs = ["taom"]
+
+[[check]]
+id = "taom.career.stealth-hunt"
+needs = "with a hero who holds a stealth pip (for example Snaga Rider), travel the campaign map, on the open map and not inside a town or castle, near a kingdom at war with you for a few hours"
+pass = ['\[Check\] id=taom\.career\.stealth-hunt result=pass stealth=[\d.]+ before=[\d.]+ after=[\d.]+']
+fail = ['\[Swallowed\] feature=CareerSystem site=AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch\.Postfix ']
+absence = "not-reached"   # no enemy lord in hunting range proves nothing
+
+[[human]]
+claim = "a lord at war with you who would set out from afar to hunt your party picks another objective a little more often (the lord's score drops by the stealth share, 10 to 15% per pip); a lord already close still attacks as before, and armies are unchanged, except the leader of an army that defends"

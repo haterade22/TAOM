@@ -2,139 +2,139 @@
 <strings>
 
 	<!-- Generated career data strings (careers, choices, ability templates, quests): extracted from career_system/*.xml by tools/generate_name_localization_strings.py. Do not hand-edit; re-run the generator instead. -->
-	<string id="taom_abanissa_house_guard_root_desc" text="{=taom_abanissa_house_guard_root_desc}Ivory-Ward Blades grants +5% melee damage and applies attrition effects." />
-	<string id="taom_abanissa_ivory_rider_root_desc" text="{=taom_abanissa_ivory_rider_root_desc}Tusk-Thunder of Mûmakan grants +10% horse charge damage and spreads fear." />
-	<string id="taom_abanissa_jiret_javelineer_root_desc" text="{=taom_abanissa_jiret_javelineer_root_desc}Jîret Volley grants +5% ranged damage and quickens javelin throws." />
+	<string id="taom_abanissa_house_guard_root_desc" text="{=taom_abanissa_house_guard_root_desc}+5% melee damage." />
+	<string id="taom_abanissa_ivory_rider_root_desc" text="{=taom_abanissa_ivory_rider_root_desc}+10% mount charge damage." />
+	<string id="taom_abanissa_jiret_javelineer_root_desc" text="{=taom_abanissa_jiret_javelineer_root_desc}+5% ranged damage." />
 	<string id="taom_ability_abanissa_house_guard" text="{=taom_ability_abanissa_house_guard}Ivory-Ward Blades" />
-	<string id="taom_ability_abanissa_house_guard_tt" text="{=taom_ability_abanissa_house_guard_tt}Coat your weapons in desert toxins — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_abanissa_house_guard_tt" text="{=taom_ability_abanissa_house_guard_tt}Ivory-Ward Blades: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_abanissa_ivory_rider" text="{=taom_ability_abanissa_ivory_rider}Tusk-Thunder of Mûmakan" />
-	<string id="taom_ability_abanissa_ivory_rider_tt" text="{=taom_ability_abanissa_ivory_rider_tt}Channel the ancient fear of Mûmakan — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_abanissa_ivory_rider_tt" text="{=taom_ability_abanissa_ivory_rider_tt}Tusk-Thunder of Mûmakan: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_abanissa_jiret_javelineer" text="{=taom_ability_abanissa_jiret_javelineer}Jîret Volley" />
-	<string id="taom_ability_abanissa_jiret_javelineer_tt" text="{=taom_ability_abanissa_jiret_javelineer_tt}Unleash a blazing javelin barrage — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_abanissa_jiret_javelineer_tt" text="{=taom_ability_abanissa_jiret_javelineer_tt}Unleash a blazing javelin barrage: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_archer_of_eastbank" text="{=taom_ability_archer_of_eastbank}Carrock Volley" />
-	<string id="taom_ability_archer_of_eastbank_tt" text="{=taom_ability_archer_of_eastbank_tt}Loose the arrows of the Woodmen: boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_archer_of_eastbank_tt" text="{=taom_ability_archer_of_eastbank_tt}Loose the arrows of the Woodmen: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_axe_warden_of_beorns_hall" text="{=taom_ability_axe_warden_of_beorns_hall}Carrock Stand" />
-	<string id="taom_ability_axe_warden_of_beorns_hall_tt" text="{=taom_ability_axe_warden_of_beorns_hall_tt}Plant your feet and hold the ford: boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_axe_warden_of_beorns_hall_tt" text="{=taom_ability_axe_warden_of_beorns_hall_tt}Plant your feet and hold the ford: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_bowman_of_minhiriath" text="{=taom_ability_bowman_of_minhiriath}Ambush" />
-	<string id="taom_ability_bowman_of_minhiriath_tt" text="{=taom_ability_bowman_of_minhiriath_tt}Spring a deadly ambush — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_bowman_of_minhiriath_tt" text="{=taom_ability_bowman_of_minhiriath_tt}Spring a deadly ambush: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_bowman_of_redwater" text="{=taom_ability_bowman_of_redwater}Seagate Volley" />
-	<string id="taom_ability_bowman_of_redwater_tt" text="{=taom_ability_bowman_of_redwater_tt}Loose the arrows of the Redwater bowmen: boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_bowman_of_redwater_tt" text="{=taom_ability_bowman_of_redwater_tt}Loose the arrows of the Redwater bowmen: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_captain_of_cameth_brin" text="{=taom_ability_captain_of_cameth_brin}Hold the Line" />
-	<string id="taom_ability_captain_of_cameth_brin_tt" text="{=taom_ability_captain_of_cameth_brin_tt}Rally your soldiers with iron discipline — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_captain_of_cameth_brin_tt" text="{=taom_ability_captain_of_cameth_brin_tt}Rally your soldiers with iron discipline: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_craig_crag_stalker" text="{=taom_ability_craig_crag_stalker}Poison Dart" />
-	<string id="taom_ability_craig_crag_stalker_tt" text="{=taom_ability_craig_crag_stalker_tt}Coat your bolts in cave fungus toxin — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_craig_crag_stalker_tt" text="{=taom_ability_craig_crag_stalker_tt}Loose a volley of goblin bolts: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_craig_pit_driver" text="{=taom_ability_craig_pit_driver}Blue Craig Frenzy" />
-	<string id="taom_ability_craig_pit_driver_tt" text="{=taom_ability_craig_pit_driver_tt}Whip your trolls into a frenzy — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_craig_pit_driver_tt" text="{=taom_ability_craig_pit_driver_tt}Whip your trolls into a frenzy: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_craig_warg_master" text="{=taom_ability_craig_warg_master}Alpha Howl" />
-	<string id="taom_ability_craig_warg_master_tt" text="{=taom_ability_craig_warg_master_tt}Assert dominance with a thundering pack-howl — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_craig_warg_master_tt" text="{=taom_ability_craig_warg_master_tt}Assert dominance with a thundering pack-howl: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_falathrim_blade_dancer" text="{=taom_ability_falathrim_blade_dancer}Starlight Weave" />
-	<string id="taom_ability_falathrim_blade_dancer_tt" text="{=taom_ability_falathrim_blade_dancer_tt}Enter a graceful Noldor combat trance — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_falathrim_blade_dancer_tt" text="{=taom_ability_falathrim_blade_dancer_tt}Enter a graceful Noldor combat trance: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_falathrim_mariner" text="{=taom_ability_falathrim_mariner}Last Alliance" />
-	<string id="taom_ability_falathrim_mariner_tt" text="{=taom_ability_falathrim_mariner_tt}Ride with the valor of the Last Alliance — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_falathrim_mariner_tt" text="{=taom_ability_falathrim_mariner_tt}Ride with the valor of the Last Alliance: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_falathrim_sentinel" text="{=taom_ability_falathrim_sentinel}Elven Sight" />
-	<string id="taom_ability_falathrim_sentinel_tt" text="{=taom_ability_falathrim_sentinel_tt}Focus ancient elven perception — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_falathrim_sentinel_tt" text="{=taom_ability_falathrim_sentinel_tt}Focus ancient elven perception: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_goblin_troll_driver" text="{=taom_ability_goblin_troll_driver}Goblin-town Frenzy" />
-	<string id="taom_ability_goblin_troll_driver_tt" text="{=taom_ability_goblin_troll_driver_tt}Whip your trolls into a frenzy — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_goblin_troll_driver_tt" text="{=taom_ability_goblin_troll_driver_tt}Whip your trolls into a frenzy: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_goblin_tunnel_stalker" text="{=taom_ability_goblin_tunnel_stalker}Poison Dart" />
-	<string id="taom_ability_goblin_tunnel_stalker_tt" text="{=taom_ability_goblin_tunnel_stalker_tt}Coat your bolts in cave fungus toxin — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_goblin_tunnel_stalker_tt" text="{=taom_ability_goblin_tunnel_stalker_tt}Loose a volley of goblin bolts: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_goblin_warg_master" text="{=taom_ability_goblin_warg_master}Alpha Howl" />
-	<string id="taom_ability_goblin_warg_master_tt" text="{=taom_ability_goblin_warg_master_tt}Assert dominance with a thundering pack-howl — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_goblin_warg_master_tt" text="{=taom_ability_goblin_warg_master_tt}Assert dominance with a thundering pack-howl: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_hewer_of_belegost" text="{=taom_ability_hewer_of_belegost}Mattock Storm" />
-	<string id="taom_ability_hewer_of_belegost_tt" text="{=taom_ability_hewer_of_belegost_tt}Swing the great mattock with your kin: boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_hewer_of_belegost_tt" text="{=taom_ability_hewer_of_belegost_tt}Swing the great mattock with your kin: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_hewer_of_ironwood_hall" text="{=taom_ability_hewer_of_ironwood_hall}Heartwood Storm" />
-	<string id="taom_ability_hewer_of_ironwood_hall_tt" text="{=taom_ability_hewer_of_ironwood_hall_tt}Swing the great axe with your kin: boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_hewer_of_ironwood_hall_tt" text="{=taom_ability_hewer_of_ironwood_hall_tt}Swing the great axe with your kin: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_knight_of_arthedain" text="{=taom_ability_knight_of_arthedain}Stampede" />
-	<string id="taom_ability_knight_of_arthedain_tt" text="{=taom_ability_knight_of_arthedain_tt}Thunder forward with an unstoppable cavalry charge — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_knight_of_arthedain_tt" text="{=taom_ability_knight_of_arthedain_tt}Thunder forward with an unstoppable cavalry charge: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_knight_of_cardolan" text="{=taom_ability_knight_of_cardolan}Stampede" />
-	<string id="taom_ability_knight_of_cardolan_tt" text="{=taom_ability_knight_of_cardolan_tt}Thunder forward with an unstoppable cavalry charge — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_knight_of_cardolan_tt" text="{=taom_ability_knight_of_cardolan_tt}Thunder forward with an unstoppable cavalry charge: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_marksman_of_westmark" text="{=taom_ability_marksman_of_westmark}Light Fletching" />
-	<string id="taom_ability_marksman_of_westmark_tt" text="{=taom_ability_marksman_of_westmark_tt}Nock a flight of swift light-fletch arrows: boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_marksman_of_westmark_tt" text="{=taom_ability_marksman_of_westmark_tt}Nock a flight of swift light-fletch arrows: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_misty_deep_marksman" text="{=taom_ability_misty_deep_marksman}Poison Dart" />
-	<string id="taom_ability_misty_deep_marksman_tt" text="{=taom_ability_misty_deep_marksman_tt}Coat your bolts in cave fungus toxin — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_misty_deep_marksman_tt" text="{=taom_ability_misty_deep_marksman_tt}Loose a volley of goblin bolts: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_misty_troll_goad" text="{=taom_ability_misty_troll_goad}Moria Frenzy" />
-	<string id="taom_ability_misty_troll_goad_tt" text="{=taom_ability_misty_troll_goad_tt}Whip your trolls into a frenzy — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_misty_troll_goad_tt" text="{=taom_ability_misty_troll_goad_tt}Whip your trolls into a frenzy: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_misty_warg_chieftain" text="{=taom_ability_misty_warg_chieftain}Alpha Howl" />
-	<string id="taom_ability_misty_warg_chieftain_tt" text="{=taom_ability_misty_warg_chieftain_tt}Assert dominance with a thundering pack-howl — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_misty_warg_chieftain_tt" text="{=taom_ability_misty_warg_chieftain_tt}Assert dominance with a thundering pack-howl: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_nogrod_arbalester" text="{=taom_ability_nogrod_arbalester}Firebeard Volley" />
-	<string id="taom_ability_nogrod_arbalester_tt" text="{=taom_ability_nogrod_arbalester_tt}Load bolts forged in Nogrod: boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_nogrod_arbalester_tt" text="{=taom_ability_nogrod_arbalester_tt}Load bolts forged in Nogrod: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_ranger_of_the_angle" text="{=taom_ability_ranger_of_the_angle}Ambush" />
-	<string id="taom_ability_ranger_of_the_angle_tt" text="{=taom_ability_ranger_of_the_angle_tt}Spring a deadly ambush — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_ranger_of_the_angle_tt" text="{=taom_ability_ranger_of_the_angle_tt}Spring a deadly ambush: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_ranger_of_the_north" text="{=taom_ability_ranger_of_the_north}Ambush" />
-	<string id="taom_ability_ranger_of_the_north_tt" text="{=taom_ability_ranger_of_the_north_tt}Spring a deadly ambush — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_ranger_of_the_north_tt" text="{=taom_ability_ranger_of_the_north_tt}Spring a deadly ambush: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_rider_of_the_fells" text="{=taom_ability_rider_of_the_fells}Stampede" />
-	<string id="taom_ability_rider_of_the_fells_tt" text="{=taom_ability_rider_of_the_fells_tt}Thunder forward with an unstoppable cavalry charge — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_rider_of_the_fells_tt" text="{=taom_ability_rider_of_the_fells_tt}Thunder forward with an unstoppable cavalry charge: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_rider_of_the_vales" text="{=taom_ability_rider_of_the_vales}Vale Gallop" />
-	<string id="taom_ability_rider_of_the_vales_tt" text="{=taom_ability_rider_of_the_vales_tt}Spur your horse along the Vale roads: boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_rider_of_the_vales_tt" text="{=taom_ability_rider_of_the_vales_tt}Spur your horse along the Vale roads: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_rider_of_vidugard" text="{=taom_ability_rider_of_vidugard}Warcry of Vidugard" />
-	<string id="taom_ability_rider_of_vidugard_tt" text="{=taom_ability_rider_of_vidugard_tt}Raise the warcry of the horse-lords: boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_rider_of_vidugard_tt" text="{=taom_ability_rider_of_vidugard_tt}Raise the warcry of the horse-lords: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_river_rider_of_seagate" text="{=taom_ability_river_rider_of_seagate}Shore Gallop" />
-	<string id="taom_ability_river_rider_of_seagate_tt" text="{=taom_ability_river_rider_of_seagate_tt}Spur your horse along the river roads: boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_river_rider_of_seagate_tt" text="{=taom_ability_river_rider_of_seagate_tt}Spur your horse along the river roads: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_shaghana_beast_rider" text="{=taom_ability_shaghana_beast_rider}Horns of Mûmakan" />
-	<string id="taom_ability_shaghana_beast_rider_tt" text="{=taom_ability_shaghana_beast_rider_tt}Channel the ancient fear of Mûmakan — boosts +25% charge damage, +20% mount speed, and +10% melee damage for 8s." />
+	<string id="taom_ability_shaghana_beast_rider_tt" text="{=taom_ability_shaghana_beast_rider_tt}Horns of Mûmakan: you and allies within 50m gain +20% mount speed, +25% mount charge damage and +10% damage for 8s." />
 	<string id="taom_ability_shaghana_chatak_javelineer" text="{=taom_ability_shaghana_chatak_javelineer}Chatâk Volley" />
-	<string id="taom_ability_shaghana_chatak_javelineer_tt" text="{=taom_ability_shaghana_chatak_javelineer_tt}Unleash a blazing javelin barrage — boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
+	<string id="taom_ability_shaghana_chatak_javelineer_tt" text="{=taom_ability_shaghana_chatak_javelineer_tt}Unleash a blazing javelin barrage: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
 	<string id="taom_ability_shaghana_zajana_tribesman" text="{=taom_ability_shaghana_zajana_tribesman}Serpent-Venom Blades" />
-	<string id="taom_ability_shaghana_zajana_tribesman_tt" text="{=taom_ability_shaghana_zajana_tribesman_tt}Coat your weapons in desert toxins — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_shaghana_zajana_tribesman_tt" text="{=taom_ability_shaghana_zajana_tribesman_tt}Rally the tribesmen of Shaghana: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_spear_warden_of_vinewatch" text="{=taom_ability_spear_warden_of_vinewatch}Terrace Wall" />
-	<string id="taom_ability_spear_warden_of_vinewatch_tt" text="{=taom_ability_spear_warden_of_vinewatch_tt}Set your spear and hold the terrace wall: boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_spear_warden_of_vinewatch_tt" text="{=taom_ability_spear_warden_of_vinewatch_tt}Set your spear and hold the terrace wall: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_warden_of_fornost" text="{=taom_ability_warden_of_fornost}Hold the Line" />
-	<string id="taom_ability_warden_of_fornost_tt" text="{=taom_ability_warden_of_fornost_tt}Rally your soldiers with iron discipline — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_warden_of_fornost_tt" text="{=taom_ability_warden_of_fornost_tt}Rally your soldiers with iron discipline: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_warden_of_the_forest_gate" text="{=taom_ability_warden_of_the_forest_gate}Thornwall" />
-	<string id="taom_ability_warden_of_the_forest_gate_tt" text="{=taom_ability_warden_of_the_forest_gate_tt}Set your spear in the path and hold the line: boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_warden_of_the_forest_gate_tt" text="{=taom_ability_warden_of_the_forest_gate_tt}Set your spear in the path and hold the line: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_warden_of_thorins_halls" text="{=taom_ability_warden_of_thorins_halls}Bastion of the Halls" />
-	<string id="taom_ability_warden_of_thorins_halls_tt" text="{=taom_ability_warden_of_thorins_halls_tt}Invoke the strength of the mountain halls: boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_warden_of_thorins_halls_tt" text="{=taom_ability_warden_of_thorins_halls_tt}Invoke the strength of the mountain halls: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_warden_of_tyrn_gorthad" text="{=taom_ability_warden_of_tyrn_gorthad}Hold the Line" />
-	<string id="taom_ability_warden_of_tyrn_gorthad_tt" text="{=taom_ability_warden_of_tyrn_gorthad_tt}Rally your soldiers with iron discipline — boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_warden_of_tyrn_gorthad_tt" text="{=taom_ability_warden_of_tyrn_gorthad_tt}Rally your soldiers with iron discipline: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_warden_of_wainwatch" text="{=taom_ability_warden_of_wainwatch}Stand Fast" />
-	<string id="taom_ability_warden_of_wainwatch_tt" text="{=taom_ability_warden_of_wainwatch_tt}Dig in with iron resolve: boosts +15% melee damage and +10% damage reduction to allies within 50m for 8s." />
+	<string id="taom_ability_warden_of_wainwatch_tt" text="{=taom_ability_warden_of_wainwatch_tt}Dig in with iron resolve: you and allies within 50m gain +15% damage and +10% damage reduction for 8s." />
 	<string id="taom_ability_woodward_of_the_forest_road" text="{=taom_ability_woodward_of_the_forest_road}Ironwood Volley" />
-	<string id="taom_ability_woodward_of_the_forest_road_tt" text="{=taom_ability_woodward_of_the_forest_road_tt}Loose the arrows of the woodwards: boosts +20% ranged damage, +20% draw speed, and +15% movement speed for 8s." />
-	<string id="taom_ahg_t1a_key" text="{=taom_ahg_t1a_key}Ivory-Ward Blades radius increased, the toxin spreads wider." />
+	<string id="taom_ability_woodward_of_the_forest_road_tt" text="{=taom_ability_woodward_of_the_forest_road_tt}Loose the arrows of the woodwards: you and allies within 50m gain +15% movement speed, +20% damage and +20% draw speed for 8s." />
+	<string id="taom_ahg_t1a_key" text="{=taom_ahg_t1a_key}Ivory-Ward Blades radius 3 m larger." />
 	<string id="taom_ahg_t1a_p1" text="{=taom_ahg_t1a_p1}+8% melee damage." />
 	<string id="taom_ahg_t1a_p2" text="{=taom_ahg_t1a_p2}+3% troop damage." />
 	<string id="taom_ahg_t1a_p3" text="{=taom_ahg_t1a_p3}+7% swing speed." />
 	<string id="taom_ahg_t1a_p4" text="{=taom_ahg_t1a_p4}+5% battle renown gain." />
-	<string id="taom_ahg_t1b_key" text="{=taom_ahg_t1b_key}Ivory-Ward Blades duration extended, the toxin lingers." />
+	<string id="taom_ahg_t1b_key" text="{=taom_ahg_t1b_key}Ivory-Ward Blades lasts 4 seconds longer." />
 	<string id="taom_ahg_t1b_p1" text="{=taom_ahg_t1b_p1}+6% resistance." />
 	<string id="taom_ahg_t1b_p2" text="{=taom_ahg_t1b_p2}+6 max health." />
 	<string id="taom_ahg_t1b_p3" text="{=taom_ahg_t1b_p3}+5% movement speed." />
 	<string id="taom_ahg_t1b_p4" text="{=taom_ahg_t1b_p4}+5% troop morale." />
-	<string id="taom_ahg_t2a_key" text="{=taom_ahg_t2a_key}Ivory-Ward Blades charge reduced, strike more frequently." />
+	<string id="taom_ahg_t2a_key" text="{=taom_ahg_t2a_key}Ivory-Ward Blades cooldown 6 seconds shorter." />
 	<string id="taom_ahg_t2a_p1" text="{=taom_ahg_t2a_p1}+5% troop damage." />
 	<string id="taom_ahg_t2a_p2" text="{=taom_ahg_t2a_p2}+10% melee damage." />
 	<string id="taom_ahg_t2a_p3" text="{=taom_ahg_t2a_p3}+10% battle renown gain." />
 	<string id="taom_ahg_t2a_p4" text="{=taom_ahg_t2a_p4}+3 party size." />
-	<string id="taom_ahg_t2b_key" text="{=taom_ahg_t2b_key}Ivory-Ward Blades boosts attrition, sapping enemy will to fight." />
+	<string id="taom_ahg_t2b_key" text="{=taom_ahg_t2b_key}Ivory-Ward Blades lasts 2 seconds longer." />
 	<string id="taom_ahg_t2b_p1" text="{=taom_ahg_t2b_p1}+10% swing speed." />
 	<string id="taom_ahg_t2b_p2" text="{=taom_ahg_t2b_p2}+8 max health." />
 	<string id="taom_ahg_t2b_p3" text="{=taom_ahg_t2b_p3}+10% resistance." />
 	<string id="taom_ahg_t2b_p4" text="{=taom_ahg_t2b_p4}+10% troop morale." />
-	<string id="taom_ahg_t3a_key" text="{=taom_ahg_t3a_key}Ivory-Ward Blades radius greatly expanded, a cloud of toxin." />
+	<string id="taom_ahg_t3a_key" text="{=taom_ahg_t3a_key}Ivory-Ward Blades radius 5 m larger." />
 	<string id="taom_ahg_t3a_p1" text="{=taom_ahg_t3a_p1}+15% melee damage." />
 	<string id="taom_ahg_t3a_p2" text="{=taom_ahg_t3a_p2}+9 max health." />
 	<string id="taom_ahg_t3a_p3" text="{=taom_ahg_t3a_p3}+7% troop damage." />
 	<string id="taom_ahg_t3a_p4" text="{=taom_ahg_t3a_p4}+15% battle renown gain." />
-	<string id="taom_ahg_t3b_key" text="{=taom_ahg_t3b_key}Ivory-Ward Blades charge greatly reduced, constant attrition." />
+	<string id="taom_ahg_t3b_key" text="{=taom_ahg_t3b_key}Ivory-Ward Blades cooldown 9 seconds shorter." />
 	<string id="taom_ahg_t3b_p1" text="{=taom_ahg_t3b_p1}+15% resistance." />
 	<string id="taom_ahg_t3b_p2" text="{=taom_ahg_t3b_p2}+20% troop morale." />
 	<string id="taom_ahg_t3b_p3" text="{=taom_ahg_t3b_p3}+8% troop damage." />
 	<string id="taom_ahg_t3b_p4" text="{=taom_ahg_t3b_p4}+5 party size." />
-	<string id="taom_air_t1a_key" text="{=taom_air_t1a_key}Tusk-Thunder of Mûmakan radius expanded, fear spreads further." />
+	<string id="taom_air_t1a_key" text="{=taom_air_t1a_key}Tusk-Thunder of Mûmakan radius 3 m larger." />
 	<string id="taom_air_t1a_p1" text="{=taom_air_t1a_p1}+10% horse charge damage." />
 	<string id="taom_air_t1a_p2" text="{=taom_air_t1a_p2}+8% melee damage." />
 	<string id="taom_air_t1a_p3" text="{=taom_air_t1a_p3}+5% troop morale." />
 	<string id="taom_air_t1a_p4" text="{=taom_air_t1a_p4}+5% party movement speed." />
-	<string id="taom_air_t1b_key" text="{=taom_air_t1b_key}Tusk-Thunder of Mûmakan duration extended, fear lingers." />
+	<string id="taom_air_t1b_key" text="{=taom_air_t1b_key}Tusk-Thunder of Mûmakan lasts 4 seconds longer." />
 	<string id="taom_air_t1b_p1" text="{=taom_air_t1b_p1}+10% horse health." />
 	<string id="taom_air_t1b_p2" text="{=taom_air_t1b_p2}+3% troop damage." />
 	<string id="taom_air_t1b_p3" text="{=taom_air_t1b_p3}+5% battle renown gain." />
 	<string id="taom_air_t1b_p4" text="{=taom_air_t1b_p4}+5% resistance." />
-	<string id="taom_air_t2a_key" text="{=taom_air_t2a_key}Tusk-Thunder of Mûmakan charge reduced, terror always imminent." />
+	<string id="taom_air_t2a_key" text="{=taom_air_t2a_key}Tusk-Thunder of Mûmakan cooldown 6 seconds shorter." />
 	<string id="taom_air_t2a_p1" text="{=taom_air_t2a_p1}+13% horse charge damage." />
 	<string id="taom_air_t2a_p2" text="{=taom_air_t2a_p2}+10% troop morale." />
 	<string id="taom_air_t2a_p3" text="{=taom_air_t2a_p3}+5% troop damage." />
 	<string id="taom_air_t2a_p4" text="{=taom_air_t2a_p4}+10% battle renown gain." />
-	<string id="taom_air_t2b_key" text="{=taom_air_t2b_key}Tusk-Thunder of Mûmakan boosts beast resilience during the charge." />
+	<string id="taom_air_t2b_key" text="{=taom_air_t2b_key}Tusk-Thunder of Mûmakan lasts 2 seconds longer." />
 	<string id="taom_air_t2b_p1" text="{=taom_air_t2b_p1}+12% melee damage." />
 	<string id="taom_air_t2b_p2" text="{=taom_air_t2b_p2}+13% horse health." />
 	<string id="taom_air_t2b_p3" text="{=taom_air_t2b_p3}+10% party movement speed." />
@@ -144,7 +144,7 @@
 	<string id="taom_air_t3a_p2" text="{=taom_air_t3a_p2}+15% melee damage." />
 	<string id="taom_air_t3a_p3" text="{=taom_air_t3a_p3}+20% troop morale." />
 	<string id="taom_air_t3a_p4" text="{=taom_air_t3a_p4}+15% battle renown gain." />
-	<string id="taom_air_t3b_key" text="{=taom_air_t3b_key}Tusk-Thunder of Mûmakan charge greatly reduced, unending dread." />
+	<string id="taom_air_t3b_key" text="{=taom_air_t3b_key}Tusk-Thunder of Mûmakan cooldown 9 seconds shorter." />
 	<string id="taom_air_t3b_p1" text="{=taom_air_t3b_p1}+15% horse health." />
 	<string id="taom_air_t3b_p2" text="{=taom_air_t3b_p2}+15% party movement speed." />
 	<string id="taom_air_t3b_p3" text="{=taom_air_t3b_p3}+7% troop damage." />
@@ -159,12 +159,12 @@
 	<string id="taom_ajj_t1b_p2" text="{=taom_ajj_t1b_p2}+5 max health." />
 	<string id="taom_ajj_t1b_p3" text="{=taom_ajj_t1b_p3}+3% troop damage." />
 	<string id="taom_ajj_t1b_p4" text="{=taom_ajj_t1b_p4}+5% party spotting range." />
-	<string id="taom_ajj_t2a_key" text="{=taom_ajj_t2a_key}Jîret Volley charge reduced, never out of javelins." />
+	<string id="taom_ajj_t2a_key" text="{=taom_ajj_t2a_key}Jîret Volley cooldown 6 seconds shorter." />
 	<string id="taom_ajj_t2a_p1" text="{=taom_ajj_t2a_p1}+13% ammo." />
 	<string id="taom_ajj_t2a_p2" text="{=taom_ajj_t2a_p2}+10% ranged damage." />
 	<string id="taom_ajj_t2a_p3" text="{=taom_ajj_t2a_p3}+10% movement speed." />
 	<string id="taom_ajj_t2a_p4" text="{=taom_ajj_t2a_p4}+10% battle renown gain." />
-	<string id="taom_ajj_t2b_key" text="{=taom_ajj_t2b_key}Jîret Volley boosts screening effectiveness while active." />
+	<string id="taom_ajj_t2b_key" text="{=taom_ajj_t2b_key}Jîret Volley lasts 2 seconds longer." />
 	<string id="taom_ajj_t2b_p1" text="{=taom_ajj_t2b_p1}+12% ranged damage." />
 	<string id="taom_ajj_t2b_p2" text="{=taom_ajj_t2b_p2}+8 max health." />
 	<string id="taom_ajj_t2b_p3" text="{=taom_ajj_t2b_p3}+5% troop damage." />
@@ -174,7 +174,7 @@
 	<string id="taom_ajj_t3a_p2" text="{=taom_ajj_t3a_p2}+15% ammo." />
 	<string id="taom_ajj_t3a_p3" text="{=taom_ajj_t3a_p3}+15% battle renown gain." />
 	<string id="taom_ajj_t3a_p4" text="{=taom_ajj_t3a_p4}+15% movement speed." />
-	<string id="taom_ajj_t3b_key" text="{=taom_ajj_t3b_key}Jîret Volley charge greatly reduced, unrelenting harassment." />
+	<string id="taom_ajj_t3b_key" text="{=taom_ajj_t3b_key}Jîret Volley cooldown 9 seconds shorter." />
 	<string id="taom_ajj_t3b_p1" text="{=taom_ajj_t3b_p1}+15% ranged damage." />
 	<string id="taom_ajj_t3b_p2" text="{=taom_ajj_t3b_p2}+9 max health." />
 	<string id="taom_ajj_t3b_p3" text="{=taom_ajj_t3b_p3}+7% troop damage." />
@@ -189,12 +189,12 @@
 	<string id="taom_aoe_t1_b_p2" text="{=taom_aoe_t1_b_p2}+5 max health." />
 	<string id="taom_aoe_t1_b_p3" text="{=taom_aoe_t1_b_p3}+5% party spotting range." />
 	<string id="taom_aoe_t1_b_p4" text="{=taom_aoe_t1_b_p4}+10% stealth bonus." />
-	<string id="taom_aoe_t2_a_key" text="{=taom_aoe_t2_a_key}Carrock Volley charge reduced, maintaining constant pressure." />
+	<string id="taom_aoe_t2_a_key" text="{=taom_aoe_t2_a_key}Carrock Volley cooldown 6 seconds shorter." />
 	<string id="taom_aoe_t2_a_p1" text="{=taom_aoe_t2_a_p1}+10% party spotting range." />
 	<string id="taom_aoe_t2_a_p2" text="{=taom_aoe_t2_a_p2}+10% movement speed." />
 	<string id="taom_aoe_t2_a_p3" text="{=taom_aoe_t2_a_p3}+13% stealth bonus." />
 	<string id="taom_aoe_t2_a_p4" text="{=taom_aoe_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_aoe_t2_b_key" text="{=taom_aoe_t2_b_key}Carrock Volley gains additional penetration while active." />
+	<string id="taom_aoe_t2_b_key" text="{=taom_aoe_t2_b_key}Carrock Volley lasts 2 seconds longer." />
 	<string id="taom_aoe_t2_b_p1" text="{=taom_aoe_t2_b_p1}+12% ranged damage." />
 	<string id="taom_aoe_t2_b_p2" text="{=taom_aoe_t2_b_p2}+10% armor penetration." />
 	<string id="taom_aoe_t2_b_p3" text="{=taom_aoe_t2_b_p3}+8 max health." />
@@ -204,7 +204,7 @@
 	<string id="taom_aoe_t3_a_p2" text="{=taom_aoe_t3_a_p2}+15% armor penetration." />
 	<string id="taom_aoe_t3_a_p3" text="{=taom_aoe_t3_a_p3}+15% battle renown gain." />
 	<string id="taom_aoe_t3_a_p4" text="{=taom_aoe_t3_a_p4}+5% troop damage." />
-	<string id="taom_aoe_t3_b_key" text="{=taom_aoe_t3_b_key}Carrock Volley charge greatly reduced, relentless fire." />
+	<string id="taom_aoe_t3_b_key" text="{=taom_aoe_t3_b_key}Carrock Volley cooldown 9 seconds shorter." />
 	<string id="taom_aoe_t3_b_p1" text="{=taom_aoe_t3_b_p1}+15% stealth bonus." />
 	<string id="taom_aoe_t3_b_p2" text="{=taom_aoe_t3_b_p2}+15% movement speed." />
 	<string id="taom_aoe_t3_b_p3" text="{=taom_aoe_t3_b_p3}+9 max health." />
@@ -220,12 +220,12 @@
 	<string id="taom_awbh_t1_b_p2" text="{=taom_awbh_t1_b_p2}+5% troop morale." />
 	<string id="taom_awbh_t1_b_p3" text="{=taom_awbh_t1_b_p3}+10% troop resistance." />
 	<string id="taom_awbh_t1_b_p4" text="{=taom_awbh_t1_b_p4}+5% troop survival." />
-	<string id="taom_awbh_t2_a_key" text="{=taom_awbh_t2_a_key}Carrock Stand charge reduced, activating more frequently." />
+	<string id="taom_awbh_t2_a_key" text="{=taom_awbh_t2_a_key}Carrock Stand cooldown 6 seconds shorter." />
 	<string id="taom_awbh_t2_a_p1" text="{=taom_awbh_t2_a_p1}+10% troop morale." />
 	<string id="taom_awbh_t2_a_p2" text="{=taom_awbh_t2_a_p2}+2 party size." />
 	<string id="taom_awbh_t2_a_p3" text="{=taom_awbh_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_awbh_t2_a_p4" text="{=taom_awbh_t2_a_p4}-10% troop wages." />
-	<string id="taom_awbh_t2_b_key" text="{=taom_awbh_t2_b_key}Carrock Stand grants additional defensive buffs while active." />
+	<string id="taom_awbh_t2_b_key" text="{=taom_awbh_t2_b_key}Carrock Stand lasts 2 seconds longer." />
 	<string id="taom_awbh_t2_b_p1" text="{=taom_awbh_t2_b_p1}+12% resistance." />
 	<string id="taom_awbh_t2_b_p2" text="{=taom_awbh_t2_b_p2}+8 max health." />
 	<string id="taom_awbh_t2_b_p3" text="{=taom_awbh_t2_b_p3}+13% troop resistance." />
@@ -235,28 +235,28 @@
 	<string id="taom_awbh_t3_a_p2" text="{=taom_awbh_t3_a_p2}+10 max health." />
 	<string id="taom_awbh_t3_a_p3" text="{=taom_awbh_t3_a_p3}+7% troop damage." />
 	<string id="taom_awbh_t3_a_p4" text="{=taom_awbh_t3_a_p4}+4 party size." />
-	<string id="taom_awbh_t3_b_key" text="{=taom_awbh_t3_b_key}Carrock Stand charge greatly reduced, nearly always available." />
+	<string id="taom_awbh_t3_b_key" text="{=taom_awbh_t3_b_key}Carrock Stand cooldown 9 seconds shorter." />
 	<string id="taom_awbh_t3_b_p1" text="{=taom_awbh_t3_b_p1}+18% resistance." />
-	<string id="taom_awbh_t3_b_p2" text="{=taom_awbh_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_awbh_t3_b_p2" text="{=taom_awbh_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_awbh_t3_b_p3" text="{=taom_awbh_t3_b_p3}+20% troop morale." />
 	<string id="taom_awbh_t3_b_p4" text="{=taom_awbh_t3_b_p4}+15% troop survival." />
 	<string id="taom_axe_warden_of_beorns_hall_root_desc" text="{=taom_axe_warden_of_beorns_hall_root_desc}Carrock Stand grants +5% resistance and steadies the defenders." />
-	<string id="taom_bom_t1a_key" text="{=taom_bom_t1a_key}Ambush radius increased, arrows deal bonus damage from stealth." />
+	<string id="taom_bom_t1a_key" text="{=taom_bom_t1a_key}Ambush radius 3 m larger." />
 	<string id="taom_bom_t1a_p1" text="{=taom_bom_t1a_p1}+8% ranged damage." />
 	<string id="taom_bom_t1a_p2" text="{=taom_bom_t1a_p2}+5% armor penetration." />
 	<string id="taom_bom_t1a_p3" text="{=taom_bom_t1a_p3}+7% movement speed." />
 	<string id="taom_bom_t1a_p4" text="{=taom_bom_t1a_p4}+5% battle renown gain." />
-	<string id="taom_bom_t1b_key" text="{=taom_bom_t1b_key}Ambush duration extended, granting additional evasion." />
+	<string id="taom_bom_t1b_key" text="{=taom_bom_t1b_key}Ambush lasts 4 seconds longer." />
 	<string id="taom_bom_t1b_p1" text="{=taom_bom_t1b_p1}+5% resistance." />
 	<string id="taom_bom_t1b_p2" text="{=taom_bom_t1b_p2}+5 max health." />
 	<string id="taom_bom_t1b_p3" text="{=taom_bom_t1b_p3}+5% party spotting range." />
 	<string id="taom_bom_t1b_p4" text="{=taom_bom_t1b_p4}+10% stealth bonus." />
-	<string id="taom_bom_t2a_key" text="{=taom_bom_t2a_key}Ambush charge requirement reduced, activating more frequently." />
+	<string id="taom_bom_t2a_key" text="{=taom_bom_t2a_key}Ambush cooldown 6 seconds shorter." />
 	<string id="taom_bom_t2a_p1" text="{=taom_bom_t2a_p1}+10% party spotting range." />
 	<string id="taom_bom_t2a_p2" text="{=taom_bom_t2a_p2}+10% movement speed." />
 	<string id="taom_bom_t2a_p3" text="{=taom_bom_t2a_p3}+13% stealth bonus." />
 	<string id="taom_bom_t2a_p4" text="{=taom_bom_t2a_p4}+10% battle renown gain." />
-	<string id="taom_bom_t2b_key" text="{=taom_bom_t2b_key}Ambush also increases troop ranged damage while active." />
+	<string id="taom_bom_t2b_key" text="{=taom_bom_t2b_key}Ambush lasts 2 seconds longer." />
 	<string id="taom_bom_t2b_p1" text="{=taom_bom_t2b_p1}+12% ranged damage." />
 	<string id="taom_bom_t2b_p2" text="{=taom_bom_t2b_p2}+10% armor penetration." />
 	<string id="taom_bom_t2b_p3" text="{=taom_bom_t2b_p3}+8 max health." />
@@ -266,12 +266,12 @@
 	<string id="taom_bom_t3a_p2" text="{=taom_bom_t3a_p2}+15% armor penetration." />
 	<string id="taom_bom_t3a_p3" text="{=taom_bom_t3a_p3}+15% battle renown gain." />
 	<string id="taom_bom_t3a_p4" text="{=taom_bom_t3a_p4}+5% troop damage." />
-	<string id="taom_bom_t3b_key" text="{=taom_bom_t3b_key}Ambush charge greatly reduced, becoming nearly always available." />
+	<string id="taom_bom_t3b_key" text="{=taom_bom_t3b_key}Ambush cooldown 9 seconds shorter." />
 	<string id="taom_bom_t3b_p1" text="{=taom_bom_t3b_p1}+15% stealth bonus." />
 	<string id="taom_bom_t3b_p2" text="{=taom_bom_t3b_p2}+15% movement speed." />
 	<string id="taom_bom_t3b_p3" text="{=taom_bom_t3b_p3}+9 max health." />
 	<string id="taom_bom_t3b_p4" text="{=taom_bom_t3b_p4}+15% party spotting range." />
-	<string id="taom_bowman_of_minhiriath_root_desc" text="{=taom_bowman_of_minhiriath_root_desc}Ambush grants +5% ranged damage and scales duration with Bow skill." />
+	<string id="taom_bowman_of_minhiriath_root_desc" text="{=taom_bowman_of_minhiriath_root_desc}+5% ranged damage." />
 	<string id="taom_bowman_of_redwater_root_desc" text="{=taom_bowman_of_redwater_root_desc}Seagate Volley grants +5% ranged damage in honor of the bowmen of the Redwater." />
 	<string id="taom_bwr_t1_a_key" text="{=taom_bwr_t1_a_key}Seagate Volley radius increased, covering wider kill zones." />
 	<string id="taom_bwr_t1_a_p1" text="{=taom_bwr_t1_a_p1}+8% ranged damage." />
@@ -283,12 +283,12 @@
 	<string id="taom_bwr_t1_b_p2" text="{=taom_bwr_t1_b_p2}+5 max health." />
 	<string id="taom_bwr_t1_b_p3" text="{=taom_bwr_t1_b_p3}+5% party spotting range." />
 	<string id="taom_bwr_t1_b_p4" text="{=taom_bwr_t1_b_p4}+10% stealth bonus." />
-	<string id="taom_bwr_t2_a_key" text="{=taom_bwr_t2_a_key}Seagate Volley charge reduced, maintaining constant pressure." />
+	<string id="taom_bwr_t2_a_key" text="{=taom_bwr_t2_a_key}Seagate Volley cooldown 6 seconds shorter." />
 	<string id="taom_bwr_t2_a_p1" text="{=taom_bwr_t2_a_p1}+10% party spotting range." />
 	<string id="taom_bwr_t2_a_p2" text="{=taom_bwr_t2_a_p2}+10% movement speed." />
 	<string id="taom_bwr_t2_a_p3" text="{=taom_bwr_t2_a_p3}+13% stealth bonus." />
 	<string id="taom_bwr_t2_a_p4" text="{=taom_bwr_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_bwr_t2_b_key" text="{=taom_bwr_t2_b_key}Seagate Volley gains additional penetration while active." />
+	<string id="taom_bwr_t2_b_key" text="{=taom_bwr_t2_b_key}Seagate Volley lasts 2 seconds longer." />
 	<string id="taom_bwr_t2_b_p1" text="{=taom_bwr_t2_b_p1}+12% ranged damage." />
 	<string id="taom_bwr_t2_b_p2" text="{=taom_bwr_t2_b_p2}+10% armor penetration." />
 	<string id="taom_bwr_t2_b_p3" text="{=taom_bwr_t2_b_p3}+8 max health." />
@@ -298,7 +298,7 @@
 	<string id="taom_bwr_t3_a_p2" text="{=taom_bwr_t3_a_p2}+15% armor penetration." />
 	<string id="taom_bwr_t3_a_p3" text="{=taom_bwr_t3_a_p3}+15% battle renown gain." />
 	<string id="taom_bwr_t3_a_p4" text="{=taom_bwr_t3_a_p4}+5% troop damage." />
-	<string id="taom_bwr_t3_b_key" text="{=taom_bwr_t3_b_key}Seagate Volley charge greatly reduced, relentless fire." />
+	<string id="taom_bwr_t3_b_key" text="{=taom_bwr_t3_b_key}Seagate Volley cooldown 9 seconds shorter." />
 	<string id="taom_bwr_t3_b_p1" text="{=taom_bwr_t3_b_p1}+15% stealth bonus." />
 	<string id="taom_bwr_t3_b_p2" text="{=taom_bwr_t3_b_p2}+15% movement speed." />
 	<string id="taom_bwr_t3_b_p3" text="{=taom_bwr_t3_b_p3}+9 max health." />
@@ -793,12 +793,12 @@
 	<string id="taom_ccs_t1_b_p2" text="{=taom_ccs_t1_b_p2}+5 max health." />
 	<string id="taom_ccs_t1_b_p3" text="{=taom_ccs_t1_b_p3}+5% party spotting range." />
 	<string id="taom_ccs_t1_b_p4" text="{=taom_ccs_t1_b_p4}+10% stealth bonus." />
-	<string id="taom_ccs_t2_a_key" text="{=taom_ccs_t2_a_key}Poison Dart charge reduced, maintaining constant pressure." />
+	<string id="taom_ccs_t2_a_key" text="{=taom_ccs_t2_a_key}Poison Dart cooldown 6 seconds shorter." />
 	<string id="taom_ccs_t2_a_p1" text="{=taom_ccs_t2_a_p1}+10% party spotting range." />
 	<string id="taom_ccs_t2_a_p2" text="{=taom_ccs_t2_a_p2}+10% movement speed." />
 	<string id="taom_ccs_t2_a_p3" text="{=taom_ccs_t2_a_p3}+13% stealth bonus." />
 	<string id="taom_ccs_t2_a_p4" text="{=taom_ccs_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_ccs_t2_b_key" text="{=taom_ccs_t2_b_key}Poison Dart gains additional penetration while active." />
+	<string id="taom_ccs_t2_b_key" text="{=taom_ccs_t2_b_key}Poison Dart lasts 2 seconds longer." />
 	<string id="taom_ccs_t2_b_p1" text="{=taom_ccs_t2_b_p1}+12% ranged damage." />
 	<string id="taom_ccs_t2_b_p2" text="{=taom_ccs_t2_b_p2}+10% armor penetration." />
 	<string id="taom_ccs_t2_b_p3" text="{=taom_ccs_t2_b_p3}+8 max health." />
@@ -808,7 +808,7 @@
 	<string id="taom_ccs_t3_a_p2" text="{=taom_ccs_t3_a_p2}+15% armor penetration." />
 	<string id="taom_ccs_t3_a_p3" text="{=taom_ccs_t3_a_p3}+15% battle renown gain." />
 	<string id="taom_ccs_t3_a_p4" text="{=taom_ccs_t3_a_p4}+5% troop damage." />
-	<string id="taom_ccs_t3_b_key" text="{=taom_ccs_t3_b_key}Poison Dart charge greatly reduced, relentless fire." />
+	<string id="taom_ccs_t3_b_key" text="{=taom_ccs_t3_b_key}Poison Dart cooldown 9 seconds shorter." />
 	<string id="taom_ccs_t3_b_p1" text="{=taom_ccs_t3_b_p1}+15% stealth bonus." />
 	<string id="taom_ccs_t3_b_p2" text="{=taom_ccs_t3_b_p2}+15% movement speed." />
 	<string id="taom_ccs_t3_b_p3" text="{=taom_ccs_t3_b_p3}+9 max health." />
@@ -826,7 +826,7 @@
 	<string id="taom_cf_captain_of_osgiliath_f5_b" text="{=taom_cf_captain_of_osgiliath_f5_b}+20 party size, and recruits cost 30% less." />
 	<string id="taom_cf_captain_of_osgiliath_f6_a" text="{=taom_cf_captain_of_osgiliath_f6_a}You take 20% less damage." />
 	<string id="taom_cf_captain_of_osgiliath_f6_b" text="{=taom_cf_captain_of_osgiliath_f6_b}Your infantry take 12% less damage." />
-	<string id="taom_cf_captain_of_osgiliath_f6_c" text="{=taom_cf_captain_of_osgiliath_f6_c}Your Career Ability lasts 8 seconds longer and reaches 20 meters further." />
+	<string id="taom_cf_captain_of_osgiliath_f6_c" text="{=taom_cf_captain_of_osgiliath_f6_c}Hold the Line lasts 8 seconds longer and its radius is 20 m larger." />
 	<string id="taom_cf_captain_of_osgiliath_root" text="{=taom_cf_captain_of_osgiliath_root}+5% melee damage." />
 	<string id="taom_cf_knight_of_belfalas_f1_a" text="{=taom_cf_knight_of_belfalas_f1_a}Your mount's charge deals 10% more damage." />
 	<string id="taom_cf_knight_of_belfalas_f1_b" text="{=taom_cf_knight_of_belfalas_f1_b}Your cavalry deal 8% more damage." />
@@ -841,7 +841,7 @@
 	<string id="taom_cf_knight_of_belfalas_f5_b" text="{=taom_cf_knight_of_belfalas_f5_b}+20 party size, and recruits cost 30% less." />
 	<string id="taom_cf_knight_of_belfalas_f6_a" text="{=taom_cf_knight_of_belfalas_f6_a}You take 20% less damage." />
 	<string id="taom_cf_knight_of_belfalas_f6_b" text="{=taom_cf_knight_of_belfalas_f6_b}Your cavalry take 12% less damage." />
-	<string id="taom_cf_knight_of_belfalas_f6_c" text="{=taom_cf_knight_of_belfalas_f6_c}Your Career Ability lasts 8 seconds longer and reaches 20 meters further." />
+	<string id="taom_cf_knight_of_belfalas_f6_c" text="{=taom_cf_knight_of_belfalas_f6_c}Stampede lasts 8 seconds longer and its radius is 20 m larger." />
 	<string id="taom_cf_knight_of_belfalas_root" text="{=taom_cf_knight_of_belfalas_root}+5% melee damage." />
 	<string id="taom_cf_ranger_of_ithilien_f1_a" text="{=taom_cf_ranger_of_ithilien_f1_a}+15% ranged damage." />
 	<string id="taom_cf_ranger_of_ithilien_f1_b" text="{=taom_cf_ranger_of_ithilien_f1_b}Your ranged troops deal 8% more damage." />
@@ -856,35 +856,35 @@
 	<string id="taom_cf_ranger_of_ithilien_f5_b" text="{=taom_cf_ranger_of_ithilien_f5_b}+20 party size, and recruits cost 30% less." />
 	<string id="taom_cf_ranger_of_ithilien_f6_a" text="{=taom_cf_ranger_of_ithilien_f6_a}You take 20% less damage." />
 	<string id="taom_cf_ranger_of_ithilien_f6_b" text="{=taom_cf_ranger_of_ithilien_f6_b}Your ranged troops take 12% less damage." />
-	<string id="taom_cf_ranger_of_ithilien_f6_c" text="{=taom_cf_ranger_of_ithilien_f6_c}Your Career Ability lasts 8 seconds longer and reaches 20 meters further." />
+	<string id="taom_cf_ranger_of_ithilien_f6_c" text="{=taom_cf_ranger_of_ithilien_f6_c}Ambush lasts 8 seconds longer and its radius is 20 m larger." />
 	<string id="taom_cf_ranger_of_ithilien_root" text="{=taom_cf_ranger_of_ithilien_root}+5% ranged damage." />
-	<string id="taom_cocb_root_desc" text="{=taom_cocb_root_desc}Career Ability grants +5% melee damage and improves troop morale near rivers and coasts." />
-	<string id="taom_cocb_t1a_key" text="{=taom_cocb_t1a_key}Career Ability radius increased, commanding wider river approaches." />
+	<string id="taom_cocb_root_desc" text="{=taom_cocb_root_desc}+5% melee damage." />
+	<string id="taom_cocb_t1a_key" text="{=taom_cocb_t1a_key}Hold the Line radius 3 m larger." />
 	<string id="taom_cocb_t1a_p1" text="{=taom_cocb_t1a_p1}+8% melee damage." />
 	<string id="taom_cocb_t1a_p2" text="{=taom_cocb_t1a_p2}+10% swing speed." />
 	<string id="taom_cocb_t1a_p3" text="{=taom_cocb_t1a_p3}+3% troop damage." />
 	<string id="taom_cocb_t1a_p4" text="{=taom_cocb_t1a_p4}+5% battle renown gain." />
-	<string id="taom_cocb_t1b_key" text="{=taom_cocb_t1b_key}Career Ability duration extended, holding the harbor line longer." />
+	<string id="taom_cocb_t1b_key" text="{=taom_cocb_t1b_key}Hold the Line lasts 4 seconds longer." />
 	<string id="taom_cocb_t1b_p1" text="{=taom_cocb_t1b_p1}+5% resistance." />
 	<string id="taom_cocb_t1b_p2" text="{=taom_cocb_t1b_p2}+6 max health." />
 	<string id="taom_cocb_t1b_p3" text="{=taom_cocb_t1b_p3}+5% troop morale." />
 	<string id="taom_cocb_t1b_p4" text="{=taom_cocb_t1b_p4}-5% troop wages." />
-	<string id="taom_cocb_t2a_key" text="{=taom_cocb_t2a_key}Career Ability charge requirement reduced, allowing more frequent activation." />
+	<string id="taom_cocb_t2a_key" text="{=taom_cocb_t2a_key}Hold the Line cooldown 6 seconds shorter." />
 	<string id="taom_cocb_t2a_p1" text="{=taom_cocb_t2a_p1}+8% party movement speed." />
 	<string id="taom_cocb_t2a_p2" text="{=taom_cocb_t2a_p2}+10% troop morale." />
 	<string id="taom_cocb_t2a_p3" text="{=taom_cocb_t2a_p3}+2 party size." />
 	<string id="taom_cocb_t2a_p4" text="{=taom_cocb_t2a_p4}+10% battle renown gain." />
-	<string id="taom_cocb_t2b_key" text="{=taom_cocb_t2b_key}Career Ability also boosts troop melee damage while active." />
+	<string id="taom_cocb_t2b_key" text="{=taom_cocb_t2b_key}Hold the Line lasts 2 seconds longer." />
 	<string id="taom_cocb_t2b_p1" text="{=taom_cocb_t2b_p1}+12% melee damage." />
 	<string id="taom_cocb_t2b_p2" text="{=taom_cocb_t2b_p2}+8% armor penetration." />
 	<string id="taom_cocb_t2b_p3" text="{=taom_cocb_t2b_p3}+15% swing speed." />
 	<string id="taom_cocb_t2b_p4" text="{=taom_cocb_t2b_p4}+6 max health." />
-	<string id="taom_cocb_t3a_key" text="{=taom_cocb_t3a_key}Career Ability grants troop resistance while active, fortifying the fleet." />
+	<string id="taom_cocb_t3a_key" text="{=taom_cocb_t3a_key}Hold the Line lasts 3 seconds longer." />
 	<string id="taom_cocb_t3a_p1" text="{=taom_cocb_t3a_p1}+15% troop morale." />
 	<string id="taom_cocb_t3a_p2" text="{=taom_cocb_t3a_p2}+4 party size." />
 	<string id="taom_cocb_t3a_p3" text="{=taom_cocb_t3a_p3}-10% troop wages." />
 	<string id="taom_cocb_t3a_p4" text="{=taom_cocb_t3a_p4}+10% custom resource gain." />
-	<string id="taom_cocb_t3b_key" text="{=taom_cocb_t3b_key}Career Ability radius and duration maximized, dominating every waterway." />
+	<string id="taom_cocb_t3b_key" text="{=taom_cocb_t3b_key}Hold the Line radius 5 m larger, and it lasts 3 seconds longer." />
 	<string id="taom_cocb_t3b_p1" text="{=taom_cocb_t3b_p1}+15% melee damage." />
 	<string id="taom_cocb_t3b_p2" text="{=taom_cocb_t3b_p2}+10% resistance." />
 	<string id="taom_cocb_t3b_p3" text="{=taom_cocb_t3b_p3}+15% armor penetration." />
@@ -899,12 +899,12 @@
 	<string id="taom_cpd_t1_b_p2" text="{=taom_cpd_t1_b_p2}+5% troop morale." />
 	<string id="taom_cpd_t1_b_p3" text="{=taom_cpd_t1_b_p3}+10% troop resistance." />
 	<string id="taom_cpd_t1_b_p4" text="{=taom_cpd_t1_b_p4}+5% troop survival." />
-	<string id="taom_cpd_t2_a_key" text="{=taom_cpd_t2_a_key}Blue Craig Frenzy charge reduced, activating more frequently." />
+	<string id="taom_cpd_t2_a_key" text="{=taom_cpd_t2_a_key}Blue Craig Frenzy cooldown 6 seconds shorter." />
 	<string id="taom_cpd_t2_a_p1" text="{=taom_cpd_t2_a_p1}+10% troop morale." />
 	<string id="taom_cpd_t2_a_p2" text="{=taom_cpd_t2_a_p2}+2 party size." />
 	<string id="taom_cpd_t2_a_p3" text="{=taom_cpd_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_cpd_t2_a_p4" text="{=taom_cpd_t2_a_p4}-10% troop wages." />
-	<string id="taom_cpd_t2_b_key" text="{=taom_cpd_t2_b_key}Blue Craig Frenzy grants additional defensive buffs while active." />
+	<string id="taom_cpd_t2_b_key" text="{=taom_cpd_t2_b_key}Blue Craig Frenzy lasts 2 seconds longer." />
 	<string id="taom_cpd_t2_b_p1" text="{=taom_cpd_t2_b_p1}+12% resistance." />
 	<string id="taom_cpd_t2_b_p2" text="{=taom_cpd_t2_b_p2}+8 max health." />
 	<string id="taom_cpd_t2_b_p3" text="{=taom_cpd_t2_b_p3}+13% troop resistance." />
@@ -914,13 +914,13 @@
 	<string id="taom_cpd_t3_a_p2" text="{=taom_cpd_t3_a_p2}+10 max health." />
 	<string id="taom_cpd_t3_a_p3" text="{=taom_cpd_t3_a_p3}+7% troop damage." />
 	<string id="taom_cpd_t3_a_p4" text="{=taom_cpd_t3_a_p4}+4 party size." />
-	<string id="taom_cpd_t3_b_key" text="{=taom_cpd_t3_b_key}Blue Craig Frenzy charge greatly reduced, nearly always available." />
+	<string id="taom_cpd_t3_b_key" text="{=taom_cpd_t3_b_key}Blue Craig Frenzy cooldown 9 seconds shorter." />
 	<string id="taom_cpd_t3_b_p1" text="{=taom_cpd_t3_b_p1}+18% resistance." />
-	<string id="taom_cpd_t3_b_p2" text="{=taom_cpd_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_cpd_t3_b_p2" text="{=taom_cpd_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_cpd_t3_b_p3" text="{=taom_cpd_t3_b_p3}+20% troop morale." />
 	<string id="taom_cpd_t3_b_p4" text="{=taom_cpd_t3_b_p4}+15% troop survival." />
-	<string id="taom_craig_crag_stalker_root_desc" text="{=taom_craig_crag_stalker_root_desc}Poison Dart grants +5% ranged damage with cave fungus toxin." />
-	<string id="taom_craig_pit_driver_root_desc" text="{=taom_craig_pit_driver_root_desc}Blue Craig Frenzy grants +5 health and drives your trolls berserk." />
+	<string id="taom_craig_crag_stalker_root_desc" text="{=taom_craig_crag_stalker_root_desc}+5% ranged damage." />
+	<string id="taom_craig_pit_driver_root_desc" text="{=taom_craig_pit_driver_root_desc}+5 max health." />
 	<string id="taom_craig_warg_master_root_desc" text="{=taom_craig_warg_master_root_desc}Alpha Howl grants +5% melee damage and the pack hunts." />
 	<string id="taom_cwm_t1_a_key" text="{=taom_cwm_t1_a_key}Alpha Howl radius expanded, sweeping wider formations." />
 	<string id="taom_cwm_t1_a_p1" text="{=taom_cwm_t1_a_p1}+8% melee damage." />
@@ -932,12 +932,12 @@
 	<string id="taom_cwm_t1_b_p2" text="{=taom_cwm_t1_b_p2}+5 max health." />
 	<string id="taom_cwm_t1_b_p3" text="{=taom_cwm_t1_b_p3}-5% troop wages." />
 	<string id="taom_cwm_t1_b_p4" text="{=taom_cwm_t1_b_p4}+5% resistance." />
-	<string id="taom_cwm_t2_a_key" text="{=taom_cwm_t2_a_key}Alpha Howl charge reduced, swifter activation." />
+	<string id="taom_cwm_t2_a_key" text="{=taom_cwm_t2_a_key}Alpha Howl cooldown 6 seconds shorter." />
 	<string id="taom_cwm_t2_a_p1" text="{=taom_cwm_t2_a_p1}+10% party movement speed." />
 	<string id="taom_cwm_t2_a_p2" text="{=taom_cwm_t2_a_p2}-10% troop wages." />
 	<string id="taom_cwm_t2_a_p3" text="{=taom_cwm_t2_a_p3}+10% troop morale." />
 	<string id="taom_cwm_t2_a_p4" text="{=taom_cwm_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_cwm_t2_b_key" text="{=taom_cwm_t2_b_key}Alpha Howl boosts mount resilience while active." />
+	<string id="taom_cwm_t2_b_key" text="{=taom_cwm_t2_b_key}Alpha Howl lasts 2 seconds longer." />
 	<string id="taom_cwm_t2_b_p1" text="{=taom_cwm_t2_b_p1}+12% melee damage." />
 	<string id="taom_cwm_t2_b_p2" text="{=taom_cwm_t2_b_p2}+13% horse charge damage." />
 	<string id="taom_cwm_t2_b_p3" text="{=taom_cwm_t2_b_p3}+13% horse health." />
@@ -947,13 +947,13 @@
 	<string id="taom_cwm_t3_a_p2" text="{=taom_cwm_t3_a_p2}+15% horse charge damage." />
 	<string id="taom_cwm_t3_a_p3" text="{=taom_cwm_t3_a_p3}+15% swing speed." />
 	<string id="taom_cwm_t3_a_p4" text="{=taom_cwm_t3_a_p4}+7% troop damage." />
-	<string id="taom_cwm_t3_b_key" text="{=taom_cwm_t3_b_key}Alpha Howl charge greatly reduced, ride without ceasing." />
+	<string id="taom_cwm_t3_b_key" text="{=taom_cwm_t3_b_key}Alpha Howl cooldown 9 seconds shorter." />
 	<string id="taom_cwm_t3_b_p1" text="{=taom_cwm_t3_b_p1}+15% horse health." />
 	<string id="taom_cwm_t3_b_p2" text="{=taom_cwm_t3_b_p2}-15% troop wages." />
 	<string id="taom_cwm_t3_b_p3" text="{=taom_cwm_t3_b_p3}+15% party movement speed." />
 	<string id="taom_cwm_t3_b_p4" text="{=taom_cwm_t3_b_p4}+9 max health." />
 	<string id="taom_falathrim_blade_dancer_root_desc" text="{=taom_falathrim_blade_dancer_root_desc}Starlight Weave grants +5% resistance and elven agility." />
-	<string id="taom_falathrim_mariner_root_desc" text="{=taom_falathrim_mariner_root_desc}Last Alliance grants +5% melee damage and inspires your allies." />
+	<string id="taom_falathrim_mariner_root_desc" text="{=taom_falathrim_mariner_root_desc}+5% melee damage." />
 	<string id="taom_falathrim_sentinel_root_desc" text="{=taom_falathrim_sentinel_root_desc}Elven Sight grants +5% ranged damage with centuries of practice." />
 	<string id="taom_fbd_t1_a_key" text="{=taom_fbd_t1_a_key}Starlight Weave radius increased, empowering more warriors." />
 	<string id="taom_fbd_t1_a_p1" text="{=taom_fbd_t1_a_p1}+8% melee damage." />
@@ -965,12 +965,12 @@
 	<string id="taom_fbd_t1_b_p2" text="{=taom_fbd_t1_b_p2}+5% troop morale." />
 	<string id="taom_fbd_t1_b_p3" text="{=taom_fbd_t1_b_p3}+10% troop resistance." />
 	<string id="taom_fbd_t1_b_p4" text="{=taom_fbd_t1_b_p4}+5% troop survival." />
-	<string id="taom_fbd_t2_a_key" text="{=taom_fbd_t2_a_key}Starlight Weave charge reduced, activating more frequently." />
+	<string id="taom_fbd_t2_a_key" text="{=taom_fbd_t2_a_key}Starlight Weave cooldown 6 seconds shorter." />
 	<string id="taom_fbd_t2_a_p1" text="{=taom_fbd_t2_a_p1}+10% troop morale." />
 	<string id="taom_fbd_t2_a_p2" text="{=taom_fbd_t2_a_p2}+2 party size." />
 	<string id="taom_fbd_t2_a_p3" text="{=taom_fbd_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_fbd_t2_a_p4" text="{=taom_fbd_t2_a_p4}-10% troop wages." />
-	<string id="taom_fbd_t2_b_key" text="{=taom_fbd_t2_b_key}Starlight Weave grants additional defensive buffs while active." />
+	<string id="taom_fbd_t2_b_key" text="{=taom_fbd_t2_b_key}Starlight Weave lasts 2 seconds longer." />
 	<string id="taom_fbd_t2_b_p1" text="{=taom_fbd_t2_b_p1}+12% resistance." />
 	<string id="taom_fbd_t2_b_p2" text="{=taom_fbd_t2_b_p2}+8 max health." />
 	<string id="taom_fbd_t2_b_p3" text="{=taom_fbd_t2_b_p3}+13% troop resistance." />
@@ -980,9 +980,9 @@
 	<string id="taom_fbd_t3_a_p2" text="{=taom_fbd_t3_a_p2}+10 max health." />
 	<string id="taom_fbd_t3_a_p3" text="{=taom_fbd_t3_a_p3}+7% troop damage." />
 	<string id="taom_fbd_t3_a_p4" text="{=taom_fbd_t3_a_p4}+4 party size." />
-	<string id="taom_fbd_t3_b_key" text="{=taom_fbd_t3_b_key}Starlight Weave charge greatly reduced, nearly always available." />
+	<string id="taom_fbd_t3_b_key" text="{=taom_fbd_t3_b_key}Starlight Weave cooldown 9 seconds shorter." />
 	<string id="taom_fbd_t3_b_p1" text="{=taom_fbd_t3_b_p1}+18% resistance." />
-	<string id="taom_fbd_t3_b_p2" text="{=taom_fbd_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_fbd_t3_b_p2" text="{=taom_fbd_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_fbd_t3_b_p3" text="{=taom_fbd_t3_b_p3}+20% troop morale." />
 	<string id="taom_fbd_t3_b_p4" text="{=taom_fbd_t3_b_p4}+15% troop survival." />
 	<string id="taom_fmr_t1_a_key" text="{=taom_fmr_t1_a_key}Last Alliance radius expanded, sweeping wider formations." />
@@ -995,12 +995,12 @@
 	<string id="taom_fmr_t1_b_p2" text="{=taom_fmr_t1_b_p2}+5 max health." />
 	<string id="taom_fmr_t1_b_p3" text="{=taom_fmr_t1_b_p3}-5% troop wages." />
 	<string id="taom_fmr_t1_b_p4" text="{=taom_fmr_t1_b_p4}+5% resistance." />
-	<string id="taom_fmr_t2_a_key" text="{=taom_fmr_t2_a_key}Last Alliance charge reduced, swifter activation." />
+	<string id="taom_fmr_t2_a_key" text="{=taom_fmr_t2_a_key}Last Alliance cooldown 6 seconds shorter." />
 	<string id="taom_fmr_t2_a_p1" text="{=taom_fmr_t2_a_p1}+10% party movement speed." />
 	<string id="taom_fmr_t2_a_p2" text="{=taom_fmr_t2_a_p2}-10% troop wages." />
 	<string id="taom_fmr_t2_a_p3" text="{=taom_fmr_t2_a_p3}+10% troop morale." />
 	<string id="taom_fmr_t2_a_p4" text="{=taom_fmr_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_fmr_t2_b_key" text="{=taom_fmr_t2_b_key}Last Alliance boosts mount resilience while active." />
+	<string id="taom_fmr_t2_b_key" text="{=taom_fmr_t2_b_key}Last Alliance lasts 2 seconds longer." />
 	<string id="taom_fmr_t2_b_p1" text="{=taom_fmr_t2_b_p1}+12% melee damage." />
 	<string id="taom_fmr_t2_b_p2" text="{=taom_fmr_t2_b_p2}+13% horse charge damage." />
 	<string id="taom_fmr_t2_b_p3" text="{=taom_fmr_t2_b_p3}+13% horse health." />
@@ -1010,7 +1010,7 @@
 	<string id="taom_fmr_t3_a_p2" text="{=taom_fmr_t3_a_p2}+15% horse charge damage." />
 	<string id="taom_fmr_t3_a_p3" text="{=taom_fmr_t3_a_p3}+15% swing speed." />
 	<string id="taom_fmr_t3_a_p4" text="{=taom_fmr_t3_a_p4}+7% troop damage." />
-	<string id="taom_fmr_t3_b_key" text="{=taom_fmr_t3_b_key}Last Alliance charge greatly reduced, ride without ceasing." />
+	<string id="taom_fmr_t3_b_key" text="{=taom_fmr_t3_b_key}Last Alliance cooldown 9 seconds shorter." />
 	<string id="taom_fmr_t3_b_p1" text="{=taom_fmr_t3_b_p1}+15% horse health." />
 	<string id="taom_fmr_t3_b_p2" text="{=taom_fmr_t3_b_p2}-15% troop wages." />
 	<string id="taom_fmr_t3_b_p3" text="{=taom_fmr_t3_b_p3}+15% party movement speed." />
@@ -1025,12 +1025,12 @@
 	<string id="taom_fsn_t1_b_p2" text="{=taom_fsn_t1_b_p2}+5 max health." />
 	<string id="taom_fsn_t1_b_p3" text="{=taom_fsn_t1_b_p3}+5% party spotting range." />
 	<string id="taom_fsn_t1_b_p4" text="{=taom_fsn_t1_b_p4}+10% stealth bonus." />
-	<string id="taom_fsn_t2_a_key" text="{=taom_fsn_t2_a_key}Elven Sight charge reduced, maintaining constant pressure." />
+	<string id="taom_fsn_t2_a_key" text="{=taom_fsn_t2_a_key}Elven Sight cooldown 6 seconds shorter." />
 	<string id="taom_fsn_t2_a_p1" text="{=taom_fsn_t2_a_p1}+10% party spotting range." />
 	<string id="taom_fsn_t2_a_p2" text="{=taom_fsn_t2_a_p2}+10% movement speed." />
 	<string id="taom_fsn_t2_a_p3" text="{=taom_fsn_t2_a_p3}+13% stealth bonus." />
 	<string id="taom_fsn_t2_a_p4" text="{=taom_fsn_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_fsn_t2_b_key" text="{=taom_fsn_t2_b_key}Elven Sight gains additional penetration while active." />
+	<string id="taom_fsn_t2_b_key" text="{=taom_fsn_t2_b_key}Elven Sight lasts 2 seconds longer." />
 	<string id="taom_fsn_t2_b_p1" text="{=taom_fsn_t2_b_p1}+12% ranged damage." />
 	<string id="taom_fsn_t2_b_p2" text="{=taom_fsn_t2_b_p2}+10% armor penetration." />
 	<string id="taom_fsn_t2_b_p3" text="{=taom_fsn_t2_b_p3}+8 max health." />
@@ -1040,13 +1040,13 @@
 	<string id="taom_fsn_t3_a_p2" text="{=taom_fsn_t3_a_p2}+15% armor penetration." />
 	<string id="taom_fsn_t3_a_p3" text="{=taom_fsn_t3_a_p3}+15% battle renown gain." />
 	<string id="taom_fsn_t3_a_p4" text="{=taom_fsn_t3_a_p4}+5% troop damage." />
-	<string id="taom_fsn_t3_b_key" text="{=taom_fsn_t3_b_key}Elven Sight charge greatly reduced, relentless fire." />
+	<string id="taom_fsn_t3_b_key" text="{=taom_fsn_t3_b_key}Elven Sight cooldown 9 seconds shorter." />
 	<string id="taom_fsn_t3_b_p1" text="{=taom_fsn_t3_b_p1}+15% stealth bonus." />
 	<string id="taom_fsn_t3_b_p2" text="{=taom_fsn_t3_b_p2}+15% movement speed." />
 	<string id="taom_fsn_t3_b_p3" text="{=taom_fsn_t3_b_p3}+9 max health." />
 	<string id="taom_fsn_t3_b_p4" text="{=taom_fsn_t3_b_p4}+15% party spotting range." />
-	<string id="taom_goblin_troll_driver_root_desc" text="{=taom_goblin_troll_driver_root_desc}Goblin-town Frenzy grants +5 health and drives your trolls berserk." />
-	<string id="taom_goblin_tunnel_stalker_root_desc" text="{=taom_goblin_tunnel_stalker_root_desc}Poison Dart grants +5% ranged damage with cave fungus toxin." />
+	<string id="taom_goblin_troll_driver_root_desc" text="{=taom_goblin_troll_driver_root_desc}+5 max health." />
+	<string id="taom_goblin_tunnel_stalker_root_desc" text="{=taom_goblin_tunnel_stalker_root_desc}+5% ranged damage." />
 	<string id="taom_goblin_warg_master_root_desc" text="{=taom_goblin_warg_master_root_desc}Alpha Howl grants +5% melee damage and the pack hunts." />
 	<string id="taom_gtd_t1_a_key" text="{=taom_gtd_t1_a_key}Goblin-town Frenzy radius increased, empowering more warriors." />
 	<string id="taom_gtd_t1_a_p1" text="{=taom_gtd_t1_a_p1}+8% melee damage." />
@@ -1058,12 +1058,12 @@
 	<string id="taom_gtd_t1_b_p2" text="{=taom_gtd_t1_b_p2}+5% troop morale." />
 	<string id="taom_gtd_t1_b_p3" text="{=taom_gtd_t1_b_p3}+10% troop resistance." />
 	<string id="taom_gtd_t1_b_p4" text="{=taom_gtd_t1_b_p4}+5% troop survival." />
-	<string id="taom_gtd_t2_a_key" text="{=taom_gtd_t2_a_key}Goblin-town Frenzy charge reduced, activating more frequently." />
+	<string id="taom_gtd_t2_a_key" text="{=taom_gtd_t2_a_key}Goblin-town Frenzy cooldown 6 seconds shorter." />
 	<string id="taom_gtd_t2_a_p1" text="{=taom_gtd_t2_a_p1}+10% troop morale." />
 	<string id="taom_gtd_t2_a_p2" text="{=taom_gtd_t2_a_p2}+2 party size." />
 	<string id="taom_gtd_t2_a_p3" text="{=taom_gtd_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_gtd_t2_a_p4" text="{=taom_gtd_t2_a_p4}-10% troop wages." />
-	<string id="taom_gtd_t2_b_key" text="{=taom_gtd_t2_b_key}Goblin-town Frenzy grants additional defensive buffs while active." />
+	<string id="taom_gtd_t2_b_key" text="{=taom_gtd_t2_b_key}Goblin-town Frenzy lasts 2 seconds longer." />
 	<string id="taom_gtd_t2_b_p1" text="{=taom_gtd_t2_b_p1}+12% resistance." />
 	<string id="taom_gtd_t2_b_p2" text="{=taom_gtd_t2_b_p2}+8 max health." />
 	<string id="taom_gtd_t2_b_p3" text="{=taom_gtd_t2_b_p3}+13% troop resistance." />
@@ -1073,9 +1073,9 @@
 	<string id="taom_gtd_t3_a_p2" text="{=taom_gtd_t3_a_p2}+10 max health." />
 	<string id="taom_gtd_t3_a_p3" text="{=taom_gtd_t3_a_p3}+7% troop damage." />
 	<string id="taom_gtd_t3_a_p4" text="{=taom_gtd_t3_a_p4}+4 party size." />
-	<string id="taom_gtd_t3_b_key" text="{=taom_gtd_t3_b_key}Goblin-town Frenzy charge greatly reduced, nearly always available." />
+	<string id="taom_gtd_t3_b_key" text="{=taom_gtd_t3_b_key}Goblin-town Frenzy cooldown 9 seconds shorter." />
 	<string id="taom_gtd_t3_b_p1" text="{=taom_gtd_t3_b_p1}+18% resistance." />
-	<string id="taom_gtd_t3_b_p2" text="{=taom_gtd_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_gtd_t3_b_p2" text="{=taom_gtd_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_gtd_t3_b_p3" text="{=taom_gtd_t3_b_p3}+20% troop morale." />
 	<string id="taom_gtd_t3_b_p4" text="{=taom_gtd_t3_b_p4}+15% troop survival." />
 	<string id="taom_gts_t1_a_key" text="{=taom_gts_t1_a_key}Poison Dart radius increased, covering wider kill zones." />
@@ -1088,12 +1088,12 @@
 	<string id="taom_gts_t1_b_p2" text="{=taom_gts_t1_b_p2}+5 max health." />
 	<string id="taom_gts_t1_b_p3" text="{=taom_gts_t1_b_p3}+5% party spotting range." />
 	<string id="taom_gts_t1_b_p4" text="{=taom_gts_t1_b_p4}+10% stealth bonus." />
-	<string id="taom_gts_t2_a_key" text="{=taom_gts_t2_a_key}Poison Dart charge reduced, maintaining constant pressure." />
+	<string id="taom_gts_t2_a_key" text="{=taom_gts_t2_a_key}Poison Dart cooldown 6 seconds shorter." />
 	<string id="taom_gts_t2_a_p1" text="{=taom_gts_t2_a_p1}+10% party spotting range." />
 	<string id="taom_gts_t2_a_p2" text="{=taom_gts_t2_a_p2}+10% movement speed." />
 	<string id="taom_gts_t2_a_p3" text="{=taom_gts_t2_a_p3}+13% stealth bonus." />
 	<string id="taom_gts_t2_a_p4" text="{=taom_gts_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_gts_t2_b_key" text="{=taom_gts_t2_b_key}Poison Dart gains additional penetration while active." />
+	<string id="taom_gts_t2_b_key" text="{=taom_gts_t2_b_key}Poison Dart lasts 2 seconds longer." />
 	<string id="taom_gts_t2_b_p1" text="{=taom_gts_t2_b_p1}+12% ranged damage." />
 	<string id="taom_gts_t2_b_p2" text="{=taom_gts_t2_b_p2}+10% armor penetration." />
 	<string id="taom_gts_t2_b_p3" text="{=taom_gts_t2_b_p3}+8 max health." />
@@ -1103,7 +1103,7 @@
 	<string id="taom_gts_t3_a_p2" text="{=taom_gts_t3_a_p2}+15% armor penetration." />
 	<string id="taom_gts_t3_a_p3" text="{=taom_gts_t3_a_p3}+15% battle renown gain." />
 	<string id="taom_gts_t3_a_p4" text="{=taom_gts_t3_a_p4}+5% troop damage." />
-	<string id="taom_gts_t3_b_key" text="{=taom_gts_t3_b_key}Poison Dart charge greatly reduced, relentless fire." />
+	<string id="taom_gts_t3_b_key" text="{=taom_gts_t3_b_key}Poison Dart cooldown 9 seconds shorter." />
 	<string id="taom_gts_t3_b_p1" text="{=taom_gts_t3_b_p1}+15% stealth bonus." />
 	<string id="taom_gts_t3_b_p2" text="{=taom_gts_t3_b_p2}+15% movement speed." />
 	<string id="taom_gts_t3_b_p3" text="{=taom_gts_t3_b_p3}+9 max health." />
@@ -1118,12 +1118,12 @@
 	<string id="taom_gwm_t1_b_p2" text="{=taom_gwm_t1_b_p2}+5 max health." />
 	<string id="taom_gwm_t1_b_p3" text="{=taom_gwm_t1_b_p3}-5% troop wages." />
 	<string id="taom_gwm_t1_b_p4" text="{=taom_gwm_t1_b_p4}+5% resistance." />
-	<string id="taom_gwm_t2_a_key" text="{=taom_gwm_t2_a_key}Alpha Howl charge reduced, swifter activation." />
+	<string id="taom_gwm_t2_a_key" text="{=taom_gwm_t2_a_key}Alpha Howl cooldown 6 seconds shorter." />
 	<string id="taom_gwm_t2_a_p1" text="{=taom_gwm_t2_a_p1}+10% party movement speed." />
 	<string id="taom_gwm_t2_a_p2" text="{=taom_gwm_t2_a_p2}-10% troop wages." />
 	<string id="taom_gwm_t2_a_p3" text="{=taom_gwm_t2_a_p3}+10% troop morale." />
 	<string id="taom_gwm_t2_a_p4" text="{=taom_gwm_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_gwm_t2_b_key" text="{=taom_gwm_t2_b_key}Alpha Howl boosts mount resilience while active." />
+	<string id="taom_gwm_t2_b_key" text="{=taom_gwm_t2_b_key}Alpha Howl lasts 2 seconds longer." />
 	<string id="taom_gwm_t2_b_p1" text="{=taom_gwm_t2_b_p1}+12% melee damage." />
 	<string id="taom_gwm_t2_b_p2" text="{=taom_gwm_t2_b_p2}+13% horse charge damage." />
 	<string id="taom_gwm_t2_b_p3" text="{=taom_gwm_t2_b_p3}+13% horse health." />
@@ -1133,7 +1133,7 @@
 	<string id="taom_gwm_t3_a_p2" text="{=taom_gwm_t3_a_p2}+15% horse charge damage." />
 	<string id="taom_gwm_t3_a_p3" text="{=taom_gwm_t3_a_p3}+15% swing speed." />
 	<string id="taom_gwm_t3_a_p4" text="{=taom_gwm_t3_a_p4}+7% troop damage." />
-	<string id="taom_gwm_t3_b_key" text="{=taom_gwm_t3_b_key}Alpha Howl charge greatly reduced, ride without ceasing." />
+	<string id="taom_gwm_t3_b_key" text="{=taom_gwm_t3_b_key}Alpha Howl cooldown 9 seconds shorter." />
 	<string id="taom_gwm_t3_b_p1" text="{=taom_gwm_t3_b_p1}+15% horse health." />
 	<string id="taom_gwm_t3_b_p2" text="{=taom_gwm_t3_b_p2}-15% troop wages." />
 	<string id="taom_gwm_t3_b_p3" text="{=taom_gwm_t3_b_p3}+15% party movement speed." />
@@ -1150,12 +1150,12 @@
 	<string id="taom_hiwh_t1_b_p2" text="{=taom_hiwh_t1_b_p2}+5% troop morale." />
 	<string id="taom_hiwh_t1_b_p3" text="{=taom_hiwh_t1_b_p3}+10% troop resistance." />
 	<string id="taom_hiwh_t1_b_p4" text="{=taom_hiwh_t1_b_p4}+5% troop survival." />
-	<string id="taom_hiwh_t2_a_key" text="{=taom_hiwh_t2_a_key}Heartwood Storm charge reduced, activating more frequently." />
+	<string id="taom_hiwh_t2_a_key" text="{=taom_hiwh_t2_a_key}Heartwood Storm cooldown 6 seconds shorter." />
 	<string id="taom_hiwh_t2_a_p1" text="{=taom_hiwh_t2_a_p1}+10% troop morale." />
 	<string id="taom_hiwh_t2_a_p2" text="{=taom_hiwh_t2_a_p2}+2 party size." />
 	<string id="taom_hiwh_t2_a_p3" text="{=taom_hiwh_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_hiwh_t2_a_p4" text="{=taom_hiwh_t2_a_p4}-10% troop wages." />
-	<string id="taom_hiwh_t2_b_key" text="{=taom_hiwh_t2_b_key}Heartwood Storm grants additional defensive buffs while active." />
+	<string id="taom_hiwh_t2_b_key" text="{=taom_hiwh_t2_b_key}Heartwood Storm lasts 2 seconds longer." />
 	<string id="taom_hiwh_t2_b_p1" text="{=taom_hiwh_t2_b_p1}+12% resistance." />
 	<string id="taom_hiwh_t2_b_p2" text="{=taom_hiwh_t2_b_p2}+8 max health." />
 	<string id="taom_hiwh_t2_b_p3" text="{=taom_hiwh_t2_b_p3}+13% troop resistance." />
@@ -1165,9 +1165,9 @@
 	<string id="taom_hiwh_t3_a_p2" text="{=taom_hiwh_t3_a_p2}+10 max health." />
 	<string id="taom_hiwh_t3_a_p3" text="{=taom_hiwh_t3_a_p3}+7% troop damage." />
 	<string id="taom_hiwh_t3_a_p4" text="{=taom_hiwh_t3_a_p4}+4 party size." />
-	<string id="taom_hiwh_t3_b_key" text="{=taom_hiwh_t3_b_key}Heartwood Storm charge greatly reduced, nearly always available." />
+	<string id="taom_hiwh_t3_b_key" text="{=taom_hiwh_t3_b_key}Heartwood Storm cooldown 9 seconds shorter." />
 	<string id="taom_hiwh_t3_b_p1" text="{=taom_hiwh_t3_b_p1}+18% resistance." />
-	<string id="taom_hiwh_t3_b_p2" text="{=taom_hiwh_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_hiwh_t3_b_p2" text="{=taom_hiwh_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_hiwh_t3_b_p3" text="{=taom_hiwh_t3_b_p3}+20% troop morale." />
 	<string id="taom_hiwh_t3_b_p4" text="{=taom_hiwh_t3_b_p4}+15% troop survival." />
 	<string id="taom_hob_t1_a_key" text="{=taom_hob_t1_a_key}Mattock Storm radius increased, empowering more warriors." />
@@ -1180,12 +1180,12 @@
 	<string id="taom_hob_t1_b_p2" text="{=taom_hob_t1_b_p2}+5% troop morale." />
 	<string id="taom_hob_t1_b_p3" text="{=taom_hob_t1_b_p3}+10% troop resistance." />
 	<string id="taom_hob_t1_b_p4" text="{=taom_hob_t1_b_p4}+5% troop survival." />
-	<string id="taom_hob_t2_a_key" text="{=taom_hob_t2_a_key}Mattock Storm charge reduced, activating more frequently." />
+	<string id="taom_hob_t2_a_key" text="{=taom_hob_t2_a_key}Mattock Storm cooldown 6 seconds shorter." />
 	<string id="taom_hob_t2_a_p1" text="{=taom_hob_t2_a_p1}+10% troop morale." />
 	<string id="taom_hob_t2_a_p2" text="{=taom_hob_t2_a_p2}+2 party size." />
 	<string id="taom_hob_t2_a_p3" text="{=taom_hob_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_hob_t2_a_p4" text="{=taom_hob_t2_a_p4}-10% troop wages." />
-	<string id="taom_hob_t2_b_key" text="{=taom_hob_t2_b_key}Mattock Storm grants additional defensive buffs while active." />
+	<string id="taom_hob_t2_b_key" text="{=taom_hob_t2_b_key}Mattock Storm lasts 2 seconds longer." />
 	<string id="taom_hob_t2_b_p1" text="{=taom_hob_t2_b_p1}+12% resistance." />
 	<string id="taom_hob_t2_b_p2" text="{=taom_hob_t2_b_p2}+8 max health." />
 	<string id="taom_hob_t2_b_p3" text="{=taom_hob_t2_b_p3}+13% troop resistance." />
@@ -1195,13 +1195,13 @@
 	<string id="taom_hob_t3_a_p2" text="{=taom_hob_t3_a_p2}+10 max health." />
 	<string id="taom_hob_t3_a_p3" text="{=taom_hob_t3_a_p3}+7% troop damage." />
 	<string id="taom_hob_t3_a_p4" text="{=taom_hob_t3_a_p4}+4 party size." />
-	<string id="taom_hob_t3_b_key" text="{=taom_hob_t3_b_key}Mattock Storm charge greatly reduced, nearly always available." />
+	<string id="taom_hob_t3_b_key" text="{=taom_hob_t3_b_key}Mattock Storm cooldown 9 seconds shorter." />
 	<string id="taom_hob_t3_b_p1" text="{=taom_hob_t3_b_p1}+18% resistance." />
-	<string id="taom_hob_t3_b_p2" text="{=taom_hob_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_hob_t3_b_p2" text="{=taom_hob_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_hob_t3_b_p3" text="{=taom_hob_t3_b_p3}+20% troop morale." />
 	<string id="taom_hob_t3_b_p4" text="{=taom_hob_t3_b_p4}+15% troop survival." />
-	<string id="taom_knight_of_arthedain_root_desc" text="{=taom_knight_of_arthedain_root_desc}Stampede grants +5% melee damage and scales with the force of a mounted charge." />
-	<string id="taom_knight_of_cardolan_root_desc" text="{=taom_knight_of_cardolan_root_desc}Stampede grants +5% melee damage and scales with the force of a mounted charge." />
+	<string id="taom_knight_of_arthedain_root_desc" text="{=taom_knight_of_arthedain_root_desc}+5% melee damage." />
+	<string id="taom_knight_of_cardolan_root_desc" text="{=taom_knight_of_cardolan_root_desc}+5% melee damage." />
 	<string id="taom_koa_t1a_key" text="{=taom_koa_t1a_key}Stampede ability radius increased, sweeping through wider enemy formations." />
 	<string id="taom_koa_t1a_p1" text="{=taom_koa_t1a_p1}+8% melee damage." />
 	<string id="taom_koa_t1a_p2" text="{=taom_koa_t1a_p2}+10% horse charge damage." />
@@ -1212,17 +1212,17 @@
 	<string id="taom_koa_t1b_p2" text="{=taom_koa_t1b_p2}+7 max health." />
 	<string id="taom_koa_t1b_p3" text="{=taom_koa_t1b_p3}+10% horse health." />
 	<string id="taom_koa_t1b_p4" text="{=taom_koa_t1b_p4}+10% troop resistance." />
-	<string id="taom_koa_t2a_key" text="{=taom_koa_t2a_key}Stampede charge requirement reduced for more frequent thundering charges." />
+	<string id="taom_koa_t2a_key" text="{=taom_koa_t2a_key}Stampede cooldown 6 seconds shorter." />
 	<string id="taom_koa_t2a_p1" text="{=taom_koa_t2a_p1}+13% horse charge damage." />
 	<string id="taom_koa_t2a_p2" text="{=taom_koa_t2a_p2}+12% melee damage." />
 	<string id="taom_koa_t2a_p3" text="{=taom_koa_t2a_p3}+8% movement speed." />
 	<string id="taom_koa_t2a_p4" text="{=taom_koa_t2a_p4}+10% battle renown gain." />
-	<string id="taom_koa_t2b_key" text="{=taom_koa_t2b_key}Stampede also boosts troop resistance while active." />
+	<string id="taom_koa_t2b_key" text="{=taom_koa_t2b_key}Stampede lasts 2 seconds longer." />
 	<string id="taom_koa_t2b_p1" text="{=taom_koa_t2b_p1}+10% resistance." />
 	<string id="taom_koa_t2b_p2" text="{=taom_koa_t2b_p2}+8 max health." />
 	<string id="taom_koa_t2b_p3" text="{=taom_koa_t2b_p3}+13% horse health." />
 	<string id="taom_koa_t2b_p4" text="{=taom_koa_t2b_p4}+13% troop resistance." />
-	<string id="taom_koa_t3a_key" text="{=taom_koa_t3a_key}Stampede grants troop morale while active, inspiring the host of Arthedain." />
+	<string id="taom_koa_t3a_key" text="{=taom_koa_t3a_key}Stampede lasts 3 seconds longer." />
 	<string id="taom_koa_t3a_p1" text="{=taom_koa_t3a_p1}+15% troop morale." />
 	<string id="taom_koa_t3a_p2" text="{=taom_koa_t3a_p2}+4 party size." />
 	<string id="taom_koa_t3a_p3" text="{=taom_koa_t3a_p3}-10% troop upgrade cost." />
@@ -1242,17 +1242,17 @@
 	<string id="taom_koc_t1b_p2" text="{=taom_koc_t1b_p2}+7 max health." />
 	<string id="taom_koc_t1b_p3" text="{=taom_koc_t1b_p3}+10% horse health." />
 	<string id="taom_koc_t1b_p4" text="{=taom_koc_t1b_p4}+10% troop resistance." />
-	<string id="taom_koc_t2a_key" text="{=taom_koc_t2a_key}Stampede charge requirement reduced for more frequent thundering charges." />
+	<string id="taom_koc_t2a_key" text="{=taom_koc_t2a_key}Stampede cooldown 6 seconds shorter." />
 	<string id="taom_koc_t2a_p1" text="{=taom_koc_t2a_p1}+13% horse charge damage." />
 	<string id="taom_koc_t2a_p2" text="{=taom_koc_t2a_p2}+12% melee damage." />
 	<string id="taom_koc_t2a_p3" text="{=taom_koc_t2a_p3}+8% movement speed." />
 	<string id="taom_koc_t2a_p4" text="{=taom_koc_t2a_p4}+10% battle renown gain." />
-	<string id="taom_koc_t2b_key" text="{=taom_koc_t2b_key}Stampede also boosts troop resistance while active." />
+	<string id="taom_koc_t2b_key" text="{=taom_koc_t2b_key}Stampede lasts 2 seconds longer." />
 	<string id="taom_koc_t2b_p1" text="{=taom_koc_t2b_p1}+10% resistance." />
 	<string id="taom_koc_t2b_p2" text="{=taom_koc_t2b_p2}+8 max health." />
 	<string id="taom_koc_t2b_p3" text="{=taom_koc_t2b_p3}+13% horse health." />
 	<string id="taom_koc_t2b_p4" text="{=taom_koc_t2b_p4}+13% troop resistance." />
-	<string id="taom_koc_t3a_key" text="{=taom_koc_t3a_key}Stampede grants troop morale while active, inspiring the host of Cardolan." />
+	<string id="taom_koc_t3a_key" text="{=taom_koc_t3a_key}Stampede lasts 3 seconds longer." />
 	<string id="taom_koc_t3a_p1" text="{=taom_koc_t3a_p1}+15% troop morale." />
 	<string id="taom_koc_t3a_p2" text="{=taom_koc_t3a_p2}+4 party size." />
 	<string id="taom_koc_t3a_p3" text="{=taom_koc_t3a_p3}-10% troop upgrade cost." />
@@ -1272,12 +1272,12 @@
 	<string id="taom_mdm_t1_b_p2" text="{=taom_mdm_t1_b_p2}+5 max health." />
 	<string id="taom_mdm_t1_b_p3" text="{=taom_mdm_t1_b_p3}+5% party spotting range." />
 	<string id="taom_mdm_t1_b_p4" text="{=taom_mdm_t1_b_p4}+10% stealth bonus." />
-	<string id="taom_mdm_t2_a_key" text="{=taom_mdm_t2_a_key}Poison Dart charge reduced, maintaining constant pressure." />
+	<string id="taom_mdm_t2_a_key" text="{=taom_mdm_t2_a_key}Poison Dart cooldown 6 seconds shorter." />
 	<string id="taom_mdm_t2_a_p1" text="{=taom_mdm_t2_a_p1}+10% party spotting range." />
 	<string id="taom_mdm_t2_a_p2" text="{=taom_mdm_t2_a_p2}+10% movement speed." />
 	<string id="taom_mdm_t2_a_p3" text="{=taom_mdm_t2_a_p3}+13% stealth bonus." />
 	<string id="taom_mdm_t2_a_p4" text="{=taom_mdm_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_mdm_t2_b_key" text="{=taom_mdm_t2_b_key}Poison Dart gains additional penetration while active." />
+	<string id="taom_mdm_t2_b_key" text="{=taom_mdm_t2_b_key}Poison Dart lasts 2 seconds longer." />
 	<string id="taom_mdm_t2_b_p1" text="{=taom_mdm_t2_b_p1}+12% ranged damage." />
 	<string id="taom_mdm_t2_b_p2" text="{=taom_mdm_t2_b_p2}+10% armor penetration." />
 	<string id="taom_mdm_t2_b_p3" text="{=taom_mdm_t2_b_p3}+8 max health." />
@@ -1287,17 +1287,17 @@
 	<string id="taom_mdm_t3_a_p2" text="{=taom_mdm_t3_a_p2}+15% armor penetration." />
 	<string id="taom_mdm_t3_a_p3" text="{=taom_mdm_t3_a_p3}+15% battle renown gain." />
 	<string id="taom_mdm_t3_a_p4" text="{=taom_mdm_t3_a_p4}+5% troop damage." />
-	<string id="taom_mdm_t3_b_key" text="{=taom_mdm_t3_b_key}Poison Dart charge greatly reduced, relentless fire." />
+	<string id="taom_mdm_t3_b_key" text="{=taom_mdm_t3_b_key}Poison Dart cooldown 9 seconds shorter." />
 	<string id="taom_mdm_t3_b_p1" text="{=taom_mdm_t3_b_p1}+15% stealth bonus." />
 	<string id="taom_mdm_t3_b_p2" text="{=taom_mdm_t3_b_p2}+15% movement speed." />
 	<string id="taom_mdm_t3_b_p3" text="{=taom_mdm_t3_b_p3}+9 max health." />
 	<string id="taom_mdm_t3_b_p4" text="{=taom_mdm_t3_b_p4}+15% party spotting range." />
-	<string id="taom_misty_deep_marksman_root_desc" text="{=taom_misty_deep_marksman_root_desc}Poison Dart grants +5% ranged damage with cave fungus toxin." />
-	<string id="taom_misty_troll_goad_root_desc" text="{=taom_misty_troll_goad_root_desc}Moria Frenzy grants +5 health and drives your trolls berserk." />
+	<string id="taom_misty_deep_marksman_root_desc" text="{=taom_misty_deep_marksman_root_desc}+5% ranged damage." />
+	<string id="taom_misty_troll_goad_root_desc" text="{=taom_misty_troll_goad_root_desc}+5 max health." />
 	<string id="taom_misty_warg_chieftain_root_desc" text="{=taom_misty_warg_chieftain_root_desc}Alpha Howl grants +5% melee damage and the pack hunts." />
 	<string id="taom_mow_root_desc" text="{=taom_mow_root_desc}Light Fletching grants +5% ranged damage, making every shaft count." />
 	<string id="taom_mow_t1_a_key" text="{=taom_mow_t1_a_key}Eagle Eye" />
-	<string id="taom_mow_t1_a_key_desc" text="{=taom_mow_t1_a_key_desc}Your sight is keener than any hawk. Light Fletching radius +3." />
+	<string id="taom_mow_t1_a_key_desc" text="{=taom_mow_t1_a_key_desc}Your sight is keener than any hawk. +5% ranged damage; Light Fletching radius 3 m larger." />
 	<string id="taom_mow_t1_a_p1" text="{=taom_mow_t1_a_p1}True Flight" />
 	<string id="taom_mow_t1_a_p1_desc" text="{=taom_mow_t1_a_p1_desc}Your arrows fly without deviation. +6% ranged damage." />
 	<string id="taom_mow_t1_a_p2" text="{=taom_mow_t1_a_p2}Gap Finder" />
@@ -1307,7 +1307,7 @@
 	<string id="taom_mow_t1_a_p4" text="{=taom_mow_t1_a_p4}Full Quiver" />
 	<string id="taom_mow_t1_a_p4_desc" text="{=taom_mow_t1_a_p4_desc}You carry more white-feathered shafts than any other. +10% ammo." />
 	<string id="taom_mow_t1_b_key" text="{=taom_mow_t1_b_key}Steadfast Draw" />
-	<string id="taom_mow_t1_b_key_desc" text="{=taom_mow_t1_b_key_desc}You hold your draw longer for the perfect shot. Light Fletching duration +4s." />
+	<string id="taom_mow_t1_b_key_desc" text="{=taom_mow_t1_b_key_desc}You hold your draw longer for the perfect shot. +5% ranged damage; Light Fletching lasts 4 seconds longer." />
 	<string id="taom_mow_t1_b_p1" text="{=taom_mow_t1_b_p1}Swift Nock" />
 	<string id="taom_mow_t1_b_p1_desc" text="{=taom_mow_t1_b_p1_desc}Your hands move faster than the eye can follow. +5% ranged damage." />
 	<string id="taom_mow_t1_b_p2" text="{=taom_mow_t1_b_p2}Bowman's Endurance" />
@@ -1315,9 +1315,9 @@
 	<string id="taom_mow_t1_b_p3" text="{=taom_mow_t1_b_p3}Open Field Scout" />
 	<string id="taom_mow_t1_b_p3_desc" text="{=taom_mow_t1_b_p3_desc}You read the plains of Rhovanion as a book. +5% party spotting range." />
 	<string id="taom_mow_t1_b_p4" text="{=taom_mow_t1_b_p4}Northman Discipline" />
-	<string id="taom_mow_t1_b_p4_desc" text="{=taom_mow_t1_b_p4_desc}You drill your archers to hold the line. +10% troop resistance." />
+	<string id="taom_mow_t1_b_p4_desc" text="{=taom_mow_t1_b_p4_desc}You drill your archers to hold the line. Your ranged troops take 10% less damage." />
 	<string id="taom_mow_t2_a_key" text="{=taom_mow_t2_a_key}Volley Captain" />
-	<string id="taom_mow_t2_a_key_desc" text="{=taom_mow_t2_a_key_desc}You coordinate devastating mass fire. Light Fletching charge cost -20." />
+	<string id="taom_mow_t2_a_key_desc" text="{=taom_mow_t2_a_key_desc}You coordinate devastating mass fire. +8% ranged damage; Light Fletching cooldown 6 seconds shorter." />
 	<string id="taom_mow_t2_a_p1" text="{=taom_mow_t2_a_p1}Pin the Line" />
 	<string id="taom_mow_t2_a_p1_desc" text="{=taom_mow_t2_a_p1_desc}Your volleys suppress enemy advances. +13% troop resistance." />
 	<string id="taom_mow_t2_a_p2" text="{=taom_mow_t2_a_p2}Bodkin Point" />
@@ -1327,17 +1327,17 @@
 	<string id="taom_mow_t2_a_p4" text="{=taom_mow_t2_a_p4}War Arrow Cache" />
 	<string id="taom_mow_t2_a_p4_desc" text="{=taom_mow_t2_a_p4_desc}Pre-positioned caches keep your quiver full. +13% ammo." />
 	<string id="taom_mow_t2_b_key" text="{=taom_mow_t2_b_key}Sustained Barrage" />
-	<string id="taom_mow_t2_b_key_desc" text="{=taom_mow_t2_b_key_desc}The rain of arrows does not abate. Light Fletching duration +2s." />
+	<string id="taom_mow_t2_b_key_desc" text="{=taom_mow_t2_b_key_desc}The rain of arrows does not abate. +8% ranged damage; Light Fletching lasts 2 seconds longer." />
 	<string id="taom_mow_t2_b_p1" text="{=taom_mow_t2_b_p1}Covering Fire" />
-	<string id="taom_mow_t2_b_p1_desc" text="{=taom_mow_t2_b_p1_desc}Your archers cover every advance. +4% troop damage." />
+	<string id="taom_mow_t2_b_p1_desc" text="{=taom_mow_t2_b_p1_desc}Your archers cover every advance. Your ranged troops deal 4% more damage." />
 	<string id="taom_mow_t2_b_p2" text="{=taom_mow_t2_b_p2}Forged in Mirkwood's Shadow" />
 	<string id="taom_mow_t2_b_p2_desc" text="{=taom_mow_t2_b_p2_desc}Westmark's warriors are tempered by proximity to Mirkwood. +6 health." />
 	<string id="taom_mow_t2_b_p3" text="{=taom_mow_t2_b_p3}Horse-lord's Eye" />
 	<string id="taom_mow_t2_b_p3_desc" text="{=taom_mow_t2_b_p3_desc}The plains hold no secrets from you. +8% party spotting range." />
 	<string id="taom_mow_t2_b_p4" text="{=taom_mow_t2_b_p4}Precision Drilled" />
-	<string id="taom_mow_t2_b_p4_desc" text="{=taom_mow_t2_b_p4_desc}Your archers loose with mechanical perfection. +4% troop damage." />
+	<string id="taom_mow_t2_b_p4_desc" text="{=taom_mow_t2_b_p4_desc}Your archers loose with mechanical perfection. Your ranged troops deal 4% more damage." />
 	<string id="taom_mow_t3_a_key" text="{=taom_mow_t3_a_key}Legendary Shot" />
-	<string id="taom_mow_t3_a_key_desc" text="{=taom_mow_t3_a_key_desc}Songs will be sung of your skill. Light Fletching radius +5." />
+	<string id="taom_mow_t3_a_key_desc" text="{=taom_mow_t3_a_key_desc}Songs will be sung of your skill. +10% ranged damage; Light Fletching radius 5 m larger." />
 	<string id="taom_mow_t3_a_p1" text="{=taom_mow_t3_a_p1}King's Arrow" />
 	<string id="taom_mow_t3_a_p1_desc" text="{=taom_mow_t3_a_p1_desc}One arrow, one kill -- every time. +12% ranged damage." />
 	<string id="taom_mow_t3_a_p2" text="{=taom_mow_t3_a_p2}Westmark's Champion" />
@@ -1347,9 +1347,9 @@
 	<string id="taom_mow_t3_a_p4" text="{=taom_mow_t3_a_p4}Endless Shafts" />
 	<string id="taom_mow_t3_a_p4_desc" text="{=taom_mow_t3_a_p4_desc}Your supply lines keep the arrows flying. +15% ammo." />
 	<string id="taom_mow_t3_b_key" text="{=taom_mow_t3_b_key}Reflexive Loose" />
-	<string id="taom_mow_t3_b_key_desc" text="{=taom_mow_t3_b_key_desc}The nock and release is pure muscle memory. Light Fletching charge cost -30." />
+	<string id="taom_mow_t3_b_key_desc" text="{=taom_mow_t3_b_key_desc}The nock and release is pure muscle memory. +10% ranged damage; Light Fletching cooldown 9 seconds shorter." />
 	<string id="taom_mow_t3_b_p1" text="{=taom_mow_t3_b_p1}Rain of Arrows" />
-	<string id="taom_mow_t3_b_p1_desc" text="{=taom_mow_t3_b_p1_desc}Your archers darken the sky. +6% troop damage." />
+	<string id="taom_mow_t3_b_p1_desc" text="{=taom_mow_t3_b_p1_desc}Your archers darken the sky. Your ranged troops deal 6% more damage." />
 	<string id="taom_mow_t3_b_p2" text="{=taom_mow_t3_b_p2}Swift March" />
 	<string id="taom_mow_t3_b_p2_desc" text="{=taom_mow_t3_b_p2_desc}Light infantry move swiftly across the plain. +5% party movement speed." />
 	<string id="taom_mow_t3_b_p3" text="{=taom_mow_t3_b_p3}Fame of Rhovanion" />
@@ -1366,12 +1366,12 @@
 	<string id="taom_mtg_t1_b_p2" text="{=taom_mtg_t1_b_p2}+5% troop morale." />
 	<string id="taom_mtg_t1_b_p3" text="{=taom_mtg_t1_b_p3}+10% troop resistance." />
 	<string id="taom_mtg_t1_b_p4" text="{=taom_mtg_t1_b_p4}+5% troop survival." />
-	<string id="taom_mtg_t2_a_key" text="{=taom_mtg_t2_a_key}Moria Frenzy charge reduced, activating more frequently." />
+	<string id="taom_mtg_t2_a_key" text="{=taom_mtg_t2_a_key}Moria Frenzy cooldown 6 seconds shorter." />
 	<string id="taom_mtg_t2_a_p1" text="{=taom_mtg_t2_a_p1}+10% troop morale." />
 	<string id="taom_mtg_t2_a_p2" text="{=taom_mtg_t2_a_p2}+2 party size." />
 	<string id="taom_mtg_t2_a_p3" text="{=taom_mtg_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_mtg_t2_a_p4" text="{=taom_mtg_t2_a_p4}-10% troop wages." />
-	<string id="taom_mtg_t2_b_key" text="{=taom_mtg_t2_b_key}Moria Frenzy grants additional defensive buffs while active." />
+	<string id="taom_mtg_t2_b_key" text="{=taom_mtg_t2_b_key}Moria Frenzy lasts 2 seconds longer." />
 	<string id="taom_mtg_t2_b_p1" text="{=taom_mtg_t2_b_p1}+12% resistance." />
 	<string id="taom_mtg_t2_b_p2" text="{=taom_mtg_t2_b_p2}+8 max health." />
 	<string id="taom_mtg_t2_b_p3" text="{=taom_mtg_t2_b_p3}+13% troop resistance." />
@@ -1381,9 +1381,9 @@
 	<string id="taom_mtg_t3_a_p2" text="{=taom_mtg_t3_a_p2}+10 max health." />
 	<string id="taom_mtg_t3_a_p3" text="{=taom_mtg_t3_a_p3}+7% troop damage." />
 	<string id="taom_mtg_t3_a_p4" text="{=taom_mtg_t3_a_p4}+4 party size." />
-	<string id="taom_mtg_t3_b_key" text="{=taom_mtg_t3_b_key}Moria Frenzy charge greatly reduced, nearly always available." />
+	<string id="taom_mtg_t3_b_key" text="{=taom_mtg_t3_b_key}Moria Frenzy cooldown 9 seconds shorter." />
 	<string id="taom_mtg_t3_b_p1" text="{=taom_mtg_t3_b_p1}+18% resistance." />
-	<string id="taom_mtg_t3_b_p2" text="{=taom_mtg_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_mtg_t3_b_p2" text="{=taom_mtg_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_mtg_t3_b_p3" text="{=taom_mtg_t3_b_p3}+20% troop morale." />
 	<string id="taom_mtg_t3_b_p4" text="{=taom_mtg_t3_b_p4}+15% troop survival." />
 	<string id="taom_mwc_t1_a_key" text="{=taom_mwc_t1_a_key}Alpha Howl radius expanded, sweeping wider formations." />
@@ -1396,12 +1396,12 @@
 	<string id="taom_mwc_t1_b_p2" text="{=taom_mwc_t1_b_p2}+5 max health." />
 	<string id="taom_mwc_t1_b_p3" text="{=taom_mwc_t1_b_p3}-5% troop wages." />
 	<string id="taom_mwc_t1_b_p4" text="{=taom_mwc_t1_b_p4}+5% resistance." />
-	<string id="taom_mwc_t2_a_key" text="{=taom_mwc_t2_a_key}Alpha Howl charge reduced, swifter activation." />
+	<string id="taom_mwc_t2_a_key" text="{=taom_mwc_t2_a_key}Alpha Howl cooldown 6 seconds shorter." />
 	<string id="taom_mwc_t2_a_p1" text="{=taom_mwc_t2_a_p1}+10% party movement speed." />
 	<string id="taom_mwc_t2_a_p2" text="{=taom_mwc_t2_a_p2}-10% troop wages." />
 	<string id="taom_mwc_t2_a_p3" text="{=taom_mwc_t2_a_p3}+10% troop morale." />
 	<string id="taom_mwc_t2_a_p4" text="{=taom_mwc_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_mwc_t2_b_key" text="{=taom_mwc_t2_b_key}Alpha Howl boosts mount resilience while active." />
+	<string id="taom_mwc_t2_b_key" text="{=taom_mwc_t2_b_key}Alpha Howl lasts 2 seconds longer." />
 	<string id="taom_mwc_t2_b_p1" text="{=taom_mwc_t2_b_p1}+12% melee damage." />
 	<string id="taom_mwc_t2_b_p2" text="{=taom_mwc_t2_b_p2}+13% horse charge damage." />
 	<string id="taom_mwc_t2_b_p3" text="{=taom_mwc_t2_b_p3}+13% horse health." />
@@ -1411,7 +1411,7 @@
 	<string id="taom_mwc_t3_a_p2" text="{=taom_mwc_t3_a_p2}+15% horse charge damage." />
 	<string id="taom_mwc_t3_a_p3" text="{=taom_mwc_t3_a_p3}+15% swing speed." />
 	<string id="taom_mwc_t3_a_p4" text="{=taom_mwc_t3_a_p4}+7% troop damage." />
-	<string id="taom_mwc_t3_b_key" text="{=taom_mwc_t3_b_key}Alpha Howl charge greatly reduced, ride without ceasing." />
+	<string id="taom_mwc_t3_b_key" text="{=taom_mwc_t3_b_key}Alpha Howl cooldown 9 seconds shorter." />
 	<string id="taom_mwc_t3_b_p1" text="{=taom_mwc_t3_b_p1}+15% horse health." />
 	<string id="taom_mwc_t3_b_p2" text="{=taom_mwc_t3_b_p2}-15% troop wages." />
 	<string id="taom_mwc_t3_b_p3" text="{=taom_mwc_t3_b_p3}+15% party movement speed." />
@@ -1426,12 +1426,12 @@
 	<string id="taom_nga_t1_b_p2" text="{=taom_nga_t1_b_p2}+5 max health." />
 	<string id="taom_nga_t1_b_p3" text="{=taom_nga_t1_b_p3}+5% party spotting range." />
 	<string id="taom_nga_t1_b_p4" text="{=taom_nga_t1_b_p4}+10% stealth bonus." />
-	<string id="taom_nga_t2_a_key" text="{=taom_nga_t2_a_key}Firebeard Volley charge reduced, maintaining constant pressure." />
+	<string id="taom_nga_t2_a_key" text="{=taom_nga_t2_a_key}Firebeard Volley cooldown 6 seconds shorter." />
 	<string id="taom_nga_t2_a_p1" text="{=taom_nga_t2_a_p1}+10% party spotting range." />
 	<string id="taom_nga_t2_a_p2" text="{=taom_nga_t2_a_p2}+10% movement speed." />
 	<string id="taom_nga_t2_a_p3" text="{=taom_nga_t2_a_p3}+13% stealth bonus." />
 	<string id="taom_nga_t2_a_p4" text="{=taom_nga_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_nga_t2_b_key" text="{=taom_nga_t2_b_key}Firebeard Volley gains additional penetration while active." />
+	<string id="taom_nga_t2_b_key" text="{=taom_nga_t2_b_key}Firebeard Volley lasts 2 seconds longer." />
 	<string id="taom_nga_t2_b_p1" text="{=taom_nga_t2_b_p1}+12% ranged damage." />
 	<string id="taom_nga_t2_b_p2" text="{=taom_nga_t2_b_p2}+10% armor penetration." />
 	<string id="taom_nga_t2_b_p3" text="{=taom_nga_t2_b_p3}+8 max health." />
@@ -1441,33 +1441,33 @@
 	<string id="taom_nga_t3_a_p2" text="{=taom_nga_t3_a_p2}+15% armor penetration." />
 	<string id="taom_nga_t3_a_p3" text="{=taom_nga_t3_a_p3}+15% battle renown gain." />
 	<string id="taom_nga_t3_a_p4" text="{=taom_nga_t3_a_p4}+5% troop damage." />
-	<string id="taom_nga_t3_b_key" text="{=taom_nga_t3_b_key}Firebeard Volley charge greatly reduced, relentless fire." />
+	<string id="taom_nga_t3_b_key" text="{=taom_nga_t3_b_key}Firebeard Volley cooldown 9 seconds shorter." />
 	<string id="taom_nga_t3_b_p1" text="{=taom_nga_t3_b_p1}+15% stealth bonus." />
 	<string id="taom_nga_t3_b_p2" text="{=taom_nga_t3_b_p2}+15% movement speed." />
 	<string id="taom_nga_t3_b_p3" text="{=taom_nga_t3_b_p3}+9 max health." />
 	<string id="taom_nga_t3_b_p4" text="{=taom_nga_t3_b_p4}+15% party spotting range." />
 	<string id="taom_nogrod_arbalester_root_desc" text="{=taom_nogrod_arbalester_root_desc}Firebeard Volley grants +5% ranged damage with masterwork bolts." />
-	<string id="taom_ranger_of_the_angle_root_desc" text="{=taom_ranger_of_the_angle_root_desc}Ambush grants +5% ranged damage and scales duration with Bow skill." />
-	<string id="taom_ranger_of_the_north_root_desc" text="{=taom_ranger_of_the_north_root_desc}Ambush grants +5% ranged damage and scales duration with Bow skill." />
-	<string id="taom_rider_of_the_fells_root_desc" text="{=taom_rider_of_the_fells_root_desc}Stampede grants +5% melee damage and scales with the force of a mounted charge." />
-	<string id="taom_rider_of_the_vales_root_desc" text="{=taom_rider_of_the_vales_root_desc}Vale Gallop grants +5% melee damage and your horse quickens." />
-	<string id="taom_river_rider_of_seagate_root_desc" text="{=taom_river_rider_of_seagate_root_desc}Shore Gallop grants +5% melee damage and your horse quickens." />
-	<string id="taom_rota_t1a_key" text="{=taom_rota_t1a_key}Ambush radius increased, arrows deal bonus damage from stealth." />
+	<string id="taom_ranger_of_the_angle_root_desc" text="{=taom_ranger_of_the_angle_root_desc}+5% ranged damage." />
+	<string id="taom_ranger_of_the_north_root_desc" text="{=taom_ranger_of_the_north_root_desc}+5% ranged damage." />
+	<string id="taom_rider_of_the_fells_root_desc" text="{=taom_rider_of_the_fells_root_desc}+5% melee damage." />
+	<string id="taom_rider_of_the_vales_root_desc" text="{=taom_rider_of_the_vales_root_desc}+5% melee damage." />
+	<string id="taom_river_rider_of_seagate_root_desc" text="{=taom_river_rider_of_seagate_root_desc}+5% melee damage." />
+	<string id="taom_rota_t1a_key" text="{=taom_rota_t1a_key}Ambush radius 3 m larger." />
 	<string id="taom_rota_t1a_p1" text="{=taom_rota_t1a_p1}+8% ranged damage." />
 	<string id="taom_rota_t1a_p2" text="{=taom_rota_t1a_p2}+5% armor penetration." />
 	<string id="taom_rota_t1a_p3" text="{=taom_rota_t1a_p3}+7% movement speed." />
 	<string id="taom_rota_t1a_p4" text="{=taom_rota_t1a_p4}+5% battle renown gain." />
-	<string id="taom_rota_t1b_key" text="{=taom_rota_t1b_key}Ambush duration extended, granting additional evasion." />
+	<string id="taom_rota_t1b_key" text="{=taom_rota_t1b_key}Ambush lasts 4 seconds longer." />
 	<string id="taom_rota_t1b_p1" text="{=taom_rota_t1b_p1}+5% resistance." />
 	<string id="taom_rota_t1b_p2" text="{=taom_rota_t1b_p2}+5 max health." />
 	<string id="taom_rota_t1b_p3" text="{=taom_rota_t1b_p3}+5% party spotting range." />
 	<string id="taom_rota_t1b_p4" text="{=taom_rota_t1b_p4}+10% stealth bonus." />
-	<string id="taom_rota_t2a_key" text="{=taom_rota_t2a_key}Ambush charge requirement reduced, activating more frequently." />
+	<string id="taom_rota_t2a_key" text="{=taom_rota_t2a_key}Ambush cooldown 6 seconds shorter." />
 	<string id="taom_rota_t2a_p1" text="{=taom_rota_t2a_p1}+10% party spotting range." />
 	<string id="taom_rota_t2a_p2" text="{=taom_rota_t2a_p2}+10% movement speed." />
 	<string id="taom_rota_t2a_p3" text="{=taom_rota_t2a_p3}+13% stealth bonus." />
 	<string id="taom_rota_t2a_p4" text="{=taom_rota_t2a_p4}+10% battle renown gain." />
-	<string id="taom_rota_t2b_key" text="{=taom_rota_t2b_key}Ambush also increases troop ranged damage while active." />
+	<string id="taom_rota_t2b_key" text="{=taom_rota_t2b_key}Ambush lasts 2 seconds longer." />
 	<string id="taom_rota_t2b_p1" text="{=taom_rota_t2b_p1}+12% ranged damage." />
 	<string id="taom_rota_t2b_p2" text="{=taom_rota_t2b_p2}+10% armor penetration." />
 	<string id="taom_rota_t2b_p3" text="{=taom_rota_t2b_p3}+8 max health." />
@@ -1477,7 +1477,7 @@
 	<string id="taom_rota_t3a_p2" text="{=taom_rota_t3a_p2}+15% armor penetration." />
 	<string id="taom_rota_t3a_p3" text="{=taom_rota_t3a_p3}+15% battle renown gain." />
 	<string id="taom_rota_t3a_p4" text="{=taom_rota_t3a_p4}+5% troop damage." />
-	<string id="taom_rota_t3b_key" text="{=taom_rota_t3b_key}Ambush charge greatly reduced, becoming nearly always available." />
+	<string id="taom_rota_t3b_key" text="{=taom_rota_t3b_key}Ambush cooldown 9 seconds shorter." />
 	<string id="taom_rota_t3b_p1" text="{=taom_rota_t3b_p1}+15% stealth bonus." />
 	<string id="taom_rota_t3b_p2" text="{=taom_rota_t3b_p2}+15% movement speed." />
 	<string id="taom_rota_t3b_p3" text="{=taom_rota_t3b_p3}+9 max health." />
@@ -1492,17 +1492,17 @@
 	<string id="taom_rotf_t1b_p2" text="{=taom_rotf_t1b_p2}+7 max health." />
 	<string id="taom_rotf_t1b_p3" text="{=taom_rotf_t1b_p3}+10% horse health." />
 	<string id="taom_rotf_t1b_p4" text="{=taom_rotf_t1b_p4}+10% troop resistance." />
-	<string id="taom_rotf_t2a_key" text="{=taom_rotf_t2a_key}Stampede charge requirement reduced for more frequent thundering charges." />
+	<string id="taom_rotf_t2a_key" text="{=taom_rotf_t2a_key}Stampede cooldown 6 seconds shorter." />
 	<string id="taom_rotf_t2a_p1" text="{=taom_rotf_t2a_p1}+13% horse charge damage." />
 	<string id="taom_rotf_t2a_p2" text="{=taom_rotf_t2a_p2}+12% melee damage." />
 	<string id="taom_rotf_t2a_p3" text="{=taom_rotf_t2a_p3}+8% movement speed." />
 	<string id="taom_rotf_t2a_p4" text="{=taom_rotf_t2a_p4}+10% battle renown gain." />
-	<string id="taom_rotf_t2b_key" text="{=taom_rotf_t2b_key}Stampede also boosts troop resistance while active." />
+	<string id="taom_rotf_t2b_key" text="{=taom_rotf_t2b_key}Stampede lasts 2 seconds longer." />
 	<string id="taom_rotf_t2b_p1" text="{=taom_rotf_t2b_p1}+10% resistance." />
 	<string id="taom_rotf_t2b_p2" text="{=taom_rotf_t2b_p2}+8 max health." />
 	<string id="taom_rotf_t2b_p3" text="{=taom_rotf_t2b_p3}+13% horse health." />
 	<string id="taom_rotf_t2b_p4" text="{=taom_rotf_t2b_p4}+13% troop resistance." />
-	<string id="taom_rotf_t3a_key" text="{=taom_rotf_t3a_key}Stampede grants troop morale while active, inspiring the host of Rhudaur." />
+	<string id="taom_rotf_t3a_key" text="{=taom_rotf_t3a_key}Stampede lasts 3 seconds longer." />
 	<string id="taom_rotf_t3a_p1" text="{=taom_rotf_t3a_p1}+15% troop morale." />
 	<string id="taom_rotf_t3a_p2" text="{=taom_rotf_t3a_p2}+4 party size." />
 	<string id="taom_rotf_t3a_p3" text="{=taom_rotf_t3a_p3}-10% troop upgrade cost." />
@@ -1512,22 +1512,22 @@
 	<string id="taom_rotf_t3b_p2" text="{=taom_rotf_t3b_p2}+9 max health." />
 	<string id="taom_rotf_t3b_p3" text="{=taom_rotf_t3b_p3}+15% horse charge damage." />
 	<string id="taom_rotf_t3b_p4" text="{=taom_rotf_t3b_p4}+15% troop resistance." />
-	<string id="taom_rotn_t1a_key" text="{=taom_rotn_t1a_key}Ambush radius increased, arrows deal bonus damage from stealth." />
+	<string id="taom_rotn_t1a_key" text="{=taom_rotn_t1a_key}Ambush radius 3 m larger." />
 	<string id="taom_rotn_t1a_p1" text="{=taom_rotn_t1a_p1}+8% ranged damage." />
 	<string id="taom_rotn_t1a_p2" text="{=taom_rotn_t1a_p2}+5% armor penetration." />
 	<string id="taom_rotn_t1a_p3" text="{=taom_rotn_t1a_p3}+7% movement speed." />
 	<string id="taom_rotn_t1a_p4" text="{=taom_rotn_t1a_p4}+5% battle renown gain." />
-	<string id="taom_rotn_t1b_key" text="{=taom_rotn_t1b_key}Ambush duration extended, granting additional evasion." />
+	<string id="taom_rotn_t1b_key" text="{=taom_rotn_t1b_key}Ambush lasts 4 seconds longer." />
 	<string id="taom_rotn_t1b_p1" text="{=taom_rotn_t1b_p1}+5% resistance." />
 	<string id="taom_rotn_t1b_p2" text="{=taom_rotn_t1b_p2}+5 max health." />
 	<string id="taom_rotn_t1b_p3" text="{=taom_rotn_t1b_p3}+5% party spotting range." />
 	<string id="taom_rotn_t1b_p4" text="{=taom_rotn_t1b_p4}+10% stealth bonus." />
-	<string id="taom_rotn_t2a_key" text="{=taom_rotn_t2a_key}Ambush charge requirement reduced, activating more frequently." />
+	<string id="taom_rotn_t2a_key" text="{=taom_rotn_t2a_key}Ambush cooldown 6 seconds shorter." />
 	<string id="taom_rotn_t2a_p1" text="{=taom_rotn_t2a_p1}+10% party spotting range." />
 	<string id="taom_rotn_t2a_p2" text="{=taom_rotn_t2a_p2}+10% movement speed." />
 	<string id="taom_rotn_t2a_p3" text="{=taom_rotn_t2a_p3}+13% stealth bonus." />
 	<string id="taom_rotn_t2a_p4" text="{=taom_rotn_t2a_p4}+10% battle renown gain." />
-	<string id="taom_rotn_t2b_key" text="{=taom_rotn_t2b_key}Ambush also increases troop ranged damage while active." />
+	<string id="taom_rotn_t2b_key" text="{=taom_rotn_t2b_key}Ambush lasts 2 seconds longer." />
 	<string id="taom_rotn_t2b_p1" text="{=taom_rotn_t2b_p1}+12% ranged damage." />
 	<string id="taom_rotn_t2b_p2" text="{=taom_rotn_t2b_p2}+10% armor penetration." />
 	<string id="taom_rotn_t2b_p3" text="{=taom_rotn_t2b_p3}+8 max health." />
@@ -1537,7 +1537,7 @@
 	<string id="taom_rotn_t3a_p2" text="{=taom_rotn_t3a_p2}+15% armor penetration." />
 	<string id="taom_rotn_t3a_p3" text="{=taom_rotn_t3a_p3}+15% battle renown gain." />
 	<string id="taom_rotn_t3a_p4" text="{=taom_rotn_t3a_p4}+5% troop damage." />
-	<string id="taom_rotn_t3b_key" text="{=taom_rotn_t3b_key}Ambush charge greatly reduced, becoming nearly always available." />
+	<string id="taom_rotn_t3b_key" text="{=taom_rotn_t3b_key}Ambush cooldown 9 seconds shorter." />
 	<string id="taom_rotn_t3b_p1" text="{=taom_rotn_t3b_p1}+15% stealth bonus." />
 	<string id="taom_rotn_t3b_p2" text="{=taom_rotn_t3b_p2}+15% movement speed." />
 	<string id="taom_rotn_t3b_p3" text="{=taom_rotn_t3b_p3}+9 max health." />
@@ -1552,12 +1552,12 @@
 	<string id="taom_rotv_t1_b_p2" text="{=taom_rotv_t1_b_p2}+5 max health." />
 	<string id="taom_rotv_t1_b_p3" text="{=taom_rotv_t1_b_p3}-5% troop wages." />
 	<string id="taom_rotv_t1_b_p4" text="{=taom_rotv_t1_b_p4}+5% resistance." />
-	<string id="taom_rotv_t2_a_key" text="{=taom_rotv_t2_a_key}Vale Gallop charge reduced, swifter activation." />
+	<string id="taom_rotv_t2_a_key" text="{=taom_rotv_t2_a_key}Vale Gallop cooldown 6 seconds shorter." />
 	<string id="taom_rotv_t2_a_p1" text="{=taom_rotv_t2_a_p1}+10% party movement speed." />
 	<string id="taom_rotv_t2_a_p2" text="{=taom_rotv_t2_a_p2}-10% troop wages." />
 	<string id="taom_rotv_t2_a_p3" text="{=taom_rotv_t2_a_p3}+10% troop morale." />
 	<string id="taom_rotv_t2_a_p4" text="{=taom_rotv_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_rotv_t2_b_key" text="{=taom_rotv_t2_b_key}Vale Gallop boosts mount resilience while active." />
+	<string id="taom_rotv_t2_b_key" text="{=taom_rotv_t2_b_key}Vale Gallop lasts 2 seconds longer." />
 	<string id="taom_rotv_t2_b_p1" text="{=taom_rotv_t2_b_p1}+12% melee damage." />
 	<string id="taom_rotv_t2_b_p2" text="{=taom_rotv_t2_b_p2}+13% horse charge damage." />
 	<string id="taom_rotv_t2_b_p3" text="{=taom_rotv_t2_b_p3}+13% horse health." />
@@ -1567,14 +1567,14 @@
 	<string id="taom_rotv_t3_a_p2" text="{=taom_rotv_t3_a_p2}+15% horse charge damage." />
 	<string id="taom_rotv_t3_a_p3" text="{=taom_rotv_t3_a_p3}+15% swing speed." />
 	<string id="taom_rotv_t3_a_p4" text="{=taom_rotv_t3_a_p4}+7% troop damage." />
-	<string id="taom_rotv_t3_b_key" text="{=taom_rotv_t3_b_key}Vale Gallop charge greatly reduced, ride without ceasing." />
+	<string id="taom_rotv_t3_b_key" text="{=taom_rotv_t3_b_key}Vale Gallop cooldown 9 seconds shorter." />
 	<string id="taom_rotv_t3_b_p1" text="{=taom_rotv_t3_b_p1}+15% horse health." />
 	<string id="taom_rotv_t3_b_p2" text="{=taom_rotv_t3_b_p2}-15% troop wages." />
 	<string id="taom_rotv_t3_b_p3" text="{=taom_rotv_t3_b_p3}+15% party movement speed." />
 	<string id="taom_rotv_t3_b_p4" text="{=taom_rotv_t3_b_p4}+9 max health." />
 	<string id="taom_rov_root_desc" text="{=taom_rov_root_desc}Warcry of Vidugard grants +10% horse charge damage, summoning the thunder of the ancestors." />
 	<string id="taom_rov_t1_a_key" text="{=taom_rov_t1_a_key}Ancestor's Thunder" />
-	<string id="taom_rov_t1_a_key_desc" text="{=taom_rov_t1_a_key_desc}The warcry echoes across the plain. Warcry of Vidugard radius +3." />
+	<string id="taom_rov_t1_a_key_desc" text="{=taom_rov_t1_a_key_desc}The warcry echoes across the plain. +10% mount charge damage; Warcry of Vidugard radius 3 m larger." />
 	<string id="taom_rov_t1_a_p1" text="{=taom_rov_t1_a_p1}First Charge" />
 	<string id="taom_rov_t1_a_p1_desc" text="{=taom_rov_t1_a_p1_desc}You lead the charge and none can match your speed. +10% horse charge damage." />
 	<string id="taom_rov_t1_a_p2" text="{=taom_rov_t1_a_p2}Born to Ride" />
@@ -1584,7 +1584,7 @@
 	<string id="taom_rov_t1_a_p4" text="{=taom_rov_t1_a_p4}Rallying Cry" />
 	<string id="taom_rov_t1_a_p4_desc" text="{=taom_rov_t1_a_p4_desc}Your cry heartens the host. +3% troop morale." />
 	<string id="taom_rov_t1_b_key" text="{=taom_rov_t1_b_key}Sustained Warcry" />
-	<string id="taom_rov_t1_b_key_desc" text="{=taom_rov_t1_b_key_desc}The thunder rolls on. Warcry of Vidugard duration +4s." />
+	<string id="taom_rov_t1_b_key_desc" text="{=taom_rov_t1_b_key_desc}The thunder rolls on. +10% mount charge damage; Warcry of Vidugard lasts 4 seconds longer." />
 	<string id="taom_rov_t1_b_p1" text="{=taom_rov_t1_b_p1}Swift Plains" />
 	<string id="taom_rov_t1_b_p1_desc" text="{=taom_rov_t1_b_p1_desc}The Northmen ride the wind itself. +5% movement speed." />
 	<string id="taom_rov_t1_b_p2" text="{=taom_rov_t1_b_p2}Rhovanion Warband" />
@@ -1594,7 +1594,7 @@
 	<string id="taom_rov_t1_b_p4" text="{=taom_rov_t1_b_p4}Stalwart Mount" />
 	<string id="taom_rov_t1_b_p4_desc" text="{=taom_rov_t1_b_p4_desc}Your horse is battle-hardened. +10% horse health." />
 	<string id="taom_rov_t2_a_key" text="{=taom_rov_t2_a_key}The Horse-lords' Legacy" />
-	<string id="taom_rov_t2_a_key_desc" text="{=taom_rov_t2_a_key_desc}The ancestors ride with you always. Warcry charge cost -20." />
+	<string id="taom_rov_t2_a_key_desc" text="{=taom_rov_t2_a_key_desc}The ancestors ride with you always. +13% mount charge damage; Warcry of Vidugard cooldown 6 seconds shorter." />
 	<string id="taom_rov_t2_a_p1" text="{=taom_rov_t2_a_p1}Unstoppable Charge" />
 	<string id="taom_rov_t2_a_p1_desc" text="{=taom_rov_t2_a_p1_desc}Nothing stands before the Northmen. +13% horse charge damage." />
 	<string id="taom_rov_t2_a_p2" text="{=taom_rov_t2_a_p2}Shield Wall Breaker" />
@@ -1604,7 +1604,7 @@
 	<string id="taom_rov_t2_a_p4" text="{=taom_rov_t2_a_p4}Long Rider" />
 	<string id="taom_rov_t2_a_p4_desc" text="{=taom_rov_t2_a_p4_desc}You cover vast distances without tiring. +6 health." />
 	<string id="taom_rov_t2_b_key" text="{=taom_rov_t2_b_key}Riding Song" />
-	<string id="taom_rov_t2_b_key_desc" text="{=taom_rov_t2_b_key_desc}The song of the Northmen carries the riders onward. Warcry duration +2s." />
+	<string id="taom_rov_t2_b_key_desc" text="{=taom_rov_t2_b_key_desc}+13% mount charge damage; Warcry of Vidugard lasts 2 seconds longer." />
 	<string id="taom_rov_t2_b_p1" text="{=taom_rov_t2_b_p1}Herd-Bred" />
 	<string id="taom_rov_t2_b_p1_desc" text="{=taom_rov_t2_b_p1_desc}Your horse has the blood of the great herds. +13% horse health." />
 	<string id="taom_rov_t2_b_p2" text="{=taom_rov_t2_b_p2}Plains Master" />
@@ -1614,7 +1614,7 @@
 	<string id="taom_rov_t2_b_p4" text="{=taom_rov_t2_b_p4}Iron Stirrups" />
 	<string id="taom_rov_t2_b_p4_desc" text="{=taom_rov_t2_b_p4_desc}Your riding is sure even in the fiercest melee. +7 health." />
 	<string id="taom_rov_t3_a_key" text="{=taom_rov_t3_a_key}Charge of the Northmen" />
-	<string id="taom_rov_t3_a_key_desc" text="{=taom_rov_t3_a_key_desc}The greatest charge in the age of men. Warcry radius +5." />
+	<string id="taom_rov_t3_a_key_desc" text="{=taom_rov_t3_a_key_desc}The greatest charge in the age of men. +15% mount charge damage; Warcry of Vidugard radius 5 m larger." />
 	<string id="taom_rov_t3_a_p1" text="{=taom_rov_t3_a_p1}Thunder of the Plain" />
 	<string id="taom_rov_t3_a_p1_desc" text="{=taom_rov_t3_a_p1_desc}As in the great battles of the plain, your charge is unstoppable. +15% horse charge damage." />
 	<string id="taom_rov_t3_a_p2" text="{=taom_rov_t3_a_p2}Lord of the Plain" />
@@ -1624,7 +1624,7 @@
 	<string id="taom_rov_t3_a_p4" text="{=taom_rov_t3_a_p4}Glory of Rhovanion" />
 	<string id="taom_rov_t3_a_p4_desc" text="{=taom_rov_t3_a_p4_desc}Your deeds bring glory to Rhovanion. +12% battle renown gain." />
 	<string id="taom_rov_t3_b_key" text="{=taom_rov_t3_b_key}Ever Ready" />
-	<string id="taom_rov_t3_b_key_desc" text="{=taom_rov_t3_b_key_desc}The warcry is always on your lips. Warcry charge cost -30." />
+	<string id="taom_rov_t3_b_key_desc" text="{=taom_rov_t3_b_key_desc}+15% mount charge damage; Warcry of Vidugard cooldown 9 seconds shorter." />
 	<string id="taom_rov_t3_b_p1" text="{=taom_rov_t3_b_p1}Wave of Riders" />
 	<string id="taom_rov_t3_b_p1_desc" text="{=taom_rov_t3_b_p1_desc}The Northmen crash over the enemy like a wave. +6% troop damage." />
 	<string id="taom_rov_t3_b_p2" text="{=taom_rov_t3_b_p2}Swift as the Wind" />
@@ -1643,12 +1643,12 @@
 	<string id="taom_rros_t1_b_p2" text="{=taom_rros_t1_b_p2}+5 max health." />
 	<string id="taom_rros_t1_b_p3" text="{=taom_rros_t1_b_p3}-5% troop wages." />
 	<string id="taom_rros_t1_b_p4" text="{=taom_rros_t1_b_p4}+5% resistance." />
-	<string id="taom_rros_t2_a_key" text="{=taom_rros_t2_a_key}Shore Gallop charge reduced, swifter activation." />
+	<string id="taom_rros_t2_a_key" text="{=taom_rros_t2_a_key}Shore Gallop cooldown 6 seconds shorter." />
 	<string id="taom_rros_t2_a_p1" text="{=taom_rros_t2_a_p1}+10% party movement speed." />
 	<string id="taom_rros_t2_a_p2" text="{=taom_rros_t2_a_p2}-10% troop wages." />
 	<string id="taom_rros_t2_a_p3" text="{=taom_rros_t2_a_p3}+10% troop morale." />
 	<string id="taom_rros_t2_a_p4" text="{=taom_rros_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_rros_t2_b_key" text="{=taom_rros_t2_b_key}Shore Gallop boosts mount resilience while active." />
+	<string id="taom_rros_t2_b_key" text="{=taom_rros_t2_b_key}Shore Gallop lasts 2 seconds longer." />
 	<string id="taom_rros_t2_b_p1" text="{=taom_rros_t2_b_p1}+12% melee damage." />
 	<string id="taom_rros_t2_b_p2" text="{=taom_rros_t2_b_p2}+13% horse charge damage." />
 	<string id="taom_rros_t2_b_p3" text="{=taom_rros_t2_b_p3}+13% horse health." />
@@ -1658,27 +1658,27 @@
 	<string id="taom_rros_t3_a_p2" text="{=taom_rros_t3_a_p2}+15% horse charge damage." />
 	<string id="taom_rros_t3_a_p3" text="{=taom_rros_t3_a_p3}+15% swing speed." />
 	<string id="taom_rros_t3_a_p4" text="{=taom_rros_t3_a_p4}+7% troop damage." />
-	<string id="taom_rros_t3_b_key" text="{=taom_rros_t3_b_key}Shore Gallop charge greatly reduced, ride without ceasing." />
+	<string id="taom_rros_t3_b_key" text="{=taom_rros_t3_b_key}Shore Gallop cooldown 9 seconds shorter." />
 	<string id="taom_rros_t3_b_p1" text="{=taom_rros_t3_b_p1}+15% horse health." />
 	<string id="taom_rros_t3_b_p2" text="{=taom_rros_t3_b_p2}-15% troop wages." />
 	<string id="taom_rros_t3_b_p3" text="{=taom_rros_t3_b_p3}+15% party movement speed." />
 	<string id="taom_rros_t3_b_p4" text="{=taom_rros_t3_b_p4}+9 max health." />
-	<string id="taom_sbr_t1a_key" text="{=taom_sbr_t1a_key}Horns of Mûmakan radius expanded, fear spreads further." />
+	<string id="taom_sbr_t1a_key" text="{=taom_sbr_t1a_key}Horns of Mûmakan radius 3 m larger." />
 	<string id="taom_sbr_t1a_p1" text="{=taom_sbr_t1a_p1}+10% horse charge damage." />
 	<string id="taom_sbr_t1a_p2" text="{=taom_sbr_t1a_p2}+8% melee damage." />
 	<string id="taom_sbr_t1a_p3" text="{=taom_sbr_t1a_p3}+5% troop morale." />
 	<string id="taom_sbr_t1a_p4" text="{=taom_sbr_t1a_p4}+5% party movement speed." />
-	<string id="taom_sbr_t1b_key" text="{=taom_sbr_t1b_key}Horns of Mûmakan duration extended, fear lingers." />
+	<string id="taom_sbr_t1b_key" text="{=taom_sbr_t1b_key}Horns of Mûmakan lasts 4 seconds longer." />
 	<string id="taom_sbr_t1b_p1" text="{=taom_sbr_t1b_p1}+10% horse health." />
 	<string id="taom_sbr_t1b_p2" text="{=taom_sbr_t1b_p2}+3% troop damage." />
 	<string id="taom_sbr_t1b_p3" text="{=taom_sbr_t1b_p3}+5% battle renown gain." />
 	<string id="taom_sbr_t1b_p4" text="{=taom_sbr_t1b_p4}+5% resistance." />
-	<string id="taom_sbr_t2a_key" text="{=taom_sbr_t2a_key}Horns of Mûmakan charge reduced, terror always imminent." />
+	<string id="taom_sbr_t2a_key" text="{=taom_sbr_t2a_key}Horns of Mûmakan cooldown 6 seconds shorter." />
 	<string id="taom_sbr_t2a_p1" text="{=taom_sbr_t2a_p1}+13% horse charge damage." />
 	<string id="taom_sbr_t2a_p2" text="{=taom_sbr_t2a_p2}+10% troop morale." />
 	<string id="taom_sbr_t2a_p3" text="{=taom_sbr_t2a_p3}+5% troop damage." />
 	<string id="taom_sbr_t2a_p4" text="{=taom_sbr_t2a_p4}+10% battle renown gain." />
-	<string id="taom_sbr_t2b_key" text="{=taom_sbr_t2b_key}Horns of Mûmakan boosts beast resilience during the charge." />
+	<string id="taom_sbr_t2b_key" text="{=taom_sbr_t2b_key}Horns of Mûmakan lasts 2 seconds longer." />
 	<string id="taom_sbr_t2b_p1" text="{=taom_sbr_t2b_p1}+12% melee damage." />
 	<string id="taom_sbr_t2b_p2" text="{=taom_sbr_t2b_p2}+13% horse health." />
 	<string id="taom_sbr_t2b_p3" text="{=taom_sbr_t2b_p3}+10% party movement speed." />
@@ -1688,7 +1688,7 @@
 	<string id="taom_sbr_t3a_p2" text="{=taom_sbr_t3a_p2}+15% melee damage." />
 	<string id="taom_sbr_t3a_p3" text="{=taom_sbr_t3a_p3}+20% troop morale." />
 	<string id="taom_sbr_t3a_p4" text="{=taom_sbr_t3a_p4}+15% battle renown gain." />
-	<string id="taom_sbr_t3b_key" text="{=taom_sbr_t3b_key}Horns of Mûmakan charge greatly reduced, unending dread." />
+	<string id="taom_sbr_t3b_key" text="{=taom_sbr_t3b_key}Horns of Mûmakan cooldown 9 seconds shorter." />
 	<string id="taom_sbr_t3b_p1" text="{=taom_sbr_t3b_p1}+15% horse health." />
 	<string id="taom_sbr_t3b_p2" text="{=taom_sbr_t3b_p2}+15% party movement speed." />
 	<string id="taom_sbr_t3b_p3" text="{=taom_sbr_t3b_p3}+7% troop damage." />
@@ -1703,12 +1703,12 @@
 	<string id="taom_scj_t1b_p2" text="{=taom_scj_t1b_p2}+5 max health." />
 	<string id="taom_scj_t1b_p3" text="{=taom_scj_t1b_p3}+3% troop damage." />
 	<string id="taom_scj_t1b_p4" text="{=taom_scj_t1b_p4}+5% party spotting range." />
-	<string id="taom_scj_t2a_key" text="{=taom_scj_t2a_key}Chatâk Volley charge reduced, never out of javelins." />
+	<string id="taom_scj_t2a_key" text="{=taom_scj_t2a_key}Chatâk Volley cooldown 6 seconds shorter." />
 	<string id="taom_scj_t2a_p1" text="{=taom_scj_t2a_p1}+13% ammo." />
 	<string id="taom_scj_t2a_p2" text="{=taom_scj_t2a_p2}+10% ranged damage." />
 	<string id="taom_scj_t2a_p3" text="{=taom_scj_t2a_p3}+10% movement speed." />
 	<string id="taom_scj_t2a_p4" text="{=taom_scj_t2a_p4}+10% battle renown gain." />
-	<string id="taom_scj_t2b_key" text="{=taom_scj_t2b_key}Chatâk Volley boosts screening effectiveness while active." />
+	<string id="taom_scj_t2b_key" text="{=taom_scj_t2b_key}Chatâk Volley lasts 2 seconds longer." />
 	<string id="taom_scj_t2b_p1" text="{=taom_scj_t2b_p1}+12% ranged damage." />
 	<string id="taom_scj_t2b_p2" text="{=taom_scj_t2b_p2}+8 max health." />
 	<string id="taom_scj_t2b_p3" text="{=taom_scj_t2b_p3}+5% troop damage." />
@@ -1718,14 +1718,14 @@
 	<string id="taom_scj_t3a_p2" text="{=taom_scj_t3a_p2}+15% ammo." />
 	<string id="taom_scj_t3a_p3" text="{=taom_scj_t3a_p3}+15% battle renown gain." />
 	<string id="taom_scj_t3a_p4" text="{=taom_scj_t3a_p4}+15% movement speed." />
-	<string id="taom_scj_t3b_key" text="{=taom_scj_t3b_key}Chatâk Volley charge greatly reduced, unrelenting harassment." />
+	<string id="taom_scj_t3b_key" text="{=taom_scj_t3b_key}Chatâk Volley cooldown 9 seconds shorter." />
 	<string id="taom_scj_t3b_p1" text="{=taom_scj_t3b_p1}+15% ranged damage." />
 	<string id="taom_scj_t3b_p2" text="{=taom_scj_t3b_p2}+9 max health." />
 	<string id="taom_scj_t3b_p3" text="{=taom_scj_t3b_p3}+7% troop damage." />
 	<string id="taom_scj_t3b_p4" text="{=taom_scj_t3b_p4}+15% party spotting range." />
-	<string id="taom_shaghana_beast_rider_root_desc" text="{=taom_shaghana_beast_rider_root_desc}Horns of Mûmakan grants +10% horse charge damage and spreads fear." />
-	<string id="taom_shaghana_chatak_javelineer_root_desc" text="{=taom_shaghana_chatak_javelineer_root_desc}Chatâk Volley grants +5% ranged damage and quickens javelin throws." />
-	<string id="taom_shaghana_zajana_tribesman_root_desc" text="{=taom_shaghana_zajana_tribesman_root_desc}Serpent-Venom Blades grants +5% melee damage and applies attrition effects." />
+	<string id="taom_shaghana_beast_rider_root_desc" text="{=taom_shaghana_beast_rider_root_desc}+10% mount charge damage." />
+	<string id="taom_shaghana_chatak_javelineer_root_desc" text="{=taom_shaghana_chatak_javelineer_root_desc}+5% ranged damage." />
+	<string id="taom_shaghana_zajana_tribesman_root_desc" text="{=taom_shaghana_zajana_tribesman_root_desc}+5% melee damage." />
 	<string id="taom_spear_warden_of_vinewatch_root_desc" text="{=taom_spear_warden_of_vinewatch_root_desc}Terrace Wall grants +5% resistance and steadies the defenders." />
 	<string id="taom_swov_t1_a_key" text="{=taom_swov_t1_a_key}Terrace Wall radius increased, empowering more warriors." />
 	<string id="taom_swov_t1_a_p1" text="{=taom_swov_t1_a_p1}+8% melee damage." />
@@ -1737,12 +1737,12 @@
 	<string id="taom_swov_t1_b_p2" text="{=taom_swov_t1_b_p2}+5% troop morale." />
 	<string id="taom_swov_t1_b_p3" text="{=taom_swov_t1_b_p3}+10% troop resistance." />
 	<string id="taom_swov_t1_b_p4" text="{=taom_swov_t1_b_p4}+5% troop survival." />
-	<string id="taom_swov_t2_a_key" text="{=taom_swov_t2_a_key}Terrace Wall charge reduced, activating more frequently." />
+	<string id="taom_swov_t2_a_key" text="{=taom_swov_t2_a_key}Terrace Wall cooldown 6 seconds shorter." />
 	<string id="taom_swov_t2_a_p1" text="{=taom_swov_t2_a_p1}+10% troop morale." />
 	<string id="taom_swov_t2_a_p2" text="{=taom_swov_t2_a_p2}+2 party size." />
 	<string id="taom_swov_t2_a_p3" text="{=taom_swov_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_swov_t2_a_p4" text="{=taom_swov_t2_a_p4}-10% troop wages." />
-	<string id="taom_swov_t2_b_key" text="{=taom_swov_t2_b_key}Terrace Wall grants additional defensive buffs while active." />
+	<string id="taom_swov_t2_b_key" text="{=taom_swov_t2_b_key}Terrace Wall lasts 2 seconds longer." />
 	<string id="taom_swov_t2_b_p1" text="{=taom_swov_t2_b_p1}+12% resistance." />
 	<string id="taom_swov_t2_b_p2" text="{=taom_swov_t2_b_p2}+8 max health." />
 	<string id="taom_swov_t2_b_p3" text="{=taom_swov_t2_b_p3}+13% troop resistance." />
@@ -1752,37 +1752,37 @@
 	<string id="taom_swov_t3_a_p2" text="{=taom_swov_t3_a_p2}+10 max health." />
 	<string id="taom_swov_t3_a_p3" text="{=taom_swov_t3_a_p3}+7% troop damage." />
 	<string id="taom_swov_t3_a_p4" text="{=taom_swov_t3_a_p4}+4 party size." />
-	<string id="taom_swov_t3_b_key" text="{=taom_swov_t3_b_key}Terrace Wall charge greatly reduced, nearly always available." />
+	<string id="taom_swov_t3_b_key" text="{=taom_swov_t3_b_key}Terrace Wall cooldown 9 seconds shorter." />
 	<string id="taom_swov_t3_b_p1" text="{=taom_swov_t3_b_p1}+18% resistance." />
-	<string id="taom_swov_t3_b_p2" text="{=taom_swov_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_swov_t3_b_p2" text="{=taom_swov_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_swov_t3_b_p3" text="{=taom_swov_t3_b_p3}+20% troop morale." />
 	<string id="taom_swov_t3_b_p4" text="{=taom_swov_t3_b_p4}+15% troop survival." />
-	<string id="taom_szt_t1a_key" text="{=taom_szt_t1a_key}Serpent-Venom Blades radius increased, the toxin spreads wider." />
+	<string id="taom_szt_t1a_key" text="{=taom_szt_t1a_key}Serpent-Venom Blades radius 3 m larger." />
 	<string id="taom_szt_t1a_p1" text="{=taom_szt_t1a_p1}+8% melee damage." />
 	<string id="taom_szt_t1a_p2" text="{=taom_szt_t1a_p2}+3% troop damage." />
 	<string id="taom_szt_t1a_p3" text="{=taom_szt_t1a_p3}+7% swing speed." />
 	<string id="taom_szt_t1a_p4" text="{=taom_szt_t1a_p4}+5% battle renown gain." />
-	<string id="taom_szt_t1b_key" text="{=taom_szt_t1b_key}Serpent-Venom Blades duration extended, the toxin lingers." />
+	<string id="taom_szt_t1b_key" text="{=taom_szt_t1b_key}Serpent-Venom Blades lasts 4 seconds longer." />
 	<string id="taom_szt_t1b_p1" text="{=taom_szt_t1b_p1}+6% resistance." />
 	<string id="taom_szt_t1b_p2" text="{=taom_szt_t1b_p2}+6 max health." />
 	<string id="taom_szt_t1b_p3" text="{=taom_szt_t1b_p3}+5% movement speed." />
 	<string id="taom_szt_t1b_p4" text="{=taom_szt_t1b_p4}+5% troop morale." />
-	<string id="taom_szt_t2a_key" text="{=taom_szt_t2a_key}Serpent-Venom Blades charge reduced, strike more frequently." />
+	<string id="taom_szt_t2a_key" text="{=taom_szt_t2a_key}Serpent-Venom Blades cooldown 6 seconds shorter." />
 	<string id="taom_szt_t2a_p1" text="{=taom_szt_t2a_p1}+5% troop damage." />
 	<string id="taom_szt_t2a_p2" text="{=taom_szt_t2a_p2}+10% melee damage." />
 	<string id="taom_szt_t2a_p3" text="{=taom_szt_t2a_p3}+10% battle renown gain." />
 	<string id="taom_szt_t2a_p4" text="{=taom_szt_t2a_p4}+3 party size." />
-	<string id="taom_szt_t2b_key" text="{=taom_szt_t2b_key}Serpent-Venom Blades boosts attrition, sapping enemy will to fight." />
+	<string id="taom_szt_t2b_key" text="{=taom_szt_t2b_key}Serpent-Venom Blades lasts 2 seconds longer." />
 	<string id="taom_szt_t2b_p1" text="{=taom_szt_t2b_p1}+10% swing speed." />
 	<string id="taom_szt_t2b_p2" text="{=taom_szt_t2b_p2}+8 max health." />
 	<string id="taom_szt_t2b_p3" text="{=taom_szt_t2b_p3}+10% resistance." />
 	<string id="taom_szt_t2b_p4" text="{=taom_szt_t2b_p4}+10% troop morale." />
-	<string id="taom_szt_t3a_key" text="{=taom_szt_t3a_key}Serpent-Venom Blades radius greatly expanded, a cloud of toxin." />
+	<string id="taom_szt_t3a_key" text="{=taom_szt_t3a_key}Serpent-Venom Blades radius 5 m larger." />
 	<string id="taom_szt_t3a_p1" text="{=taom_szt_t3a_p1}+15% melee damage." />
 	<string id="taom_szt_t3a_p2" text="{=taom_szt_t3a_p2}+9 max health." />
 	<string id="taom_szt_t3a_p3" text="{=taom_szt_t3a_p3}+7% troop damage." />
 	<string id="taom_szt_t3a_p4" text="{=taom_szt_t3a_p4}+15% battle renown gain." />
-	<string id="taom_szt_t3b_key" text="{=taom_szt_t3b_key}Serpent-Venom Blades charge greatly reduced, constant attrition." />
+	<string id="taom_szt_t3b_key" text="{=taom_szt_t3b_key}Serpent-Venom Blades cooldown 9 seconds shorter." />
 	<string id="taom_szt_t3b_p1" text="{=taom_szt_t3b_p1}+15% resistance." />
 	<string id="taom_szt_t3b_p2" text="{=taom_szt_t3b_p2}+20% troop morale." />
 	<string id="taom_szt_t3b_p3" text="{=taom_szt_t3b_p3}+8% troop damage." />
@@ -1799,12 +1799,12 @@
 	<string id="taom_wfg_t1_b_p2" text="{=taom_wfg_t1_b_p2}+5% troop morale." />
 	<string id="taom_wfg_t1_b_p3" text="{=taom_wfg_t1_b_p3}+10% troop resistance." />
 	<string id="taom_wfg_t1_b_p4" text="{=taom_wfg_t1_b_p4}+5% troop survival." />
-	<string id="taom_wfg_t2_a_key" text="{=taom_wfg_t2_a_key}Thornwall charge reduced, activating more frequently." />
+	<string id="taom_wfg_t2_a_key" text="{=taom_wfg_t2_a_key}Thornwall cooldown 6 seconds shorter." />
 	<string id="taom_wfg_t2_a_p1" text="{=taom_wfg_t2_a_p1}+10% troop morale." />
 	<string id="taom_wfg_t2_a_p2" text="{=taom_wfg_t2_a_p2}+2 party size." />
 	<string id="taom_wfg_t2_a_p3" text="{=taom_wfg_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_wfg_t2_a_p4" text="{=taom_wfg_t2_a_p4}-10% troop wages." />
-	<string id="taom_wfg_t2_b_key" text="{=taom_wfg_t2_b_key}Thornwall grants additional defensive buffs while active." />
+	<string id="taom_wfg_t2_b_key" text="{=taom_wfg_t2_b_key}Thornwall lasts 2 seconds longer." />
 	<string id="taom_wfg_t2_b_p1" text="{=taom_wfg_t2_b_p1}+12% resistance." />
 	<string id="taom_wfg_t2_b_p2" text="{=taom_wfg_t2_b_p2}+8 max health." />
 	<string id="taom_wfg_t2_b_p3" text="{=taom_wfg_t2_b_p3}+13% troop resistance." />
@@ -1814,9 +1814,9 @@
 	<string id="taom_wfg_t3_a_p2" text="{=taom_wfg_t3_a_p2}+10 max health." />
 	<string id="taom_wfg_t3_a_p3" text="{=taom_wfg_t3_a_p3}+7% troop damage." />
 	<string id="taom_wfg_t3_a_p4" text="{=taom_wfg_t3_a_p4}+4 party size." />
-	<string id="taom_wfg_t3_b_key" text="{=taom_wfg_t3_b_key}Thornwall charge greatly reduced, nearly always available." />
+	<string id="taom_wfg_t3_b_key" text="{=taom_wfg_t3_b_key}Thornwall cooldown 9 seconds shorter." />
 	<string id="taom_wfg_t3_b_p1" text="{=taom_wfg_t3_b_p1}+18% resistance." />
-	<string id="taom_wfg_t3_b_p2" text="{=taom_wfg_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_wfg_t3_b_p2" text="{=taom_wfg_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_wfg_t3_b_p3" text="{=taom_wfg_t3_b_p3}+20% troop morale." />
 	<string id="taom_wfg_t3_b_p4" text="{=taom_wfg_t3_b_p4}+15% troop survival." />
 	<string id="taom_wfr_t1_a_key" text="{=taom_wfr_t1_a_key}Ironwood Volley radius increased, covering wider kill zones." />
@@ -1829,12 +1829,12 @@
 	<string id="taom_wfr_t1_b_p2" text="{=taom_wfr_t1_b_p2}+5 max health." />
 	<string id="taom_wfr_t1_b_p3" text="{=taom_wfr_t1_b_p3}+5% party spotting range." />
 	<string id="taom_wfr_t1_b_p4" text="{=taom_wfr_t1_b_p4}+10% stealth bonus." />
-	<string id="taom_wfr_t2_a_key" text="{=taom_wfr_t2_a_key}Ironwood Volley charge reduced, maintaining constant pressure." />
+	<string id="taom_wfr_t2_a_key" text="{=taom_wfr_t2_a_key}Ironwood Volley cooldown 6 seconds shorter." />
 	<string id="taom_wfr_t2_a_p1" text="{=taom_wfr_t2_a_p1}+10% party spotting range." />
 	<string id="taom_wfr_t2_a_p2" text="{=taom_wfr_t2_a_p2}+10% movement speed." />
 	<string id="taom_wfr_t2_a_p3" text="{=taom_wfr_t2_a_p3}+13% stealth bonus." />
 	<string id="taom_wfr_t2_a_p4" text="{=taom_wfr_t2_a_p4}+10% battle renown gain." />
-	<string id="taom_wfr_t2_b_key" text="{=taom_wfr_t2_b_key}Ironwood Volley gains additional penetration while active." />
+	<string id="taom_wfr_t2_b_key" text="{=taom_wfr_t2_b_key}Ironwood Volley lasts 2 seconds longer." />
 	<string id="taom_wfr_t2_b_p1" text="{=taom_wfr_t2_b_p1}+12% ranged damage." />
 	<string id="taom_wfr_t2_b_p2" text="{=taom_wfr_t2_b_p2}+10% armor penetration." />
 	<string id="taom_wfr_t2_b_p3" text="{=taom_wfr_t2_b_p3}+8 max health." />
@@ -1844,70 +1844,70 @@
 	<string id="taom_wfr_t3_a_p2" text="{=taom_wfr_t3_a_p2}+15% armor penetration." />
 	<string id="taom_wfr_t3_a_p3" text="{=taom_wfr_t3_a_p3}+15% battle renown gain." />
 	<string id="taom_wfr_t3_a_p4" text="{=taom_wfr_t3_a_p4}+5% troop damage." />
-	<string id="taom_wfr_t3_b_key" text="{=taom_wfr_t3_b_key}Ironwood Volley charge greatly reduced, relentless fire." />
+	<string id="taom_wfr_t3_b_key" text="{=taom_wfr_t3_b_key}Ironwood Volley cooldown 9 seconds shorter." />
 	<string id="taom_wfr_t3_b_p1" text="{=taom_wfr_t3_b_p1}+15% stealth bonus." />
 	<string id="taom_wfr_t3_b_p2" text="{=taom_wfr_t3_b_p2}+15% movement speed." />
 	<string id="taom_wfr_t3_b_p3" text="{=taom_wfr_t3_b_p3}+9 max health." />
 	<string id="taom_wfr_t3_b_p4" text="{=taom_wfr_t3_b_p4}+15% party spotting range." />
-	<string id="taom_wof_root_desc" text="{=taom_wof_root_desc}Career Ability grants +5% melee damage and improves troop morale near rivers and coasts." />
-	<string id="taom_wof_t1a_key" text="{=taom_wof_t1a_key}Career Ability radius increased, commanding wider river approaches." />
+	<string id="taom_wof_root_desc" text="{=taom_wof_root_desc}+5% melee damage." />
+	<string id="taom_wof_t1a_key" text="{=taom_wof_t1a_key}Hold the Line radius 3 m larger." />
 	<string id="taom_wof_t1a_p1" text="{=taom_wof_t1a_p1}+8% melee damage." />
 	<string id="taom_wof_t1a_p2" text="{=taom_wof_t1a_p2}+10% swing speed." />
 	<string id="taom_wof_t1a_p3" text="{=taom_wof_t1a_p3}+3% troop damage." />
 	<string id="taom_wof_t1a_p4" text="{=taom_wof_t1a_p4}+5% battle renown gain." />
-	<string id="taom_wof_t1b_key" text="{=taom_wof_t1b_key}Career Ability duration extended, holding the harbor line longer." />
+	<string id="taom_wof_t1b_key" text="{=taom_wof_t1b_key}Hold the Line lasts 4 seconds longer." />
 	<string id="taom_wof_t1b_p1" text="{=taom_wof_t1b_p1}+5% resistance." />
 	<string id="taom_wof_t1b_p2" text="{=taom_wof_t1b_p2}+6 max health." />
 	<string id="taom_wof_t1b_p3" text="{=taom_wof_t1b_p3}+5% troop morale." />
 	<string id="taom_wof_t1b_p4" text="{=taom_wof_t1b_p4}-5% troop wages." />
-	<string id="taom_wof_t2a_key" text="{=taom_wof_t2a_key}Career Ability charge requirement reduced, allowing more frequent activation." />
+	<string id="taom_wof_t2a_key" text="{=taom_wof_t2a_key}Hold the Line cooldown 6 seconds shorter." />
 	<string id="taom_wof_t2a_p1" text="{=taom_wof_t2a_p1}+8% party movement speed." />
 	<string id="taom_wof_t2a_p2" text="{=taom_wof_t2a_p2}+10% troop morale." />
 	<string id="taom_wof_t2a_p3" text="{=taom_wof_t2a_p3}+2 party size." />
 	<string id="taom_wof_t2a_p4" text="{=taom_wof_t2a_p4}+10% battle renown gain." />
-	<string id="taom_wof_t2b_key" text="{=taom_wof_t2b_key}Career Ability also boosts troop melee damage while active." />
+	<string id="taom_wof_t2b_key" text="{=taom_wof_t2b_key}Hold the Line lasts 2 seconds longer." />
 	<string id="taom_wof_t2b_p1" text="{=taom_wof_t2b_p1}+12% melee damage." />
 	<string id="taom_wof_t2b_p2" text="{=taom_wof_t2b_p2}+8% armor penetration." />
 	<string id="taom_wof_t2b_p3" text="{=taom_wof_t2b_p3}+15% swing speed." />
 	<string id="taom_wof_t2b_p4" text="{=taom_wof_t2b_p4}+6 max health." />
-	<string id="taom_wof_t3a_key" text="{=taom_wof_t3a_key}Career Ability grants troop resistance while active, fortifying the fleet." />
+	<string id="taom_wof_t3a_key" text="{=taom_wof_t3a_key}Hold the Line lasts 3 seconds longer." />
 	<string id="taom_wof_t3a_p1" text="{=taom_wof_t3a_p1}+15% troop morale." />
 	<string id="taom_wof_t3a_p2" text="{=taom_wof_t3a_p2}+4 party size." />
 	<string id="taom_wof_t3a_p3" text="{=taom_wof_t3a_p3}-10% troop wages." />
 	<string id="taom_wof_t3a_p4" text="{=taom_wof_t3a_p4}+10% custom resource gain." />
-	<string id="taom_wof_t3b_key" text="{=taom_wof_t3b_key}Career Ability radius and duration maximized, dominating every waterway." />
+	<string id="taom_wof_t3b_key" text="{=taom_wof_t3b_key}Hold the Line radius 5 m larger, and it lasts 3 seconds longer." />
 	<string id="taom_wof_t3b_p1" text="{=taom_wof_t3b_p1}+15% melee damage." />
 	<string id="taom_wof_t3b_p2" text="{=taom_wof_t3b_p2}+10% resistance." />
 	<string id="taom_wof_t3b_p3" text="{=taom_wof_t3b_p3}+15% armor penetration." />
 	<string id="taom_wof_t3b_p4" text="{=taom_wof_t3b_p4}+8 max health." />
 	<string id="taom_woodward_of_the_forest_road_root_desc" text="{=taom_woodward_of_the_forest_road_root_desc}Ironwood Volley grants +5% ranged damage in honor of the woodwards of the Forest Road." />
-	<string id="taom_wotg_root_desc" text="{=taom_wotg_root_desc}Career Ability grants +5% melee damage and improves troop morale near rivers and coasts." />
-	<string id="taom_wotg_t1a_key" text="{=taom_wotg_t1a_key}Career Ability radius increased, commanding wider river approaches." />
+	<string id="taom_wotg_root_desc" text="{=taom_wotg_root_desc}+5% melee damage." />
+	<string id="taom_wotg_t1a_key" text="{=taom_wotg_t1a_key}Hold the Line radius 3 m larger." />
 	<string id="taom_wotg_t1a_p1" text="{=taom_wotg_t1a_p1}+8% melee damage." />
 	<string id="taom_wotg_t1a_p2" text="{=taom_wotg_t1a_p2}+10% swing speed." />
 	<string id="taom_wotg_t1a_p3" text="{=taom_wotg_t1a_p3}+3% troop damage." />
 	<string id="taom_wotg_t1a_p4" text="{=taom_wotg_t1a_p4}+5% battle renown gain." />
-	<string id="taom_wotg_t1b_key" text="{=taom_wotg_t1b_key}Career Ability duration extended, holding the harbor line longer." />
+	<string id="taom_wotg_t1b_key" text="{=taom_wotg_t1b_key}Hold the Line lasts 4 seconds longer." />
 	<string id="taom_wotg_t1b_p1" text="{=taom_wotg_t1b_p1}+5% resistance." />
 	<string id="taom_wotg_t1b_p2" text="{=taom_wotg_t1b_p2}+6 max health." />
 	<string id="taom_wotg_t1b_p3" text="{=taom_wotg_t1b_p3}+5% troop morale." />
 	<string id="taom_wotg_t1b_p4" text="{=taom_wotg_t1b_p4}-5% troop wages." />
-	<string id="taom_wotg_t2a_key" text="{=taom_wotg_t2a_key}Career Ability charge requirement reduced, allowing more frequent activation." />
+	<string id="taom_wotg_t2a_key" text="{=taom_wotg_t2a_key}Hold the Line cooldown 6 seconds shorter." />
 	<string id="taom_wotg_t2a_p1" text="{=taom_wotg_t2a_p1}+8% party movement speed." />
 	<string id="taom_wotg_t2a_p2" text="{=taom_wotg_t2a_p2}+10% troop morale." />
 	<string id="taom_wotg_t2a_p3" text="{=taom_wotg_t2a_p3}+2 party size." />
 	<string id="taom_wotg_t2a_p4" text="{=taom_wotg_t2a_p4}+10% battle renown gain." />
-	<string id="taom_wotg_t2b_key" text="{=taom_wotg_t2b_key}Career Ability also boosts troop melee damage while active." />
+	<string id="taom_wotg_t2b_key" text="{=taom_wotg_t2b_key}Hold the Line lasts 2 seconds longer." />
 	<string id="taom_wotg_t2b_p1" text="{=taom_wotg_t2b_p1}+12% melee damage." />
 	<string id="taom_wotg_t2b_p2" text="{=taom_wotg_t2b_p2}+8% armor penetration." />
 	<string id="taom_wotg_t2b_p3" text="{=taom_wotg_t2b_p3}+15% swing speed." />
 	<string id="taom_wotg_t2b_p4" text="{=taom_wotg_t2b_p4}+6 max health." />
-	<string id="taom_wotg_t3a_key" text="{=taom_wotg_t3a_key}Career Ability grants troop resistance while active, fortifying the fleet." />
+	<string id="taom_wotg_t3a_key" text="{=taom_wotg_t3a_key}Hold the Line lasts 3 seconds longer." />
 	<string id="taom_wotg_t3a_p1" text="{=taom_wotg_t3a_p1}+15% troop morale." />
 	<string id="taom_wotg_t3a_p2" text="{=taom_wotg_t3a_p2}+4 party size." />
 	<string id="taom_wotg_t3a_p3" text="{=taom_wotg_t3a_p3}-10% troop wages." />
 	<string id="taom_wotg_t3a_p4" text="{=taom_wotg_t3a_p4}+10% custom resource gain." />
-	<string id="taom_wotg_t3b_key" text="{=taom_wotg_t3b_key}Career Ability radius and duration maximized, dominating every waterway." />
+	<string id="taom_wotg_t3b_key" text="{=taom_wotg_t3b_key}Hold the Line radius 5 m larger, and it lasts 3 seconds longer." />
 	<string id="taom_wotg_t3b_p1" text="{=taom_wotg_t3b_p1}+15% melee damage." />
 	<string id="taom_wotg_t3b_p2" text="{=taom_wotg_t3b_p2}+10% resistance." />
 	<string id="taom_wotg_t3b_p3" text="{=taom_wotg_t3b_p3}+15% armor penetration." />
@@ -1922,12 +1922,12 @@
 	<string id="taom_woth_t1_b_p2" text="{=taom_woth_t1_b_p2}+5% troop morale." />
 	<string id="taom_woth_t1_b_p3" text="{=taom_woth_t1_b_p3}+10% troop resistance." />
 	<string id="taom_woth_t1_b_p4" text="{=taom_woth_t1_b_p4}+5% troop survival." />
-	<string id="taom_woth_t2_a_key" text="{=taom_woth_t2_a_key}Bastion of the Halls charge reduced, activating more frequently." />
+	<string id="taom_woth_t2_a_key" text="{=taom_woth_t2_a_key}Bastion of the Halls cooldown 6 seconds shorter." />
 	<string id="taom_woth_t2_a_p1" text="{=taom_woth_t2_a_p1}+10% troop morale." />
 	<string id="taom_woth_t2_a_p2" text="{=taom_woth_t2_a_p2}+2 party size." />
 	<string id="taom_woth_t2_a_p3" text="{=taom_woth_t2_a_p3}+10% battle renown gain." />
 	<string id="taom_woth_t2_a_p4" text="{=taom_woth_t2_a_p4}-10% troop wages." />
-	<string id="taom_woth_t2_b_key" text="{=taom_woth_t2_b_key}Bastion of the Halls grants additional defensive buffs while active." />
+	<string id="taom_woth_t2_b_key" text="{=taom_woth_t2_b_key}Bastion of the Halls lasts 2 seconds longer." />
 	<string id="taom_woth_t2_b_p1" text="{=taom_woth_t2_b_p1}+12% resistance." />
 	<string id="taom_woth_t2_b_p2" text="{=taom_woth_t2_b_p2}+8 max health." />
 	<string id="taom_woth_t2_b_p3" text="{=taom_woth_t2_b_p3}+13% troop resistance." />
@@ -1937,14 +1937,14 @@
 	<string id="taom_woth_t3_a_p2" text="{=taom_woth_t3_a_p2}+10 max health." />
 	<string id="taom_woth_t3_a_p3" text="{=taom_woth_t3_a_p3}+7% troop damage." />
 	<string id="taom_woth_t3_a_p4" text="{=taom_woth_t3_a_p4}+4 party size." />
-	<string id="taom_woth_t3_b_key" text="{=taom_woth_t3_b_key}Bastion of the Halls charge greatly reduced, nearly always available." />
+	<string id="taom_woth_t3_b_key" text="{=taom_woth_t3_b_key}Bastion of the Halls cooldown 9 seconds shorter." />
 	<string id="taom_woth_t3_b_p1" text="{=taom_woth_t3_b_p1}+18% resistance." />
-	<string id="taom_woth_t3_b_p2" text="{=taom_woth_t3_b_p2}+15% hero health regeneration." />
+	<string id="taom_woth_t3_b_p2" text="{=taom_woth_t3_b_p2}+15% hero healing on the campaign map." />
 	<string id="taom_woth_t3_b_p3" text="{=taom_woth_t3_b_p3}+20% troop morale." />
 	<string id="taom_woth_t3_b_p4" text="{=taom_woth_t3_b_p4}+15% troop survival." />
-	<string id="taom_wwk_root_desc" text="{=taom_wwk_root_desc}Stand Fast grants +5% resistance and channels the vigilance of Wainwatch's border watchers." />
+	<string id="taom_wwk_root_desc" text="{=taom_wwk_root_desc}+5% melee resistance." />
 	<string id="taom_wwk_t1_a_key" text="{=taom_wwk_t1_a_key}River Ford Mastery" />
-	<string id="taom_wwk_t1_a_key_desc" text="{=taom_wwk_t1_a_key_desc}You know every crossing. Stand Fast radius +3." />
+	<string id="taom_wwk_t1_a_key_desc" text="{=taom_wwk_t1_a_key_desc}You know every crossing. +6% melee resistance; Stand Fast radius 3 m larger." />
 	<string id="taom_wwk_t1_a_p1" text="{=taom_wwk_t1_a_p1}Shield and Spear" />
 	<string id="taom_wwk_t1_a_p1_desc" text="{=taom_wwk_t1_a_p1_desc}Classic Northman infantry discipline. +5% melee damage." />
 	<string id="taom_wwk_t1_a_p2" text="{=taom_wwk_t1_a_p2}Watch Post Hardening" />
@@ -1954,7 +1954,7 @@
 	<string id="taom_wwk_t1_a_p4" text="{=taom_wwk_t1_a_p4}Wetland Endurance" />
 	<string id="taom_wwk_t1_a_p4_desc" text="{=taom_wwk_t1_a_p4_desc}The damp of the river country makes you resilient. +5% blunt resistance." />
 	<string id="taom_wwk_t1_b_key" text="{=taom_wwk_t1_b_key}Sustained Watch" />
-	<string id="taom_wwk_t1_b_key_desc" text="{=taom_wwk_t1_b_key_desc}The watch is maintained through all trials. Stand Fast duration +4s." />
+	<string id="taom_wwk_t1_b_key_desc" text="{=taom_wwk_t1_b_key_desc}The watch is maintained through all trials. +6% melee resistance; Stand Fast lasts 4 seconds longer." />
 	<string id="taom_wwk_t1_b_p1" text="{=taom_wwk_t1_b_p1}Stream Swimmer" />
 	<string id="taom_wwk_t1_b_p1_desc" text="{=taom_wwk_t1_b_p1_desc}The river holds no fear for you. +5% movement speed." />
 	<string id="taom_wwk_t1_b_p2" text="{=taom_wwk_t1_b_p2}Warden's Constitution" />
@@ -1962,9 +1962,9 @@
 	<string id="taom_wwk_t1_b_p3" text="{=taom_wwk_t1_b_p3}Loyal Guard" />
 	<string id="taom_wwk_t1_b_p3_desc" text="{=taom_wwk_t1_b_p3_desc}Your men need little pay -- duty is enough. -4% troop wages." />
 	<string id="taom_wwk_t1_b_p4" text="{=taom_wwk_t1_b_p4}Warden's Discipline" />
-	<string id="taom_wwk_t1_b_p4_desc" text="{=taom_wwk_t1_b_p4_desc}Your infantry hold firm when others break. +10% troop resistance." />
+	<string id="taom_wwk_t1_b_p4_desc" text="{=taom_wwk_t1_b_p4_desc}Your infantry hold firm when others break. Your infantry take 10% less damage." />
 	<string id="taom_wwk_t2_a_key" text="{=taom_wwk_t2_a_key}Prepared Crossing" />
-	<string id="taom_wwk_t2_a_key_desc" text="{=taom_wwk_t2_a_key_desc}You have scouted this ground for years. Stand Fast charge cost -20." />
+	<string id="taom_wwk_t2_a_key_desc" text="{=taom_wwk_t2_a_key_desc}You have scouted this ground for years. +8% melee resistance; Stand Fast cooldown 6 seconds shorter." />
 	<string id="taom_wwk_t2_a_p1" text="{=taom_wwk_t2_a_p1}Shield Line" />
 	<string id="taom_wwk_t2_a_p1_desc" text="{=taom_wwk_t2_a_p1_desc}Your men form an impenetrable wall. +13% troop resistance." />
 	<string id="taom_wwk_t2_a_p2" text="{=taom_wwk_t2_a_p2}Tested Steel" />
@@ -1974,7 +1974,7 @@
 	<string id="taom_wwk_t2_a_p4" text="{=taom_wwk_t2_a_p4}Fortified Will" />
 	<string id="taom_wwk_t2_a_p4_desc" text="{=taom_wwk_t2_a_p4_desc}The isolation of Wainwatch breeds iron resolve. +6 health." />
 	<string id="taom_wwk_t2_b_key" text="{=taom_wwk_t2_b_key}Tireless Patrol" />
-	<string id="taom_wwk_t2_b_key_desc" text="{=taom_wwk_t2_b_key_desc}You patrol without pause or rest. Stand Fast duration +2s." />
+	<string id="taom_wwk_t2_b_key_desc" text="{=taom_wwk_t2_b_key_desc}You patrol without pause or rest. +8% melee resistance; Stand Fast lasts 2 seconds longer." />
 	<string id="taom_wwk_t2_b_p1" text="{=taom_wwk_t2_b_p1}Wainwatch Hold" />
 	<string id="taom_wwk_t2_b_p1_desc" text="{=taom_wwk_t2_b_p1_desc}No enemy crosses the plain while you guard it. +8% troop morale." />
 	<string id="taom_wwk_t2_b_p2" text="{=taom_wwk_t2_b_p2}River Armour" />
@@ -1984,7 +1984,7 @@
 	<string id="taom_wwk_t2_b_p4" text="{=taom_wwk_t2_b_p4}Border Iron" />
 	<string id="taom_wwk_t2_b_p4_desc" text="{=taom_wwk_t2_b_p4_desc}Hard service at the border has made you indestructible. +7 health." />
 	<string id="taom_wwk_t3_a_key" text="{=taom_wwk_t3_a_key}Wainwatch's Bastion" />
-	<string id="taom_wwk_t3_a_key_desc" text="{=taom_wwk_t3_a_key_desc}You are the last line between civilisation and darkness. Stand Fast radius +5." />
+	<string id="taom_wwk_t3_a_key_desc" text="{=taom_wwk_t3_a_key_desc}You are the last line between civilisation and darkness. +12% melee resistance; Stand Fast radius 5 m larger." />
 	<string id="taom_wwk_t3_a_p1" text="{=taom_wwk_t3_a_p1}Unbreakable Line" />
 	<string id="taom_wwk_t3_a_p1_desc" text="{=taom_wwk_t3_a_p1_desc}Your shieldwall has never broken. +15% troop resistance." />
 	<string id="taom_wwk_t3_a_p2" text="{=taom_wwk_t3_a_p2}Immortal Guard" />
@@ -1994,9 +1994,9 @@
 	<string id="taom_wwk_t3_a_p4" text="{=taom_wwk_t3_a_p4}Defender's Glory" />
 	<string id="taom_wwk_t3_a_p4_desc" text="{=taom_wwk_t3_a_p4_desc}Victory in defence brings great honour. +12% battle renown gain." />
 	<string id="taom_wwk_t3_b_key" text="{=taom_wwk_t3_b_key}Ever Vigilant" />
-	<string id="taom_wwk_t3_b_key_desc" text="{=taom_wwk_t3_b_key_desc}The watch is always maintained. Stand Fast charge cost -30." />
+	<string id="taom_wwk_t3_b_key_desc" text="{=taom_wwk_t3_b_key_desc}+12% melee resistance; Stand Fast cooldown 9 seconds shorter." />
 	<string id="taom_wwk_t3_b_p1" text="{=taom_wwk_t3_b_p1}Wall of Spears" />
-	<string id="taom_wwk_t3_b_p1_desc" text="{=taom_wwk_t3_b_p1_desc}Your infantry fight as one. +6% troop damage." />
+	<string id="taom_wwk_t3_b_p1_desc" text="{=taom_wwk_t3_b_p1_desc}Your infantry fight as one. Your infantry deal 6% more damage." />
 	<string id="taom_wwk_t3_b_p2" text="{=taom_wwk_t3_b_p2}Swift to the Call" />
 	<string id="taom_wwk_t3_b_p2_desc" text="{=taom_wwk_t3_b_p2_desc}Your men respond instantly to any threat. +6% party movement speed." />
 	<string id="taom_wwk_t3_b_p3" text="{=taom_wwk_t3_b_p3}Warden of the Plain" />

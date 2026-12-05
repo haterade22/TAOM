@@ -232,7 +232,7 @@ maintainer.
 `tools/career_design/_rules.json` holds the bans, tier budgets 3, 4 and 5, the root budget 1.5, tolerances 0.5, the
 `lower_is_better` and `mask_forbidden` lists, a `vu_unit` per type with a note, and the cap groups
 (the full list is in the file; `Damage` and `ArmorPenetration` share one cap because armour
-penetration is a second damage multiplier). **Every number is a draft** the maintainer approves
+penetration raises the damage a blow does against armour; since #1750 it lowers the armour the blow meets). **Every number is a draft** the maintainer approves
 through the review table. The 2026-10-15 balance decisions changed `TroopMorale` to a factor
 (0.05), `Resistance` to 0.04, `RenownGain` to 0.125, `InfluenceGain` to 0.25,
 `SpecialResourceUpkeepModifier` to 0.333, added units for the ten E11 types, and banned
