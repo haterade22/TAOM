@@ -1046,7 +1046,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Source: [#1721](https://github.com/haterade22/TAOM/issues/1721).
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
-- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR. The rows exist as English placeholders (153 keys).
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR. The rows exist as English placeholders (159 keys).
 - Words in braces, such as `{ROUND}`, are filled in by the game: keep them as they are.
 
 | Key | English source | Context |
@@ -1065,6 +1065,12 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `TAOM_BIS_Hud_Again` | Another battle | The battle panel: the round, whose turn, the buttons |
 | `TAOM_BIS_Hud_Faster` | Hold to go faster | The battle panel: the round, whose turn, the buttons |
 | `TAOM_BIS_Hud_Leave` | Leave the field | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_ScoresFrom` | Scores Rd {ROUND} | The top band before scoring starts: the round the stones first score. Short: the box is narrow |
+| `TAOM_BIS_Hud_FirstTo` | First to {POINTS} | The top band once scoring has begun: the points that win. Short: the box is narrow |
+| `TAOM_BIS_Hud_FinalRound` | Final round | The top band: round clock, scoring rule, stones, army worth. Short: the box is narrow |
+| `TAOM_BIS_Hud_Stones` | Stones | The top band: label over the standing stones in the middle. Short: the box is narrow |
+| `TAOM_BIS_Hud_RoundShort` | (Rd {ROUND}) | The top band: under a side's gain before scoring starts, the round the stones first score. Very short |
+| `TAOM_BIS_Hud_Army` | Army | The top band: label of a side's army worth bar. Very short |
 | `TAOM_BIS_Hint_Rocks` | Rocks: nobody passes, and nobody shoots through. | A help line at the foot of the panel |
 | `TAOM_BIS_Hint_Deploy` | Click a squad to exchange it or to move it. The green hexes are yours. | A help line at the foot of the panel |
 | `TAOM_BIS_Hint_Choose` | Click one of your squads. | A help line at the foot of the panel |

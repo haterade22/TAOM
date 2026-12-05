@@ -14,6 +14,18 @@ internal static class BoardHudText
 {
     internal static string Round(int round, int of) => Text("{=TAOM_BIS_Hud_Round}Round {ROUND} of {LIMIT}", ("ROUND", round), ("LIMIT", of));
 
+    internal static string ScoresFrom(int round) => Text("{=TAOM_BIS_Hud_ScoresFrom}Scores Rd {ROUND}", ("ROUND", round));
+
+    internal static string FirstTo(int points) => Text("{=TAOM_BIS_Hud_FirstTo}First to {POINTS}", ("POINTS", points));
+
+    internal static string FinalRound() => Text("{=TAOM_BIS_Hud_FinalRound}Final round");
+
+    internal static string StonesWord() => Text("{=TAOM_BIS_Hud_Stones}Stones");
+
+    internal static string RoundShort(int round) => Text("{=TAOM_BIS_Hud_RoundShort}(Rd {ROUND})", ("ROUND", round));
+
+    internal static string ArmyWord() => Text("{=TAOM_BIS_Hud_Army}Army");
+
     internal static string Deploying() => Text("{=TAOM_BIS_Hud_Deploying}Place your squads");
 
     internal static string YourTurn() => Text("{=TAOM_BIS_Hud_YourTurn}Your turn");

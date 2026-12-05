@@ -26,6 +26,9 @@ public sealed class BoardLineVM : ViewModel
 /// </summary>
 public sealed class BoardHudVM : FordsViewModel
 {
+    /// <summary>Highest top edge a squad plate may reach, in reference pixels: the band's deepest point (72) plus 12 px clearance.</summary>
+    internal const float PlateMinTop = 84f;
+
     private const int LogLines = 7;
 
     private readonly BoardSession _session;
@@ -37,7 +40,7 @@ public sealed class BoardHudVM : FordsViewModel
     private bool _hasBegun;
     private bool _wantsDetails;
 
-    private string _roundText = "", _turnText = "", _turnColor = BoardPalette.Own, _hintText = "", _resultTitle = "", _resultText = "", _resultLosses = "", _speedText = BoardHudText.Speed(1), _westPoints = "", _eastPoints = "", _callText = "", _callsText = "", _callColor = BoardPalette.Cream;
+    private string _hintText = "", _resultTitle = "", _resultText = "", _resultLosses = "", _speedText = BoardHudText.Speed(1), _callText = "", _callsText = "", _callColor = BoardPalette.Cream;
     private bool _isBeginVisible, _areOrdersVisible, _canOrder, _canGuard, _isResultVisible, _isLogVisible, _isStripVisible, _isSquadIdle, _isTurnDue, _areDetailsVisible, _canCall, _hasCall, _isEnemyTurn, _isChooseHintVisible;
 
     internal BoardHudVM(BoardSession session, BoardSelection selection, string westName, string eastName, Action leave, Action again, IModLogger? logger)
@@ -47,17 +50,15 @@ public sealed class BoardHudVM : FordsViewModel
         _leave = leave;
         _again = again;
         _logger = logger;
-        WestName = westName;
-        EastName = eastName;
+        Band = new BoardBandVM(westName, eastName);
         Muster = new BoardMusterVM(session, selection, logger);
     }
 
     [DataSourceProperty]
-    public MBBindingList<BoardPlateVM> Plates { get; } = new();
+    public BoardBandVM Band { get; }
 
-    /// <summary>The three standing stones in the colour of the side that holds each.</summary>
     [DataSourceProperty]
-    public MBBindingList<BoardMarkVM> Stones { get; } = new();
+    public MBBindingList<BoardPlateVM> Plates { get; } = new();
 
     [DataSourceProperty]
     public MBBindingList<BoardLineVM> Log { get; } = new();
@@ -76,12 +77,6 @@ public sealed class BoardHudVM : FordsViewModel
 
     [DataSourceProperty]
     public BoardMusterVM Muster { get; }
-
-    [DataSourceProperty]
-    public string WestName { get; }
-
-    [DataSourceProperty]
-    public string EastName { get; }
 
     [DataSourceProperty]
     public string BeginText { get; } = BoardHudText.Begin();
@@ -147,21 +142,6 @@ public sealed class BoardHudVM : FordsViewModel
 
     [DataSourceProperty]
     public string DetailsText { get; } = BoardHudText.DetailsButton();
-
-    [DataSourceProperty]
-    public string WestPoints { get => _westPoints; private set => Set(ref _westPoints, value, nameof(WestPoints)); }
-
-    [DataSourceProperty]
-    public string EastPoints { get => _eastPoints; private set => Set(ref _eastPoints, value, nameof(EastPoints)); }
-
-    [DataSourceProperty]
-    public string RoundText { get => _roundText; private set => Set(ref _roundText, value, nameof(RoundText)); }
-
-    [DataSourceProperty]
-    public string TurnText { get => _turnText; private set => Set(ref _turnText, value, nameof(TurnText)); }
-
-    [DataSourceProperty]
-    public string TurnColor { get => _turnColor; private set => Set(ref _turnColor, value, nameof(TurnColor)); }
 
     [DataSourceProperty]
     public string HintText { get => _hintText; private set => Set(ref _hintText, value, nameof(HintText)); }
@@ -252,10 +232,13 @@ public sealed class BoardHudVM : FordsViewModel
     {
         Tray.Tick(missionDt);
         _shown.Tick(missionDt);
+        var minY = PlateMinTop * scale;
         foreach (var plate in Plates)
         {
             var at = _session.WhereIs(plate.PieceId) is { } p ? screen(p) : null;
-            plate.PlaceAt((at?.X ?? 0f) - BoardPlateVM.Width / 2f * scale, (at?.Y ?? 0f) - BoardPlateVM.Height * scale, at != null && _session.Match?.Find(plate.PieceId) is { } piece && _shown.IsOnBoard(piece));
+            var rawY = (at?.Y ?? 0f) - BoardPlateVM.Height * scale;
+            var y = rawY > minY ? rawY : minY;
+            plate.PlaceAt((at?.X ?? 0f) - BoardPlateVM.Width / 2f * scale, y, at != null && _session.Match?.Find(plate.PieceId) is { } piece && _shown.IsOnBoard(piece));
         }
     }
 
@@ -267,12 +250,6 @@ public sealed class BoardHudVM : FordsViewModel
 
         var deploying = _session.Phase == BoardPhase.Deploying;
         var own = deploying || match.ActiveSide == BoardSide.West;
-        RoundText = BoardHudText.Round(match.Round, match.Rules.RoundLimit);
-        TurnText = deploying ? BoardHudText.Deploying() : own ? BoardHudText.YourTurn() : BoardHudText.EnemyTurn();
-        TurnColor = own ? BoardPalette.Own : BoardPalette.Enemy;
-        WestPoints = match.PointsOf(BoardSide.West).ToString();
-        EastPoints = match.PointsOf(BoardSide.East).ToString();
-        BoardPlateVM.Fill(Stones, match.Stones.Select(s => new BoardMarkVM("", BoardPalette.None, "", match.HolderOf(s) is { } side ? BoardPalette.Side(side) : BoardPalette.Faint)).ToList());
 
         IsBeginVisible = deploying;
         AreOrdersVisible = _session.Phase == BoardPhase.Playing && own && _session.Setup is { WestAi: false };
@@ -286,6 +263,7 @@ public sealed class BoardHudVM : FordsViewModel
             _shown.Begin(match);
         _hasBegun = true;
         ReadEvents(match);
+        Band.Read(match, _shown, deploying);
         ReadStrip(match, deploying);
         IsChooseHintVisible = AreOrdersVisible && !IsStripVisible && !IsTurnDue;
         ReadCalls(match);

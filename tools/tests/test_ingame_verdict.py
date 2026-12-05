@@ -3902,5 +3902,19 @@ class PlateShow1746And1748Tests(unittest.TestCase):
         self.assertEqual(self.verdict(1748, facts), iv.PASS)
 
 
+class BoardBandManifestTests(BoardIsSetManifestTests):
+    """The real #1751 manifest judges the same [Check] line as #1721, so the same fixtures prove it: a match played on a build with the top band."""
+
+    ID = "taom.board-is-set.band-match"
+
+    def setUp(self):
+        self.t = Tree(self)
+        self.t.real_manifest("1751.toml")
+
+    def judge(self, fixture):
+        self.t.taom(fixture, "2026-12-04_12-00-01")
+        return self.t.run(["--issue", "1751"])
+
+
 if __name__ == "__main__":
     unittest.main()

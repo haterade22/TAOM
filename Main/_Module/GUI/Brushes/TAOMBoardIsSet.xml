@@ -1,14 +1,23 @@
 <Brushes>
   <!-- The panel of The Board Is Set (BoardHud). Loaded with the BoardIsSet image group (FrontEndSpriteService), after its sprites are registered. Only existing FactionUI
        sprites and fonts. Written by the same hand as BoardHud.xml: stone, cream and gold of docs/features/battle-hud-look.md. -->
-  <Brush Name="TAOM.Board.BandName" Font="FS_Garamond" FontSize="25" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+  <Brush Name="TAOM.Board.BandName" Font="FS_Garamond" FontSize="22" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#EFE7D2FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
   </Brush>
-  <Brush Name="TAOM.Board.Turn" Font="FS_Garamond" FontSize="25" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
+  <Brush Name="TAOM.Board.Turn" Font="FS_Garamond" FontSize="20" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#EFE7D2FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
   </Brush>
-  <Brush Name="TAOM.Board.Round" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
-    <Styles><Style Name="Default" FontColor="#C4BBA4FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  <Brush Name="TAOM.Board.Round" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.BandRule" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Right" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#C4B9A0FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.BandLabel" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#C4B9A0FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  </Brush>
+  <Brush Name="TAOM.Board.BandValue" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
   </Brush>
   <Brush Name="TAOM.Board.CardTitle" Font="FS_Garamond" FontSize="25" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#EFE7D2FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
@@ -25,8 +34,8 @@
   <Brush Name="TAOM.Board.Gold" Font="FS_Garamond" FontSize="20" TextHorizontalAlignment="Left" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#F0CE80FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
   </Brush>
-  <Brush Name="TAOM.Board.Points" Font="FS_Garamond" FontSize="42" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
-    <Styles><Style Name="Default" FontColor="#EFE7D2FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
+  <Brush Name="TAOM.Board.Points" Font="FS_Garamond" FontSize="40" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
   </Brush>
   <Brush Name="TAOM.Board.Loss" Font="FS_Garamond" FontSize="52" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#EFE7D2FF" TextOutlineAmount="0" TextGlowRadius="0" /></Styles>
@@ -82,6 +91,9 @@
   <Brush Name="TAOM.Board.ButtonText" Font="FS_Garamond" FontSize="20" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#E7DFC8FF" TextOutlineAmount="0" TextGlowRadius="0" /><Style Name="Hovered" FontColor="#F5D58EFF" /><Style Name="Pressed" FontColor="#CBA45CFF" /><Style Name="Disabled" FontColor="#E7DFC8FF" TextAlphaFactor="0.35" /></Styles>
   </Brush>
+  <Brush Name="TAOM.Board.BandToolText" Font="FS_Garamond" FontSize="18" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
+    <Styles><Style Name="Default" FontColor="#F2EAD6FF" TextOutlineAmount="0" TextGlowRadius="0" /><Style Name="Hovered" FontColor="#F5D58EFF" /><Style Name="Pressed" FontColor="#CBA45CFF" /><Style Name="Disabled" FontColor="#F2EAD6FF" TextAlphaFactor="0.35" /></Styles>
+  </Brush>
   <Brush Name="TAOM.Board.PrimaryText" Font="FS_Garamond" FontSize="23" TextHorizontalAlignment="Center" TextVerticalAlignment="Center" TransitionDuration="0.1">
     <Styles><Style Name="Default" FontColor="#E9E1CCFF" TextOutlineAmount="0" TextGlowRadius="0" /><Style Name="Hovered" FontColor="#F5D58EFF" /><Style Name="Pressed" FontColor="#CBA45CFF" /><Style Name="Disabled" FontColor="#E1D9C4FF" TextAlphaFactor="0.35" /></Styles>
   </Brush>
@@ -106,6 +118,16 @@
       <Style Name="Hovered"><BrushLayer Name="Fill" Color="#3A2C18FF" AlphaFactor="0.95" /></Style>
       <Style Name="Pressed"><BrushLayer Name="Fill" Color="#0B0907FF" AlphaFactor="0.95" /></Style>
       <Style Name="Disabled"><BrushLayer Name="Fill" Color="#15110DFF" AlphaFactor="0.5" /></Style>
+    </Styles>
+    <SoundProperties><EventSounds><EventSound EventName="Click" Audio="checkbox" /></EventSounds></SoundProperties>
+  </Brush>
+  <Brush Name="TAOM.Board.BandToolButton" TransitionDuration="0.1">
+    <Layers><BrushLayer Name="Fill" Sprite="BlankWhiteSquare" Color="#1D1915FF" /></Layers>
+    <Styles>
+      <Style Name="Default"><BrushLayer Name="Fill" Color="#1D1915FF" AlphaFactor="1" /></Style>
+      <Style Name="Hovered"><BrushLayer Name="Fill" Color="#3A2C18FF" AlphaFactor="1" /></Style>
+      <Style Name="Pressed"><BrushLayer Name="Fill" Color="#0B0907FF" AlphaFactor="1" /></Style>
+      <Style Name="Disabled"><BrushLayer Name="Fill" Color="#1D1915FF" AlphaFactor="0.5" /></Style>
     </Styles>
     <SoundProperties><EventSounds><EventSound EventName="Click" Audio="checkbox" /></EventSounds></SoundProperties>
   </Brush>

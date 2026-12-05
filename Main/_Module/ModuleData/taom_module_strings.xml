@@ -8172,5 +8172,13 @@
 	<string id="taom_effect_feed_suppress" text="{=taom_effect_feed_suppress}Suppressed" />
 	<string id="taom_effect_feed_demoralize" text="{=taom_effect_feed_demoralize}Demoralised" />
 	<string id="taom_effect_feed_unsteady" text="{=taom_effect_feed_unsteady}Unsteadied" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- BoardIsSet -->
+	<string id="TAOM_BIS_Hud_ScoresFrom" text="{=TAOM_BIS_Hud_ScoresFrom}Scores Rd {ROUND}" />
+	<string id="TAOM_BIS_Hud_FirstTo" text="{=TAOM_BIS_Hud_FirstTo}First to {POINTS}" />
+	<string id="TAOM_BIS_Hud_FinalRound" text="{=TAOM_BIS_Hud_FinalRound}Final round" />
+	<string id="TAOM_BIS_Hud_Stones" text="{=TAOM_BIS_Hud_Stones}Stones" />
+	<string id="TAOM_BIS_Hud_RoundShort" text="{=TAOM_BIS_Hud_RoundShort}(Rd {ROUND})" />
+	<string id="TAOM_BIS_Hud_Army" text="{=TAOM_BIS_Hud_Army}Army" />
 
 </strings>

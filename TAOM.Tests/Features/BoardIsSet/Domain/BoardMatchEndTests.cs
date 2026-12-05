@@ -366,4 +366,62 @@ public class BoardMatchEndTests
         Assert.AreEqual(matchA.PointsOf(BoardSide.West), cloneA.PointsOf(BoardSide.West));
         Assert.AreEqual(matchA.PointsOf(BoardSide.East), cloneA.PointsOf(BoardSide.East));
     }
+
+    [TestMethod]
+    public void HoldOf_AllStoneStates_ReturnsHoldAndKeepsHolderOfConsistent()
+    {
+        var freeStone = new Hex(2, 4);
+        var westStone = new Hex(5, 4);
+        var eastStone = new Hex(8, 4);
+        var contestedStone = new Hex(11, 4);
+        var fallenStone = new Hex(14, 4);
+        var farStone = new Hex(14, 7);
+
+        var westOn = BoardTestData.Piece(1, BoardSide.West, westStone);
+        var eastBeside = BoardTestData.Piece(2, BoardSide.East, new Hex(9, 4));
+        var contestWest = BoardTestData.Piece(3, BoardSide.West, new Hex(10, 4));
+        var contestEast = BoardTestData.Piece(4, BoardSide.East, new Hex(12, 4));
+        var offBoard = BoardTestData.Piece(5, BoardSide.West, fallenStone);
+        offBoard.OnBoard = false;
+        var twoAway = BoardTestData.Piece(6, BoardSide.West, new Hex(12, 7));
+
+        var match = BoardTestData.Match(
+            new[] { westOn, eastBeside, contestWest, contestEast, offBoard, twoAway },
+            stones: new[] { freeStone, westStone, eastStone, contestedStone, fallenStone, farStone });
+
+        StoneHold Live(Hex stone) => match.HoldOf(stone, piece => piece.OnBoard, piece => piece.Hex);
+
+        Assert.AreEqual(StoneHold.Free, Live(freeStone));
+        Assert.IsNull(match.HolderOf(freeStone));
+
+        Assert.AreEqual(StoneHold.West, Live(westStone));
+        Assert.AreEqual(BoardSide.West, match.HolderOf(westStone));
+
+        Assert.AreEqual(StoneHold.East, Live(eastStone));
+        Assert.AreEqual(BoardSide.East, match.HolderOf(eastStone));
+
+        Assert.AreEqual(StoneHold.Contested, Live(contestedStone));
+        Assert.IsNull(match.HolderOf(contestedStone));
+
+        Assert.AreEqual(StoneHold.Free, Live(fallenStone));
+        Assert.IsNull(match.HolderOf(fallenStone));
+
+        Assert.AreEqual(StoneHold.Free, Live(farStone));
+        Assert.IsNull(match.HolderOf(farStone));
+    }
+
+    [TestMethod]
+    public void StartWorthOf_AfterConstructionAndExchange_ReflectsInitialAndExchangedWorth()
+    {
+        var west = BoardTestData.Piece(1, BoardSide.West, new Hex(1, 4), BoardTestData.Stats() with { Cost = 120 });
+        var east = BoardTestData.Piece(2, BoardSide.East, new Hex(14, 4), BoardTestData.Stats() with { Cost = 180 });
+        var match = BoardTestData.Match(new[] { west, east });
+
+        Assert.AreEqual(120, match.StartWorthOf(BoardSide.West));
+        Assert.AreEqual(180, match.StartWorthOf(BoardSide.East));
+
+        Assert.IsNotNull(match.Exchange(1, BoardTestData.Stats() with { Cost = 250 }));
+        Assert.AreEqual(250, match.StartWorthOf(BoardSide.West));
+        Assert.AreEqual(180, match.StartWorthOf(BoardSide.East));
+    }
 }
