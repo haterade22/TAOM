@@ -6428,3 +6428,11 @@ A hold that another clock can outlast is no hold. The first fix held a verdict t
 **Prevent:** Before you write a cleaner, list every channel that leaves the PC: file contents in each encoding, file and archive entry names, summary and metadata fields, free text the player types, and any truncation or excerpt. Clean before you truncate. Write one test per channel with the same private value, and state in the player-facing text what stays uncleaned (here, the dump).
 
 **Source:** [rca-player-crash-files-2026-12-05.md](../rca-player-crash-files-2026-12-05.md) findings B3 to B7.
+
+### A cleanup tool stops on an ambiguous "not found"; it never reads one as "already gone" (#1761, 2026-12-05)
+
+**Why missed:** `fetch_crash_report.py --done` read every 404 from `DELETE /crash/<code>` as "deleted before or expired" and went on to close the issue and delete the local copy. The worker also answers 404 to a login that may not read the report, to its address limiter and to a failed GitHub check, because the download route folds every refusal into one answer so that it never tells which codes exist. The worker tests' fakes never fail (no limiter, a GitHub that always answers), so no test could show it. The repository that a retry needed lived only in the record the DELETE removed. Both are repeats: "A destructive repair deletes only on positive proof" in `state-lifecycle-save.md`, and "Give state back to the engine before you delete the record that remembers it" in `adapters-taleworlds-api.md`.
+
+**Prevent:** Before a destructive step rests on a "not found", list every server path that gives that answer, and give the fakes each one. A route that deletes answers "could not check" (503) apart from "denied" (404), even when the read route may not. Print the key that a retry needs before the first step that can fail after the server deleted.
+
+**Source:** [rca-crash-cleanup-2026-12-05.md](../rca-crash-cleanup-2026-12-05.md) findings 1 and 2.

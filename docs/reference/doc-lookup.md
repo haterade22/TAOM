@@ -26,6 +26,7 @@
 | A design fork has no clear winner, or the maintainer asks for a debate | [`/debate`](../../.claude/skills/debate/SKILL.md): two blind plans, the four outside models attack both and each offers a better one, every plan is simulated, then Claude decides and builds |
 | A job has much reading, analysis, simulation or building that Gemini, Codex, Kimi and Grok can do | [`/outside-team`](../../.claude/skills/outside-team/SKILL.md): packets, dispatch, a check of each claim, a simulator, then the build; the CLIs and limits are in [outside-models.md](outside-models.md) |
 | An outside tool, a reference or a review did the work better than our own rounds, or the maintainer rejected one result twice | [`/teardown`](../../.claude/skills/teardown/SKILL.md): measure both, write the record in `docs/knowledge/teardowns/` and one knowledge entry per default |
+| A player posted a crash report code (`CR-XXXXX`): fetch it, fix the crash, clean up after | [`/player-crash`](../../.claude/skills/player-crash/SKILL.md): `tools/fetch_crash_report.py <code>`, the triage and the fix, then `--done "<note>" --apply` deletes the server copies, closes the report's issue and deletes the local folder ([player-crash-files.md](../features/player-crash-files.md)) |
 | Compare multiple approaches | [think-before-coding.md](../../.claude/rules/think-before-coding.md) |
 | Understand architecture | [architecture.md](../../docs/ai-includes/architecture.md) |
 | Check thread-local and cache patterns | [patterns.md](../../docs/ai-includes/patterns.md) |
