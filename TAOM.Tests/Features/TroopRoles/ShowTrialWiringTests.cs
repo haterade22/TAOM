@@ -33,6 +33,9 @@ public class ShowTrialWiringTests
         StringAssert.Contains(host, "TroopRoleHooks.EffectsOnPlayer(into)");
         StringAssert.Contains(host, "_mission.GetMissionBehavior<MissionMainAgentController>()");
         StringAssert.Contains(host, "controller?.InteractionComponent?.CurrentFocusedObject as Agent");
+        StringAssert.Contains(host, "new HeldEffect[HeldEffect.Kinds]");
+        StringAssert.Contains(host, "var focused = FocusedMan(_mission.MainAgent);");
+        StringAssert.Contains(host, "(TroopRoleHooks.EffectsOn(focused, _showFocusedEffects) > 0, TroopRoleHooks.FearOn(focused, out _, out _))");
         Assert.IsFalse(Regex.IsMatch(host, @"\.Index\b"), "never key or index on Agent.Index");
     }
 

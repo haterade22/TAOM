@@ -3744,6 +3744,83 @@ class BoardIsSetManifestTests(unittest.TestCase):
         self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
 
 
+class Claims614Tests(unittest.TestCase):
+    """The real #614 manifest against the line the stealth postfix writes (#614, 2026-12-04)."""
+
+    CHECK_ID = "taom.career.stealth-hunt"
+
+    def setUp(self):
+        self.check = iv.load_manifest(TOOLS / "ingame_checks" / "614.toml", 614).checks[0]
+        source = (REPO / "Main" / "Features" / "CareerSystem" / "Hooks" / "Patch27_CareerSystem"
+                  / "AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch.cs").read_text(encoding="utf-8")
+        self.assertIsNotNone(re.search(r'\$"stealth=\{stealth:0\.###\} before=\{before:0\.###\} after=\{after:0\.###\}"', source),
+                             "the postfix writes no stealth=... detail")
+        self.assertIn(f'CheckId = "{self.CHECK_ID}"', source)
+        self.assertIn('Outcomes.Pass(CheckId, "", Detail(stealth, score, scaled));', source)
+        self.assertIn('Outcomes.Swallowed("CareerSystem", "AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch.Postfix", ex);', source)
+        binding = (REPO / "TAOM.Tests" / "Features" / "CareerSystem" / "StealthHuntBindingTests.cs").read_text(encoding="utf-8")
+        found = re.search(r'Assert\.AreEqual\("(stealth=[^"]+)"', binding)
+        self.assertIsNotNone(found, "StealthHuntBindingTests no longer pins the rendered detail")
+        self.rendered = found.group(1)
+
+    def line(self, result, detail):
+        return f"[2026-12-04 10:00:00] [INFO] [Check] id={self.CHECK_ID} result={result} {detail}"
+
+    def verdict(self, rows):
+        return iv.judge_segment(self.check, [(None, i + 1, self.line(*row)) for i, row in enumerate(rows)], []).verdict
+
+    def test_a_lowered_score_passes(self):
+        self.assertEqual(self.verdict([("pass", self.rendered)]), iv.PASS)
+
+    def test_a_tiny_score_rounded_to_zero_passes(self):
+        self.assertEqual(self.verdict([("pass", "stealth=0.13 before=0.001 after=0")]), iv.PASS)
+
+    def test_no_line_is_not_reached(self):
+        self.assertEqual(self.verdict([]), iv.NOT_REACHED)
+
+    def test_a_swallowed_postfix_fails(self):
+        swallowed = ("[2026-12-04 10:00:00] [WARN] [Swallowed] feature=CareerSystem "
+                     "site=AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch.Postfix first=NullReferenceException. ")
+        rows = [(None, 1, self.line("pass", self.rendered)), (None, 2, swallowed)]
+        self.assertEqual(iv.judge_segment(self.check, rows, []).verdict, iv.FAIL)
+
+
+class Claims1750Tests(unittest.TestCase):
+    """The real #1750 manifest against the line the career armour pierce writes (#1750, 2026-12-04)."""
+
+    CHECK_ID = "taom.career.armor-pierce"
+
+    def setUp(self):
+        self.check = iv.load_manifest(TOOLS / "ingame_checks" / "1750.toml", 1750).checks[0]
+        source = (REPO / "Main" / "Features" / "CareerSystem" / "Abilities" / "CareerAgentStatService.cs").read_text(encoding="utf-8-sig")
+        self.assertIsNotNone(re.search(r'\$"share=\{share:0\.###\} armor=\{armor:0\.#\} pierced=\{pierced:0\.#\}"', source),
+                             "the service writes no share=... detail")
+        self.assertIn(f'ArmorPierceCheckId = "{self.CHECK_ID}"', source)
+        self.assertIn('Outcomes.Pass(ArmorPierceCheckId, "", PierceDetail(share, armor, pierced));', source)
+        self.assertIn('[CareerPerks] CareerTroopHooks.{hook} failed, input kept:', source)
+        tests = (REPO / "TAOM.Tests" / "Features" / "CareerSystem" / "CareerAgentStatServiceTests.cs").read_text(encoding="utf-8-sig")
+        found = re.search(r'Assert\.AreEqual\("(share=[^"]+)", CareerAgentStatService\.PierceDetail', tests)
+        self.assertIsNotNone(found, "CareerAgentStatServiceTests no longer pins the rendered detail")
+        self.rendered = found.group(1)
+
+    def line(self, result, detail):
+        return f"[2026-12-04 10:00:00] [INFO] [Check] id={self.CHECK_ID} result={result} {detail}"
+
+    def verdict(self, rows):
+        return iv.judge_segment(self.check, [(None, i + 1, row) for i, row in enumerate(rows)], []).verdict
+
+    def test_a_pierced_blow_passes(self):
+        self.assertEqual(self.verdict([self.line("pass", self.rendered)]), iv.PASS)
+
+    def test_a_faulted_hook_fails(self):
+        fault = ("[2026-12-04 10:00:01] [ERROR] [CareerPerks] CareerTroopHooks.PierceArmor failed, input kept: "
+                 "System.NullReferenceException")
+        self.assertEqual(self.verdict([self.line("pass", self.rendered), fault]), iv.FAIL)
+
+    def test_no_line_is_not_reached(self):
+        self.assertEqual(self.verdict([]), iv.NOT_REACHED)
+
+
 class Claims1747Tests(unittest.TestCase):
     """The real #1747 manifest against the lines HealCaster writes through AbilitySelfHeal (#1747, 2026-12-04)."""
 
@@ -3773,6 +3850,70 @@ class Claims1747Tests(unittest.TestCase):
 
     def test_a_full_health_skip_alone_is_not_reached(self):
         self.assertEqual(self.verdict([("skip", "reason=full-health")]), iv.NOT_REACHED)
+
+
+class PlateShow1746And1748Tests(unittest.TestCase):
+    """The real #1746 and #1748 manifests against the roles_show step line: ShowTrialRules.Facts writes the target's
+    seconds, and the C# test Facts_FormatsEveryKeyInContractOrder_WithAndWithoutWhy pins the line this test reads. A
+    run whose man in focus held nothing proves nothing (2026-12-05)."""
+
+    def setUp(self):
+        source = (REPO / "TAOM.Tests" / "Features" / "TroopRoles" / "ShowTrialRulesTests.cs").read_text(encoding="utf-8")
+        found = re.search(r'"(effects_max=2 [^"]*target_effect_seconds=[^"]*)",\s*passFacts', source)
+        self.assertIsNotNone(found, "the facts test pins no line with target_effect_seconds")
+        self.facts = found.group(1)
+
+    def judged(self, issue, facts, result="PASS", extra=()):
+        name = {1746: "1746.toml", 1748: "1748.toml"}[issue]
+        check = iv.load_manifest(TOOLS / "ingame_checks" / name, issue).checks[0]
+        line = f"[2026-12-05 02:00:00] [INFO] [SeatTrial] step=roles_show result={result} {facts}"
+        lines = [(None, 1, line)] + [(None, i + 2, x) for i, x in enumerate(extra)]
+        return iv.judge_segment(check, lines, [])
+
+    def verdict(self, issue, facts, result="PASS", extra=()):
+        return self.judged(issue, facts, result, extra).verdict
+
+    def test_a_target_that_held_both_passes_both(self):
+        self.assertEqual(self.verdict(1746, self.facts), iv.PASS)
+        self.assertEqual(self.verdict(1748, self.facts), iv.PASS)
+
+    def test_a_target_that_held_nothing_is_not_reached(self):
+        facts = re.sub(r"target_(effect|drain)_seconds=[\d.]+", lambda m: f"target_{m.group(1)}_seconds=0.0", self.facts)
+        self.assertEqual(self.verdict(1746, facts), iv.NOT_REACHED)
+        self.assertEqual(self.verdict(1748, facts), iv.NOT_REACHED)
+        self.assertIn("reached, but", self.judged(1746, facts).reason)
+
+    def test_a_zero_at_the_end_of_the_line_is_not_a_pass(self):
+        facts = self.facts.split(" target_effect_seconds=")[0] + " target_effect_seconds=0.0"
+        self.assertEqual(self.verdict(1746, facts), iv.NOT_REACHED)
+
+    def test_a_failed_step_does_not_pass(self):
+        self.assertEqual(self.verdict(1746, self.facts, result="FAIL why=hero-dead"), iv.NOT_REACHED)
+        self.assertEqual(self.verdict(1748, self.facts, result="FAIL why=hero-dead"), iv.NOT_REACHED)
+
+    def test_role_effects_that_stood_down_fail(self):
+        stood = ["[ERROR] [TroopRoles] the role effects stand down for this mission after NullReferenceException: x"]
+        self.assertEqual(self.verdict(1746, self.facts, extra=stood), iv.FAIL)
+        self.assertEqual(self.verdict(1748, self.facts, extra=stood), iv.FAIL)
+
+    def test_a_drain_alone_passes_only_the_drain(self):
+        facts = re.sub(r"target_effect_seconds=[\d.]+", "target_effect_seconds=0.0", self.facts)
+        self.assertEqual(self.verdict(1746, facts), iv.NOT_REACHED)
+        self.assertEqual(self.verdict(1748, facts), iv.PASS)
+
+
+class BoardBandManifestTests(BoardIsSetManifestTests):
+    """The real #1751 manifest judges the same [Check] line as #1721, so the same fixtures prove it: a match played on a build with the top band."""
+
+    ID = "taom.board-is-set.band-match"
+
+    def setUp(self):
+        self.t = Tree(self)
+        self.t.real_manifest("1751.toml")
+
+    def judge(self, fixture):
+        self.t.taom(fixture, "2026-12-04_12-00-01")
+        return self.t.run(["--issue", "1751"])
 
 
 if __name__ == "__main__":

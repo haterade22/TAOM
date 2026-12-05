@@ -72,6 +72,27 @@ public class BoardHudPrefabTests
         Assert.AreEqual("", string.Join(", ", missing));
     }
 
+    [TestMethod]
+    public void EveryPrefabBoardSprite_IsInCatalogAndExists()
+    {
+        var prefab = File.ReadAllText(Path.Combine(Gui, "PreFabs/BoardIsSet/BoardHud.xml"));
+        var runtime = Path.Combine(Gui, "FactionUI", "RuntimeSprites");
+        var inGroup = FrontEndSpriteCatalog.SpritesForGroup(FrontEndImageGroups.BoardIsSet);
+        var sprites = Regex.Matches(prefab, "Sprite=\"(bd_[A-Za-z0-9_]+)\"").Cast<Match>().Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal).OrderBy(n => n, StringComparer.Ordinal).ToList();
+
+        var missing = sprites.Where(name =>
+        {
+            var isNine = name.EndsWith("_9", StringComparison.Ordinal);
+            var baseName = isNine ? name.Substring(0, name.Length - 2) : name;
+            return !inGroup.Contains(baseName)
+                || !File.Exists(Path.Combine(runtime, baseName + ".png"))
+                || (isNine && !File.Exists(Path.Combine(runtime, baseName + ".nine")));
+        }).ToList();
+
+        Assert.IsTrue(sprites.Count > 0);
+        Assert.AreEqual("", string.Join(", ", missing));
+    }
+
     /// <summary>
     /// The board's role marks are copies of the faction map's role art (SpriteData/FactionMap), so a change to that art must reach both. Every role a troop on the
     /// board can have gets its mark; the four that cannot muster (PieceFactory.CanMuster) have none.
@@ -107,6 +128,19 @@ public class BoardHudPrefabTests
                 foreach (var found in child.ChildNodes.OfType<XmlElement>().SelectMany(c => TemplatesUnder(c, scope)))
                     yield return found;
         }
+    }
+
+    [TestMethod]
+    public void BandSizes_MatchTheViewModelConstants()
+    {
+        var prefab = Load("PreFabs/BoardIsSet/BoardHud.xml");
+        var fills = prefab.SelectNodes("//Widget[@SuggestedWidth='@WorthFillWidth']")!.Cast<XmlElement>().ToList();
+        var band = (XmlElement)prefab.SelectSingleNode("//Widget[@DataSource='{Band}']")!;
+
+        Assert.AreEqual(2, fills.Count, "one worth bar per side");
+        foreach (var fill in fills)
+            Assert.AreEqual(BoardBandSideVM.WorthBarWidth, float.Parse(((XmlElement)fill.ParentNode!.ParentNode!).GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture), "the worth fill scales against its track");
+        Assert.AreEqual(BoardHudVM.PlateMinTop - 12f, float.Parse(band.GetAttribute("SuggestedHeight"), System.Globalization.CultureInfo.InvariantCulture), "the plates clear the band by 12 px");
     }
 
     private static XmlDocument Load(string path)

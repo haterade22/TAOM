@@ -10770,6 +10770,20 @@
     <string id="TAOM_BIS_Group_Others" text="Everyone else" />
     <string id="TAOM_BIS_Ground_HomeLabel" text="Home ground" />
     <string id="TAOM_BIS_Ground_HomeRule" text="+1 attack or defence, no penalty and no stop of the charge; the steps stay" />
+    <string id="taom_effect_feed_bleed" text="Bleed Delivered" />
+    <string id="taom_effect_feed_puncture" text="Puncture Delivered" />
+    <string id="taom_effect_feed_poison" text="Poison Delivered" />
+    <string id="taom_effect_feed_sunder" text="Armour Dented" />
+    <string id="taom_effect_feed_slow" text="Mount Slowed" />
+    <string id="taom_effect_feed_suppress" text="Suppressed" />
+    <string id="taom_effect_feed_demoralize" text="Demoralised" />
+    <string id="taom_effect_feed_unsteady" text="Unsteadied" />
+    <string id="TAOM_BIS_Hud_ScoresFrom" text="Scores Rd {ROUND}" />
+    <string id="TAOM_BIS_Hud_FirstTo" text="First to {POINTS}" />
+    <string id="TAOM_BIS_Hud_FinalRound" text="Final round" />
+    <string id="TAOM_BIS_Hud_Stones" text="Stones" />
+    <string id="TAOM_BIS_Hud_RoundShort" text="(Rd {ROUND})" />
+    <string id="TAOM_BIS_Hud_Army" text="Army" />
   </strings>
 
 </base>

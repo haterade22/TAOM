@@ -294,4 +294,63 @@ public class RoleEffectWiringTests
         foreach (var count in new[] { "StoodDown", "Hits", "Dropped", "PoisonVictims", "PoisonTicks", "PoisonHealth", "MaxPoison", "BleedVictims", "BleedTicks", "BleedHealth", "MaxBleed", "SunderVictims", "MaxSunder", "MoraleVictims", "MoraleTicks", "MoraleTaken", "MaxMorale", "Walled", "SlowVictims", "SlowRefreshes", "MaxSlow", "UnsteadyShaken", "UnsteadyMoraleTaken" })
             StringAssert.Contains(source, "runtime.Effects." + count + ";");
     }
+
+    [TestMethod]
+    public void EffectStarted_ForwardsOnlyForMainAgent_AndAdapterCatchesLatchesAndReports()
+    {
+        var runnerBody = Body(Source(Hooks + "RoleEffectRunner.cs"), "void IRoleEffectWorld<Agent>.EffectStarted(");
+        StringAssert.Contains(runnerBody, "if (attacker.IsMainAgent)");
+        StringAssert.Contains(runnerBody, "_runtime.EffectFeed.Started(mark);");
+
+        var adapter = Source("Client/Features/BattleHud/EffectFeedAdapter.cs");
+        var started = Body(adapter, "public void Started(");
+        var latch = started.IndexOf("if (_faulted || dataSource == null)", System.StringComparison.Ordinal);
+        var open = started.IndexOf("try", System.StringComparison.Ordinal);
+        var option = started.IndexOf("if (!BannerlordConfig.ReportPersonalDamage)", System.StringComparison.Ordinal);
+        var feed = started.IndexOf("if (feed == null)", System.StringComparison.Ordinal);
+        var line = started.IndexOf("EffectFeedText.LineOf(mark)", System.StringComparison.Ordinal);
+        var send = started.IndexOf("if (text != null)", System.StringComparison.Ordinal);
+        var call = started.IndexOf("feed.OnPersonalMessage(text);", System.StringComparison.Ordinal);
+        var caught = started.IndexOf("catch (Exception ex)", System.StringComparison.Ordinal);
+        Assert.IsTrue(latch >= 0 && open > latch && option > open && feed > option && line > feed && send > line && call > send && caught > call,
+            "the latch, then inside the try: the option, the feed, the words, the call: " + started);
+        StringAssert.Contains(adapter, "GetMissionBehavior<MissionGauntletKillNotificationSingleplayerUIHandler>()");
+        StringAssert.Contains(started.Substring(caught), "_faulted = true;");
+        StringAssert.Contains(adapter, "Outcomes.Swallowed(\"BattleHud\", \"EffectFeedAdapter\", ex);");
+        Assert.IsFalse(Regex.IsMatch(adapter, @"\bthrow\b"), "a throw here reaches RoleEffectRunner.Tick and stands down role effects");
+        Assert.AreEqual(1, Regex.Matches(adapter, @"AccessTools\.Field\(").Count, "one reflection bind only");
+    }
+
+    [TestMethod]
+    public void EffectsOn_GuardsLiveCanAffectThenHuman_WithoutAllocating()
+    {
+        var body = Body(Source(Hooks + "TroopRoleHooks.Effects.cs"), "public static int EffectsOn(");
+
+        StringAssert.Contains(body, "runtime == null || !runtime.Live || !runtime.EffectsLive || agent == null");
+        StringAssert.Contains(body, "into == null || into.Length < HeldEffect.Kinds");
+        StringAssert.Contains(body, "!EffectVictims.CanAffect(agent) || !agent.IsHuman)", "the slot check before any read of the agent; CanAffect requires IsActive");
+        StringAssert.Contains(body, "runtime.Effects.Held(agent, agent.Index, mount, mount?.Index ?? -1, 1f, 1f, into)");
+        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "asked each frame: no allocation");
+    }
+
+    [TestMethod]
+    public void FearOn_ChecksHasFearBeforeCanAffectAndMoraleOf_WithoutAllocatingOrCallingMoraleLoss()
+    {
+        var body = Body(Source(Hooks + "TroopRoleHooks.Effects.cs"), "public static bool FearOn(");
+
+        StringAssert.Contains(body, "runtime == null || !runtime.Live || !runtime.EffectsLive || agent == null");
+        StringAssert.Contains(body, "|| !runtime.Effects.HasFear(agent, agent.Index) || !EffectVictims.CanAffect(agent) || !agent.IsHuman)",
+            "refuse a man with no drain before any engine read, then one the effects cannot reach, then a beast");
+        var guard = body.IndexOf("|| !runtime.Effects.HasFear(", System.StringComparison.Ordinal);
+        var tryHeld = body.IndexOf("return runtime.Effects.TryHeldFear(agent, agent.Index, RoleEffectRunner.MoraleOf(agent), out mark, out secondsLeft);", System.StringComparison.Ordinal);
+        Assert.IsTrue(guard >= 0 && tryHeld > guard, "MoraleOf only after the guard: " + body);
+        Assert.IsFalse(body.Contains("IsActive("), "CanAffect already requires IsActive");
+        Assert.IsFalse(body.Contains("IsMainAgent"), "MoraleOf returns -1 for main agent so no fear stack starts on him");
+        Assert.IsFalse(body.Contains("MoraleLossOf"), "MoraleLossOf counts fear telemetry on each call");
+        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "asked each frame: no allocation");
+
+        var runner = Source(Hooks + "RoleEffectRunner.cs");
+        StringAssert.Contains(runner, "float IRoleEffectWorld<Agent>.MoraleOf(Agent agent) => MoraleOf(agent);");
+        StringAssert.Contains(runner, "internal static float MoraleOf(Agent agent)");
+    }
 }

@@ -5,6 +5,7 @@ using NSubstitute.ExceptionExtensions;
 using TAOM.Features.CareerSystem.Abilities;
 using TAOM.Features.CareerSystem.Domain;
 using TAOM.Features.CareerSystem.Hooks;
+using TAOM.Tests.Infrastructure;
 
 namespace TAOM.Tests.Features.CareerSystem;
 
@@ -100,6 +101,57 @@ public class CareerTroopHooksTests
 
         Assert.AreEqual(0.7f, CareerTroopHooks.KnockDownResistance(stats, "lord", TroopClassMask.Cavalry, 0.7f));
         stats.Received(1).ReportHookFault(nameof(CareerTroopHooks.KnockDownResistance), boom);
+    }
+
+    [TestMethod]
+    public void PierceArmor_AHeroAttacker_TakesTheServicesArmour()
+    {
+        var stats = Substitute.For<ICareerAgentStatService>();
+        stats.PierceArmor("hero1", 40f).Returns(36f);
+
+        Assert.AreEqual(36f, CareerTroopHooks.PierceArmor(stats, "hero1", 40f));
+    }
+
+    [TestMethod]
+    public void PierceArmor_NoServiceOrNoHero_HandsTheArmourBack()
+    {
+        var stats = Substitute.For<ICareerAgentStatService>();
+
+        Assert.AreEqual(40f, CareerTroopHooks.PierceArmor(null, "hero1", 40f));
+        Assert.AreEqual(40f, CareerTroopHooks.PierceArmor(stats, (string?)null, 40f));
+        stats.DidNotReceive().PierceArmor(Arg.Any<string>(), Arg.Any<float>());
+    }
+
+    [TestMethod]
+    public void PierceArmor_TheServiceThrows_HandsTheArmourBackAndReportsTheHook()
+    {
+        var stats = Substitute.For<ICareerAgentStatService>();
+        var boom = new InvalidOperationException("boom");
+        stats.PierceArmor("hero1", 40f).Throws(boom);
+
+        Assert.AreEqual(40f, CareerTroopHooks.PierceArmor(stats, "hero1", 40f));
+        stats.Received(1).ReportHookFault(nameof(CareerTroopHooks.PierceArmor), boom);
+    }
+
+    [TestMethod]
+    public void PierceArmor_NoAttackerCharacter_HandsTheArmourBackWithoutALookup()
+    {
+        var stats = Substitute.For<ICareerAgentStatService>();
+
+        Assert.AreEqual(40f, CareerTroopHooks.PierceArmor(stats, (TaleWorlds.Core.BasicCharacterObject?)null, 40f));
+        stats.DidNotReceive().PierceArmor(Arg.Any<string>(), Arg.Any<float>());
+    }
+
+    [TestMethod]
+    public void PierceArmor_IsWiredIntoTheStrikeModelAndTheModelGetsTheService()
+    {
+        // #1750: the armour pierce has one consumer, the strike model's adjusted armour; without either line the
+        // passive is inert again and no unit test above notices.
+        var model = RepoPaths.ReadSource("Main/Features/TroopRoles/Models/TaomStrikeMagnitudeModel.cs", stripComments: true);
+        var subModule = RepoPaths.ReadSource("Main/SubModule.cs", stripComments: true);
+
+        StringAssert.Contains(model, "CareerTroopHooks.PierceArmor(_career, attackerCharacter,");
+        StringAssert.Contains(subModule, "new TaomStrikeMagnitudeModel(careerAgentStat)");
     }
 
     [TestMethod]

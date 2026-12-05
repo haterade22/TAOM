@@ -6,6 +6,7 @@ using TAOM.Composition;
 using TAOM.Core.Domain;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
+using TAOM.Features.BattleHud;
 using TAOM.Features.CareerSystem.Abilities;
 using TAOM.Features.CareerSystem.Hooks;
 using TAOM.Features.CombatMechanics;
@@ -55,6 +56,21 @@ public class TroopRolesWiringTests
         Assert.AreSame(runtime, container.Resolve<TroopRoleRuntime>());
         Assert.AreSame(runtime.Resolver, container.Resolve<TroopRoleResolver>());
         Assert.IsInstanceOfType(container.Resolve<ITroopRolesConfigProvider>(), typeof(TroopRolesConfigProvider));
+        Assert.IsInstanceOfType(runtime.EffectFeed, typeof(NullEffectFeedAdapter));
+    }
+
+    [TestMethod]
+    public void Module_ClientReplacesTheNullFeed_RuntimeTakesTheClientFeed()
+    {
+        using var container = new Container();
+        container.RegisterInstance(Substitute.For<IPathService>());
+        container.RegisterInstance(Substitute.For<IRaceManager>());
+        container.RegisterInstance(Substitute.For<IModLogger>());
+        new TroopRolesModule().RegisterServices(container);
+        var clientFeed = Substitute.For<IEffectFeedAdapter>();
+        container.RegisterInstance(clientFeed, IfAlreadyRegistered.Replace);
+
+        Assert.AreSame(clientFeed, container.Resolve<TroopRoleRuntime>().EffectFeed);
     }
 
     [TestMethod]

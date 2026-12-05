@@ -99,7 +99,7 @@ internal static class ScenarioArmFile
             Armed = true, Warnings = warnings, ArmPath = path, Kind = kind, OutFolder = outFolder!, Scenario = scenario, Culture = load ? "-" : culture,
             SaveName = load ? save : "-", Days = days, Speed = speed, StallSeconds = stall, WallLimitSeconds = wallLimit, Quit = quit,
             MissionId = story ? mission : "-", MissionLimitSeconds = missionLimit, Commands = commands,
-            EventId = offer ? offerEvent : "-", Choice = offer ? choice : "-", AfterCommands = offer ? after : new List<string>(),
+            EventId = offer ? offerEvent : "-", Choice = offer ? choice : "-", AfterCommands = story ? new List<string>() : after,
             MapTour = kind == ScenarioPlan.KindCampaignNew ? mapTour : null,
             OpenByDate = offer && openByDate, LifeDeath = kind == ScenarioPlan.KindCampaignNew ? lifeDeath : ScenarioPlan.LifeDeathUnset,
         };

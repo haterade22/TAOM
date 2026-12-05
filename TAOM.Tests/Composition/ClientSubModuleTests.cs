@@ -252,6 +252,7 @@ public class ClientSubModuleTests
             typeof(TAOM.Adapters.ITutorialSystemAdapter),
             typeof(TAOM.Client.Features.MapWarmup.IMapWarmupHost),
             typeof(TAOM.Client.Features.MapWarmup.MapWarmupService),
+            typeof(TAOM.Features.BattleHud.IEffectFeedAdapter),
         };
         var actual = container.GetServiceRegistrations().Select(r => r.ServiceType).ToArray();
         CollectionAssert.AreEquivalent(expected, actual);

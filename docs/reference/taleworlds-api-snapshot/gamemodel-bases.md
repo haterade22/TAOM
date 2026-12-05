@@ -298,7 +298,6 @@ Models: 78. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultMapVisibilityModel`
 
 - `ExplainedNumber GetPartySpottingRange(MobileParty party, Boolean includeDescriptions)`
-- `Single GetPartySpottingRatioForMainPartySeeingRange(MobileParty party)`
 
 ## TaomMarriageModel : DefaultMarriageModel
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultMarriageModel`

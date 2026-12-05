@@ -22,11 +22,22 @@ internal static class BoardPalette
     internal const string Warning = "#F0907CFF";
     internal const string CoveredDie = "#2A2520FF";
     internal const string None = "#00000000";
+    internal const string Well = "#1D1915FF";
+    internal const string Track = "#0A0806D8";
+    internal const string Muted = "#C4B9A0FF";
+    internal const string MutedDone = "#C4B9A08C";
+    internal const string Text = "#F2EAD6FF";
+    internal const string Ink = "#14110EFF";
+    internal const string BandOwnPlate = "#101E2EF5";
+    internal const string BandEnemyPlate = "#33130FF5";
 
     internal static string Side(BoardSide side) => side == BoardSide.West ? Own : Enemy;
 
     /// <summary>The colour under a squad's mark. A squad that is done for this turn is darker.</summary>
     internal static string Plate(BoardSide side, bool done = false) => done ? "#1B2733F0" : side == BoardSide.West ? OwnPlate : EnemyPlate;
+
+    /// <summary>The near-break plate behind a side's worth readout in the top band.</summary>
+    internal static string BandPlate(BoardSide side) => side == BoardSide.West ? BandOwnPlate : BandEnemyPlate;
 
     internal static string RoleSprite(PieceStats stats) => "bd_role_" + stats.RoleId;
 

@@ -83,6 +83,9 @@ internal sealed partial class BoardMatch
 
     public int PointsOf(BoardSide side) => _points[(int)side];
 
+    /// <summary>The worth a side began the match with, updated by exchanges before the first order.</summary>
+    public int StartWorthOf(BoardSide side) => _startWorth[(int)side];
+
     /// <summary>The calls a side still has in its turn.</summary>
     public int CallsOf(BoardSide side) => side == ActiveSide ? _calls : 0;
 
@@ -144,19 +147,30 @@ internal sealed partial class BoardMatch
     public static bool WouldAnswer(Piece target, Hex from) =>
         target.StrikeBacks > 0 && !target.Staggered && target.Faces(from) && target.Hex.IsBeside(from);
 
-    /// <summary>The side that holds a stone: it has a squad on it or beside it and the enemy has none.</summary>
-    public BoardSide? HolderOf(Hex stone)
+    /// <summary>
+    /// The four-state hold of a stone from the squads on or beside it. <paramref name="onBoard"/> and <paramref name="hexOf"/> say which squads stand and where:
+    /// the rules pass the live values, a panel the ones the field has shown.
+    /// </summary>
+    public StoneHold HoldOf(Hex stone, Func<Piece, bool> onBoard, Func<Piece, Hex> hexOf)
     {
         bool west = false, east = false;
         for (var i = 0; i < _pieces.Count; i++)
-            if (_pieces[i] is { OnBoard: true } piece && piece.Hex.DistanceTo(stone) <= 1)
+            if (_pieces[i] is var piece && onBoard(piece) && hexOf(piece).DistanceTo(stone) <= 1)
             {
                 west |= piece.Side == BoardSide.West;
                 east |= piece.Side == BoardSide.East;
             }
 
-        return west == east ? null : west ? BoardSide.West : BoardSide.East;
+        return west && east ? StoneHold.Contested : west ? StoneHold.West : east ? StoneHold.East : StoneHold.Free;
     }
+
+    /// <summary>The side that holds a stone: it has a squad on it or beside it and the enemy has none.</summary>
+    public BoardSide? HolderOf(Hex stone) => HoldOf(stone, piece => piece.OnBoard, piece => piece.Hex) switch
+    {
+        StoneHold.West => BoardSide.West,
+        StoneHold.East => BoardSide.East,
+        _ => null,
+    };
 
     /// <summary>
     /// Puts a squad on another hex of its own rows before the first order; a friend that stands there takes the place it leaves. False when the match has begun, the hex

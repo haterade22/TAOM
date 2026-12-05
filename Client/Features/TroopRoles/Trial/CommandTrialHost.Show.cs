@@ -20,6 +20,7 @@ internal sealed partial class CommandTrialHost
     private Agent? _showLookTarget;
     private float _showLookPickedAt = float.NaN;
     private ISeatHeroAdapter? _showHero;
+    private readonly HeldEffect[] _showFocusedEffects = new HeldEffect[HeldEffect.Kinds];
 
     private ISeatHeroAdapter Hero => _showHero ??= IoC.Resolve<ISeatHeroAdapter>();
 
@@ -135,12 +136,24 @@ internal sealed partial class CommandTrialHost
     public float ShowFocusedManDistance()
     {
         var hero = _mission.MainAgent;
+        var focused = FocusedMan(hero);
+        return focused == null ? float.NaN : hero!.Position.Distance(focused.Position);
+    }
+
+    public (bool Lasting, bool Drain) ShowFocusedManHolds()
+    {
+        var focused = FocusedMan(_mission.MainAgent);
+        if (focused == null)
+            return (false, false);
+        return (TroopRoleHooks.EffectsOn(focused, _showFocusedEffects) > 0, TroopRoleHooks.FearOn(focused, out _, out _));
+    }
+
+    private Agent? FocusedMan(Agent? hero)
+    {
         if (hero == null || !IsLive(hero))
-            return float.NaN;
+            return null;
         var controller = _mission.GetMissionBehavior<MissionMainAgentController>();
         var focused = controller?.InteractionComponent?.CurrentFocusedObject as Agent;
-        if (focused == null || focused == hero || !IsLive(focused) || !focused.IsHuman || focused.IsMount)
-            return float.NaN;
-        return hero.Position.Distance(focused.Position);
+        return focused == null || focused == hero || !IsLive(focused) || !focused.IsHuman || focused.IsMount ? null : focused;
     }
 }

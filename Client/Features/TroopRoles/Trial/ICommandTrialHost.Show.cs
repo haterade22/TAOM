@@ -30,4 +30,7 @@ internal partial interface ICommandTrialHost
 
     /// <summary>The distance in metres from the main agent to the living human agent currently focused by <c>MissionMainAgentInteractionComponent.CurrentFocusedObject</c>, or NaN when none.</summary>
     float ShowFocusedManDistance();
+
+    /// <summary>What the crosshair plate reads for the man in focus (#1746, #1748): any lasting effect (<c>TroopRoleHooks.EffectsOn</c>) and a morale drain (<c>TroopRoleHooks.FearOn</c>); both false when none is in focus.</summary>
+    (bool Lasting, bool Drain) ShowFocusedManHolds();
 }

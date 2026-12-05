@@ -12,6 +12,7 @@ internal sealed partial class CommandTrialWorld
     internal float ShowHeroDamagePerSecond = 8f;
     internal float? ShowKillHeroAtChargeSeconds;
     internal float ShowFocusedDistance = 5f;
+    internal Func<float, (bool Lasting, bool Drain)> ShowFocusedHoldsByTime = _ => (false, false);
     internal bool ShowThrowInLook;
     internal int ShowThrowsInEndFight;
     internal Func<float, float>? ShowFocusedDistanceByTime;
@@ -129,5 +130,12 @@ internal sealed partial class CommandTrialWorld
         if (ShowHeroOnAi)
             return float.NaN;
         return ShowFocusedDistanceByTime?.Invoke(Time) ?? ShowFocusedDistance;
+    }
+
+    public (bool Lasting, bool Drain) ShowFocusedManHolds()
+    {
+        if (!InMissionTick)
+            ShowReadsOutsideTheMissionTick++;
+        return ShowHeroOnAi ? (false, false) : ShowFocusedHoldsByTime(Time);
     }
 }

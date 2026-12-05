@@ -312,6 +312,46 @@ public class ScenarioAutorunDriverTests
         Assert.IsFalse(_host.Files.ContainsKey(ScenarioAutorunDone.DoneFile));
     }
 
+    // #1755: the after= commands run once, when the wanted days are done, before the done file; the command= list still runs at the map.
+    [TestMethod]
+    public void Tick_DaysDone_RunsEachAfterCommandOnceThenFinishes()
+    {
+        var driver = ToRunning("days=2\ncommand=taom.first\nafter=taom.print_town_ledger town_EW1\nafter=taom.other 2\n");
+        CollectionAssert.AreEqual(new[] { "taom.first" }, _host.CommandsRun);
+
+        _host.Days = 11.9;
+        Run(driver, 3);
+        CollectionAssert.AreEqual(new[] { "taom.first" }, _host.CommandsRun);
+        Assert.IsFalse(_host.Files.ContainsKey(ScenarioAutorunDone.DoneFile));
+
+        _host.Days = 12.0;
+        driver.Tick(1f);
+
+        CollectionAssert.AreEqual(new[] { "taom.first", "taom.print_town_ledger town_EW1", "taom.other 2" }, _host.CommandsRun);
+        Assert.AreEqual("ok", Value(Done(), "reason"));
+        var file = _host.Files[ScenarioAutorunDriver.CommandsFile];
+        StringAssert.Contains(file, "> taom.first\nout of taom.first");
+        StringAssert.Contains(file, "> taom.print_town_ledger town_EW1\nout of taom.print_town_ledger town_EW1");
+        StringAssert.Contains(file, "> taom.other 2\nout of taom.other 2");
+        Assert.IsTrue(_host.Order.LastIndexOf("write:" + ScenarioAutorunDriver.CommandsFile) < _host.Order.IndexOf("write:" + ScenarioAutorunDone.DoneFile),
+            "the after commands' output is written before the done file");
+
+        Run(driver, 5);
+        Assert.AreEqual(3, _host.CommandsRun.Count);
+    }
+
+    [TestMethod]
+    public void Tick_RunStallsBeforeTheDays_RunsNoAfterCommand()
+    {
+        var driver = ToRunning("stall_seconds=30\ndays=50\nafter=taom.print_town_ledger town_EW1\n");
+
+        Run(driver, 31);
+
+        Assert.AreEqual("stalled", Value(Done(), "reason"));
+        Assert.AreEqual(0, _host.CommandsRun.Count);
+        Assert.IsFalse(_host.Files.ContainsKey(ScenarioAutorunDriver.CommandsFile));
+    }
+
     [TestMethod]
     public void Tick_NoCommandsArmed_RunsNoneAndWritesNoFile()
     {

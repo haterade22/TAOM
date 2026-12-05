@@ -5,8 +5,8 @@ using TAOM.Features.BoardIsSet.Domain;
 namespace TAOM.Features.BoardIsSet.Play;
 
 /// <summary>
-/// The hit points, the nerve and the life of each squad as far as the field has shown them. The rules know the end of an attack before the first soldier has swung, so a panel that reads them gives the result
-/// away. A wound counts here when the blow lands.
+/// The hit points, the nerve, the life and the hex of each squad as far as the field has shown them. The rules know the end of an attack before the first soldier has swung, so a panel that reads them gives the result
+/// away. A wound counts here when the blow lands, and a walk or a shove when the field shows it.
 /// </summary>
 internal sealed class BoardShown
 {
@@ -22,7 +22,7 @@ internal sealed class BoardShown
         _coming.Clear();
         _squads.Clear();
         foreach (var piece in match.Pieces)
-            _squads[piece.Id] = new State { Hp = piece.Stats.MaxHp, Nerve = piece.Stats.MaxNerve };
+            _squads[piece.Id] = new State { Hp = piece.Stats.MaxHp, Nerve = piece.Stats.MaxNerve, Hex = piece.Hex };
     }
 
     public int HpOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.Hp : piece.Hp;
@@ -30,6 +30,8 @@ internal sealed class BoardShown
     public int NerveOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.Nerve : piece.Nerve;
 
     public bool IsOnBoard(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.OnBoard : piece.OnBoard;
+
+    public Hex HexOf(Piece piece) => _squads.TryGetValue(piece.Id, out var state) ? state.Hex : piece.Hex;
 
     public int FiguresOf(Piece piece) => HpOf(piece) is var hp and > 0 ? (hp + piece.Stats.HpPerFigure - 1) / piece.Stats.HpPerFigure : 0;
 
@@ -43,6 +45,12 @@ internal sealed class BoardShown
             case EffectHurt hurt:
                 Land();
                 At(hurt.PieceId).Hp = hurt.HpAfter;
+                break;
+            case SquadMoved moved when moved.Path.Count > 0:
+                At(moved.PieceId).Hex = moved.Path[moved.Path.Count - 1];
+                break;
+            case SquadPushed pushed:
+                At(pushed.PieceId).Hex = pushed.To;
                 break;
             case NerveChanged changed:
                 At(changed.PieceId).Nerve = changed.NerveAfter;
@@ -91,5 +99,7 @@ internal sealed class BoardShown
         public int Nerve { get; set; }
 
         public bool OnBoard { get; set; } = true;
+
+        public Hex Hex { get; set; }
     }
 }

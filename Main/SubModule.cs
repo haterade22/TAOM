@@ -1365,7 +1365,7 @@ public class SubModule : MBSubModuleBase
             // Optional params on the model, so the two resolves here are what turn them on.
             IoC.Resolve<Features.SignatureStrikes.ISignatureStrikeService>(),
             IoC.Resolve<Features.SignatureStrikes.Hooks.ISignatureAgentRoster>()));
-        campaignStarter.AddModel<StrikeMagnitudeCalculationModel>(new TaomStrikeMagnitudeModel());
+        campaignStarter.AddModel<StrikeMagnitudeCalculationModel>(new TaomStrikeMagnitudeModel(careerAgentStat));
         campaignStarter.AddModel<BattleSpawnModel>(new TaomBattleSpawnModel());
         campaignStarter.AddModel(new TaomClanTierModel(careerPassiveService));
         // BannerBearers: the engine's BannerBearerLogic already runs in every field battle,

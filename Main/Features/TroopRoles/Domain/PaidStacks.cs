@@ -182,6 +182,30 @@ internal sealed class PoisonStacks<TAgent> : HealthStacks<TAgent>
 internal sealed class MoraleStacks<TAgent> : PaidStacks<TAgent>
     where TAgent : class
 {
+    private readonly byte[] _mark = new byte[EffectStackTable<TAgent>.Slots];
+
+    /// <summary>Adds or renews a morale drain and stores the mark when accepted; a refused hit keeps the stored mark.</summary>
+    public EffectStackAddResult Add(TAgent agent, int index, StackTrait trait, float now, EffectMark mark)
+    {
+        var result = base.Add(agent, index, trait, now);
+        if (result != EffectStackAddResult.Refused)
+            _mark[index] = (byte)mark;
+        return result;
+    }
+
+    /// <summary>The mark and seconds left of this man's live morale drain, or false when none runs.</summary>
+    public bool TryHeld(int index, TAgent agent, float now, out EffectMark mark, out float left)
+    {
+        if (base.TryHeld(index, agent, now, out _, out left))
+        {
+            mark = (EffectMark)_mark[index];
+            return true;
+        }
+        mark = default;
+        left = 0f;
+        return false;
+    }
+
     protected override float Take(TAgent agent, int index, float owed, bool ended, IRoleEffectWorld<TAgent> world)
     {
         var morale = world.MoraleOf(agent);

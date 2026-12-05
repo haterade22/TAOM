@@ -237,6 +237,31 @@ public class ScenarioLoadDriverTests
             "reason=ok days_run=3 days_wanted=3 save=TAOMAutorun_load_20261203-160000");
     }
 
+    // #1755: the town gold ledger starts empty at each load, so a ledger command runs after the real days, not at the map.
+    [TestMethod]
+    public void Tick_LoadDaysDone_RunsTheAfterCommandsOnce()
+    {
+        var driver = ToRunning("days=3\nafter=taom.print_town_ledger town_EW1\nafter=taom.print_town_ledger town_G1\n", startDays: 150.4);
+        Assert.AreEqual(0, _host.CommandsRun.Count);
+
+        _host.Days = 153.39;
+        driver.Tick(1f);
+        Assert.AreEqual(0, _host.CommandsRun.Count);
+
+        _host.Days = 153.4;
+        driver.Tick(1f);
+
+        CollectionAssert.AreEqual(new[] { "taom.print_town_ledger town_EW1", "taom.print_town_ledger town_G1" }, _host.CommandsRun);
+        Assert.AreEqual("ok", Value(Done(), "reason"));
+        StringAssert.Contains(_host.Files[ScenarioAutorunDriver.CommandsFile], "> taom.print_town_ledger town_G1\nout of taom.print_town_ledger town_G1");
+        Assert.IsTrue(_host.Order.LastIndexOf("write:" + ScenarioAutorunDriver.CommandsFile) < _host.Order.IndexOf("write:" + ScenarioAutorunDone.DoneFile),
+            "the after commands' output is written before the done file");
+
+        _host.ScreenValue = AutorunScreen.MainMenu;
+        Run(driver, 5);
+        Assert.AreEqual(2, _host.CommandsRun.Count);
+    }
+
     [TestMethod]
     public void Tick_StartJustBeforeMidnight_EndsAfterOneRealDayNotAtMidnight()
     {

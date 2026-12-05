@@ -1,0 +1,21 @@
+# In-game checks for #1748, read by tools/ingame_verdict.py. The line is the [SeatTrial] step line of the command
+# trial's roles_show step (tools/run_command_trial.py --steps roles_show; docs/features/troop-roles.md). Its
+# target_drain_seconds= counts the seconds the man in focus within 10 m held what the crosshair plate reads
+# (TroopRoleHooks.FearOn, through CommandTrialHost.ShowFocusedManHolds). What he holds is chance, so 0.0 proves
+# nothing and the check stays reached but not passed. A step that failed (result=FAIL) does not pass it. The
+# count proves the data the plate reads, not the drawn row: the look of the row is a person's.
+issue = 1748
+title = "Crosshair plate: show the morale drains (Suppressed, Demoralised) on the target"
+fixed_in = "1afdc5279"   # the base on origin: the counter ships with this manifest, so a build between them writes no such field
+logs = ["taom"]
+
+[[check]]
+id = "taom.trial.roles-show-target-drain"
+needs = "a run of tools/run_command_trial.py --steps roles_show in which the hero looks at a man who holds a morale drain"
+reached = ['\[SeatTrial\] step=roles_show result=(PASS|FAIL) .*target_drain_seconds=']
+pass = ['\[SeatTrial\] step=roles_show result=PASS .*target_drain_seconds=(?!0\.0(?:\s|$))\d+\.\d']
+fail = ['\[TroopRoles\] the role effects stand down for this mission']
+absence = "not-reached"
+
+[[human]]
+claim = "the plate under the crosshair shows Suppressed or Demoralised with its whole seconds while a morale drain runs on the man there, in the company marks' icon and colour"

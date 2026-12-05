@@ -15,6 +15,7 @@ import time
 import tomllib
 import types
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -186,6 +187,7 @@ class FakeMachine(rr.Machine):
 
     def notify(self, title, body):
         self.notices.append((title, body))
+        return True
 
     def names(self):
         return [a["name"] for a in self.asked]
@@ -675,7 +677,9 @@ class RunTests(RefreshCase):
         self.assertEqual((rc, "7 days lie between two runs" in out, later.asked), (0, True, []), out)
 
     def test_a_second_run_at_the_same_time_does_nothing(self):
-        self.assertIsNotNone(rr.take_lock(self.state))
+        lock = rr.take_lock(self.state)
+        self.assertIsNotNone(lock)
+        self.addCleanup(rr.release_lock, lock)
         self.assertIn("another run holds the lock", self.call("run")[1])
         self.assertEqual(self.machine.asked, [])
 
@@ -1318,7 +1322,9 @@ class FailurePathTests(RefreshCase):
         state = folder / "state.json"
         state.write_text(json.dumps({"since": "2026-01-01", "date": "2026-02-20", "done": ["worktree"],
                                      "attempts": 3, "notes": []}), encoding="utf-8")
-        (self.state / ".lock").write_text(str(os.getpid() + 1), encoding="utf-8")
+        lock = rr.take_lock(self.state)
+        self.assertIsNotNone(lock)
+        self.addCleanup(rr.release_lock, lock)
         before = state.read_bytes()
         rc, out = self.call("run")
         self.assertEqual((rc, "another run holds the lock" in out), (0, True), out)
@@ -1403,14 +1409,114 @@ class FailurePathTests(RefreshCase):
         self.assertEqual(len(folders), 6, folders)
         self.assertEqual(len(set(folders.values())), len(folders), folders)
 
-    def test_low_a_lock_of_another_owner_is_not_released(self):
-        lock = rr.take_lock(self.state)
-        lock.write_text("1", encoding="utf-8")
-        rr.release_lock(lock)
-        self.assertTrue(lock.exists())
-        lock.write_text(str(os.getpid()), encoding="utf-8")
-        rr.release_lock(lock)
-        self.assertFalse(lock.exists())
+    def test_1753_an_unheld_lock_file_does_not_block_a_run(self):
+        self.state.mkdir(parents=True, exist_ok=True)
+        (self.state / ".lock").write_text("999999", encoding="utf-8")
+        rc, out = self.call("run")
+        self.assertEqual((rc, list(self.machine.open_prs)), (0, ["review-refresh/2026-03-01"]), out)
+
+    def test_1753_a_lock_ends_when_its_process_is_killed(self):
+        code = (
+            "import sys\n"
+            "from pathlib import Path\n"
+            "sys.path.insert(0, sys.argv[1])\n"
+            "from tools import review_refresh as rr\n"
+            "lock = rr.take_lock(Path(sys.argv[2]))\n"
+            "assert lock is not None\n"
+            "print('LOCKED', flush=True)\n"
+            "sys.stdin.readline()\n"
+        )
+        proc = subprocess.Popen(
+            [sys.executable, "-c", code, str(ROOT), str(self.state)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        try:
+            line = proc.stdout.readline().strip()
+            if line != "LOCKED":
+                proc.wait(timeout=5)
+                self.fail(f"child did not take lock: {line!r} {proc.stderr.read()}")
+            held = rr.take_lock(self.state)
+            if held is not None:
+                rr.release_lock(held)
+            self.assertIsNone(held)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait(timeout=10)
+            for pipe in (proc.stdin, proc.stdout, proc.stderr):
+                if pipe:
+                    pipe.close()
+        after, deadline = None, time.monotonic() + 5  # the system can free a killed process's lock a moment later
+        while after is None and time.monotonic() < deadline:
+            after = rr.take_lock(self.state) or time.sleep(0.05)
+        self.assertIsNotNone(after)
+        self.addCleanup(rr.release_lock, after)
+
+    def test_1753_a_lock_blocks_a_second_take_until_released_and_keeps_the_file(self):
+        first = rr.take_lock(self.state)
+        self.assertIsNotNone(first)
+        try:
+            again = rr.take_lock(self.state)
+            if again is not None:
+                rr.release_lock(again)
+            self.assertIsNone(again)
+        finally:
+            rr.release_lock(first)
+        self.assertTrue(first.closed)
+        self.assertTrue((self.state / ".lock").exists())
+        second = rr.take_lock(self.state)
+        self.assertIsNotNone(second)
+        self.addCleanup(rr.release_lock, second)
+
+    def a_killed_run_whose_first_notice_fails(self, fail, first_rc):
+        folder = self.state / "2026-02-20"
+        folder.mkdir(parents=True)
+        state = folder / "state.json"
+        state.write_text(json.dumps({"since": "2026-01-01", "date": "2026-02-20", "done": ["worktree"],
+                                     "attempts": 3, "notes": []}), encoding="utf-8")
+        plain, calls = self.machine.notify, []
+
+        def notify(title, body):
+            calls.append(title)
+            return fail() if len(calls) == 1 else plain(title, body)
+
+        self.machine.notify = notify
+        rc, out = self.call("run")
+        self.assertEqual(rc, first_rc, out)
+        self.assertFalse(json.loads(state.read_text(encoding="utf-8")).get("told"))
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sum("gave up" in title for title, _ in self.machine.notices), 1, self.machine.notices)
+        self.assertTrue(json.loads(state.read_text(encoding="utf-8")).get("told"))
+
+    def test_1753_a_failed_gave_up_notice_is_retried_by_the_next_run(self):
+        def dies():
+            raise RuntimeError("the process dies while the notice goes out")
+        self.a_killed_run_whose_first_notice_fails(dies, 2)
+
+    def test_1753_a_gave_up_notice_that_was_not_shown_is_sent_again(self):
+        self.a_killed_run_whose_first_notice_fails(lambda: False, 0)
+
+    def test_1753_a_verdict_on_a_run_with_no_attempts_left_stops_a_new_run(self):
+        """That run was on its last attempt, so the choice made from it (a new run) is the same before and after."""
+        folder = self.state / "2026-02-20"
+        folder.mkdir(parents=True)
+        state = folder / "state.json"
+        state.write_text(json.dumps({"since": "2026-01-01", "date": "2026-02-20", "done": ["worktree"],
+                                     "attempts": 3, "notes": [], "told": True}), encoding="utf-8")
+
+        def record_verdict():
+            data = json.loads(state.read_text(encoding="utf-8"))
+            data.update(waits="second critic pass reported CRITICAL or HIGH findings", waits_on="critic")
+            state.write_text(json.dumps(data), encoding="utf-8")
+
+        real = rr.quiet
+        self.enterContext(unittest.mock.patch.object(rr, "quiet", side_effect=lambda *a: (record_verdict(), real(*a))[1]))
+        rc, out = self.call("run")
+        self.assertEqual((rc, "the runs changed while this run waited for the lock; nothing done" in out, self.machine.asked),
+                         (0, True, []), out)
+        self.assertEqual([p.name for p in sorted(self.state.glob("20*"))], ["2026-02-20"])
+        self.assertIn("waits", json.loads(state.read_text(encoding="utf-8")))
 
     def test_low_run_now_goes_on_with_a_run_that_gave_up(self):
         for i in range(rr.MAX_ATTEMPTS):
@@ -2128,6 +2234,146 @@ class SecondReviewTests(RefreshCase):
         self.assertEqual((rc, "use `run --now`" in out, later.asked), (2, True, []), out)
         self.assertEqual(state_file.read_bytes(), before)
 
+    def test_1753_a_verdict_recorded_before_the_lock_stops_a_scheduled_retry(self):
+        self.machine.gates = [GREEN, RED, RED]
+        self.assertEqual(self.call("run")[0], 1)
+        state_file = self.state / "2026-03-01/state.json"
+
+        def record_verdict():
+            data = json.loads(state_file.read_text(encoding="utf-8"))
+            data.update(attempts=rr.MAX_ATTEMPTS, told=True, waits="second critic pass reported CRITICAL findings", waits_on="critic")
+            state_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+        real = rr.too_soon
+        self.enterContext(unittest.mock.patch.object(rr, "too_soon", side_effect=lambda *a: (record_verdict(), real(*a))[1]))
+        later = self.later()
+        rc, out = self.call("run", machine=later)
+        self.assertEqual((rc, "the runs changed while this run waited for the lock; nothing done" in out, later.asked),
+                         (0, True, []), out)
+        self.assertIn("waits", self.state_data())
+
+    def test_1753_a_new_waiting_run_before_the_lock_blocks_a_second_run(self):
+        def create_waiting():
+            folder = self.state / "2026-03-01"
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "state.json").write_text(json.dumps({
+                "since": "2026-01-01", "date": "2026-03-01", "done": ["worktree"], "attempts": rr.MAX_ATTEMPTS,
+                "notes": [], "stops": [], "told": True, "waits": "second critic pass reported HIGH", "waits_on": "critic",
+            }), encoding="utf-8")
+
+        real = rr.quiet
+        self.enterContext(unittest.mock.patch.object(rr, "quiet", side_effect=lambda *a: (create_waiting(), real(*a))[1]))
+        rc, out = self.call("run")
+        self.assertEqual((rc, "the runs changed while this run waited for the lock; nothing done" in out, self.machine.asked),
+                         (0, True, []), out)
+        self.assertEqual([p.name for p in sorted(self.state.glob("20*"))], ["2026-03-01"])
+
+    def test_1753_an_overrule_stops_when_the_verdict_changes_before_the_lock(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        state_file = self.state / "2026-03-01/state.json"
+        written = {}
+
+        def change_verdict():
+            data = json.loads(state_file.read_text(encoding="utf-8"))
+            data["waits"] = "second critic pass reported CRITICAL or HIGH findings: verdict2_critic_claude_2.md"
+            state_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            written["bytes"] = state_file.read_bytes()
+
+        real = rr.tree_files  # before the run is chosen: a change after it ends at the general check
+        self.enterContext(unittest.mock.patch.object(rr, "tree_files", side_effect=lambda *a: (change_verdict(), real(*a))[1]))
+        later = self.later()
+        rc, out = self.call("run", "--overrule", "a false alarm", machine=later)
+        expected = ("the verdict of 2026-03-01 changed while this run waited for the lock; "
+                    "nothing done: read `status`, then overrule again")
+        self.assertEqual((rc, expected in out, later.asked, later.open_prs), (2, True, [], {}), out)
+        self.assertEqual(state_file.read_bytes(), written["bytes"])
+
+    def test_1753_an_overrule_stops_when_the_checkout_disappears_before_the_lock(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        state_file = self.state / "2026-03-01/state.json"
+        before = state_file.read_bytes()
+        tree = next(self.trees.iterdir())
+        real = rr.too_soon
+        self.enterContext(unittest.mock.patch.object(
+            rr, "too_soon", side_effect=lambda *a: (shutil.rmtree(tree, ignore_errors=True), real(*a))[1]))
+        later = self.later()
+        rc, out = self.call("run", "--overrule", "a false alarm", machine=later)
+        self.assertEqual((rc, "checkout of 2026-03-01 is gone" in out, later.asked, later.open_prs), (2, True, [], {}), out)
+        self.assertEqual(state_file.read_bytes(), before)
+
+    def another_run_waits_during_an_overrule(self, when, expected):
+        """The other run has the same verdict text and the same checkout: only the run the person read is overruled."""
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        state_file = self.state / "2026-03-01/state.json"
+        other = self.state / "2026-03-02/state.json"
+        before = state_file.read_bytes()
+
+        def another_waiting_run():
+            other.parent.mkdir(exist_ok=True)
+            other.write_bytes(before)
+
+        real = getattr(rr, when)
+        self.enterContext(unittest.mock.patch.object(rr, when, side_effect=lambda *a: (another_waiting_run(), real(*a))[1]))
+        later = self.later()
+        rc, out = self.call("run", "--overrule", "a false alarm", machine=later)
+        self.assertEqual((rc, expected in out, later.asked, later.open_prs), (2, True, [], {}), out)
+        self.assertEqual((state_file.read_bytes(), other.read_bytes()), (before, before))
+
+    def test_1753_an_overrule_stops_when_another_run_waits_before_it_picks_its_run(self):
+        self.another_run_waits_during_an_overrule("tree_files", "the verdict of 2026-03-01 changed while this run waited")
+
+    def test_1753_an_overrule_stops_when_another_run_waits_after_it_picks_its_run(self):
+        self.another_run_waits_during_an_overrule("too_soon", "the runs changed while this run waited for the lock")
+
+    def test_1753_an_overrule_stops_when_a_later_verdict_has_the_same_text(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        self.assertEqual(self.call("run")[0], 1)
+        state_file = self.state / "2026-03-01/state.json"
+        written = {}
+
+        def later_verdict_with_the_same_text():  # another process went on with `run --now` and stopped on it again
+            data = json.loads(state_file.read_text(encoding="utf-8"))
+            data["stops"].append(f"STOPPED (attempt 1 of 3): {data['waits']}")
+            state_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            written["bytes"] = state_file.read_bytes()
+
+        real = rr.tree_files
+        self.enterContext(unittest.mock.patch.object(
+            rr, "tree_files", side_effect=lambda *a: (later_verdict_with_the_same_text(), real(*a))[1]))
+        later = self.later()
+        rc, out = self.call("run", "--overrule", "a false alarm", machine=later)
+        expected = "the verdict of 2026-03-01 changed while this run waited for the lock"
+        self.assertEqual((rc, expected in out, later.asked, later.open_prs), (2, True, [], {}), out)
+        self.assertEqual(state_file.read_bytes(), written["bytes"])
+
+    def test_1753_a_failed_verdict_notice_is_retried_by_the_next_run(self):
+        self.critics(self.machine, "FINDINGS: 1\nHIGH: bad rule", "FINDINGS: 1\nCRITICAL: still wrong")
+        plain, fail = self.machine.notify, {"once": True}
+
+        def notify(title, body):
+            if fail["once"]:
+                fail["once"] = False
+                raise RuntimeError("toast failed")
+            return plain(title, body)
+
+        self.machine.notify = notify
+        rc, out = self.call("run")
+        self.assertEqual(rc, 2, out)
+        state = self.state_data()
+        self.assertIn("second critic pass reported CRITICAL or HIGH findings", state.get("waits", ""))
+        self.assertFalse(state.get("told"))
+        later = self.later()
+        rc, out = self.call("run", machine=later)
+        self.assertEqual((rc, later.asked), (0, []), out)
+        self.assertEqual(len(later.notices), 1, later.notices)
+        title, body = later.notices[0]
+        self.assertIn("waits for a person", title)
+        self.assertIn(state["waits"], body)
+        self.assertTrue(self.state_data().get("told"))
+
 
 class SinceCommitTests(RefreshCase):
     """A record that reaches the trunk late is read by the next refresh: the commit that a run read decides, not a date."""
@@ -2176,6 +2422,16 @@ class SinceCommitTests(RefreshCase):
 
 class CommandLineTests(unittest.TestCase):
     """The rights of a headless run are its command line, so the line itself is pinned."""
+
+    @unittest.skipUnless(os.name == "nt", "the notice is a Windows toast")
+    def test_1753_a_toast_that_powershell_did_not_show_reads_as_not_shown(self):
+        machine = rr.Machine()
+        with contextlib.redirect_stdout(io.StringIO()):
+            for rc, shown in ((1, False), (0, True)):
+                with unittest.mock.patch.object(rr.subprocess, "run", return_value=subprocess.CompletedProcess([], rc)):
+                    self.assertIs(machine.notify("t", "b"), shown)
+            with unittest.mock.patch.object(rr.subprocess, "run", side_effect=subprocess.TimeoutExpired("powershell", 30)):
+                self.assertIs(machine.notify("t", "b"), False)
 
     def line(self, **how):
         machine, seen = rr.Machine(), []

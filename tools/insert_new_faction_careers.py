@@ -458,11 +458,11 @@ TEXT_REMAP = {
 
 # Per CLONED career, applied before the culture's TEXT_REMAP: a culture that clones one source twice
 # needs two different rewrites of the same words. Each Ered Luin table replaces the whole source
-# tooltip opening, which also drops the source's dash. Longest phrase first, as above.
+# tooltip opening, up to its colon (#1750). Longest phrase first, as above.
 CAREER_TEXT_REMAP = {
     # The gate-keepers of Thorin's Halls, King Farin's seat in the Blue Mountains.
     "warden_of_thorins_halls": [
-        ("Invoke the strength of dwarven craft — boosts", "Invoke the strength of the mountain halls: boosts"),
+        ("Invoke the strength of dwarven craft:", "Invoke the strength of the mountain halls:"),
         ("An elite dwarven warrior clad in mithril-forged plate who holds the deeps of Erebor against orc and dragon alike.",
          "An elite dwarven warrior in heavy mail of Blue Mountain iron who holds the gates of Thorin's Halls against goblin and orc alike."),
         ("Ironguard of Erebor", "Warden of Thorin's Halls"),
@@ -475,7 +475,7 @@ CAREER_TEXT_REMAP = {
     ],
     # The Broadbeam hewers of Belegost: the two-handed mattock and great axe line (#1045).
     "hewer_of_belegost": [
-        ("Invoke the strength of dwarven craft — boosts", "Swing the great mattock with your kin: boosts"),
+        ("Invoke the strength of dwarven craft:", "Swing the great mattock with your kin:"),
         ("An elite dwarven warrior clad in mithril-forged plate who holds the deeps of Erebor against orc and dragon alike.",
          "A Broadbeam hewer of Belegost who swings a great mattock in both hands, breaking shields and the orcs behind them."),
         ("dwarven craft protecting you", "the weight of the mattock behind you"),
@@ -492,7 +492,7 @@ CAREER_TEXT_REMAP = {
     ],
     # The Firebeards of Nogrod, crossbow-smiths of the southern halls.
     "nogrod_arbalester": [
-        ("Load masterwork dwarven bolts — boosts", "Load bolts forged in Nogrod: boosts"),
+        ("Load masterwork dwarven bolts:", "Load bolts forged in Nogrod:"),
         ("A dwarven engineer-warrior who wields masterwork crossbows of incredible stopping power, each bolt precision-crafted.",
          "A Firebeard engineer-warrior of Nogrod who wields masterwork crossbows of great stopping power, each bolt forged in the furnaces of the Blue Mountains."),
         ("Engine-Lord of the Iron Hills", "Forge-Lord of the Firebeards"),
@@ -507,7 +507,7 @@ CAREER_TEXT_REMAP = {
     # Anduin Vale: the Beornings and Woodmen of the Vales under Grimbeorn, son of Beorn.
     # The axe infantry career (Dale's guardsman: shield and spear in the source, the axe here).
     "axe_warden_of_beorns_hall": [
-        ("Plant your feet and hold the gate — boosts", "Plant your feet and hold the ford: boosts"),
+        ("Plant your feet and hold the gate:", "Plant your feet and hold the ford:"),
         ("A stalwart protector of the rebuilt city of Dale who holds the gate against all comers with shield and spear.",
          "A broad-shouldered axeman of the Beornings who holds the fords and passes of the Vales against goblin and wolf alike."),
         ("Gate-Warden of Dale", "Vale Axeman"),
@@ -523,7 +523,7 @@ CAREER_TEXT_REMAP = {
     ],
     # The Woodman bowmen of the Vales (Dale's marksman).
     "archer_of_eastbank": [
-        ("Channel the legacy of Bard the Bowman — boosts", "Loose the arrows of the Woodmen: boosts"),
+        ("Channel the legacy of Bard the Bowman:", "Loose the arrows of the Woodmen:"),
         ("A legendary bowman of Dale whose ancestors slew Smaug, carrying on the tradition of unerring marksmanship.",
          "A Woodman bowman of the Vales who shoots from the eaves of Mirkwood and the banks of the Gladden, carrying on a tradition of unerring marksmanship."),
         ("in honor of Bard the Bowman", "in honor of the Woodmen bowmen of the Vales"),
@@ -539,7 +539,7 @@ CAREER_TEXT_REMAP = {
     ],
     # The Vale Rider cavalry career (Dale's outrider).
     "rider_of_the_vales": [
-        ("Spur your horse along familiar roads — boosts", "Spur your horse along the Vale roads: boosts"),
+        ("Spur your horse along familiar roads:", "Spur your horse along the Vale roads:"),
         ("A mounted patrol of the northern trade roads who safeguards caravans between Dale and the Lonely Mountain.",
          "A mounted patrol of the Vales who rides the Old Ford road and the foot of the Misty Mountains, safeguarding farms and caravans from goblin raiders."),
         ("Road-Rider of Dale", "Road-Rider of the Vales"),
@@ -556,7 +556,7 @@ CAREER_TEXT_REMAP = {
     # Angaladh: the Woodmen of western Mirkwood under King Theodemiro, on foot only.
     # The spear career (Dale's guardsman keeps its shield and spear).
     "warden_of_the_forest_gate": [
-        ("Plant your feet and hold the gate — boosts", "Set your spear in the path and hold the line: boosts"),
+        ("Plant your feet and hold the gate:", "Set your spear in the path and hold the line:"),
         ("A stalwart protector of the rebuilt city of Dale who holds the gate against all comers with shield and spear.",
          "A stalwart guardian of the Forest Gate who holds the narrow way under the trees against orc, wolf and spider with shield and spear."),
         ("Gate-Warden of Dale", "Spear of the Forest Gate"),
@@ -572,7 +572,7 @@ CAREER_TEXT_REMAP = {
     ],
     # The two-handed axe career (the same source, a second time).
     "hewer_of_ironwood_hall": [
-        ("Plant your feet and hold the gate — boosts", "Swing the great axe with your kin: boosts"),
+        ("Plant your feet and hold the gate:", "Swing the great axe with your kin:"),
         ("A stalwart protector of the rebuilt city of Dale who holds the gate against all comers with shield and spear.",
          "An Ironwood hewer of Angáladh who swings a great axe in both hands, splitting shields and the orcs behind them."),
         ("Gate-Warden of Dale", "Ironwood Axeman"),
@@ -588,7 +588,7 @@ CAREER_TEXT_REMAP = {
     ],
     # The woodwards' bowmen (Dale's marksman).
     "woodward_of_the_forest_road": [
-        ("Channel the legacy of Bard the Bowman — boosts", "Loose the arrows of the woodwards: boosts"),
+        ("Channel the legacy of Bard the Bowman:", "Loose the arrows of the woodwards:"),
         ("A legendary bowman of Dale whose ancestors slew Smaug, carrying on the tradition of unerring marksmanship.",
          "A woodward bowman of western Mirkwood who shoots from the platforms of the Forest Gate and the trees of the road, carrying on a tradition of unerring marksmanship."),
         ("in honor of Bard the Bowman", "in honor of the woodwards of the Forest Road"),
@@ -606,7 +606,7 @@ CAREER_TEXT_REMAP = {
     # Dorwinion (#1062): the vintners and river-traders under King Hawin, on Dale's three careers
     # (the same sources as Anduin Vale). A spear career, a bowman career and a river-rider career.
     "spear_warden_of_vinewatch": [
-        ("Plant your feet and hold the gate — boosts", "Set your spear and hold the terrace wall: boosts"),
+        ("Plant your feet and hold the gate:", "Set your spear and hold the terrace wall:"),
         ("A stalwart protector of the rebuilt city of Dale who holds the gate against all comers with shield and spear.",
          "A stalwart guardian of Vinewatch who holds the vineyard roads and the walls above the Redwater against raiders and bandits with shield and spear."),
         ("Gate-Warden of Dale", "Spearman of Vinewatch"),
@@ -621,7 +621,7 @@ CAREER_TEXT_REMAP = {
         ("Gate Hold", "Terrace Wall"),
     ],
     "bowman_of_redwater": [
-        ("Channel the legacy of Bard the Bowman — boosts", "Loose the arrows of the Redwater bowmen: boosts"),
+        ("Channel the legacy of Bard the Bowman:", "Loose the arrows of the Redwater bowmen:"),
         ("A legendary bowman of Dale whose ancestors slew Smaug, carrying on the tradition of unerring marksmanship.",
          "A bowman of the Redwater who shoots from the walls of Seagate and the reed-beds of the river, carrying on a tradition of unerring marksmanship."),
         ("in honor of Bard the Bowman", "in honor of the bowmen of the Redwater"),
@@ -636,7 +636,7 @@ CAREER_TEXT_REMAP = {
         ("Black Arrow", "Seagate Volley"),
     ],
     "river_rider_of_seagate": [
-        ("Spur your horse along familiar roads — boosts", "Spur your horse along the river roads: boosts"),
+        ("Spur your horse along familiar roads:", "Spur your horse along the river roads:"),
         ("A mounted patrol of the northern trade roads who safeguards caravans between Dale and the Lonely Mountain.",
          "A mounted patrol of the Redwater shore who rides the vineyard ways and the road to Seagate, safeguarding wine caravans from raiders out of the east."),
         ("Road-Rider of Dale", "River-Rider of Seagate"),
@@ -656,7 +656,7 @@ CAREER_TEXT_REMAP = {
     # generic Rohan words are caught by TEXT_REMAP["southrhovanion"].
     # The cavalry lancer career (Rohan's windrider).
     "rider_of_vidugard": [
-        ("Raise the ancient warcry of Eorl the Young — boosts", "Raise the warcry of the horse-lords: boosts"),
+        ("Raise the ancient warcry of Eorl the Young:", "Raise the warcry of the horse-lords:"),
         ("A descendant of the ancient Eothéod horsemasters who rides with the thunder of generations of legend, inspiring allies with a warcry that echoes Eorl the Young and scattering enemies under hooves of unstoppable heavy cavalry.",
          "A Northman horse-lord of the plains south of Mirkwood who rides with the thunder of generations of herdsmen, inspiring allies with a warcry that rolls across the grass and scattering enemies under the hooves of heavy cavalry."),
         ("Marshal of the Riddermark", "Horse-lord of Rhovanion"),
@@ -685,7 +685,7 @@ CAREER_TEXT_REMAP = {
     ],
     # The bow career (Rohan's marksman).
     "marksman_of_westmark": [
-        ("Nock a flight of swift light-fletch arrows — boosts", "Nock a flight of swift light-fletch arrows: boosts"),
+        ("Nock a flight of swift light-fletch arrows:", "Nock a flight of swift light-fletch arrows:"),
         ("A heavy archer of the Aldburg garrison", "A heavy archer of the Westmark garrison"),
         ("Arrow-warden of the Mark", "Arrow-warden of the Plain"),
         ("Bowman of the Eastfold", "Bowman of Westmark"),
@@ -713,7 +713,7 @@ CAREER_TEXT_REMAP = {
     ],
     # The infantry spear career (Rohan's watchman).
     "warden_of_wainwatch": [
-        ("Dig in with iron resolve — boosts", "Dig in with iron resolve: boosts"),
+        ("Dig in with iron resolve:", "Dig in with iron resolve:"),
         ("A grizzled river-warden of Stangard who patrols the Anduin crossings by flatboat and on foot, guarding Rohan's eastern flank through endurance, local knowledge, and a boatswain's tenacious grip on contested ground.",
          "A grizzled spear-warden of Wainwatch who patrols the eastern plain on foot and by pony, guarding the realm's eastern flank against the Wainriders through endurance, local knowledge and a tenacious grip on contested ground."),
         ("River Navigator", "Stand Fast"),

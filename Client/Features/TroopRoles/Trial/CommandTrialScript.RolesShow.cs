@@ -31,6 +31,8 @@ internal sealed partial class CommandTrialScript
         var pictureTaken = false;
         var barHeld = false;
         var plateHeld = false;
+        var targetLasting = false;
+        var targetDrain = false;
         float? twoEffectsSince = null;
         float? fightPictureElapsed = null;
         var lookPicturesTaken = 0;
@@ -98,6 +100,11 @@ internal sealed partial class CommandTrialScript
                     var plateStands = plateHeld && focused;
                     summary.PlateSeconds += ShowTrialRules.HeldSeconds(plateHeld, focused, dt);
                     plateHeld = focused;
+                    var (lasting, drain) = focused ? _host.ShowFocusedManHolds() : (false, false);
+                    summary.TargetEffectSeconds += ShowTrialRules.HeldSeconds(targetLasting, lasting, dt);
+                    summary.TargetDrainSeconds += ShowTrialRules.HeldSeconds(targetDrain, drain, dt);
+                    targetLasting = lasting;
+                    targetDrain = drain;
                     if (ShowTrialRules.LookPictureDue(phaseElapsed, lookPicturesTaken, plateStands))
                     {
                         lookPicturesTaken++;

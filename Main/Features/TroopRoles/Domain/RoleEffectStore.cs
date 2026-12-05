@@ -52,6 +52,9 @@ public interface IRoleEffectWorld<in TAgent>
 
     /// <summary>Counts one hit whose effect the victim took (started or renewed). Main thread.</summary>
     void CountUse(TAgent attacker, EffectMark mark);
+
+    /// <summary>A hit started this effect on its victim; a renewal never calls it. Main thread.</summary>
+    void EffectStarted(TAgent attacker, EffectMark mark);
 }
 
 /// <summary>
@@ -227,6 +230,22 @@ public sealed class RoleEffectStore<TAgent>
         return count;
     }
 
+    /// <summary>True when this man has a live morale drain in the store now. Main thread; reads the stack only.</summary>
+    public bool HasFear(TAgent man, int index) => _fears.Paying > 0 && _fears.TryHeld(index, man, _now, out EffectMark _, out _);
+
+    /// <summary>
+    /// The mark and seconds left of this man's morale drain; false for a man who runs or has no morale (a <paramref name="morale"/> under zero, or not
+    /// a finite number). At <see cref="EffectLimits.MoraleFloor"/> the drain still runs: it takes back the morale the engine returns to him. Main thread.
+    /// </summary>
+    public bool TryHeldFear(TAgent man, int index, float morale, out EffectMark mark, out float secondsLeft)
+    {
+        if (morale >= 0f && !float.IsInfinity(morale) && _fears.Paying > 0)
+            return _fears.TryHeld(index, man, _now, out mark, out secondsLeft);
+        mark = default;
+        secondsLeft = 0f;
+        return false;
+    }
+
     /// <summary>One frame of the battle. Main thread.</summary>
     public void Frame(float now, IRoleEffectWorld<TAgent> world)
     {
@@ -297,21 +316,55 @@ public sealed class RoleEffectStore<TAgent>
             _drained[i] = default;
             if (!world.CanAffect(hit.Agent!) || !world.AreEnemies(hit.Attacker!, hit.Agent!))
                 continue;
-            if (hit.Bleed != null && _bleeds.Add(hit.Agent!, hit.Index, hit.Bleed, now) != EffectStackAddResult.Refused)
-                world.CountUse(hit.Attacker!, hit.IsPuncture ? EffectMark.Puncture : EffectMark.Bleed);
-            if (hit.Poison != null && _poisons.Add(hit.Agent!, hit.Index, hit.Poison, now) != EffectStackAddResult.Refused)
-                world.CountUse(hit.Attacker!, EffectMark.Poison);
+            if (hit.Bleed != null)
+            {
+                var bleedResult = _bleeds.Add(hit.Agent!, hit.Index, hit.Bleed, now);
+                if (bleedResult != EffectStackAddResult.Refused)
+                {
+                    var mark = hit.IsPuncture ? EffectMark.Puncture : EffectMark.Bleed;
+                    world.CountUse(hit.Attacker!, mark);
+                    if (bleedResult == EffectStackAddResult.Started)
+                        world.EffectStarted(hit.Attacker!, mark);
+                }
+            }
+            if (hit.Poison != null)
+            {
+                var poisonResult = _poisons.Add(hit.Agent!, hit.Index, hit.Poison, now);
+                if (poisonResult != EffectStackAddResult.Refused)
+                {
+                    world.CountUse(hit.Attacker!, EffectMark.Poison);
+                    if (poisonResult == EffectStackAddResult.Started)
+                        world.EffectStarted(hit.Attacker!, EffectMark.Poison);
+                }
+            }
             if (hit.Sunder != null)
                 AddSunder(in hit, hit.Sunder, now, world);
             if (hit.Morale != null && world.MoraleOf(hit.Agent!) >= 0f)
             {
                 if (hit.Kind != EffectHitKind.Melee && world.BehindShieldWall(hit.Agent!, hit.Kind == EffectHitKind.MissileOnShield))
                     Walled++;
-                else if (_fears.Add(hit.Agent!, hit.Index, hit.Morale, now) != EffectStackAddResult.Refused)
-                    world.CountUse(hit.Attacker!, hit.Kind == EffectHitKind.Melee ? EffectMark.Demoralize : EffectMark.Suppress);
+                else
+                {
+                    var mark = hit.Kind == EffectHitKind.Melee ? EffectMark.Demoralize : EffectMark.Suppress;
+                    var fearResult = _fears.Add(hit.Agent!, hit.Index, hit.Morale, now, mark);
+                    if (fearResult != EffectStackAddResult.Refused)
+                    {
+                        world.CountUse(hit.Attacker!, mark);
+                        if (fearResult == EffectStackAddResult.Started)
+                            world.EffectStarted(hit.Attacker!, mark);
+                    }
+                }
             }
-            if (hit.Slow != null && world.CanSlow(hit.Mount!) && _slows.Add(hit.Mount!, hit.MountIndex, hit.Slow, now) != EffectStackAddResult.Refused)
-                world.CountUse(hit.Attacker!, EffectMark.Slow);
+            if (hit.Slow != null && world.CanSlow(hit.Mount!))
+            {
+                var slowResult = _slows.Add(hit.Mount!, hit.MountIndex, hit.Slow, now);
+                if (slowResult != EffectStackAddResult.Refused)
+                {
+                    world.CountUse(hit.Attacker!, EffectMark.Slow);
+                    if (slowResult == EffectStackAddResult.Started)
+                        world.EffectStarted(hit.Attacker!, EffectMark.Slow);
+                }
+            }
             if (hit.Unsteady != null)
                 ApplyUnsteady(in hit, hit.Unsteady, now, world);
         }
@@ -342,6 +395,7 @@ public sealed class RoleEffectStore<TAgent>
         {
             UnsteadyShaken++;
             world.CountUse(hit.Attacker!, EffectMark.Unsteady);
+            world.EffectStarted(hit.Attacker!, EffectMark.Unsteady);
         }
     }
 
@@ -355,6 +409,8 @@ public sealed class RoleEffectStore<TAgent>
         MaxSunder = Math.Max(MaxSunder, _sunders.Read(hit.Index, hit.Agent, now));
         _anySunder = true;
         world.CountUse(hit.Attacker!, EffectMark.Sunder);
+        if (result == EffectStackAddResult.Started)
+            world.EffectStarted(hit.Attacker!, EffectMark.Sunder);
     }
 
     private readonly struct Hit

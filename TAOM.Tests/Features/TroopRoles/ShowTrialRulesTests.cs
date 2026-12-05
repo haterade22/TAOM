@@ -22,6 +22,8 @@ public class ShowTrialRulesTests
         int panel = 2,
         int pictures = 6,
         int platePictures = 3,
+        float targetEffectSeconds = 4.1f,
+        float targetDrainSeconds = 2.6f,
         int healed = 3,
         int alliesLeft = 180,
         int alliesStart = 221,
@@ -38,6 +40,8 @@ public class ShowTrialRulesTests
             PanelLeftOpen = panelLeftOpen,
             Pictures = pictures,
             PlatePictures = platePictures,
+            TargetEffectSeconds = targetEffectSeconds,
+            TargetDrainSeconds = targetDrainSeconds,
             Healed = healed,
             AlliesLeft = alliesLeft,
             AlliesStart = alliesStart,
@@ -387,17 +391,23 @@ public class ShowTrialRulesTests
     {
         var passFacts = ShowTrialRules.Facts(Passing());
         Assert.AreEqual(
-            "effects_max=2 kinds=bleed+sunder bar_seconds=18.4 plate_seconds=6.2 panel=2 pictures=6 plate_pictures=3 healed=3 allies=180/221 enemies=95/270",
+            "effects_max=2 kinds=bleed+sunder bar_seconds=18.4 plate_seconds=6.2 panel=2 pictures=6 plate_pictures=3 target_effect_seconds=4.1 target_drain_seconds=2.6 healed=3 allies=180/221 enemies=95/270",
             passFacts);
         Assert.IsFalse(passFacts.Contains("why="));
 
         var deadFacts = ShowTrialRules.Facts(Passing(heroAlive: false, effectsMax: 1, seenKindsMask: 1 << (int)HeldEffectKind.Bleed, barSeconds: 2f, plateSeconds: 0f, panel: 1, pictures: 1, healed: 1, alliesLeft: 200, enemiesLeft: 240));
         Assert.AreEqual(
-            "why=hero-dead effects_max=1 kinds=bleed bar_seconds=2.0 plate_seconds=0.0 panel=1 pictures=1 plate_pictures=3 healed=1 allies=200/221 enemies=240/270",
+            "why=hero-dead effects_max=1 kinds=bleed bar_seconds=2.0 plate_seconds=0.0 panel=1 pictures=1 plate_pictures=3 target_effect_seconds=4.1 target_drain_seconds=2.6 healed=1 allies=200/221 enemies=240/270",
             deadFacts);
 
         var emptyFacts = ShowTrialRules.Facts(Passing(effectsMax: 0, seenKindsMask: 0, barSeconds: float.NaN, plateSeconds: 0f, panel: 0));
         StringAssert.StartsWith(emptyFacts, "why=effects effects_max=0 kinds=none bar_seconds=nan plate_seconds=0.0 panel=0 ");
+    }
+
+    [TestMethod]
+    public void Passes_DoesNotNeedTheTargetToHoldAnything()
+    {
+        Assert.IsNull(ShowTrialRules.FirstUnmet(Passing(targetEffectSeconds: 0f, targetDrainSeconds: 0f)), "what the man in focus holds is chance: the line reports it, the verdict does not ask it");
     }
 
     [TestMethod]
