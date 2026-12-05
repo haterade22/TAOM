@@ -1176,6 +1176,21 @@ done <<< "$RELEVANT_PATTERNS"
     && ok "the drift hook's RELEVANT list covers the feature-doc glob the verify-section check reads ($FEAT_GLOB)" \
     || bad "the drift hook's RELEVANT list misses the feature-doc glob '$FEAT_GLOB' the linter's verify-section check reads"
 
+# The lesson-acts check reads docs/reviews/lessons/*.md (tools/lint_docs.py _LESSONS_PATHSPEC); the
+# trigger list must cover that same glob, or a commit touching only a lessons file would skip the gate.
+LESSONS_GLOB=$("$HPY" -c 'import sys; sys.path.insert(0, "tools"); import lint_docs; print(lint_docs._LESSONS_PATHSPEC)' 2>/dev/null | tr -d '\r')
+lessons_covered=0
+while IFS= read -r pat; do
+    IFS='|' read -r -a alts <<< "$pat"
+    for alt in "${alts[@]}"; do
+        # shellcheck disable=SC2053  # $alt is a glob on purpose, as in the hook's case
+        [[ -n "$LESSONS_GLOB" && "${LESSONS_GLOB//\*/sample-area}" == $alt ]] && lessons_covered=1
+    done
+done <<< "$RELEVANT_PATTERNS"
+[[ $lessons_covered -eq 1 ]] \
+    && ok "the drift hook's RELEVANT list covers the lessons glob the lesson-acts check reads ($LESSONS_GLOB)" \
+    || bad "the drift hook's RELEVANT list misses the lessons glob '$LESSONS_GLOB' the linter's lesson-acts check reads"
+
 # ---------------------------------------------------------------------------
 head2 "6. check-commit-subject-version: subject cases against the real SubModule.xml"
 # The gate reads <Version value="..."> from Main/_Module/SubModule.xml, so it runs here
@@ -1922,7 +1937,7 @@ OUT=$(drift_cmd "git add docs/features/x.md && git commit -m m" "$PRJ_WT_M")
 [[ "$(decision_of "$OUT")" == deny ]] && grep -q 'no-verify-section' <<< "$OUT" \
     && ok "check-doc-config-drift denies 'git add <new feature doc> && git commit' when the doc lacks the verify section" \
     || bad "check-doc-config-drift missed a same-command git add of a feature doc with no verify section: $(printf '%s' "$OUT" | head -c 200)"
-printf '# new thing\n\n## How to verify in game\n\nNot applicable: tooling.\n' > "$PRJ_WT/docs/features/x.md"
+printf '# new thing\n\n## How to verify in game\n\nNot applicable: tooling.\n\n## Record\n\n- **Who asked and decided:** the maintainer.\n- **Where this lives:** tools.\n- **Open:** none.\n- **Dead ends:** none.\n- **Next step:** done.\n' > "$PRJ_WT/docs/features/x.md"
 OUT=$(drift_cmd "git add docs/features/x.md && git commit -m m" "$PRJ_WT_M")
 [[ "$(decision_of "$OUT")" == allow ]] \
     && ok "check-doc-config-drift allows 'git add <new feature doc> && git commit' once the verify section exists" \
@@ -1938,7 +1953,7 @@ OUT=$(drift_cmd "git commit --amend -m x" "$PRJ_WT_M")
 [[ "$(decision_of "$OUT")" == deny ]] && grep -q 'no-verify-section' <<< "$OUT" \
     && ok "check-doc-config-drift denies an amend of a commit that added a feature doc without the verify section" \
     || bad "check-doc-config-drift missed an amend of a commit that added a feature doc with no verify section: $(printf '%s' "$OUT" | head -c 200)"
-printf '# new thing\n\n## How to verify in game\n\nNot applicable: tooling.\n' > "$PRJ_WT/docs/features/y.md"
+printf '# new thing\n\n## How to verify in game\n\nNot applicable: tooling.\n\n## Record\n\n- **Who asked and decided:** the maintainer.\n- **Where this lives:** tools.\n- **Open:** none.\n- **Dead ends:** none.\n- **Next step:** done.\n' > "$PRJ_WT/docs/features/y.md"
 git -C "$PRJ_WT" add docs/features/y.md 2>/dev/null
 git -C "$PRJ_WT" -c user.name=t -c user.email=t@t commit -q --amend -m 'add y' 2>/dev/null
 OUT=$(drift_cmd "git commit --amend -m x" "$PRJ_WT_M")

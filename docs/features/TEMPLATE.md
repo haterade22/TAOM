@@ -1,5 +1,15 @@
 # Feature Name
 
+## Record
+
+- **Who asked and decided:** a role or public handle, the date and the words; `unknown` when no source says.
+- **Where this lives:** this file; while the work is unpushed, also its branch, checkout and machine (drop them once it is on trunk).
+- **Open:** owed checks and undecided points, or `none`.
+- **Dead ends:** what was tried and why it failed, or `none`.
+- **Next step:** one action, `undecided`, or `none`.
+
+What, why, how and when are in Overview, Why This Exists, Architecture and Changelog. Update this section after each result, not at the end.
+
 ## Overview
 
 What this feature does in 2-3 sentences. What gameplay behavior does it change or add?

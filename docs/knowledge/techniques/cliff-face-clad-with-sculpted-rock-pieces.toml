@@ -1,0 +1,37 @@
+title = "Clad a cliff that men stand near with sculpted rock pieces over the coarse mass"
+line = "Where a man or the near field sees a cliff, place sculpted rock pieces (decimated, new UVs, rebaked maps, levels, a body) as instances over the coarse mass. State the instance and triangle counts first."
+why = "A sculpt holds broken edges of 0.1 to 1 m, which give a lit face its thin bright lines and dark cracks. The coarse mass keeps the outline, the closed solid and the siege lanes, and carries the cost only where it shows."
+area = "asset-craft"
+status = "active"
+ask = "Which faces of this rock does a man see from under 60 m, and what carries the forms under 1 m there?"
+see = ".claude/skills/prep-tripo-prop/SKILL.md"
+next = "The maintainer picks a variant of the pilot (not yet seen by him on 2026-11-29); then the piece build and the placement move from the pilot's scripts into a shared tool with the see-through gate. The fine contrast target of 0.09 is the session's until he confirms the look."
+
+[when]
+outside = ["*rock_pilot*build_low*.py", "*rock_pilot*finish*.py", "*rock_pilot*assemble*.py", "*rock_pilot*zones*.py"]
+tasks = ["rock cladding", "cliff face", "mountain surface", "rock pieces"]
+
+[[evidence]]
+grade = "measured"
+value = "Relative fine contrast at 0.19 to 0.38 m from a man's eye 60 m out: the rock as packed 0.051, clad with sculpted plates 0.093 to 0.098, clad with flakes 0.085; the references close 0.092 and 0.111. From the wall foot (the look point 24 m away): 0.018 as packed, 0.102 to 0.131 clad."
+method = "the teardown record docs/knowledge/teardowns/2026-11-29-mountain-rock-surface.md and ROCK_PILOT_NUMBERS_r3.md of the pilot; the probe is kept with the asset job, outside the repo. Light differs between the references and ours: loosely comparable"
+date = 2026-11-29
+
+[[evidence]]
+grade = "measured"
+value = "Cost: cladding near men only is 136 instances and 1.29 million triangles at level 0 beside the old mass's 0.615 million; every steep face is 417 instances and 3.34 million by round 1's estimate (2.94 instances a 1,000 square metres, pieces of about 8,000 triangles). A round 3 piece is about 9,500 / 3,130 / 950 triangles at levels 0, 3 and 6."
+method = "the near-men figure: the pilot's zone count (zones_r3.py) at 3.38 instances a 1,000 square metres; the full cover: ROCK_PILOT_NUMBERS.md of round 1"
+date = 2026-11-29
+
+[[evidence]]
+grade = "inferred"
+value = "The pick of plates over flakes and of cladding near men only is the session's reading of the numbers and pictures. The maintainer has not chosen."
+date = 2026-11-29
+
+[[acts]]
+state = "instance"
+where = "rock_pilot/r3/jobs of the gate's asset job: build_low_r3.py and finish_r3.py (the pieces), assemble_r3.py (the placement), zones_r3.py (the count)"
+scope = "one rock area beside a bastion, in a pilot file. The package's rock is unchanged. Open in round 3: the see-through gate fails at far levels of two pieces with thin blades, all five pieces have UV folds (over 100 on b, e and f), pieces e and f carry marks in their sculpts"
+
+[[source]]
+teardown = "2026-11-29-mountain-rock-surface"

@@ -1,17 +1,21 @@
 # General agent rules
 
 Standing rules for AI agents that work in any repository (a game mod, a bookkeeping agent, a marketing
-team, a web service) and in any AI client. There are 24 of them: Rules A and B, which generalise
-Mike's two rules of 2026-12-03, and 22 rules in five groups that generalise the rest of TAOM's
+team, a web service) and in any AI client. There are 28 of them: Rules A and B, which generalise
+Mike's two rules of 2026-12-03; 22 rules in five groups that generalise the rest of TAOM's
 standing rules (AGENTS.md "Always", "Git and commits" and "Documentation duty", and the seven rules
-under `.claude/rules/` that load in every session). Each came out of debate rounds with four outside
-models: [Rules A and B](../reviews/debate-general-rules-2026-12-04.md),
-[the five groups](../reviews/debate-all-rules-2026-12-04.md).
+under `.claude/rules/` that load in every session); and 4 rules in a sixth group, G6 Knowledge, with
+a session procedure, that generalise TAOM's texts on keeping knowledge and documentation true. Each
+came out of debate rounds with four outside models:
+[Rules A and B](../reviews/debate-general-rules-2026-12-04.md),
+[the five groups](../reviews/debate-all-rules-2026-12-04.md),
+[G6](../reviews/debate-knowledge-2026-12-04.md).
 
 Each rule has a core (at most 400 characters) for the file that every session loads, and a detail
 paragraph (at most 120 words) to link from it. A repository adds its own mechanics, such as its claim
-command, its impact tool or its list of costly runs, in a separate detail of its own. Character counts
-are Python `len()`; word counts are `len(text.split())`.
+command, its impact tool or its list of costly runs, in a separate detail of its own. G6 also has a
+session procedure of at most 8 steps and 150 words. Character counts are Python `len()`; word counts
+are `len(text.split())`.
 
 | Set | Rules | Core characters | Scenarios |
 |---|---|---|---|
@@ -21,10 +25,12 @@ are Python `len()`; word counts are `len(text.split())`.
 | G3 Deciding | 3 | 1,165 | 35 |
 | G4 Quality gates | 5 | 1,734 | 31 |
 | G5 Communication and tools | 5 | 1,927 | 41 |
-| All | 24 | 8,994 | 244 |
+| G6 Knowledge | 4 | 1,424 | 35 |
+| All | 28 | 10,418 | 279 |
 
-Rules cite each other by letter or name: "Rule A" and "Rule B" below, and G5's version-control rule
-names G1's "Protect others' work".
+Rules cite each other by letter or name: "Rule A" and "Rule B" below, G5's version-control rule
+names G1's "Protect others' work", and G6 sends the wrong docs it finds to G1.5 as "edit-scope
+follow-ups".
 
 ## Rule A: work what can move, watch what cannot
 
@@ -276,11 +282,69 @@ Detail (120 words):
 
 > Check returned load-bearing claims before use or relay; redo only what verification needs (Rule B). Faulty brief: name and fix the gap, rerun at that tier. Missing tool: rerun at that tier once available, or another way. Plan restructures, new capabilities and non-obvious diagnosis at a strong tier; hand defined steps down. Override unlocked defaults only; pass a locked worker no model or effort. Set a model for unlocked inheriting workers. Fixed or absent settings: say so, go on. No fitting worker: do it here unless a gate needs one; then, or past top tier, report blocked. Follow the project's models, tiers, efforts and outside-model limits; send no uncleared personal data or secrets: do parts needing them here, else placeholders.
 
+## G6: Knowledge
+
+Inside G6, "rule 1" to "rule 4" mean G6.1 to G6.4.
+
+### G6.1 One home per fact
+
+Core (399 characters):
+
+> Put each fact once, at the narrowest place loaded every time it is needed: a check, else one line in that work's rule, else its record; link elsewhere. Always-loaded text is only what every task needs, no story or copy. Keep no total by hand; where sessions add to one list, use one file per item or a view printed on demand, committed only if it ships. In any conflict, keep every side's additions.
+
+Detail (120 words):
+
+> Route evidence to the archive, a feature's facts to its record, a repeatable multi-step procedure to a procedure file its work opens, and history to version control. A trap: its full text in the record, one line in that work's rule. Write the current state. A value that code or data can change names the command that prints it, or the date it was read. Keep each entry's name and file: retire it with its reason; never reuse its name. Merge duplicates and cut text a newer line states or a check enforces, keeping every decision, condition and explanation of how it works; do it as its own change, never by age. The repository's detail names each home and limit.
+
+### G6.2 A record anyone can pick up
+
+Core (278 characters):
+
+> Work a later reader needs has one record from its first result, updated after each result: who asked and decided (role or public handle), what, when, why, where it lives, how it works and is checked, what is open, dead ends, next step. Other changes need only their change note.
+
+Detail (120 words):
+
+> A result is a finding, decision, person's answer, pass or failure a later reader needs, not each routine check. Write a decision with its date and the words said. Where also names the branch, checkout or machine of work not yet shared; put a pointer where the next session looks first, removed once the work is shared. Private memory holds only machine-local scratch. Personal data stays out of public places, and confidential matter stays where only its audience reads, with a pointer in the record. Mark unsourced gaps unknown or undecided. A finished record keeps every field and dead ends a later change could repeat, explaining how it works without re-analysis. The repository's detail names the record's place and template.
+
+### G6.3 Leave every fact true
+
+Core (398 characters):
+
+> Write each doc your work needs or you recommend. Before finishing, list each fact your work made false, search docs for its words and numbers; fix each hit stating it. A suspect doc: check its source; fix it if wrong, track it unverified if unchecked. If the request forbids an edit or a person must approve it (publishing, irreversible, another owner's): name the file and claim instead; ask once.
+
+Detail (120 words):
+
+> Task-needed docs trace to the task; wrong docs found are edit-scope follow-ups. Sweep docs, rules, lessons, also for other names, units, number forms. Check the source of each claim your work rests on. A suspicion is not a finding: verify it, else track it as unverified and leave the file alone. In a file you are already changing, keep a claim you cannot check and mark it unverified, with the date, what you checked and what would settle it; the check is owed. Leave a hit that is still true: a past value, an example, another meaning. Delete only confirmed-wrong claims; rules 1 and 2 govern repeated, enforced or private text. Link and version checks cannot prove a sentence true.
+
+### G6.4 A lesson must fire
+
+Core (349 characters):
+
+> For a costly mistake or surprise, state its confirmed root cause and search the lessons for it; same cause: add the case under that entry, keeping its title. Scope conflicting lessons by their condition and link them. Put the prevention, or a method worth repeating, where it fires (rule 1). A recurrence needs a stronger trigger, not another entry.
+
+Detail (118 words):
+
+> An entry gives the cause, why it was missed, the prevention and the source. A different cause keeps its own entry, even with the same symptom. Two entries with one cause: merge them under one title, keep every case, source and the stronger prevention; point the other title at it. Keep still-true lessons. Name the enforcing check or code; else mark the entry advisory. An advisory entry says why and what would make it act. Promote what recurs or costs more than its line. Move or strengthen a trigger that failed; never copy it. Propose narrowing or retiring a trigger evidence shows no longer earns its cost. Where the project reserves rule changes for a person, ask once.
+
+### G6 session procedure
+
+7 steps, 150 words.
+
+1. Read the work's record and area rules. Unless no later reader needs the work, search the lessons by its terms; name matches and build them into the plan.
+2. Start the record at the first result of work a later reader needs.
+3. After each result, before the next step, update the record and docs it makes false or necessary; file a costly mistake or surprise once by root cause, and a method worth repeating where it fires.
+4. Before finishing, search docs for facts your change made false; fix hits stating one.
+5. Read the record, if any, as a stranger who cannot re-analyze the work: who, what, when, where, why, how, open items, next step. Fill each gap.
+6. Report the result, naming docs you could not change and checks owed.
+7. Then do follow-ups found: wrong docs, new or stronger triggers, merges in an archive too large to search; never delete by age.
+
 ## How to adopt them
 
-1. Put each core as one line or table row in the instruction file that every session loads. All 24
-   cores take about 9,000 characters; a repository with a smaller budget adopts the groups it needs
-   and keeps the cross-references whole (G5.3 needs G1.1; several rules need Rule A).
+1. Put each core as one line or table row in the instruction file that every session loads. All 28
+   cores take about 10,400 characters; a repository with a smaller budget adopts the groups it needs
+   and keeps the cross-references whole (G5.3 needs G1.1; G6 needs G1.5, which judges each follow-up
+   by its cost; several rules need Rule A). Put the G6 session procedure where each session reads it
+   before its work and before it reports.
 2. Link each detail paragraph from its line.
 3. Write the repository's own mechanics in its own detail: the claim command and where claims live,
    the costly runs, the impact method, the main line and copy location, the decision log, the model
@@ -296,4 +360,5 @@ TAOM keeps its own versions, which name its tools and history: the AGENTS.md row
 general rules carry points the TAOM text lacks (for example G1.2's time limit on each launch, G2.1's
 "come from, or be calculated from, evidence read this turn", G3.3's "ship neither unless its requester, told win and cost,
 still insists", G4.4's hold only for dependents beyond reach). Folding them in is a separate change,
-because the always-loaded budget is nearly full.
+because the always-loaded budget is nearly full. TAOM applies G6 through the
+knowledge steps in [completion-workflow.md](../ai-includes/completion-workflow.md#knowledge) (#1759).

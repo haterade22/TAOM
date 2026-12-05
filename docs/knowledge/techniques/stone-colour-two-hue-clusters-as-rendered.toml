@@ -1,0 +1,25 @@
+title = "Check a natural stone's hue clusters in a lit render, not in the map"
+line = "Count the hue clusters of natural rock in a lit render at the view the player has, beside the references. One cluster reads as one cast material: aim for two or more, by a measured tone transfer."
+why = "A map can hold several hues that the render loses when its chroma is low. The eye reads rock as natural when lit faces and edges differ in hue, and as a cast when all of it has one."
+area = "asset-craft"
+status = "active"
+ask = "How many hue clusters does this rock show in a lit render at the player's view, and how many do the references show?"
+next = "The pilot's tone step (a measured transfer to a mid or a dark tone) moves into the kit's texture converter with a printed cluster count. The count of two is the session's target until the maintainer picks a tone."
+
+[when]
+outside = ["*rock_pilot*tone*.py"]
+tasks = ["rock tone", "stone colour", "rock diffuse", "tone transfer"]
+
+[[evidence]]
+grade = "measured"
+value = "The references' lit pictures: 3, 4 and 2 clusters, chroma 5.3 to 7.6 at the mean. Our rock as rendered: 1 cluster, chroma 2.1 to 2.4, though its diffuse map holds 4 clusters at a chroma of 5.8. The count takes pixels with a chroma over 4 only, and the 95th percentile of ours is 3.7 to 3.8, so its single cluster is partly an effect of that filter. The pilot's plates in the mid tone: 2 clusters at 60 m (chroma 3.6), 1 from the wall foot."
+method = "the teardown record docs/knowledge/teardowns/2026-11-29-mountain-rock-surface.md; k-means in Lab a and b over pixels with a chroma over 4, a cluster needs a share over 5 percent and 6 units of distance. Exposure and white balance of the references are unknown"
+date = 2026-11-29
+
+[[acts]]
+state = "instance"
+where = "tone_r3.py of the rock pilot (rock_pilot/r3/jobs) and its maps/tones.json"
+scope = "the five pilot pieces and one re-toned copy of the old rock's tile"
+
+[[source]]
+teardown = "2026-11-29-mountain-rock-surface"

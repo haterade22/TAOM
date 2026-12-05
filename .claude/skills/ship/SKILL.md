@@ -30,7 +30,7 @@ Run the **mandatory** completion sequence from [completion-workflow.md](../../..
 ### Phase 4 — Close out
 7. `/verify` — final build + tests green.
 8. The issue exists before the closing commit, opened on Mike's word when work starts (per `/issue`). Close it with the final commit. Work already done without an issue: ask Mike; if he declines, the commit body says so.
-9. Write/update `docs/features/<name>.md`, including `## How to verify in game`. An in-game check still owed goes there as steps before the issue gets `triage-needs-ingame`.
+9. Write/update `docs/features/<name>.md`, including `## Record` and `## How to verify in game`, and run the [knowledge steps](../../../docs/ai-includes/completion-workflow.md#knowledge) 4 and 5. An in-game check still owed goes there as steps before the issue gets `triage-needs-ingame`.
 10. Write the commit body as the changelog entry; `/release` generates `CHANGELOG.md` from it.
 11. If the work ran in a worktree, run `python tools/worktree_audit.py` once it lands and report its bucket for that worktree. Remove nothing without Mike's word.
 

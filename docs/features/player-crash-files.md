@@ -101,7 +101,19 @@ the native crash triage on the dump. Issue #1757.
    the launcher also deletes its own `pending-*` files older than 1 day in `%LOCALAPPDATA%\LOTRAOM\crash-reports`
    (the report zip and the full-dump zip of a send that a closed launcher left). The zips of "Open the files" stay
    for the player.
-9. **Our side.** `python tools/fetch_crash_report.py <code> [--full]`.
+9. **Our side.** `python tools/fetch_crash_report.py <code> [--full]` fetches and triages the report.
+10. **Clean up after the fix** (#1761). `python tools/fetch_crash_report.py <code> --done "<note>" --apply`
+   sends `DELETE /crash/<code>` (the same access as the download), which deletes the full dump (or aborts an
+   unfinished upload), its upload keys and the zip, and answers the report's repository, which the tool prints.
+   Then it closes the open issue whose title ends with `[<code>]`, with the note as its comment (`--not-planned`
+   when there is no fix), only comments on an open issue that names the code elsewhere (once: a second run sees
+   its comment), and deletes `<out>/<code>` (never a link, a junction or a folder outside `<out>`). Any answer
+   but 200 stops it before the issue and the local steps, a 404 too: for a GitHub login a 404 can also mean
+   that the login may not read the report. A contributor check that could not run (the address limiter,
+   GitHub) answers 503. The server deletes only once, so when an earlier run deleted the copy, or the report
+   expired after 30 days, `--repo <repository>` lets a second run do the issue and the local steps. Any failed
+   step gives exit 1, and the same line run again finishes the job. Without `--apply` it only prints the three
+   steps. The `/player-crash` skill runs the whole path, from the code to this cleanup.
 
 ### Component Diagram
 
@@ -111,6 +123,7 @@ taom_debug log  ─┐                             POST /crash ── KV crash:<
 rgl/errors/      ├─ launcher: find, collect,   │             └ issue in the private repo
 watchdog logs   ─┤  clean, small dump, budget ─┤                                          fetch_crash_report.py
 crashes\<time>\ ─┘                             └ /crash/<code>/dump/* ── R2 (26 days) ──── unpack + native_crash_triage
+                                               DELETE /crash/<code> ◄──────────────────── --done after the fix
 ```
 
 ## Configuration
@@ -123,10 +136,11 @@ worker's limits are in its README ("Full crash dumps").
 
 | File | Purpose |
 |------|---------|
-| `tools/fetch_crash_report.py` | Download, unpack, summary, engine build check, triage |
+| `tools/fetch_crash_report.py` | Download, unpack, summary, engine build check, triage; `--done` cleanup |
+| `.claude/skills/player-crash/SKILL.md` | The workflow from a player's code to the cleanup |
 | `tools/native_crash_triage.py` | `--dump` reads the small dump |
-| TAOM launcher (`haterade22/LOTRAOM`, `launcher/src`, branch `feat/crash-files`) | Find, collect, clean, small dump, send |
-| Report worker (`haterade22/TAOM-Updater`, `coop-tools/server/mod-reports-worker/src/dump.js`) | Full dump upload in parts |
+| TAOM launcher (`haterade22/LOTRAOM`, `launcher/src`, branch `dev`, launcher 2.2.19) | Find, collect, clean, small dump, send |
+| Report worker (`haterade22/TAOM-Updater`, `coop-tools/server/mod-reports-worker/src/dump.js`, `crash.js`) | Full dump upload in parts; `handleCrashDelete` for the cleanup |
 | Co-op tools (`haterade22/TAOM-Updater`, `coop-tools/src/BannerlordCoopLauncher.Core/Support/CrashDumps.cs`, `MinidumpShrinker.cs`) | The same trimmed dump in the co-op crash reports, for a dump up to 2,000,000,000 bytes |
 
 ## Dependencies
@@ -137,7 +151,9 @@ worker's limits are in its README ("Full crash dumps").
 ## Tests
 
 - `tools/tests/test_fetch_crash_report.py`: the code check, the access header, the safe unpack, the engine build
-  check, and a whole fetch with a fake server and triage.
+  check, a whole fetch with a fake server and triage, and the `--done` cleanup: the dry run, each server answer
+  (a 200 that is not this delete and a network error included), the issue close, the tracking comment and its
+  second run, the issue list limit, each failed issue step, and each local folder guard.
 - The launcher and worker tests live in their repositories.
 
 ## How to verify in game
@@ -150,3 +166,6 @@ worker's limits are in its README ("Full crash dumps").
 3. Click "Send crash report". The launcher shows a `CR-XXXXX` code and says the crash files on the PC were deleted.
 4. On our PC run `python tools/fetch_crash_report.py CR-XXXXX`. Pass: it prints the crash line, unpacks
    `programdata/crashes/<time>/dump.dmp`, and its `dump.dmp.triage.txt` names the exception and the faulting module.
+5. After the fix, run `python tools/fetch_crash_report.py CR-XXXXX --done "<note>" --apply`. Pass: it exits 0,
+   the report's issue is closed with the note, `<out>/CR-XXXXX` is gone, and a second fetch of the code
+   answers 404.

@@ -20,7 +20,7 @@ The feature or area to review: `$ARGUMENTS` (if empty, review all uncommitted ch
 
 ## Step 0: Gates first, then the outside pre-review (Gemini)
 
-**Gates first.** Before any reviewer starts, `/verify` is green on this exact diff, both full suites included. Run it when it is not. A filter on `GateTests` is not enough: count pins, settings fingerprints, the co-op role table and the tool tests carry other names. Then run `python tools/stale_names.py --base <base>` and fix the documents it lists (a review-only run reports them). A red gate is fixed first, or goes into SCOPE NOTES as a fact: a machine check beats a reviewer on a rule.
+**Gates first.** Before any reviewer starts, `/verify` is green on this exact diff, both full suites included. Run it when it is not. A filter on `GateTests` is not enough: count pins, settings fingerprints, the co-op role table and the tool tests carry other names. Then run `python tools/stale_names.py --base <base>`, with `--fact "<old value>"` for each prose form of each value the change replaced; fix the documents it lists and each `--fact` line that states a false fact (a review-only run reports them). A red gate is fixed first, or goes into SCOPE NOTES as a fact: a machine check beats a reviewer on a rule.
 
 **Outside pre-review, trigger when:** the Step 2 risk tier is 1 or 2, or `$ARGUMENTS` contains `--outside` (strip it from the feature name). The outside reviewer is Gemini 4 Neon (Mike, 2026-11-28, #1648; measured in [review-benchmark.md](../../../docs/features/review-benchmark.md)). Tiers 1 and 2 run it under Mike's standing word for outside models (2026-11-03, 2026-12-01). A skipped pass is named in the report as owed before merge. `--outside` is the user's word for that run.
 
@@ -124,7 +124,7 @@ The recurring failure is patching a symptom and never extracting the systemic le
 
 Then read `.claude/skills/deep-review/references/rca-format.md` before you write `docs/reviews/rca-<feature>-<YYYY-MM-DD>.md`, and follow it.
 
-**Append the durable lesson to the master record.** For each systemic finding, also add an entry to the matching category file under `docs/reviews/lessons/`. Read `.claude/skills/deep-review/references/rca-format.md` "The lessons entry" before you write it.
+**Append the durable lesson to the master record.** For each systemic finding, also add it to the matching category file under `docs/reviews/lessons/`: as a case under the entry of the same root cause, else as a new entry with its `**Acts:**` line. Read `.claude/skills/deep-review/references/rca-format.md` "The lessons entry" before you write it.
 
 **When an RCA file is required, it MUST exist BEFORE the closing commit.** The commit message should reference its path.
 

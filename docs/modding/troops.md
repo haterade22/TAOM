@@ -304,7 +304,7 @@ Code: Code changes required in `Main/Features/TroopProgression/RecruitmentPools/
 **Adding one troop to a generated tree: the order that worked (Arnor elite troops, 2026-11-06).** Review
 record and the mistakes behind each step: [rca-arnor-elite-troops-2026-11-06.md](../reviews/rca-arnor-elite-troops-2026-11-06.md).
 
-1. Read the lessons that apply (`grep -n '^### ' docs/reviews/lessons/data-content-cultures.md`) and name them in your plan.
+1. Read the lessons that apply (`python tools/knowledge.py lessons <words>` with the troop's terms) and name them in your plan.
 2. Settle the decisions that are the maintainer's before the first edit: a resource cost (Arthedain troops cost none, #963), the level, whether the troop ends a line. Ask once, with the sibling troop's data beside the proposal.
 3. Write the failing tests first, in the shape of `tools/tests/test_generate_arthedain_troops.py` and `test_generate_cardolan_troops.py`: the edges and levels, and the skill of the opening weapon. Run them and watch them fail. The generator's own self-check proves the tree is well formed, not what the engine does with it.
 4. Choose weapons from the data. Read the item's crafting template and its usages (`weapon_descriptions.xml`, `item_usage_sets.xml`: `requires_shield`, `requires_no_shield`; [weapon-xml-pipeline.md](../features/weapon-xml-pipeline.md) "Shieldless troops"). Search the whole Armory and vanilla `SandBoxCore` before you write that an item does not exist: a grep limited to the Gondor and Numenorean prefixes missed `fine_pike_t4` and `isengard_pike_a`.

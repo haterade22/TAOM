@@ -1,6 +1,6 @@
 # Lessons — Data, Content & Cultures
 
-> Category file of the master lessons record — index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Data, Content & Cultures lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record; index and house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new Data, Content & Cultures lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### Every new main culture needs the 6 stage_2 education templates, or age-8 children CTD
 The v1.4.7 engine resolves `child_education_templates_stage_2_page_0_branch_{0-5}_{culture.StringId}` at the Year8 education stage and dereferences the looked-up `CharacterObject` with **no null guard** (`EducationCampaignBehavior.GetSpecialCharacterPropertiesForOption` → `.Equipment`). A `is_main_culture="true"` culture with no templates is a guaranteed CTD the moment any child of that culture turns 8 — invisible until then because ages 2/5 never consult these ids, and the notification itself validates fine (the NRE fires only when the education screen builds its option previews on click). Four cultures shipped with the gap: lothlorien (reported, crash bundle `94c7b795`), umbar, goblin, mistymountainorcs.

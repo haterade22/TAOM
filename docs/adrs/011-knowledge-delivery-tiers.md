@@ -375,6 +375,24 @@ ADR lacked: a way of doing a kind of work well, where no single area rule reache
   ADR rejected nested CLAUDE.md files as a second channel. The hook is taken because a path rule reaches a worktree
   only through a second read, and never reaches a file outside the repository.
 
+### Amendment (2026-12-04): lessons keep every title and case (#1759)
+
+The neutral consequence "The lessons files stay append-only; only their header and the promoted lines
+change." is replaced, and with it the neutral consequence of
+[ADR-016](./016-technique-library-and-procedure-database.md) "Lessons stay append-only". A lessons file
+keeps every title and every case. A new case joins the entry of its
+root cause. Two entries with one root cause merge under the title kept, which takes every case, every
+source and the stronger prevention; the other entry keeps its title, with a `**Same cause:**` line that
+names the kept title. An entry that no longer holds keeps its title, with a `**Retired:**` line that gives
+the date and the reason. No entry is deleted, retired because it is old, or renamed: docs and technique
+entries cite lessons by title, and `tools/knowledge.py check` fails on a technique entry whose lesson
+`heading` is gone. Headers and promoted lines still change.
+
+Why: append-only let one cause recur under new titles, and the archive reached 2,318 entries in 13 files
+(`grep -c '^### ' docs/reviews/lessons/*.md`, 2026-12-04). The rule is G6.4 in
+[general-agent-rules.md](../reference/general-agent-rules.md#g6-knowledge). The maintainer gave the word
+for this amendment on 2026-12-04.
+
 ---
 
 <!-- backlinks-start auto-generated; edit lint_docs.py / build_backlinks.py to change -->

@@ -1,6 +1,6 @@
 # Lessons — State, Lifecycle & Save
 
-> Category file of the master lessons record — index + house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new State, Lifecycle & Save lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Source:**`).
+> Category file of the master lessons record; index and house shape: [LESSONS-LEARNED.md](../LESSONS-LEARNED.md). **Append new State, Lifecycle & Save lessons HERE** (`### rule` → `**Why missed:**` → `**Prevent:**` → `**Acts:**` → `**Source:**`).
 
 ### A process-singleton per-campaign cache must clear on `OnSessionLaunchedEvent` — "no SyncData / ephemeral" ≠ "reset between campaigns"
 A DryIoc `Reuse.Singleton` service is created once in `OnSubModuleLoad` and lives for the whole game process — it is shared by EVERY campaign in that session. "No SyncData — ephemeral, rebuilds as it goes" correctly means *not written to the save*, but it does NOT mean *reset between campaigns*. CaravanTrade's `CaravanVisitMemory` (a singleton keyed by `MobileParty.StringId`) was never cleared on new-game/load, so a stale ring from campaign A survived an in-process switch and — because `MobileParty.StringId` is reused across campaigns — mis-penalized a fresh caravan's first hops in campaign B (self-heals within 4 town visits; Codex MED, #335).

@@ -140,6 +140,133 @@ class RunTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
         self.assertIn("docs/features/wave.md:1", proc.stdout)
 
+    def test_a_moved_file_whose_old_path_a_living_doc_cites_is_reported(self):
+        (self.repo / "Main/Sub").mkdir()
+        self.git("mv", "Main/OldWaveFile.cs", "Main/Sub/OldWaveFile.cs")
+        self.write("docs/features/rel.md", "See [holder](../../Main/OldWaveFile.cs).\n")
+        proc = self.run_tool()
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("docs/features/wave.md:2: Main/OldWaveFile.cs", proc.stdout)
+        self.assertIn("docs/features/rel.md:1: Main/OldWaveFile.cs", proc.stdout)
+
+    def test_a_doc_that_cites_only_the_new_path_is_not_a_hit(self):
+        (self.repo / "Main/Sub").mkdir()
+        self.git("mv", "Main/OldWaveFile.cs", "Main/Sub/OldWaveFile.cs")
+        self.write("docs/features/wave.md", "`WaveScheduler` calls `CountWaveRows`.\nSee Main/Sub/OldWaveFile.cs.\n")
+        proc = self.run_tool()
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("1 old path sought", proc.stdout)
+
+    def test_an_unstaged_move_to_an_untracked_path_is_reported(self):
+        (self.repo / "Main/Sub").mkdir()
+        (self.repo / "Main/OldWaveFile.cs").rename(self.repo / "Main/Sub/OldWaveFile.cs")
+        proc = self.run_tool()
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("docs/features/wave.md:2: Main/OldWaveFile.cs", proc.stdout)
+
+    def test_a_deleted_file_whose_name_lives_on_at_another_path_is_reported_by_its_path(self):
+        self.write("Other/OldWaveFile.cs", "public class OtherHolder { }\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "namesake")
+        (self.repo / "Main/OldWaveFile.cs").unlink()
+        proc = self.run_tool()
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("docs/features/wave.md:2: Main/OldWaveFile.cs", proc.stdout)
+
+    def test_a_new_path_that_ends_with_the_old_path_is_not_a_hit(self):
+        (self.repo / "Native/Main").mkdir(parents=True)
+        self.git("mv", "Main/OldWaveFile.cs", "Native/Main/OldWaveFile.cs")
+        self.write("docs/features/wave.md", "`WaveScheduler` calls `CountWaveRows`.\nSee Native/Main/OldWaveFile.cs.\n")
+        proc = self.run_tool()
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_the_old_path_beside_a_longer_new_path_on_one_line_is_still_a_hit(self):
+        (self.repo / "Native/Main").mkdir(parents=True)
+        self.git("mv", "Main/OldWaveFile.cs", "Native/Main/OldWaveFile.cs")
+        self.write("docs/features/wave.md", "`WaveScheduler` calls `CountWaveRows`.\n"
+                                            "Native/Main/OldWaveFile.cs replaces [the old one](../../Main/OldWaveFile.cs).\n")
+        proc = self.run_tool()
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("docs/features/wave.md:2: Main/OldWaveFile.cs", proc.stdout)
+
+    def test_a_fact_in_a_living_doc_is_printed_and_does_not_fail(self):
+        self.write("docs/features/wave.md", "The cap is 42 waves.\n")
+        proc = self.run_tool("--fact", "42 waves")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("docs/features/wave.md:1: [living]", proc.stdout)
+        self.assertIn("42 waves", proc.stdout)
+        self.assertIn("person to judge", proc.stdout)
+
+    def test_a_fact_in_a_lesson_is_tagged_lesson_and_does_not_fail(self):
+        self.write("docs/reviews/lessons/wave.md", "### Wave cap\n- **Prevent:** cap stays at 42 waves.\n")
+        proc = self.run_tool("--fact", "42 waves")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("docs/reviews/lessons/wave.md:2: [lesson]", proc.stdout)
+
+    def test_the_summary_counts_the_fact_lines(self):
+        self.write("docs/features/wave.md", "The cap is 42 waves.\nAgain: 42 waves.\n")
+        proc = self.run_tool("--fact", "42 waves")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("2 fact lines for 1 value", proc.stdout)
+
+    def test_a_dated_line_holding_the_fact_is_left_out(self):
+        self.write("docs/features/wave.md", "- 2026-01-01: old cap was 42 waves.\n")
+        proc = self.run_tool("--fact", "42 waves")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotIn("docs/features/wave.md:1:", proc.stdout)
+
+    def test_a_fact_matches_case_insensitively(self):
+        self.write("docs/features/wave.md", "The cap is FortyTwoWaves.\n")
+        proc = self.run_tool("--fact", "fortytwowaves")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("docs/features/wave.md:1: [living]", proc.stdout)
+
+    def test_a_different_number_form_is_not_a_hit(self):
+        self.write("docs/features/wave.md", "The cap is 1,000 rows.\n")
+        proc = self.run_tool("--fact", "1000")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotIn("docs/features/wave.md:1:", proc.stdout)
+
+    def test_a_number_fact_does_not_match_inside_a_longer_number(self):
+        self.write("docs/features/wave.md", "The cap is 150 rows, set in 2015.\nThe cap is 15 rows.\n")
+        proc = self.run_tool("--fact", "15")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("docs/features/wave.md:2: [living]", proc.stdout)
+        self.assertNotIn("docs/features/wave.md:1:", proc.stdout)
+
+    def test_fact_lines_are_capped_with_a_count_of_the_rest(self):
+        self.write("docs/features/wave.md", "".join("Row %d: the cap is 42 waves.\n" % i for i in range(sn.FACT_MAX + 7)))
+        proc = self.run_tool("--fact", "42 waves")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(proc.stdout.count("[living]"), sn.FACT_MAX, proc.stdout)
+        self.assertIn("7 more lines hold '42 waves'", proc.stdout)
+
+    def test_a_long_fact_line_prints_an_excerpt_around_the_value(self):
+        self.write("docs/features/wave.md", "x" * 900 + " the cap is 42 waves " + "y" * 900 + "\n")
+        proc = self.run_tool("--fact", "42 waves")
+        self.assertIn("42 waves", proc.stdout)
+        self.assertLess(len(proc.stdout), 900, proc.stdout)
+
+    def test_a_fact_line_the_console_code_page_cannot_show_still_prints(self):
+        self.write("docs/features/wave.md", "The cap \u2192 42 waves.\n")
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+        proc = subprocess.run([sys.executable, "-B", str(TOOL), "--base", "HEAD", "--fact", "42 waves"], cwd=self.repo,
+                              env=env, capture_output=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("42 waves", proc.stdout.decode("utf-8", "replace"))
+
+    def test_removed_names_still_exit_1_when_a_fact_is_also_given(self):
+        self.rename_member()
+        self.write("docs/features/other.md", "The cap is 42 waves.\n")
+        proc = self.run_tool("--fact", "42 waves")
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("docs/features/wave.md:1: CountWaveRows", proc.stdout)
+        self.assertIn("docs/features/other.md:1: [living]", proc.stdout)
+        self.assertLess(
+            proc.stdout.index("docs/features/wave.md:1: CountWaveRows"),
+            proc.stdout.index("docs/features/other.md:1: [living]"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

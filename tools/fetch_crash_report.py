@@ -21,10 +21,13 @@ at --max-gb, and the triage tool runs from this repo with the dump path as an ar
 Usage:
   python tools/fetch_crash_report.py CR-7KQ2M
   python tools/fetch_crash_report.py CR-7KQ2M --full --out E:/Temp/player-crashes
-Exit: 0 done, 1 the server refused or has no such report, 2 bad input or no access, 3 crash.
+  python tools/fetch_crash_report.py CR-7KQ2M --done "Fixed in abc1234 (#1800)"
+  python tools/fetch_crash_report.py CR-7KQ2M --done "Fixed in abc1234 (#1800)" --apply
+Exit: 0 done, 1 the server refused, has no such report, or a --done step failed, 2 bad input or no access, 3 crash.
 """
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -46,6 +49,13 @@ USER_AGENT = "taom-fetch-crash-report"
 CHUNK = 1024 * 1024
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\x9b]")
 TRIAGE_EXIT = re.compile(r"(?m)^\[triage exit (-?\d+)\]\s*\Z")
+REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+MAX_JSON_BODY = 64 * 1024
+MAX_NOTE_LEN = 2000
+ISSUE_LIMIT = 100
+# The second paragraph of every cleanup comment. Its first words mark the comment, so a second run sees it.
+DELETED_LINE = "Cleanup of {code}: its report files are deleted from the report server."
+GONE_LINE = "Cleanup of {code}: the report server has no copy of it left."
 
 
 class NoAccess(Exception):
@@ -75,6 +85,44 @@ def default_gh_token():
         return None
     token = done.stdout.strip()
     return token if done.returncode == 0 and token else None
+
+
+def parse_repo(value):
+    """A valid owner/name GitHub repository, or None."""
+    if not isinstance(value, str) or not REPO.fullmatch(value):
+        return None
+    owner, name = value.split("/", 1)
+    # Reject dot segments and leading hyphens that gh would treat as flags.
+    if owner in (".", "..") or name in (".", "..") or owner.startswith("-"):
+        return None
+    return value
+
+
+def _check_note(note):
+    """Returns the stripped note, or None when empty or over MAX_NOTE_LEN characters."""
+    if not isinstance(note, str) or len(note) > MAX_NOTE_LEN:
+        return None
+    cleaned = note.strip()
+    return cleaned if cleaned else None
+
+
+def default_gh_run(args):
+    """Runs the GitHub CLI with an argument list (without 'gh'). Returns (returncode, stdout, stderr)."""
+    gh = shutil.which("gh")
+    if not gh:
+        return 1, "", "gh CLI not found on PATH"
+    try:
+        done = subprocess.run(
+            [gh, *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 1, "", str(error)
+    return done.returncode, done.stdout or "", done.stderr or ""
 
 
 def _check_header_value(value, source):
@@ -150,6 +198,49 @@ def download(url, headers, target, opener=None):
     except BaseException:
         part.unlink(missing_ok=True)
         raise
+
+
+def _read_bounded(stream, limit):
+    chunks = []
+    remaining = limit
+    while remaining > 0:
+        chunk = stream.read(remaining)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
+def _parse_json_body(raw):
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def delete_request(url, headers, opener=None):
+    """Sends HTTP DELETE and returns (status, parsed_json_or_None), reading at most 64 KiB of the body."""
+    if opener is None:
+        opener = DEFAULT_OPENER
+    request = urllib.request.Request(url, headers={**headers, "User-Agent": USER_AGENT}, method="DELETE")
+    try:
+        with opener(request, timeout=60) as response:
+            status = getattr(response, "status", 200)
+            body = _parse_json_body(_read_bounded(response, MAX_JSON_BODY))
+        return status, body
+    except urllib.error.HTTPError as error:
+        if error.fp is not None:
+            with error:
+                try:
+                    raw = _read_bounded(error, MAX_JSON_BODY)
+                except OSError:
+                    raw = b""
+                return error.code, _parse_json_body(raw)
+        return error.code, None
 
 
 def _member_target(out_dir, name):
@@ -291,6 +382,10 @@ def run(code, out, base, headers, opener, full, triage, native_dll, say, max_tot
     status = download(f"{base}/crash/{code}", headers, zip_path, opener)
     if status != 200:
         say(f"{code}: the server answered {status} (401: no access; 404: unknown, expired, or this login may not read it)")
+        try:
+            folder.rmdir()  # only when empty: a fetch that found nothing leaves no folder behind
+        except OSError:
+            pass
         return 1
     extracted = safe_extract(zip_path, folder, max_total)
     if not extracted.skipped:
@@ -342,18 +437,282 @@ def run(code, out, base, headers, opener, full, triage, native_dll, say, max_tot
     return 0
 
 
+def _is_link_or_junction(path):
+    if os.path.islink(path):
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    return bool(is_junction and is_junction())
+
+
+def _folder_stats(folder):
+    files = 0
+    total_bytes = 0
+    for dirpath, dirnames, filenames in os.walk(folder, followlinks=False):
+        # os.walk goes into a junction (it is no symlink); rmtree removes only the link, so count only that.
+        dirnames[:] = [name for name in dirnames if not _is_link_or_junction(Path(dirpath, name))]
+        for name in filenames:
+            files += 1
+            try:
+                total_bytes += os.lstat(os.path.join(dirpath, name)).st_size
+            except OSError:
+                pass
+    return files, total_bytes
+
+
+def _format_size(num_bytes):
+    size = float(num_bytes)
+    for unit in ("B", "KiB", "MiB", "GiB"):
+        if size < 1024 or unit == "GiB":
+            return f"{int(size)} B" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size:.1f} GiB"
+
+
+def _local_folder_state(out, code):
+    """Returns (state, folder, detail) where state is 'missing', 'refuse', or 'ok'."""
+    out_dir = Path(out)
+    folder = out_dir / code
+    if _is_link_or_junction(folder):
+        return "refuse", folder, "symlink or junction"
+    if not folder.exists():
+        return "missing", folder, ""
+    if not folder.is_dir():
+        return "refuse", folder, "not a directory"
+    if folder.resolve().parent != out_dir.resolve():
+        return "refuse", folder, f"resolves outside {out_dir.resolve()}"
+    return "ok", folder, ""
+
+
+def _delete_local_folder(out, code, say):
+    state, folder, reason = _local_folder_state(out, code)
+    if state == "missing":
+        say(f"local: {folder} does not exist")
+        return True
+    if state == "refuse":
+        say(f"local: refused to delete {folder} ({reason})")
+        return False
+    file_count, total_bytes = _folder_stats(folder)
+    try:
+        shutil.rmtree(folder)
+    except OSError as error:
+        say(f"local: failed to delete {folder}: {error}")
+        return False
+    say(f"deleted {folder} ({file_count} files, {_format_size(total_bytes)})")
+    return True
+
+
+def _has_cleanup_comment(code, number, target_repo, gh_run, say):
+    """True or False when the issue's comments were read, None when gh failed."""
+    rc, stdout, stderr = gh_run(["issue", "view", str(number), "-R", target_repo, "--json", "comments"])
+    if rc != 0:
+        detail = _clean_text((stderr or stdout).strip())
+        say(f"issue: gh issue view failed on {target_repo}#{number} (exit {rc}): {detail}")
+        return None
+    try:
+        comments = json.loads(stdout).get("comments")
+    except (ValueError, AttributeError):
+        comments = None
+    if not isinstance(comments, list):
+        say(f"issue: unexpected JSON from gh issue view on {target_repo}#{number}")
+        return None
+    marker = f"Cleanup of {code}:"
+    return any(isinstance(c, dict) and marker in str(c.get("body", "")) for c in comments)
+
+
+def _update_issues(code, target_repo, comment, not_planned, gh_run, say):
+    if not target_repo:
+        say("no repository known: close the issue by hand, or run again with --repo OWNER/NAME")
+        return False
+    rc, stdout, stderr = gh_run([
+        "issue", "list", "-R", target_repo, "--state", "open",
+        "--search", f'"{code}" in:title,body,comments',
+        "--json", "number,title", "--limit", str(ISSUE_LIMIT),
+    ])
+    if rc != 0:
+        detail = _clean_text((stderr or stdout).strip())
+        say(f"issue: gh issue list on {target_repo} failed (exit {rc}): {detail}")
+        return False
+    try:
+        issues = json.loads(stdout)
+    except ValueError as error:
+        say(f"issue: unparsable JSON from gh issue list: {error}")
+        return False
+    if not isinstance(issues, list):
+        say("issue: unexpected JSON from gh issue list (expected a list)")
+        return False
+    if not issues:
+        say(f"issue: no open issue in {target_repo} names {code}")
+        return True
+    if len(issues) >= ISSUE_LIMIT:
+        say(f"issue: {ISSUE_LIMIT} or more open issues in {target_repo} name {code}; nothing changed, handle them by hand")
+        return False
+    reason = "not planned" if not_planned else "completed"
+    suffix = f"[{code}]"
+    all_ok = True
+    closed = commented = already = 0
+    for item in issues:
+        if not isinstance(item, dict):
+            say("issue: unexpected item in gh issue list output")
+            all_ok = False
+            continue
+        number = item.get("number")
+        title = item.get("title")
+        if isinstance(number, bool) or not isinstance(number, int) or number <= 0 or not isinstance(title, str):
+            say("issue: invalid issue entry in gh issue list output")
+            all_ok = False
+            continue
+        closing = title.strip().endswith(suffix)
+        if closing:
+            cmd = ["issue", "close", str(number), "-R", target_repo, "--reason", reason, "--comment", comment]
+            action = f"closed {target_repo}#{number} ({reason})"
+        else:
+            done_before = _has_cleanup_comment(code, number, target_repo, gh_run, say)
+            if done_before is None:
+                all_ok = False
+                continue
+            if done_before:
+                say(f"issue: {target_repo}#{number} has the cleanup comment already")
+                already += 1
+                continue
+            cmd = ["issue", "comment", str(number), "-R", target_repo, "--body", comment]
+            action = f"commented on {target_repo}#{number}"
+        step_rc, step_out, step_err = gh_run(cmd)
+        if step_rc != 0:
+            detail = _clean_text((step_err or step_out).strip())
+            say(f"issue: failed on {target_repo}#{number} (exit {step_rc}): {detail}")
+            all_ok = False
+        else:
+            say(f"issue: {action}")
+            if closing:
+                closed += 1
+            else:
+                commented += 1
+    say(f"issue: closed {closed}, commented {commented}, already commented {already}")
+    return all_ok
+
+
+def _is_delete_answer(body, code):
+    """True when a 200 body is the report server's answer to deleting this code's report."""
+    if not isinstance(body, dict) or body.get("ok") is not True or body.get("code") != code:
+        return False
+    deleted = body.get("deleted")
+    return isinstance(deleted, dict) and deleted.get("report") is True
+
+
+def run_done(code, out, base, headers, opener, note, apply, not_planned, repo, gh_run, say):
+    """Cleans up a resolved crash report: server copy, GitHub issue(s), and local folder. Returns the exit code."""
+    cleaned_note = _check_note(note)
+    if cleaned_note is None:
+        say(f"note must be non-empty and at most {MAX_NOTE_LEN} characters")
+        return 2
+    cli_repo = parse_repo(repo)
+    if repo is not None and cli_repo is None:
+        say(f"invalid --repo {repo!r}: expected OWNER/NAME")
+        return 2
+    if not apply:
+        reason = "not planned" if not_planned else "completed"
+        say(f"1. server: DELETE {base}/crash/{code}")
+        repo_hint = f"the server's repo, else {cli_repo}" if cli_repo else "the server's repo"
+        say(f"2. issue: search open issues in {repo_hint} for {code}, close [{code}] as {reason}, comment on others")
+        state, folder, detail = _local_folder_state(out, code)
+        if state == "missing":
+            say(f"3. local: {folder} does not exist")
+        elif state == "refuse":
+            say(f"3. local: would refuse to delete {folder} ({detail})")
+        else:
+            file_count, total_bytes = _folder_stats(folder)
+            say(f"3. local: delete {folder} ({file_count} files, {_format_size(total_bytes)})")
+        say("dry run: nothing changed; add --apply to do it")
+        return 0
+
+    try:
+        status, body = delete_request(f"{base}/crash/{code}", headers, opener)
+    except (OSError, http.client.HTTPException) as error:
+        say(f"server: {code}: network error: {type(error).__name__}: {error}; the server may have deleted it, "
+            "so run the same line again")
+        return 1
+
+    if status == 200:
+        if not _is_delete_answer(body, code):
+            say(f"server: {code}: unexpected answer to DELETE (HTTP 200 without a deleted report); "
+                "stopped before issue and local cleanup")
+            return 1
+        if body["deleted"].get("dump") is True:
+            say(f"server: deleted report and full dump for {code}")
+        else:
+            say(f"server: deleted report for {code}")
+        server_repo = parse_repo(body.get("repo"))
+        say(f"server: the report's issues are in {server_repo}" if server_repo else "server: the answer names no repository")
+        if server_repo and cli_repo and server_repo.lower() != cli_repo.lower():
+            say(f"server: using repository {server_repo} from server instead of --repo {cli_repo}")
+        target_repo = server_repo or cli_repo
+        server_line = DELETED_LINE
+    elif status == 404 and cli_repo:
+        say(f"server: no copy of {code} (HTTP 404); --repo says it is gone, so the issue and local steps run")
+        target_repo = cli_repo
+        server_line = GONE_LINE
+    elif status == 404:
+        say(f"server: {code}: HTTP 404: no copy these credentials may delete (deleted before, expired, or this login "
+            "may not read it); stopped before issue and local cleanup")
+        say("if an earlier run printed 'server: deleted', or the report is older than 30 days, run again with "
+            "--repo OWNER/NAME (the repository that run printed)")
+        return 1
+    else:
+        hints = {
+            400: "malformed code",
+            401: "no or wrong access",
+            503: "not configured or try again",
+        }
+        hint = hints.get(status, "server error")
+        say(f"server: {code}: HTTP {status} ({hint}); stopped before issue and local cleanup")
+        return 1
+
+    comment = f"{cleaned_note}\n\n{server_line.format(code=code)}"
+    issue_ok = _update_issues(code, target_repo, comment, not_planned, gh_run, say)
+    local_ok = _delete_local_folder(out, code, say)
+    return 0 if (issue_ok and local_ok) else 1
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("code", help="the report code the player posted, for example CR-7KQ2M")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="the parent folder (default %(default)s)")
-    parser.add_argument("--full", action="store_true", help="also download the full dump when the player sent it")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--full", action="store_true", help="also download the full dump when the player sent it")
+    mode.add_argument("--done", metavar="NOTE",
+                      help="clean up a resolved report (server, GitHub issue, local folder); dry run unless --apply")
+    parser.add_argument("--apply", action="store_true",
+                        help="with --done, perform the server delete, GitHub update and local removal")
+    parser.add_argument("--not-planned", action="store_true",
+                        help="with --done, close matching GitHub issues as not planned instead of completed")
+    parser.add_argument("--repo", metavar="OWNER/NAME",
+                        help="with --done, fallback GitHub repository when the server has no copy")
     parser.add_argument("--base", default=BASE, help=argparse.SUPPRESS)
     parser.add_argument("--max-gb", type=float, default=4.0, help="skip entries over this many GB per zip (default 4)")
     args = parser.parse_args(argv)
+    if args.done is None and (args.apply or args.not_planned or args.repo is not None):
+        parser.error("--apply, --not-planned and --repo require --done")
     code = parse_code(args.code)
     if code is None:
         print(f"not a report code: {args.code!r} (CR- and five letters or digits)", file=sys.stderr)
         return 2
+    if args.done is not None:
+        if _check_note(args.done) is None:
+            print(f"note must be non-empty and at most {MAX_NOTE_LEN} characters", file=sys.stderr)
+            return 2
+        if args.repo is not None and parse_repo(args.repo) is None:
+            print(f"invalid --repo {args.repo!r}: expected OWNER/NAME", file=sys.stderr)
+            return 2
+        if args.apply:
+            try:
+                headers = access_headers(os.environ)
+            except NoAccess as error:
+                print(str(error), file=sys.stderr)
+                return 2
+        else:
+            headers = {}
+        return run_done(code, args.out, args.base, headers, DEFAULT_OPENER, args.done, args.apply,
+                        args.not_planned, args.repo, default_gh_run, print)
     try:
         headers = access_headers(os.environ)
     except NoAccess as error:

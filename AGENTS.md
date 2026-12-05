@@ -78,5 +78,5 @@ More non-deploying checks: [.ai/verification.md](.ai/verification.md).
 - The commit body is the changelog entry: write it for a reader of the release note. `/release`
   generates `CHANGELOG.md` from commits; never edit it by hand.
 - Durable knowledge lives in the repo, where ADR-011 routes it, never only in one client's private memory.
-- The completion sequence and issue templates:
-  [completion-workflow.md](docs/ai-includes/completion-workflow.md).
+- Knowledge steps, the completion sequence and issue templates:
+  [completion-workflow.md](docs/ai-includes/completion-workflow.md#knowledge).
