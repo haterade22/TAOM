@@ -246,8 +246,8 @@ long words in other languages) and whether the feed line reads well beside the d
    colours on a dark track, with the centre, rims, leaf and ammo capsule unchanged. Pick Default:
    the stone rings come back as in step 1.
 8. The effect bar, the company marks and the crosshair plate, without a person at the keys:
-   `python tools/run_command_trial.py --steps roles_show` fights one battle with the hero in the
-   line and saves six pictures ([the show step](troop-roles.md#the-thousand-soldier-steps-frame-time)).
+   `python tools/run_command_trial.py --steps roles_show` fights one battle with the hero charging
+   alone and saves six pictures ([the show step](troop-roles.md#the-thousand-soldier-steps-frame-time)).
    The step line says what he held. Whether the pictures look right is seen by a person only.
 9. The feed line and the target's effects (#1746): in a custom battle, play a character of the orc, goblin or pale Uruk race.
    His race's row in `troop_roles.json` gives his melee hits Demoralised and his missiles Poison (`TroopRoleResolver.ResolveHero`

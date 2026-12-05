@@ -49,6 +49,17 @@ internal sealed partial class CommandTrialHost
             return;
 
         var formations = team.FormationsIncludingEmpty.ToList();
+        var lone = ShowTrialRules.LoneFormation(formations.Select(f => ((int)f.FormationIndex, f.CountOfUnits)).ToList(), (int)FormationClass.NumberOfRegularFormations);
+        if (lone >= 0)
+        {
+            NoteWrite("CommandTrialHost.ShowEnsureHeroFootFormation");
+            var alone = formations[lone];
+            hero.Formation = alone;
+            alone.SetControlledByAI(false);
+            alone.SetMovementOrder(MovementOrder.MovementOrderCharge);
+            return;
+        }
+
         var best = ShowTrialRules.LargestFootFormation(
             formations.Select(f => ((int)f.FormationIndex, f.CountOfUnits > 0 ? f.GetCountOfUnitsBelongingToPhysicalClass(FormationClass.Infantry, false) : 0)).ToList(),
             (int)FormationClass.NumberOfRegularFormations);
