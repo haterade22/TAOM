@@ -215,6 +215,7 @@ public class ShockResistHooksTests
         public bool CanRebuild(Agent mount) => true;
         public void RebuildSpeed(Agent mount) { }
         public void CountUse(Agent attacker, EffectMark mark) { }
+        public void EffectStarted(Agent attacker, EffectMark mark) { }
     }
 
     [TestMethod]

@@ -69,7 +69,9 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
 
     float IRoleEffectWorld<Agent>.PoisonPercentOf(Agent agent) => _runtime.ProfileOf(agent.Character).Traits.PoisonPercent;
 
-    float IRoleEffectWorld<Agent>.MoraleOf(Agent agent)
+    float IRoleEffectWorld<Agent>.MoraleOf(Agent agent) => MoraleOf(agent);
+
+    internal static float MoraleOf(Agent agent)
     {
         if (TroopRoleHooks.IsFearless(agent))
             return -1f;
@@ -114,6 +116,12 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
     void IRoleEffectWorld<Agent>.RebuildSpeed(Agent mount) => mount.UpdateAgentProperties();
 
     void IRoleEffectWorld<Agent>.CountUse(Agent attacker, EffectMark mark) => _runtime.CountUse(attacker, mark);
+
+    void IRoleEffectWorld<Agent>.EffectStarted(Agent attacker, EffectMark mark)
+    {
+        if (attacker.IsMainAgent)
+            _runtime.EffectFeed.Started(mark);
+    }
 
     private static bool Present(Agent mount) => AgentSlotIdentity.IsCurrentOccupant(mount) && mount.IsActive();
 }

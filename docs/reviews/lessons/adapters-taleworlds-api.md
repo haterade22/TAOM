@@ -539,7 +539,9 @@ When documenting an engine hazard, each type/method/field name is a separate ass
 `MovementOrder.MovementOrderStop` is `MovementStateEnum.StandGround` (`MovementOrder.cs:143-144`, v1.4.8), and for StandGround `Formation.GetOrderPositionOfUnit` returns `unit.GetWorldPosition()` (`Formation.cs:1262`): each rider's target is its own position, and the arrangement slots that `SetPositioning` just laid out are never consulted. A `Move` is `Hold`, whose per-unit target is the arrangement slot (`Formation.cs:1258-1259`), and `MovementOrder.OnApply(Move)` calls `SetPositioning(position)` with the position only, so a preceding `SetPositioning(position, direction, spacing)` keeps its direction and spacing. SmartCavalryAI v1 issued `SetPositioning` then Stop to "form a line" and its reform; riders froze in place both times, which players reported as "cav stop in the middle of the enemy".
 - **Why missed:** "Stop" reads as "hold the formation here", and the order name was taken as its semantics. Nobody opened `GetOrderPositionOfUnit`'s switch on `MovementState`, and the adapter test surface (a mock) could not show that the line never formed.
 - **Prevent:** before issuing any `MovementOrder` to shape or place a formation, read `MovementOrder.MovementState` for that order and the matching branch of `Formation.GetOrderPositionOfUnit`; the branch tells you where each unit will actually go. To read where the engine is driving a unit under a Hold order, prefer `Formation.Arrangement.GetWorldPositionOfUnitOrDefault(unit)` over the public `GetOrderPositionOfUnit`, which is prefixed by MixedFormations' Patch30, routes detached units to their detachment frame, and falls back to the unit's own position (distance zero) when the slot is off the navmesh.
-- **Source:** docs/reviews/rca-smart-cavalry-2026-09-13.md, #586.
+- **Source:** docs/reviews/rca-smart-cavalry-2026-09-13.md, #586. Repeated in the command trial's duel wall (Shield Wall, then a stop):
+  docs/reviews/rca-duel-wall-2026-12-04.md. Since then `FormationStopOrderGateTests` fails on a stop order beside an arrangement or a
+  positioning call in one block.
 
 ### A deleted Agent is a live handle to whoever inherits its index: never key mission state on Agent.Index
 `Agent.State`, `IsActive()`, `IsFadingOut()`, `Position`, `MovementVelocity`, `ActionSet` and `SetActionChannel` all go through native pointers captured in the constructor (`Agent.cs:1529-1533,1566-1571`, v1.4.8); `Mission.OnAgentDeleted` (`Mission.cs:2972-2985`) sets `Deleted`, nulls `Team` and drops the object from `_allAgents`, then the engine hands the index to the next agent it builds. From that point the dead managed object reads and writes the new occupant while `Monster`, `Name`, `Character` and `Team` describe the old one. `MissionAdapterFactory` cached adapters by index, so a reinforcement horse in a dead warg's slot was served the warg's adapter, `IsWarg()` said yes, a warg tree went onto the horse, and the engine logged `as_horse does not contain act_warg_attack_running` in the second a player's game froze (#592). When a live warg inherits a dead agent's slot the aliasing is invisible, because the pointers hit the right slot; that is why the feature looked correct for five months and why the June "IsHuman/IsMount inverted off the freed native struct" crash was filed as teardown timing.
@@ -787,6 +789,17 @@ failing test, and the recompute's absence was not even logged.
 - **Prevent:** a rule an author needs while writing a file type goes in that type's path rule (now `adapters.md` item 5),
   and an outside drafting packet copies the path rules for every path it will write.
 - **Source:** `docs/reviews/rca-character-alert-2026-12-02.md` finding 1.
+
+### A rule that review catches every time still repeats until a test holds it (#1746, 2026-12-04)
+`EffectFeedAdapter` bound `MissionGauntletKillNotificationSingleplayerUIHandler._dataSource` by name with no binding-gate
+rows: the third time, after #646 and after #1685 put the rule into `adapters.md`. Lens 2 and both Gemini runs caught it in
+review, as they did in #1685, but only after the adapter was written.
+- **Why missed:** the rule reaches the author as one line of text in a path rule, and nothing fails when the author misses it.
+- **Prevent:** `ReflectionSiteBindingTests.EveryAdapterLookupByLiteralName_HasADataRow` fails an adapter or access file that
+  reaches a member by a literal name on a `typeof` type with no DataRow that names the member and the file. Its first run found
+  three older sites in `RemoteFiefSettlementSwapper` and `StaleCharacterAdapter`, now with rows. Its limit: a lookup on a
+  variable's type, and a lookup outside adapter and access files, are not scanned.
+- **Source:** `docs/reviews/rca-effect-hud-2026-12-04.md` finding 1.
 ### Fetch an engine NativeObject wrapper once per tick, and range-gate before fetching it (plan 015, 2026-09-24)
 `MBAgentVisuals.GetSkeleton()` returns a new managed `Skeleton` on every call (v1.5.3 `ScriptingInterfaceOfIMBAgentVisuals.cs:776-786`): a native ref-count increase, a process-wide lock, a `NativeObjectKeeper` and a `GCHandle` (`NativeObject.cs:32-43`), then a finalizer that calls native again (`:45-51`). `BoneCheck` fetched the attacker's skeleton twice per tick and every captured target's before testing the 4.5 m gate. Other `NativeObject` getters built through the scripting interface behave the same.
 - **Why missed:** a getter reads as a field read, and an adapter that passes straight through (`AgentVisualsAdapter.GetSkeleton`) hides the allocation.

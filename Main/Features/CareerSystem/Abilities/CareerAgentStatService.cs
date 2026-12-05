@@ -31,6 +31,7 @@ public class CareerAgentStatService : ICareerAgentStatService
     // below, one entry per hit combination per mission.
     private readonly Dictionary<string, string> _lastStatLog = new Dictionary<string, string>();
     private readonly Dictionary<string, string> _lastMountLog = new Dictionary<string, string>();
+    private readonly HashSet<string> _piercedLogged = new HashSet<string>();
     // A hero's stat update can arrive on the AI thread (a formation order writes Defensiveness)
     // while a spawn runs on the main thread; the dedupe state takes a lock like the buff tracker.
     private readonly object _logGate = new object();
@@ -121,6 +122,7 @@ public class CareerAgentStatService : ICareerAgentStatService
         {
             _lastStatLog.Clear();
             _lastMountLog.Clear();
+            _piercedLogged.Clear();
             if ((_hitTallies.Count > 0 || _counterTallies.Count > 0) && _logger != null) summary = SummaryLines();
             _hitTallies.Clear();
             _counterTallies.Clear();
@@ -210,7 +212,7 @@ public class CareerAgentStatService : ICareerAgentStatService
     {
         var names = reduction
             ? new[] { "Resistance", "self buff reduction", "TroopResistance", "ally buff reduction" }
-            : new[] { "ArmorPenetration", "Damage", "TroopDamage" };
+            : new[] { "Damage", "TroopDamage" };
         var parts = new List<string>(names.Length);
         for (int i = 0; i < names.Length; i++)
             if ((terms & (1 << i)) != 0) parts.Add(names[i]);
@@ -255,10 +257,9 @@ public class CareerAgentStatService : ICareerAgentStatService
         }
     }
 
-    private static string AmpTerms(float armorPen, float damage, float troopDamage)
+    private static string AmpTerms(float damage, float troopDamage)
     {
         string? terms = null;
-        if (armorPen != 0f) terms += " ArmorPenetration " + Pct(armorPen);
         if (damage != 0f) terms += " Damage " + Pct(damage);
         if (troopDamage != 0f) terms += " TroopDamage " + Pct(troopDamage);
         return terms!.TrimStart();
@@ -366,13 +367,10 @@ public class CareerAgentStatService : ICareerAgentStatService
     public float CalculateDamageAmplification(string? attackerHeroId, string? attackerTroopLeaderHeroId, TroopClassMask attackerTroopClass, AttackTypeMask hitMask, float baseResult)
     {
         var result = baseResult;
-        float armorPen = 0f, damage = 0f, troopDamage = 0f;
+        float damage = 0f, troopDamage = 0f;
 
         if (!string.IsNullOrEmpty(attackerHeroId))
         {
-            armorPen = _passives.GetPassiveMagnitude(attackerHeroId!, PassiveEffectType.ArmorPenetration);
-            if (armorPen != 0f) result *= (1f + armorPen);
-
             // Damage is attack-type-specific (a melee or ranged pip), so it applies here on the hit
             // path (gated by hitMask) rather than as a flat DamageMultiplierBonus.
             damage = _passives.GetMaskedMagnitude(attackerHeroId!, PassiveEffectType.Damage, hitMask);
@@ -397,16 +395,41 @@ public class CareerAgentStatService : ICareerAgentStatService
 
         // #613: the per-hit evidence, on the async DEBUG lane, once per battle for each subject, hit mask and set of
         // terms; a combination already logged formats nothing and is only counted, for the mission-end summary.
-        int terms = (armorPen != 0f ? 1 : 0) | (damage != 0f ? 2 : 0) | (troopDamage != 0f ? 4 : 0);
+        int terms = (damage != 0f ? 1 : 0) | (troopDamage != 0f ? 2 : 0);
         if (terms != 0 && _logger != null)
         {
             var subject = attackerHeroId ?? attackerTroopLeaderHeroId;
-            float multiplier = (1f + armorPen) * (1f + damage) * (1f + troopDamage);   // an unset term is 0, so 1
+            float multiplier = (1f + damage) * (1f + troopDamage);   // an unset term is 0, so 1
             if (TallyHit(reduction: false, subject, attackerTroopClass, hitMask, terms, multiplier, baseResult, result))
-                _logger.LogDebug($"[CareerPerks] hit amp for '{subject}' [{hitMask}]{ClassPart(attackerTroopClass)}: {Num(baseResult)} -> {Num(result)} ({AmpTerms(armorPen, damage, troopDamage)})");
+                _logger.LogDebug($"[CareerPerks] hit amp for '{subject}' [{hitMask}]{ClassPart(attackerTroopClass)}: {Num(baseResult)} -> {Num(result)} ({AmpTerms(damage, troopDamage)})");
         }
 
         return result;
+    }
+
+    public float PierceArmor(string? attackerHeroId, float armor)
+    {
+        if (string.IsNullOrEmpty(attackerHeroId) || !(armor > 0f) || float.IsInfinity(armor)) return armor;
+        var share = _passives.GetPassiveMagnitude(attackerHeroId!, PassiveEffectType.ArmorPenetration);
+        if (!FiniteFloatValidator.IsFinite(share) || !(share > 0f)) return armor;
+        var pierced = armor * (1f - Math.Min(share, 1f));
+        if (FirstPierceThisMission(attackerHeroId!))
+        {
+            Outcomes.Pass(ArmorPierceCheckId, "", PierceDetail(share, armor, pierced));
+            _logger?.LogDebug($"[CareerPerks] armour pierce for '{attackerHeroId}': {Num(armor)} -> {Num(pierced)} (ArmorPenetration {Pct(share)})");
+        }
+        return pierced;
+    }
+
+    /// <summary>The [Check] id of the first armour pierce in the process (#1750, tools/ingame_checks/1750.toml).</summary>
+    public const string ArmorPierceCheckId = "taom.career.armor-pierce";
+
+    internal static string PierceDetail(float share, float armor, float pierced)
+        => FormattableString.Invariant($"share={share:0.###} armor={armor:0.#} pierced={pierced:0.#}");
+
+    private bool FirstPierceThisMission(string heroId)
+    {
+        lock (_logGate) return _piercedLogged.Add(heroId);
     }
 
     public float CalculateDamageReduction(string? victimHeroId, int? victimAgentIndex, string? troopLeaderHeroId, TroopClassMask victimTroopClass, AttackTypeMask hitMask, float baseResult)

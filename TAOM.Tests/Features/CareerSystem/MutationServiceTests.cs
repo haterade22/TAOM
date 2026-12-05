@@ -85,6 +85,31 @@ public class MutationServiceTests
         Assert.AreEqual(13f, result.Radius, 0.001f);
     }
 
+    // #1747: a keystone can raise the self heal by naming the property, like Radius.
+    [TestMethod]
+    public void MutateAbility_FlatSelfHealMutation_RaisesSelfHeal()
+    {
+        _dataService.SetCareer("hero1", "warboss");
+        _dataService.TryAddChoice("hero1", "choice1", 10);
+        _registry.GetCareer("warboss").Returns(new CareerDefinition(
+            "warboss", "", "", "", "rally_horde", 0, "wb_root",
+            new List<string>(), new List<string>()));
+        _registry.GetChoice("wb_root").Returns(new CareerChoiceDefinition(
+            "wb_root", "", ChoiceType.Passive, "", "", null, new List<MutationDefinition>()));
+        _registry.GetChoice("choice1").Returns(new CareerChoiceDefinition(
+            "choice1", "g1", ChoiceType.Keystone, "", "", null,
+            new List<MutationDefinition>
+            {
+                new MutationDefinition("rally_horde", "SelfHeal", "flat", OperationType.Add,
+                    new Dictionary<string, string> { ["value"] = "0.05" })
+            }));
+        var template = new AbilityTemplateData(TestTemplate) { SelfHeal = 0.15f };
+
+        var result = _service.MutateAbility(template, _hero, _dataService, _registry);
+
+        Assert.AreEqual(0.20f, result.SelfHeal, 0.001f);
+    }
+
     [TestMethod]
     public void MutateAbility_ResultOverflowsToInfinity_KeepsTheValueAndWarns()
     {

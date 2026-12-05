@@ -21,7 +21,7 @@ public static class CareerPerkConsumerMap
         {
             case PassiveEffectType.Damage: return "per hit, attacker: CalculateDamageAmplification by mask; [CareerPerks] hit lines (DEBUG)";
             case PassiveEffectType.Resistance: return "per hit, victim: CalculateDamageReduction by mask; [CareerPerks] hit lines (DEBUG)";
-            case PassiveEffectType.ArmorPenetration: return "per hit, attacker: CalculateDamageAmplification; [CareerPerks] hit lines (DEBUG)";
+            case PassiveEffectType.ArmorPenetration: return "per blow, attacker hero: PierceArmor lowers the armour the blow meets (TaomStrikeMagnitudeModel)";
             case PassiveEffectType.SwingSpeed: return "agent SwingSpeedMultiplier after base; [CareerPerks] stat lines + mission block";
             case PassiveEffectType.MovementSpeed: return "agent MaxSpeedMultiplier after base; [CareerPerks] stat lines + mission block";
             case PassiveEffectType.ShrugOff: return "DecideAgentShrugOffBlow for the hero victim";
@@ -36,7 +36,7 @@ public static class CareerPerkConsumerMap
             case PassiveEffectType.Health: return "TaomCharacterStatsModel.MaxHitpoints (flat); probe below";
             case PassiveEffectType.PartyMovementSpeed: return "TaomPartySpeedModel.CalculateFinalSpeed; probe below (Career line)";
             case PassiveEffectType.PartySpottingRange: return "TaomMapVisibilityModel.GetPartySpottingRange; probe below (Career line)";
-            case PassiveEffectType.StealthBonus: return "NOT WIRED (#614): the hook is the player spotting others";
+            case PassiveEffectType.StealthBonus: return "AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch: an enemy lord's score for hunting the hero's party, times (1 - stealth); [Check] taom.career.stealth-hunt once per process";
             case PassiveEffectType.PartySize: return "TaomPartySizeModel (flat); probe below (Career line)";
             case PassiveEffectType.CompanionLimit: return "TaomClanTierModel.GetCompanionLimit (flat); probe below";
             case PassiveEffectType.TroopMorale: return "TaomPartyMoraleModel; probe below (Career line)";

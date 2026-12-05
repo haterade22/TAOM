@@ -2045,6 +2045,17 @@ class DuelStepTests(unittest.TestCase):
                          ["duel=x,30,y,25,enemy", "duel=rohan_edoras_veteran_swordsman,30,gundabad_grunt,25,player", "duel=x,1,y,99,player"])
         self.assertEqual(arm[-2:], ["out=E:/out", "quit=1"])
 
+    def test_the_wall_order_of_a_is_written_and_a_charge_order_is_left_out_as_the_default(self):
+        arm = self.arm_with("--duel", "x,3,y,3,player,wall", "--duel", "x,3,y,3,enemy, Wall ", "--duel", "x,3,y,3,,wall", "--duel", "x,3,y,3,enemy,charge")
+        self.assertEqual([line for line in arm if line.startswith("duel")],
+                         ["duel=x,3,y,3,player,wall", "duel=x,3,y,3,enemy,wall", "duel=x,3,y,3,player,wall", "duel=x,3,y,3,enemy"])
+
+    def test_the_side_and_the_order_are_read_in_any_case_and_an_empty_order_is_charge(self):
+        arm = self.arm_with("--duel", "x,3,y,3,ENEMY", "--duel", "x,3,y,3, Player ,wall", "--duel", "x,3,y,3,enemy,CHARGE",
+                            "--duel", "x,3,y,3,player,", "--duel", "x,3,y,3,,")
+        self.assertEqual([line for line in arm if line.startswith("duel")],
+                         ["duel=x,3,y,3,enemy", "duel=x,3,y,3,player,wall", "duel=x,3,y,3,enemy", "duel=x,3,y,3,player", "duel=x,3,y,3,player"])
+
     def test_the_same_battle_twice_is_two_battles(self):
         self.assertEqual(self.arm_with("--duel", "x,3,y,3", "--duel", "x,3,y,3").count("duel=x,3,y,3,player"), 2)
 
@@ -2082,7 +2093,9 @@ class DuelStepTests(unittest.TestCase):
                 self.assertIn("--fixed-step-ms", self.refused(["--steps", "roles_duel", *self.DUEL, f"--fixed-step-ms={bad}"]))
 
     def test_the_step_without_a_battle_is_refused(self):
-        self.assertIn("--duel", self.refused(["--steps", "roles_duel", "--dry-run"]))
+        message = self.refused(["--steps", "roles_duel", "--dry-run"])
+        self.assertIn("--duel", message)
+        self.assertIn("charge|wall", message)
 
     def test_duel_flags_without_the_step_are_refused(self):
         for flags in (self.DUEL, ["--fixed-step-ms", "16.7"], ["--no-draw"]):
@@ -2093,7 +2106,8 @@ class DuelStepTests(unittest.TestCase):
 
     def test_a_bad_battle_is_refused_naming_its_value(self):
         for bad, named in (("x,0,y,3", "'0'"), ("x,-1,y,3", "'-1'"), (f"x,3,y,{trial.MAX_DUEL_COUNT + 1}", "'100'"), ("x,2.5,y,3", "'2.5'"), ("x,3,y,z", "'z'"), ("two words,3,y,3", "'two words'"),
-                           ("x,3,a=b,3", "'a=b'"), (",3,y,3", "''"), ("x,3,y,3,left", "'left'"), ("x,3,y", "x,3,y"), ("x,3,y,3,player,9", "player,9"), ("x,\u0663,y,3", "count")):
+                           ("x,3,a=b,3", "'a=b'"), (",3,y,3", "''"), ("x,3,y,3,left", "'left'"), ("x,3,y", "x,3,y"), ("x,3,y,3,player,9", "'9'"),
+                           ("x,3,y,3,player,wall,9", "player,wall,9"), ("x,3,y,3,left,wall", "'left'"), ("x,\u0663,y,3", "count")):
             with self.subTest(bad=bad):
                 message = self.refused(["--steps", "roles_duel", "--duel", bad, "--dry-run"])
                 self.assertIn("--duel", message)
@@ -2107,6 +2121,10 @@ class DuelStepTests(unittest.TestCase):
         source = self.RULES_SOURCE.read_text(encoding="utf-8")
         for side in trial.DUEL_SIDES:
             self.assertIn(f'"{side}"', source)
+
+    def test_the_orders_are_the_games(self):
+        expected = 'order is "" or ' + " or ".join(f'"{order}"' for order in trial.DUEL_ORDERS)
+        self.assertIn(expected, self.RULES_SOURCE.read_text(encoding="utf-8"))
 
     def wall_limit(self, *argv, wall=None):
         seen = {}

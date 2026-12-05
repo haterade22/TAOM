@@ -9,6 +9,7 @@ A person merges it: no step here changes the trunk.
     python tools/review_refresh.py due                  is a refresh due, and why (exit 0 due, 1 not due, 2 cannot tell)
     python tools/review_refresh.py run                  run it when it is due (what the scheduled task calls)
     python tools/review_refresh.py run --now            run it now
+    python tools/review_refresh.py run --overrule REASON  go on past a verdict judged false, as a draft pull request
     python tools/review_refresh.py pack --out DIR       only write the evidence, for a session that does the rest by hand
     python tools/review_refresh.py replay [--lens F]    run the replay cases against the checklists in this checkout
     python tools/review_refresh.py status               the last run, its stage and its result
@@ -23,13 +24,16 @@ What the model may do. Readers get Read, Grep and Glob. The critic also runs the
 also gets Edit and Write in the branch's worktree. It edits the checklists as copies in a draft folder: a headless Claude run
 is refused each write under .claude/, because an AI must not change its own live rules. This file takes the draft back after
 its checks (only the paths the config allows, no test or gate silenced, the size limit kept) onto a branch, and a person merges
-it. The model has no git, push or web right, and no hook runs in its session. It does write code: the gates run what the editor
-wrote (tests, check scripts) in the worktree with this user's logins before a person reads it. A person reads every line of the
-pull request before the merge, and the gates are the only run of that code that this tool makes.
+it. The model has no git, push or web right, and no hook runs in its session. It does write code (tests, check scripts), and
+`gate_policy.untrusted` decides what happens to it: under `run` the gates run it in the worktree with this user's logins before
+a person reads it; under `draft` and `stop` no gate runs it, and the files that git ignores in the worktree are deleted before
+each gate, because no check of the change sees them. A person reads every line of the pull request before the merge.
 
 Exit codes of `run`: 0 done, or nothing to do; 1 stopped (the report says where, and the next scheduled run goes on from
-that stage, three attempts at most; a stop that is a verdict waits for a person and `run --now`; a configuration value that
-only the run reads stops it too); 2 the configuration, the machine or an escape file cannot be used before a run starts.
+that stage, three attempts at most; a stop that is a verdict waits for a person and `run --now` or `run --overrule REASON`;
+a configuration value that only the run reads stops it too); 2 the configuration, the machine or an escape file cannot be
+used before a run starts, or `--overrule` cannot apply (an empty reason, nothing waits, a wait from before this version,
+a checkout that is gone, or a verdict or run that changed while it waited for the lock).
 """
 
 import argparse
@@ -51,6 +55,11 @@ import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
+
 READ_TOOLS = ["Read", "Grep", "Glob"]
 DENIED = ["WebFetch", "WebSearch", "Agent", "Workflow", "NotebookEdit", "Skill"]
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -68,7 +77,8 @@ REPLAY_CLAIM = re.compile(r"(?mi)^[ \t>*_`#+-]*(?:\d+[.)][ \t>*_`]*)?replay(?:[ 
                           r"(?:[ \t]*\([^)\n]*\))?[*_`]*[ \t]*:.*$\n?")  # only these words: "Replay cases are thin: ..." stays
 DISPUTED_HEAD = re.compile(r"(?mi)^(#{1,6})[ \t]+[*_]*disputed\b.*$")
 PER_TREE = ("critic_findings", "critic_repaired", "critic_pass", "critic_pass_2", "draft_pr", "replay", "replay_answers",
-            "gates_red_edit", "gates_red_critic")
+            "gates_red_edit", "gates_red_critic", "dispute_overruled")
+VERDICT_KINDS = ("replay", "dispute", "critic")
 GATE_POLICY = {
     "stop": "The gates do not run on code that you write: a change outside the review files and markdown stops the run "
             "(gate_policy.untrusted = stop). Propose such a gate in the record instead of writing it.",
@@ -110,7 +120,13 @@ class Stop(Exception):
 
 class Verdict(Stop):
     """A stop that is a judgement on the change, not a failed step: another attempt would only ask a model again until one
-    answer lets the change through. It waits for a person, who reads it and starts `run --now`."""
+    answer lets the change through. It waits for a person, who reads it and starts `run --now` or `run --overrule REASON`."""
+
+    def __init__(self, message: str, kind: str):
+        if kind not in VERDICT_KINDS:
+            raise ValueError(f"unknown verdict kind: {kind!r}")
+        super().__init__(message)
+        self.kind = kind
 
 
 class Postponed(Exception):
@@ -192,11 +208,12 @@ class Machine:
             return None
         return {line.split('","')[0].strip('" ').rsplit("/", 1)[-1].lower() for line in out.splitlines() if line.strip()}
 
-    def notify(self, title, body):
-        """A Windows notification. The text goes in through the environment, never into the script."""
+    def notify(self, title, body) -> bool:
+        """A Windows notification; False when it was not shown. Elsewhere the printed line is the notice. The text goes in
+        through the environment, never into the script."""
         print(f"NOTICE: {title}: {body}")
         if os.name != "nt":
-            return
+            return True
         script = (
             "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;"
             "$x = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent("
@@ -207,10 +224,11 @@ class Machine:
             "'{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe')"
             ".Show([Windows.UI.Notifications.ToastNotification]::new($x))")
         try:
-            subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, timeout=30,
-                           creationflags=NO_WINDOW, env={**os.environ, "RR_TITLE": title, "RR_BODY": body})
+            return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                                  timeout=30, creationflags=NO_WINDOW,
+                                  env={**os.environ, "RR_TITLE": title, "RR_BODY": body}).returncode == 0
         except (OSError, subprocess.TimeoutExpired):
-            pass
+            return False
 
 
 def end_tree(proc):
@@ -237,7 +255,15 @@ def deny_path(path) -> str:
 
 def read_rights(cfg) -> dict:
     """The commands, deny rules and extra folders of a step that must look things up, for example in a library's source."""
-    commands = [c.replace("{root}", cfg.root.as_posix()) for c in cfg.get("claude.read_commands", [])]
+    root = cfg.root.as_posix()
+
+    def expand(match):  # a path with a space stays one word, in the command and in its Bash(...) allow rule
+        path = root + match.group(1).replace("{root}", root)
+        quoted = match.start() > 0 and match.string[match.start() - 1] in "\"'"  # the template quotes it already
+        return f'"{path}"' if not quoted and re.search(r"[\s']", path) else path
+
+    # the path ends at a space, a quote or a shell operator
+    commands = [re.sub(r"\{root\}([^\s\"';&|<>()]*)", expand, c) for c in cfg.get("claude.read_commands", [])]
     return {"commands": commands, "deny": cfg.get("claude.read_deny", []),
             "dirs": [Path(d).expanduser() for d in cfg.get("claude.read_dirs", [])]}
 
@@ -549,23 +575,49 @@ class Run:
         print(text)
         self.state["stops"].append(text)
         if isinstance(ex, Verdict):  # its text names no local path, so the pull request may show it once a person goes on
-            self.state.update(attempts=MAX_ATTEMPTS, told=True, waits=str(ex))  # no scheduled run starts while it waits
+            self.state.update(attempts=MAX_ATTEMPTS, told=False, waits=str(ex), waits_on=ex.kind)
             self.state["notes"].append(f"stopped for a person: {ex}")
-            self.save()
-            self.machine.notify(f"{self.cfg['name']}: the review refresh waits for a person",
-                                f"{ex}. The checkout is {self.tree.as_posix()}: change the files there if you accept the verdict "
-                                "(after a dispute, settle the finding and delete the ## Disputed section of the record). "
-                                f"Then `run --now` goes on with it and checks again. State: {self.state_file}")
-            return
         self.save()
         self.gave_up()
 
+    def overrule(self, reason: str):
+        """A person judged the waiting verdict false. A critic verdict or a `worse` replay counts as passed and asks no model
+        again; a dispute counts as settled, and the gates and the second critic pass still run. The pull request is a draft,
+        and its notes name both."""
+        waits, kind = self.state.get("waits"), self.state.get("waits_on")
+        if not waits or kind not in VERDICT_KINDS:
+            raise Stop("nothing waits for a person to overrule")
+        self.state.pop("waits")
+        self.state.pop("waits_on")
+        note = f"verdict overruled by a person: {waits} (reason: {reason.strip()})"
+        print(note)
+        self.state["notes"].append(note)
+        self.state["draft_pr"] = True
+        if kind in ("replay", "critic"):
+            if kind not in self.state["done"]:
+                self.state["done"].append(kind)
+        else:
+            self.state["dispute_overruled"] = True
+        self.state.update(attempts=0, told=False)
+        self.save()
+
     def gave_up(self):
-        """One notice, when the last attempt is spent."""
+        """One notice, when the last attempt is spent or a verdict waits for a person. It goes out before `told` is
+        recorded, and only a notice that was shown is recorded: else the next run sends it again."""
         if self.state["attempts"] >= MAX_ATTEMPTS and not self.state["told"]:
+            if waits := self.state.get("waits"):
+                title = "waits for a person"
+                body = (f"{waits}. The checkout is {self.tree.as_posix()}: change the files there if you accept the verdict "
+                        "(after a dispute, settle the finding and delete the ## Disputed section of the record), "
+                        "then `run --now` goes on with it and checks again; or `run --overrule REASON` goes on past "
+                        f"it as a draft pull request. State: {self.state_file}")
+            else:
+                title, body = "gave up", f"Read {self.state_file}"
+            if not self.machine.notify(f"{self.cfg['name']}: the review refresh {title}", body):
+                print("the notice was not shown: the next run sends it again")
+                return
             self.state["told"] = True
             self.save()
-            self.machine.notify(f"{self.cfg['name']}: the review refresh gave up", f"Read {self.state_file}")
 
     def discard(self):
         """The checkout and the local branch that an unfinished run left."""
@@ -583,7 +635,8 @@ class Run:
                 report.unlink()
             for folder in ("pack", "replay"):  # a smaller new pack must not leave old parts for the readers
                 shutil.rmtree(self.folder / folder, ignore_errors=True)
-            self.state["notes"] = [n for n in self.state["notes"] if n.startswith("stopped for a person")]
+            self.state["notes"] = [n for n in self.state["notes"]
+                                   if n.startswith(("stopped for a person", "verdict overruled by a person"))]
         self.state["attempts"] += 1
         self.save()
         for stage in STAGES:
@@ -792,6 +845,8 @@ class Run:
                 else:
                     self.save()
                 return
+            if policy != "run":  # git status shows no ignored file, so no check saw one the editor wrote: none meets a gate
+                git(self.machine, self.tree, "clean", "-f", "-d", "-X", "-q")
             failed = self.failing_gates()
             if not failed:
                 return
@@ -838,7 +893,7 @@ class Run:
         worse = [v["lens"] for v in verdicts if v["verdict"] == "worse"]
         if worse:  # the rows go with the verdict: `run --now` replaces these notes and answers
             raise Verdict("replay verdict is worse for: " + ", ".join(worse) + ". Rows: "
-                          + "; ".join(t for lens in worse for t in texts.get(lens, [])))
+                          + "; ".join(t for lens in worse for t in texts.get(lens, [])), "replay")
 
     def critic_pass(self, suffix: str = "") -> list:
         """Run Claude and every configured outside critic on the current diff; returns their answer files. When one critic
@@ -847,7 +902,7 @@ class Run:
         diff = self.folder / f"change{suffix}.diff"
         git(self.machine, self.tree, "add", "--intent-to-add", "--all")
         changes = git(self.machine, self.tree, "diff", "HEAD")
-        diff.write_text(changes, encoding="utf-8")
+        diff.write_text(changes, encoding="utf-8", newline="")  # git's own line ends: text mode makes a CRLF line CR CR LF
         prompt = self.prompt("critic", suffix=suffix, diff=diff.as_posix())
         critics = json.dumps([self.cfg["claude.critic_model"], self.cfg.get("critic", [])], sort_keys=True, default=str)
         question = "\0".join((changes, prompt.read_text(encoding="utf-8"), critics))
@@ -906,8 +961,8 @@ class Run:
             self.edit_round("repair", suffix="_critic", findings="\n".join(self.state["critic_findings"]))
             self.state["critic_repaired"] = True
             self.save()
-        if disputes((self.tree / self.record).read_text(encoding="utf-8")):
-            raise Verdict("the repair disputes a critic finding (## Disputed in the record): a person decides")
+        if not self.state.get("dispute_overruled") and disputes((self.tree / self.record).read_text(encoding="utf-8")):
+            raise Verdict("the repair disputes a critic finding (## Disputed in the record): a person decides", "dispute")
         self.gates_with_repair("critic")
         second = self.critic_pass("_2")
         severe, rest = [], 0
@@ -919,7 +974,7 @@ class Run:
                 severe.append(held.name)
             rest += other
         if severe:
-            raise Verdict("second critic pass reported CRITICAL or HIGH findings: " + ", ".join(severe))
+            raise Verdict("second critic pass reported CRITICAL or HIGH findings: " + ", ".join(severe), "critic")
         self.note(f"critic second pass: {rest} remaining non-severe findings")
 
     def message(self) -> tuple:
@@ -1250,34 +1305,40 @@ def export(cfg, out: Path) -> Path:
 # --- commands -----------------------------------------------------------------------------------------------------------
 
 def take_lock(folder: Path):
-    """One run at a time. A lock older than 12 hours is taken over: after a reboot, wait for that or delete it."""
+    """One run at a time. The system frees the lock when its process ends, so a crash or a reboot leaves no lock
+    behind. The `.lock` file stays: deleting it would let two runs lock two different files."""
     folder.mkdir(parents=True, exist_ok=True)
-    lock = folder / ".lock"
-    for _ in range(2):
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            age = datetime.datetime.now().timestamp() - lock.stat().st_mtime
-            if age < 12 * 3600:
-                return None
-            lock.unlink(missing_ok=True)
-            continue
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(str(os.getpid()))
-        return lock
-    return None
+    handle = open(folder / ".lock", "a+b")
+    try:
+        if os.name == "nt":
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return None
+    return handle
 
 
-def release_lock(lock: Path):
-    """Only the owner removes it: a lock that was taken over belongs to the new run."""
-    with contextlib.suppress(OSError):
-        if lock.read_text(encoding="utf-8") == str(os.getpid()):
-            lock.unlink()
+def release_lock(lock):
+    """Release the lock and close its handle. The `.lock` file stays so two runs never lock two different files."""
+    if os.name == "nt":
+        with contextlib.suppress(OSError):
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+    lock.close()
 
 
 def newest_run(folder: Path):
     runs = sorted(folder.glob("20*/state.json"))
     return runs[-1].parent if runs else None
+
+
+def runs_seen(folder: Path):
+    """The newest run and its state as read now: a run that chose from them chooses again when either changed."""
+    run = newest_run(folder)
+    return run, (run / "state.json").read_bytes() if run else b""
 
 
 def unfinished(folder: Path, retry=False):
@@ -1298,31 +1359,71 @@ def fresh_folder(home: Path, today: str) -> Path:
 
 def too_soon(cfg, machine, folder: Path) -> str:
     """A refused pull request or a run that gave up must not start the same costly work again the next day. A run that
-    stopped on a verdict holds every scheduled run until a person says `run --now`: no wait ends it."""
+    stopped on a verdict holds every scheduled run until a person says `run --now` or `run --overrule REASON`: no wait ends it."""
     run = newest_run(folder)
     data = json.loads((run / "state.json").read_text(encoding="utf-8")) if run else {}
     if data.get("waits") and len(data["done"]) < len(STAGES):
-        return f"{run.name} waits for a person ({data['waits']}): `run --now` goes on with it"
+        return f"{run.name} waits for a person ({data['waits']}): `run --now` or `run --overrule REASON` goes on with it"
     if run and (machine.today - datetime.date.fromisoformat(run.name[:10])).days < cfg["due.days_between_runs"]:
         return f"the last run was {run.name}, and {cfg['due.days_between_runs']} days lie between two runs"
     return ""
 
 
-def command_run(cfg, machine, now=False, dry_run=False) -> int:
+def overrule_check(cfg, machine, folder):
+    """(why `--overrule` cannot go on with this run or "", its state). Before the fetch, and again under the lock."""
+    data = json.loads((folder / "state.json").read_text(encoding="utf-8")) if folder else {}
+    if not data.get("waits"):
+        return "nothing waits for a person", data
+    if data.get("waits_on") not in VERDICT_KINDS:
+        return f"{folder.name} waits for a person without a verdict kind: use `run --now`", data
+    if not Run(cfg, machine, folder, "").tree.exists():  # go() would start the run again, and the verdict with it
+        return f"the checkout of {folder.name} is gone, and its verdict with it: `run --now` starts the run again", data
+    return "", data
+
+
+def verdict_of(data) -> tuple:
+    """What tells one verdict from another: its text, its kind, and the count of stops, which a later verdict raises."""
+    return data.get("waits"), data.get("waits_on"), len(data.get("stops", []))
+
+
+def command_run(cfg, machine, now=False, dry_run=False, overrule=None) -> int:
     home = Path(cfg["state_dir"])
+    waiting, data = None, {}
+    if overrule is not None:
+        overrule = overrule.strip()
+        if not overrule:
+            print("--overrule requires a reason")
+            return 2
+        waiting = unfinished(home, retry=True)
+        error, data = overrule_check(cfg, machine, waiting)
+        if error:
+            print(error)
+            return 2
+        now = True
     git(machine, cfg.root, "fetch", "--prune", cfg["remote"])
     files = tree_files(cfg, machine)
     past = [Run(cfg, machine, f.parent, "") for f in sorted(home.glob("20*/state.json"))]
     past = [r for r in past if len(r.state["done"]) < len(STAGES)]
-    for old in past:
-        old.gave_up()  # a run that was killed leaves no stop behind, and nobody would hear of it
+    if past and not dry_run:  # a dry run writes nothing; under the lock, a state read before it never overwrites a run's progress
+        lock = take_lock(home)
+        if lock:
+            try:
+                for old in past:
+                    if old.state_file.exists():
+                        fresh = Run(cfg, machine, old.folder, "")
+                        if len(fresh.state["done"]) < len(STAGES):
+                            fresh.gave_up()  # a run that was killed leaves no stop behind, and nobody would hear of it
+            finally:
+                release_lock(lock)
     again = unfinished(home, retry=now)
+    seen = runs_seen(home)
     is_due, reason = True, ""
     if not again:  # a stopped run goes on whatever the trunk's evidence says
         try:
             is_due, reason = due(cfg, machine, files)
         except Stop as ex:  # the scheduled task has no console: without a notice this stops every night in silence
-            machine.notify(f"{cfg['name']}: the review refresh cannot tell if it is due", str(ex))
+            if not dry_run:  # a dry run has a person at its console
+                machine.notify(f"{cfg['name']}: the review refresh cannot tell if it is due", str(ex))
             raise
     wait = too_soon(cfg, machine, home)
     if not again and not now and (wait or not is_due):
@@ -1342,14 +1443,28 @@ def command_run(cfg, machine, now=False, dry_run=False) -> int:
         print("another run holds the lock; nothing done")
         return 0
     try:
+        if runs_seen(home) != seen:  # the choice was made before the lock, from what may have changed since
+            print("the runs changed while this run waited for the lock; nothing done")
+            return 2 if overrule is not None else 0
+        if overrule is not None:  # the verdict that the person read, and no other, is overruled
+            error, current = overrule_check(cfg, machine, again)
+            if not error and (again != waiting or verdict_of(current) != verdict_of(data)):
+                error = (f"the verdict of {waiting.name} changed while this run waited for the lock; nothing done: "
+                         "read `status`, then overrule again")
+            if error:
+                print(error)
+                return 2
         for old in past:
             if old.folder != again:
                 old.discard()
         run = Run(cfg, machine, again or fresh_folder(home, machine.today.isoformat()), last_refresh(cfg, files))
         run.state.setdefault("since_commit", last_commit(cfg, machine, files))
-        if again and run.state["attempts"] >= MAX_ATTEMPTS:
+        if overrule is not None:
+            run.overrule(overrule)
+        elif again and run.state["attempts"] >= MAX_ATTEMPTS:
             run.state.update(attempts=0, told=False)  # a person asked for it: the budget starts again
             run.state.pop("waits", None)
+            run.state.pop("waits_on", None)
         try:
             run.go()
         except Postponed as ex:
@@ -1381,7 +1496,8 @@ def command_status(cfg) -> int:
           f"{data.get('pull_request', 'no pull request yet')}")
     if data.get("waits") and len(data["done"]) < len(STAGES):
         print(f"  waits for a person: {data['waits']}. Change the files in its checkout if you accept the verdict, "
-              "then `run --now` goes on with it; no scheduled run starts before that")
+              "then `run --now` goes on with it; or `run --overrule REASON` goes on past it as a draft pull request. "
+              "No scheduled run starts before that")
     for note in [*data["notes"], *data.get("stops", [])]:
         print("  " + note)
     return 0
@@ -1394,6 +1510,8 @@ def main(argv=None, machine=None) -> int:
     sub.add_parser("due")
     run = sub.add_parser("run")
     run.add_argument("--now", action="store_true", help="run although it is not due or the machine is busy")
+    run.add_argument("--overrule", metavar="REASON",
+                     help="go on past a verdict that waits for a person, as a draft pull request (implies --now)")
     run.add_argument("--dry-run", action="store_true", help="say what would happen and stop")
     run.add_argument("--log", help="append the output to this file (a scheduled task has no console)")
     pack = sub.add_parser("pack")
@@ -1418,7 +1536,7 @@ def main(argv=None, machine=None) -> int:
         root = Path(git(machine, kit if kit.exists() else here, "rev-parse", "--show-toplevel").strip())
         cfg = load_config(root, kit)
         if args.command == "run":
-            return command_run(cfg, machine, args.now, args.dry_run)
+            return command_run(cfg, machine, args.now, args.dry_run, args.overrule)
         if args.command == "status":
             return command_status(cfg)
         if args.command == "export":
