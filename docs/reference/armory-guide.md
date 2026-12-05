@@ -132,7 +132,8 @@ at a time, and installs only what verifies.
   plane; orc rider saddle 15k/10k/5k/2k/500/100 with the metal fittings dropped from LOD2 and
   everything but the seat from LOD4.
 - **Worn armour has its levels; what it wastes is parts.** Counted from the packages on 2026-12-03
-  (`mm_index.py`, `census.py`, `army.py` and `waste.py` in `E:/Temp/debate/soldiers`, desktop only): of
+  (`mm_index.py`, `census.py`, `army.py` and `waste.py`, deleted on 2026-12-05; the debate's verdict with
+  their quoted outputs is `E:/TAOM_Simulations/soldiers-2026-12-03/verdict.json`, desktop only): of
   2,215 worn metameshes (armour, skin, hair) 2,180 have six levels, 31 have seven and four have fewer. A
   soldier of the lord parties of 12 TAOM cultures makes 15.6 render items at level 3, against 10.4 in
   three base game cultures, from about the same number of worn meshes (9.7 and 9.8). Two causes: one

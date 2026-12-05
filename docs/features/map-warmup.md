@@ -14,7 +14,8 @@ calls `RuntimeHelpers.PrepareMethod` for each one on the main thread, in a time 
   at its first call, so the first seconds of a campaign stutter.
 - **TAOM requirement:** the stutter happens behind the loading window, where the player does not see it, and not on the map.
 - **Without this feature:** in the 20-day recording 1.5 s of main-thread time went to compiling, 1.0 s of it before the end
-  of the first day (issue #1714, `E:/Temp/debate/map`).
+  of the first day (issue #1714; the debate's verdict with its quoted outputs is
+  `E:/TAOM_Simulations/map-2026-12-03/verdict.json`, desktop only; its scripts were deleted on 2026-12-05).
 - **Alternatives tried:** the runtime's own profile (`ProfileOptimization`) removes about half and needs a first run
   after each update, tested in a small program. Ahead-of-time compilation is not possible for a mod.
 
@@ -98,7 +99,7 @@ Source: `pwsh tools/taom-src.ps1 path <Type>` for v1.5.7, line numbers of the de
 | Time stands still in `Stop`, `FastForwardStop` and a stoppable speed while the party waits: `TickMapTime` adds nothing there | `Campaign.cs:821-846` (`GetSimplifiedTimeControlMode`), `:860-890` (`TickMapTime`) |
 | Harmony prepares too: MonoMod's `PlatformTriple.Compile` calls `RuntimeHelpers.PrepareMethod` on an original whose entry point is still the prestub, before it writes its detour onto the compiled body. A method prepared earlier is found compiled, and a later patch writes onto that body | decompiled `0Harmony.dll` of `TAOM.Dependencies`: `MonoMod.Core.Platforms/PlatformTriple.cs:161-189` (`Compile`), call sites `:470`, `:491` |
 
-A small .NET Framework program with the same `0Harmony.dll` checked the order (scratch, `E:/Temp/debate/warmup/spike`,
+A small .NET Framework program with the same `0Harmony.dll` checked the order (a scratch program, deleted on 2026-12-05,
 runtime 4.0.30319.42000). A method prepared and then patched runs the patch. A method patched and then prepared, even
 twice, still runs the patch: `PrepareMethod` does not undo a detour. The one miss is the inlined callee: a caller compiled
 before the patch of its small callee kept the callee's old code (`CallerPrepared() = 1`), while a caller compiled after the
