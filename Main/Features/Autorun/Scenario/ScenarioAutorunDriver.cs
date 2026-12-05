@@ -475,7 +475,7 @@ internal sealed partial class ScenarioAutorunDriver
         _held = 0.0;
     }
 
-    // Armed console commands, once, on the settled map (#1434; the story offer kind runs a second list after it ends). A command that
+    // Armed console commands, once, on the settled map (#1434; the story offer and campaign kinds run a second list at their end, #1755). A command that
     // throws is reported in its place and the run goes on; the output goes to the log and to commands.txt in the run folder.
     private void RunCommands(System.Collections.Generic.IReadOnlyList<string> commands)
     {
