@@ -143,6 +143,48 @@ public class BoardHudPrefabTests
         Assert.AreEqual(BoardHudVM.PlateMinTop - 12f, float.Parse(band.GetAttribute("SuggestedHeight"), System.Globalization.CultureInfo.InvariantCulture), "the plates clear the band by 12 px");
     }
 
+    [TestMethod]
+    public void EveryPlateStateMark_IsInCatalogAndExists()
+    {
+        var inGroup = FrontEndSpriteCatalog.SpritesForGroup(FrontEndImageGroups.BoardIsSet);
+        var runtime = Path.Combine(Gui, "FactionUI", "RuntimeSprites");
+
+        var missing = BoardPalette.PlateStateSprites
+            .Where(m => !inGroup.Contains(m) || !File.Exists(Path.Combine(runtime, m + ".png")))
+            .ToList();
+
+        Assert.AreEqual("", string.Join(", ", missing));
+    }
+
+    [TestMethod]
+    public void PlateSizesAndColors_MatchTheDesign()
+    {
+        var raw = File.ReadAllText(Path.Combine(Gui, "PreFabs/BoardIsSet/BoardHud.xml"));
+        Assert.IsFalse(raw.Contains("#7FB4E8"), "old West colour must be replaced everywhere in BoardHud.xml");
+        Assert.IsFalse(raw.Contains("#E0705C"), "old East colour must be replaced everywhere in BoardHud.xml");
+
+        var prefab = Load("PreFabs/BoardIsSet/BoardHud.xml");
+        var plates = (XmlElement)prefab.SelectSingleNode("//Widget[@DataSource='{Plates}']")!;
+        var templateRoot = (XmlElement)plates.SelectSingleNode("ItemTemplate/Widget")!;
+        Assert.AreEqual(BoardPlateVM.Width, float.Parse(templateRoot.GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(BoardPlateVM.Height, float.Parse(templateRoot.GetAttribute("SuggestedHeight"), System.Globalization.CultureInfo.InvariantCulture));
+
+        var healthFill = (XmlElement)templateRoot.SelectSingleNode(".//Widget[@SuggestedWidth='@HealthWidth']")!;
+        var track = (XmlElement)healthFill.ParentNode!.ParentNode!;
+        Assert.AreEqual(BoardPlateVM.BarWidth, float.Parse(track.GetAttribute("SuggestedWidth"), System.Globalization.CultureInfo.InvariantCulture));
+
+        var countText = (XmlElement)templateRoot.SelectSingleNode(".//TextWidget[@Text='@CountText']")!;
+        var brush = (XmlElement)Load("Brushes/TAOMBoardIsSet.xml").SelectSingleNode($"/Brushes/Brush[@Name='{countText.GetAttribute("Brush")}']")!;
+        Assert.IsTrue(int.Parse(brush.GetAttribute("FontSize"), System.Globalization.CultureInfo.InvariantCulture) >= 18, "plate count must be at least 18 px");
+        Assert.AreEqual(BoardPalette.Text, ((XmlElement)brush.SelectSingleNode("Styles/Style[@Name='Default']")!).GetAttribute("FontColor"), "the binding overwrites the brush colour, so the two must agree");
+        Assert.AreEqual(BoardPalette.Text, ((XmlElement)templateRoot.SelectSingleNode(".//Widget[@Sprite='bd_plate_chosen_collar_9']")!).GetAttribute("Color"), "the chosen collar is cream");
+        Assert.AreEqual(BoardPalette.Nerve, ((XmlElement)templateRoot.SelectSingleNode(".//Widget[@Sprite='bd_plate_shaken_edge']")!).GetAttribute("Color"), "the cracked edge is the nerve colour");
+
+        var plateXml = plates.OuterXml;
+        foreach (var gold in new[] { "#D6B266", "#F0CE80", "#E6CC8C", "#D9B25E", "#AD8849", "#C49B52" })
+            Assert.IsFalse(plateXml.Contains(gold), $"gold {gold} must not appear on the plate");
+    }
+
     private static XmlDocument Load(string path)
     {
         var document = new XmlDocument();

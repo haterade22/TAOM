@@ -8,16 +8,21 @@ namespace TAOM.Client.Features.BoardIsSet;
 /// </summary>
 internal static class BoardPalette
 {
-    internal const string Own = "#7FB4E8FF";
-    internal const string Enemy = "#E0705CFF";
-    internal const string OwnPlate = "#27486BF0";
-    internal const string EnemyPlate = "#7A2A22F0";
+    internal const string Own = "#78BDF5FF";
+    internal const string Enemy = "#F68564FF";
+    internal const string OwnDone = "#78BDF585";
+    internal const string EnemyDone = "#F6856485";
+    internal const string OwnTopDone = "#78BDF573";
+    internal const string EnemyTopDone = "#F6856473";
+    internal const string OwnSteadyUnder = "#4E7594FF";
+    internal const string EnemySteadyUnder = "#975440FF";
+    internal const string OwnPlate = "#172E44F2";
+    internal const string EnemyPlate = "#4B1E18F2";
+    internal const string PlateDone = "#262422EC";
     internal const string Gold = "#D6B266FF";
     internal const string PaleGold = "#F0CE80FF";
     internal const string Cream = "#EFE7D2FF";
     internal const string Role = "#E6CC8CFF";
-    internal const string RoleDone = "#E6CC8C70";
-    internal const string Frame = "#15110DE6";
     internal const string Faint = "#FFFFFF3C";
     internal const string Warning = "#F0907CFF";
     internal const string CoveredDie = "#2A2520FF";
@@ -27,14 +32,23 @@ internal static class BoardPalette
     internal const string Muted = "#C4B9A0FF";
     internal const string MutedDone = "#C4B9A08C";
     internal const string Text = "#F2EAD6FF";
+    internal const string TextDone = "#F2EAD680";
     internal const string Ink = "#14110EFF";
+    internal const string Nerve = "#BCA6E8FF";
+    internal const string Bad = "#E89AB8FF";
     internal const string BandOwnPlate = "#101E2EF5";
     internal const string BandEnemyPlate = "#33130FF5";
 
     internal static string Side(BoardSide side) => side == BoardSide.West ? Own : Enemy;
 
-    /// <summary>The colour under a squad's mark. A squad that is done for this turn is darker.</summary>
-    internal static string Plate(BoardSide side, bool done = false) => done ? "#1B2733F0" : side == BoardSide.West ? OwnPlate : EnemyPlate;
+    internal static string SideDone(BoardSide side) => side == BoardSide.West ? OwnDone : EnemyDone;
+
+    internal static string SideTopDone(BoardSide side) => side == BoardSide.West ? OwnTopDone : EnemyTopDone;
+
+    internal static string SteadyUnder(BoardSide side) => side == BoardSide.West ? OwnSteadyUnder : EnemySteadyUnder;
+
+    /// <summary>The colour under a squad's mark. A squad that is done for this turn is flat grey for both sides.</summary>
+    internal static string Plate(BoardSide side, bool done = false) => done ? PlateDone : side == BoardSide.West ? OwnPlate : EnemyPlate;
 
     /// <summary>The near-break plate behind a side's worth readout in the top band.</summary>
     internal static string BandPlate(BoardSide side) => side == BoardSide.West ? BandOwnPlate : BandEnemyPlate;
@@ -55,6 +69,17 @@ internal static class BoardPalette
 
     internal const string StunSprite = "bd_effect_stun";
     internal const string StunColor = "#FFD678FF";
+
+    internal const string GuardSprite = "bd_plate_guard";
+    internal const string WatchSprite = "bd_plate_watch";
+    internal const string ShieldLostSprite = "bd_plate_shield_lost";
+    internal const string CallSpentSprite = "bd_plate_call_spent";
+    internal const string ShakenSprite = "bd_plate_shaken";
+
+    internal static readonly string[] PlateStateSprites =
+    {
+        GuardSprite, WatchSprite, ShieldLostSprite, CallSpentSprite, ShakenSprite,
+    };
 
     /// <summary>The stone of a die and the number on it.</summary>
     internal static (string Plate, string Text) Die(BlowOutcome outcome) => outcome switch

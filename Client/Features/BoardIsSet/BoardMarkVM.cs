@@ -25,5 +25,11 @@ public sealed class BoardMarkVM : ViewModel
     [DataSourceProperty]
     public string Color { get; }
 
+    [DataSourceProperty]
+    public bool HasSprite => Sprite.Length > 0;
+
+    [DataSourceProperty]
+    public bool HasText => Text.Length > 0;
+
     internal static bool Same(BoardMarkVM a, BoardMarkVM b) => a.Text == b.Text && a.Color == b.Color && a.Sprite == b.Sprite && a.TextColor == b.TextColor;
 }

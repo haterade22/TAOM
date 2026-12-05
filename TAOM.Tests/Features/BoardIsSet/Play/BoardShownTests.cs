@@ -57,6 +57,122 @@ public class BoardShownTests
     }
 
     [TestMethod]
+    public void ShieldLostOf_BeforeShieldsBrokenIsShown_StaysFalseAndBeginResetsIt()
+    {
+        var (match, shown, east) = Open();
+
+        east.ShieldLost = true;
+        Assert.IsFalse(shown.ShieldLostOf(east), "live shield break must not show before ShieldsBroken");
+
+        shown.Show(new ShieldsBroken(east.Id));
+        Assert.IsTrue(shown.ShieldLostOf(east));
+
+        shown.Begin(match);
+        Assert.IsFalse(shown.ShieldLostOf(east), "Begin must reset shown shield state");
+    }
+
+    [TestMethod]
+    public void ShieldLostOf_UntrackedPiece_FallsBackToLivePiece()
+    {
+        var piece = BoardTestData.Piece(7, BoardSide.West, new Hex(4, 4));
+        var shown = new BoardShown();
+
+        Assert.IsFalse(shown.ShieldLostOf(piece));
+
+        piece.ShieldLost = true;
+        Assert.IsTrue(shown.ShieldLostOf(piece));
+    }
+
+    [TestMethod]
+    public void Show_StaggerAndEffect_ChangeTheShownSquadOnlyWhenTheirEventsAreShown()
+    {
+        var (match, shown, east) = Open();
+        east.Guarding = true;
+        east.Watching = true;
+        shown.Settle(match);
+        Assert.IsTrue(shown.GuardingOf(east));
+
+        east.Staggered = true;
+        east.Guarding = false;
+        east.Watching = false;
+        east.Effects.Add(new EffectRule(BoardEffect.Bleed, 4, 4, 2));
+        Assert.IsFalse(shown.StaggeredOf(east), "a rolled stagger shows when SquadStaggered is shown");
+        Assert.IsTrue(shown.GuardingOf(east), "the guard stays until the stagger is shown");
+        Assert.IsTrue(shown.WatchingOf(east));
+        Assert.AreEqual(0, shown.EffectOf(east, BoardEffect.Bleed));
+
+        shown.Show(new SquadStaggered(east.Id));
+        Assert.IsTrue(shown.StaggeredOf(east));
+        Assert.IsFalse(shown.GuardingOf(east));
+        Assert.IsFalse(shown.WatchingOf(east));
+
+        shown.Show(new EffectGained(east.Id, BoardEffect.Bleed, 4, 2));
+        Assert.AreEqual(4, shown.EffectOf(east, BoardEffect.Bleed));
+    }
+
+    [TestMethod]
+    public void Show_PinAndWatchStrike_ClearGuardAndWatchOnlyWhenShown()
+    {
+        var (match, shown, east) = Open();
+        var west = match.Find(1)!;
+        east.Guarding = true;
+        east.Watching = true;
+        west.Guarding = true;
+        west.Watching = true;
+        shown.Settle(match);
+        east.Guarding = false;
+        east.Watching = false;
+        west.Watching = false;
+
+        shown.Show(new SquadPinned(east.Id));
+        Assert.IsFalse(shown.GuardingOf(east));
+        Assert.IsFalse(shown.WatchingOf(east));
+        Assert.IsTrue(shown.WatchingOf(west), "the watch stays until the watch strike is shown");
+
+        shown.Show(new StrikeRolled { AttackerId = west.Id, TargetId = east.Id, Kind = StrikeKind.Watch, HpAfter = east.Hp });
+        Assert.IsFalse(shown.WatchingOf(west));
+        Assert.IsTrue(shown.GuardingOf(west), "a watch strike spends the watch, not the guard");
+    }
+
+    [TestMethod]
+    public void Show_TurnAndEnd_FollowTheShownEventsNotTheLiveMatch()
+    {
+        var (match, shown, east) = Open();
+        east.Guarding = true;
+        east.Done = true;
+        shown.Settle(match);
+        Assert.AreEqual(BoardSide.West, shown.ActiveSide);
+        Assert.IsFalse(shown.IsOver);
+        Assert.IsFalse(shown.HasActionsLeftOf(east));
+
+        Assert.AreEqual(BoardRefusal.None, match.Apply(BoardCommand.EndTurn(BoardSide.West), new List<BoardEvent>()));
+        Assert.AreEqual(BoardSide.East, match.ActiveSide);
+        Assert.AreEqual(BoardSide.West, shown.ActiveSide, "the side changes when TurnBegan is shown");
+        Assert.IsTrue(shown.GuardingOf(east));
+
+        shown.Show(new TurnBegan(1, BoardSide.East));
+        Assert.AreEqual(BoardSide.East, shown.ActiveSide);
+        Assert.IsFalse(shown.GuardingOf(east), "a side's guards end when its turn begins");
+        Assert.IsTrue(shown.HasActionsLeftOf(east), "a side's squads may act again when its turn begins");
+
+        shown.Show(new MatchEnded(new BoardResult(BoardSide.West, BoardEndReason.NoSquadsLeft)));
+        Assert.IsTrue(shown.IsOver);
+    }
+
+    [TestMethod]
+    public void Settle_AfterResetsWithNoEvent_TakesTheLiveFlags()
+    {
+        var (match, shown, east) = Open();
+        shown.Show(new SquadStaggered(east.Id));
+        shown.Show(new EffectGained(east.Id, BoardEffect.Bleed, 4, 2));
+
+        shown.Settle(match);
+
+        Assert.IsFalse(shown.StaggeredOf(east));
+        Assert.AreEqual(0, shown.EffectOf(east, BoardEffect.Bleed));
+    }
+
+    [TestMethod]
     public void Show_AWholeMatch_EndsWhereTheRulesEnd()
     {
         var west = Enumerable.Range(0, 3).Select(i => BoardTestData.Piece(i, BoardSide.West, new Hex(5, 2 * i + 1)));
@@ -80,7 +196,9 @@ public class BoardShownTests
             Assert.AreEqual(piece.Hp, shown.HpOf(piece), piece.ToString());
             Assert.AreEqual(piece.LivingFigures, shown.FiguresOf(piece), piece.ToString());
             Assert.AreEqual(piece.Nerve, shown.NerveOf(piece), piece.ToString());
+            Assert.AreEqual(piece.ShieldLost, shown.ShieldLostOf(piece), piece.ToString());
         }
+        Assert.IsTrue(shown.IsOver);
     }
 
     private static (BoardMatch Match, BoardShown Shown, Piece East) Open()

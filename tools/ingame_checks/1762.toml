@@ -1,0 +1,31 @@
+# In-game checks for #1762 (The Board Is Set: the squad plate), read by tools/ingame_verdict.py.
+# The machine check is the match-end [Check] line of #1721 (Main/Features/BoardIsSet/BoardRunReport.cs): a match played to its end on a build with the new plate.
+# It proves the plate's build ran a match without an error; the look of the plate is a person's to judge, in the [[human]] claims below.
+# fixed_in is the trunk commit before the plate, so a build without it reads NOT REACHED.
+issue = 1762
+title = "The Board Is Set: squad plate with turn state, health cells, state rail and effects"
+fixed_in = "90d5130be5ff43251d692e3ab2adc237702c6687"
+logs = ["taom"]
+
+[[check]]
+id = "taom.board-is-set.plate-match"
+needs = "a match of The Board Is Set played to its end on a build with the new squad plate: main menu, The Board Is Set, or python tools/run_board_autorun.py"
+reached = ['\[Check\] id=taom\.board-is-set\.match result=(pass|fail) ']
+pass = ['\[Check\] id=taom\.board-is-set\.match result=pass .*\brefused=0 .*\bwrong=0\b']
+fail = [
+  '\[Check\] id=taom\.board-is-set\.match result=fail ',
+  '\[ERROR\] \[BoardIsSet\]',
+  '\[BoardIsSet\]\[Match\] .*\b(refused|wrong)=[1-9]',
+]
+
+[[human]]
+claim = "#1762: each squad has a chamfered plate in its side's colour (blue yours, coral theirs) with no gold; on a side's turn its squads that can act show the underprint 3 px off and a diamond, and squads that are done go flat and grey, on both sides."
+
+[[human]]
+claim = "#1762: the health bar is cut into one cell per starting soldier; the rail shows at most two marks (guard, watch, shield lost, call spent, shaken); a shaken squad has a cracked violet left edge; effects sit above the plate, at most three or two and +n."
+
+[[human]]
+claim = "#1762: the chosen squad has a cream collar in an ink ring that draws whole around the plate; a three-figure count still fits beside two rail marks."
+
+[[human]]
+claim = "#1762: a stagger, a lost guard, a broken shield or a new effect shows on the plate when the field plays it, not when the order is given; the ready and done looks change when the turn changes on the field."
