@@ -88,10 +88,15 @@ internal sealed class CrosshairRolePrefab : PrefabExtensionInsertPatch
     {
         var xml = new StringBuilder();
         foreach (HeldEffectKind kind in Enum.GetValues(typeof(HeldEffectKind)))
-            xml.Append($@"<ListPanel {Cover} VerticalAlignment=""Center"" MarginLeft=""4"" MarginRight=""4"" StackLayout.LayoutMethod=""HorizontalLeftToRight"" IsVisible=""@HudTargetHeld{kind}""><Children>"
-                + $@"<FactionImageWidget {EffectIcon} ImageId=""{EffectBarModel.ImageIdOf(kind)}"" />"
-                + $@"<TextWidget {Cover} VerticalAlignment=""Center"" MarginLeft=""3"" Text=""@HudTargetHeld{kind}Seconds"" Brush=""Mission.MainAgentHUD.TakenDamageFeed.Text"" Brush.FontSize=""18"" Brush.FontColor=""{EffectBarModel.NameColorOf(kind)}"" />"
-                + "</Children></ListPanel>");
+            AppendHeldSlot(xml, $"@HudTargetHeld{kind}", EffectBarModel.ImageIdOf(kind), $"@HudTargetHeld{kind}Seconds", EffectBarModel.NameColorOf(kind));
+        AppendHeldSlot(xml, "@HudTargetHeldSuppress", TroopMarkLook.IconOf(EffectMark.Suppress), "@HudTargetHeldFearSeconds", TroopMarkLook.ColorOf(EffectMark.Suppress));
+        AppendHeldSlot(xml, "@HudTargetHeldDemoralize", TroopMarkLook.IconOf(EffectMark.Demoralize), "@HudTargetHeldFearSeconds", TroopMarkLook.ColorOf(EffectMark.Demoralize));
         return xml.ToString();
     }
+
+    private static void AppendHeldSlot(StringBuilder xml, string isVisible, string imageId, string secondsText, string fontColor) =>
+        xml.Append($@"<ListPanel {Cover} VerticalAlignment=""Center"" MarginLeft=""4"" MarginRight=""4"" StackLayout.LayoutMethod=""HorizontalLeftToRight"" IsVisible=""{isVisible}""><Children>"
+            + $@"<FactionImageWidget {EffectIcon} ImageId=""{imageId}"" />"
+            + $@"<TextWidget {Cover} VerticalAlignment=""Center"" MarginLeft=""3"" Text=""{secondsText}"" Brush=""Mission.MainAgentHUD.TakenDamageFeed.Text"" Brush.FontSize=""18"" Brush.FontColor=""{fontColor}"" />"
+            + "</Children></ListPanel>");
 }

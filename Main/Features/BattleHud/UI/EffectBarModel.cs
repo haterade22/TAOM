@@ -327,7 +327,7 @@ public sealed class EffectBarModel
         }
     }
 
-    private static string BuildSecondsText(int wholeSeconds) =>
+    internal static string BuildSecondsText(int wholeSeconds) =>
         new TextObject("{=taom_effect_bar_seconds}{SECONDS} s")
             .SetTextVariable("SECONDS", wholeSeconds)
             .ToString();

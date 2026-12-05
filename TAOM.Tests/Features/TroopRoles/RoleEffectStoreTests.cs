@@ -930,6 +930,8 @@ public class RoleEffectStoreTests
                 read += _store.SunderOf(i, agents[i]) + _store.SlowOf(mount, agents[mount])
                     + _store.UnsteadyFearOf(i, agents[i]) + _store.UnsteadyMeleeOf(i, agents[i])
                     + _store.Held(agents[i], i, agents[mount], mount, 1f, 1f, _heldBuffer);
+                if (_store.HasFear(agents[i], i) && _store.TryHeldFear(agents[i], i, 50f, out var mark, out var left))
+                    read += left + (int)mark;
             }
             _store.Frame(from + frame * 0.016f, _world);
         }
@@ -1607,5 +1609,120 @@ public class RoleEffectStoreTests
         Assert.AreEqual(2, _world.StartsByMark[(int)EffectMark.Slow]);
         Assert.AreEqual(2, _world.StartsByMark[(int)EffectMark.Unsteady]);
         Assert.AreEqual(12, _world.TotalStarts);
+    }
+
+    [TestMethod]
+    public void TryHeldFear_TracksSuppressAndDemoralize_UpdatesOnRenewal_KeepsOnRefused_AndClearsOnExpiryAndForget()
+    {
+        var man = new FakeAgent();
+        Assert.IsFalse(_store.HasFear(man, 5));
+        Assert.IsFalse(_store.TryHeldFear(man, 5, 50f, out _, out _));
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, Arrows, kind: EffectHitKind.Missile));
+        _store.Frame(10f, _world);
+        Assert.IsTrue(_store.HasFear(man, 5));
+        Assert.IsTrue(_store.TryHeldFear(man, 5, 50f, out var mark, out var left));
+        Assert.AreEqual(EffectMark.Suppress, mark);
+        Assert.AreEqual(6f, left, Delta);
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, Dread, kind: EffectHitKind.Melee));
+        _store.Frame(12f, _world);
+        Assert.IsTrue(_store.HasFear(man, 5));
+        Assert.IsTrue(_store.TryHeldFear(man, 5, 50f, out mark, out left));
+        Assert.AreEqual(EffectMark.Demoralize, mark, "melee renewal switches the stored mark");
+        Assert.AreEqual(6f, left, Delta);
+
+        var weak = new StackTrait(1f, 1f, 6f);
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, weak, kind: EffectHitKind.Missile));
+        _store.Frame(13f, _world);
+        Assert.IsTrue(_store.HasFear(man, 5));
+        Assert.IsTrue(_store.TryHeldFear(man, 5, 50f, out mark, out left));
+        Assert.AreEqual(EffectMark.Demoralize, mark, "refused weaker hit keeps the stored mark");
+        Assert.AreEqual(5f, left, Delta);
+
+        _world.Gone.Add(man);
+        _store.Frame(14f, _world);
+        _world.Gone.Remove(man);
+        Assert.IsFalse(_store.HasFear(man, 5), "unlisted while gone");
+        Assert.IsFalse(_store.TryHeldFear(man, 5, 50f, out _, out _));
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, weak, kind: EffectHitKind.Missile));
+        _store.Frame(15f, _world);
+        Assert.IsTrue(_store.HasFear(man, 5), "refused hit relists the live stack");
+        Assert.IsTrue(_store.TryHeldFear(man, 5, 50f, out mark, out left));
+        Assert.AreEqual(EffectMark.Demoralize, mark, "refused relist keeps the old mark");
+        Assert.AreEqual(3f, left, Delta);
+
+        _store.Frame(18f, _world);
+        Assert.IsFalse(_store.HasFear(man, 5), "stack ended");
+        Assert.IsFalse(_store.TryHeldFear(man, 5, 50f, out _, out _));
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, Arrows, kind: EffectHitKind.MissileOnShield));
+        _store.Frame(20f, _world);
+        Assert.IsTrue(_store.HasFear(man, 5));
+        Assert.IsTrue(_store.TryHeldFear(man, 5, 50f, out mark, out _));
+        Assert.AreEqual(EffectMark.Suppress, mark);
+        _store.StandDown();
+        Assert.IsFalse(_store.HasFear(man, 5), "StandDown forgets");
+        Assert.IsFalse(_store.TryHeldFear(man, 5, 50f, out _, out _));
+
+        _store.Clear();
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, Dread, kind: EffectHitKind.Melee));
+        _store.Frame(25f, _world);
+        Assert.IsTrue(_store.HasFear(man, 5));
+        _store.Clear();
+        Assert.IsFalse(_store.HasFear(man, 5), "Clear forgets");
+        Assert.IsFalse(_store.TryHeldFear(man, 5, 50f, out _, out _));
+    }
+
+    [TestMethod]
+    public void TryHeldFear_WhileAnotherManHasADrain_RefusesAManWithoutOne_AnotherAgentAtTheIndex_AndABadIndex()
+    {
+        var man = new FakeAgent();
+        var other = new FakeAgent();
+        Assert.IsTrue(_store.Post(Foe, other, 7, null, null, Arrows, kind: EffectHitKind.Missile));
+        _store.Frame(10f, _world);
+        Assert.IsTrue(_store.HasFear(other, 7));
+
+        Assert.IsFalse(_store.HasFear(man, 5), "a man with no drain");
+        Assert.IsFalse(_store.HasFear(man, 7), "another agent at the drained index");
+        Assert.IsFalse(_store.HasFear(other, -1), "an index under the table");
+        Assert.IsFalse(_store.HasFear(other, int.MaxValue), "an index past the table");
+        Assert.IsFalse(_store.TryHeldFear(man, 7, 50f, out var mark, out var left), "another agent at the drained index");
+        Assert.AreEqual(default(EffectMark), mark);
+        Assert.AreEqual(0f, left);
+        Assert.IsFalse(_store.TryHeldFear(other, -1, 50f, out mark, out left), "an index under the table");
+        Assert.AreEqual(default(EffectMark), mark);
+        Assert.AreEqual(0f, left);
+
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, Arrows, kind: EffectHitKind.Missile));
+        _store.Frame(11f, _world);
+        _world.Gone.Add(man);
+        _store.Frame(13f, _world);
+        _world.Gone.Remove(man);
+        Assert.IsTrue(_store.HasFear(other, 7), "the other drain still runs");
+        Assert.IsFalse(_store.HasFear(man, 5), "his stack has time left, but he left the list while gone");
+        Assert.IsFalse(_store.TryHeldFear(man, 5, 50f, out mark, out left));
+        Assert.AreEqual(default(EffectMark), mark);
+        Assert.AreEqual(0f, left);
+    }
+
+    [TestMethod]
+    public void TryHeldFear_RefusesAManWhoRunsOrHasNoMorale_AndShowsTheDrainAtAndUnderTheFloor()
+    {
+        var man = new FakeAgent();
+        Assert.IsTrue(_store.Post(Foe, man, 5, null, null, Arrows, kind: EffectHitKind.Missile));
+        _store.Frame(10f, _world);
+        Assert.IsTrue(_store.HasFear(man, 5));
+
+        foreach (var morale in new[] { -1f, -0.01f, float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+            Assert.IsFalse(_store.TryHeldFear(man, 5, morale, out _, out _), "morale " + morale);
+
+        foreach (var morale in new[] { 0f, 9.9f, 10f, 10.1f, 100f })
+        {
+            Assert.IsTrue(_store.TryHeldFear(man, 5, morale, out var mark, out var left), "the engine gives back morale at the floor and the drain takes it: morale " + morale);
+            Assert.AreEqual(EffectMark.Suppress, mark);
+            Assert.AreEqual(6f, left, Delta);
+        }
     }
 }

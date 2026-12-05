@@ -332,4 +332,25 @@ public class RoleEffectWiringTests
         StringAssert.Contains(body, "runtime.Effects.Held(agent, agent.Index, mount, mount?.Index ?? -1, 1f, 1f, into)");
         Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "asked each frame: no allocation");
     }
+
+    [TestMethod]
+    public void FearOn_ChecksHasFearBeforeCanAffectAndMoraleOf_WithoutAllocatingOrCallingMoraleLoss()
+    {
+        var body = Body(Source(Hooks + "TroopRoleHooks.Effects.cs"), "public static bool FearOn(");
+
+        StringAssert.Contains(body, "runtime == null || !runtime.Live || !runtime.EffectsLive || agent == null");
+        StringAssert.Contains(body, "|| !runtime.Effects.HasFear(agent, agent.Index) || !EffectVictims.CanAffect(agent) || !agent.IsHuman)",
+            "refuse a man with no drain before any engine read, then one the effects cannot reach, then a beast");
+        var guard = body.IndexOf("|| !runtime.Effects.HasFear(", System.StringComparison.Ordinal);
+        var tryHeld = body.IndexOf("return runtime.Effects.TryHeldFear(agent, agent.Index, RoleEffectRunner.MoraleOf(agent), out mark, out secondsLeft);", System.StringComparison.Ordinal);
+        Assert.IsTrue(guard >= 0 && tryHeld > guard, "MoraleOf only after the guard: " + body);
+        Assert.IsFalse(body.Contains("IsActive("), "CanAffect already requires IsActive");
+        Assert.IsFalse(body.Contains("IsMainAgent"), "MoraleOf returns -1 for main agent so no fear stack starts on him");
+        Assert.IsFalse(body.Contains("MoraleLossOf"), "MoraleLossOf counts fear telemetry on each call");
+        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "asked each frame: no allocation");
+
+        var runner = Source(Hooks + "RoleEffectRunner.cs");
+        StringAssert.Contains(runner, "float IRoleEffectWorld<Agent>.MoraleOf(Agent agent) => MoraleOf(agent);");
+        StringAssert.Contains(runner, "internal static float MoraleOf(Agent agent)");
+    }
 }

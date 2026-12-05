@@ -206,6 +206,23 @@ public static partial class TroopRoleHooks
         return runtime.Effects.Held(agent, agent.Index, mount, mount?.Index ?? -1, 1f, 1f, into);
     }
 
+    /// <summary>
+    /// The morale drain active on <paramref name="agent"/>, for the crosshair plate: false when effects are not live, the agent is absent, has no fear stack,
+    /// cannot be affected (<see cref="EffectVictims.CanAffect"/>), is not human, or runs or has no morale (<see cref="RoleEffectRunner.MoraleOf"/>). Checks the store before any engine call. Main thread, no allocation.
+    /// </summary>
+    public static bool FearOn(Agent? agent, out EffectMark mark, out float secondsLeft)
+    {
+        var runtime = Runtime;
+        if (runtime == null || !runtime.Live || !runtime.EffectsLive || agent == null
+            || !runtime.Effects.HasFear(agent, agent.Index) || !EffectVictims.CanAffect(agent) || !agent.IsHuman)
+        {
+            mark = default;
+            secondsLeft = 0f;
+            return false;
+        }
+        return runtime.Effects.TryHeldFear(agent, agent.Index, RoleEffectRunner.MoraleOf(agent), out mark, out secondsLeft);
+    }
+
     /// <summary>DecideAgentKnockedDownByBlow, the one line of both damage models: the role's charge (<see cref="ChargeKnockdown"/>) first, then its stun.</summary>
     public static bool? Knockdown(Agent? attackerAgent, Agent? victimAgent, in AttackCollisionData collision, WeaponComponentData? weapon, in Blow blow) =>
         ChargeKnockdown(attackerAgent, victimAgent, in collision, in blow) ?? StunKnockdown(attackerAgent, victimAgent, in collision, weapon, in blow);

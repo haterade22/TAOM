@@ -45,6 +45,7 @@ internal partial class MissionAgentStatusBattleHudMixin
 
     private readonly HeldEffect[] _targetEffectBuffer = new HeldEffect[HeldEffect.Kinds];
     private readonly EffectBarModel _targetEffects = new EffectBarModel();
+    private readonly TargetFearState _targetFear = new TargetFearState();
 
     private bool _hudTargetHasEffects;
     private bool _hudTargetHeldBleed;
@@ -57,6 +58,9 @@ internal partial class MissionAgentStatusBattleHudMixin
     private string _hudTargetHeldSlowSeconds = "";
     private bool _hudTargetHeldUnsteady;
     private string _hudTargetHeldUnsteadySeconds = "";
+    private bool _hudTargetHeldSuppress;
+    private bool _hudTargetHeldDemoralize;
+    private string _hudTargetHeldFearSeconds = "";
 
     private void RefreshTarget(MissionAgentStatusVM vm)
     {
@@ -68,7 +72,7 @@ internal partial class MissionAgentStatusBattleHudMixin
         if (_targetLine.Shown)
         {
             RefreshTargetEffects(target as Agent);
-            HudTargetOffset = CrosshairRoleLine.OffsetFor(focus!.PrimaryInteractionMessages[1].Message, _targetEffects.AnyVisible);
+            HudTargetOffset = CrosshairRoleLine.OffsetFor(focus!.PrimaryInteractionMessages[1].Message, _hudTargetHasEffects);
         }
         else if (_hudTargetHasEffects)
         {
@@ -82,13 +86,15 @@ internal partial class MissionAgentStatusBattleHudMixin
         if (mission == null)
         {
             _targetEffects.Reset();
+            _targetFear.Reset();
             if (_hudTargetHasEffects)
                 HudTargetHasEffects = false;
             return;
         }
 
         var count = TAOM.Features.TroopRoles.Hooks.TroopRoleHooks.EffectsOn(agent, _targetEffectBuffer);
-        if (count == 0 && !_targetEffects.AnyVisible)
+        var hasFear = TAOM.Features.TroopRoles.Hooks.TroopRoleHooks.FearOn(agent, out var fearMark, out var fearLeft);
+        if (count == 0 && !_targetEffects.AnyVisible && !hasFear && !_targetFear.IsVisible)
         {
             if (_hudTargetHasEffects)
                 HudTargetHasEffects = false;
@@ -96,7 +102,8 @@ internal partial class MissionAgentStatusBattleHudMixin
         }
 
         _targetEffects.Refresh(_targetEffectBuffer, count, mission.CurrentTime);
-        HudTargetHasEffects = _targetEffects.AnyVisible;
+        _targetFear.Refresh(hasFear, fearMark, fearLeft);
+        HudTargetHasEffects = _targetEffects.AnyVisible || _targetFear.IsVisible;
         var bleed = _targetEffects.Row(HeldEffectKind.Bleed);
         HudTargetHeldBleed = bleed.IsVisible;
         HudTargetHeldBleedSeconds = bleed.SecondsText;
@@ -112,11 +119,15 @@ internal partial class MissionAgentStatusBattleHudMixin
         var unsteady = _targetEffects.Row(HeldEffectKind.Unsteady);
         HudTargetHeldUnsteady = unsteady.IsVisible;
         HudTargetHeldUnsteadySeconds = unsteady.SecondsText;
+        HudTargetHeldSuppress = _targetFear.IsSuppress;
+        HudTargetHeldDemoralize = _targetFear.IsDemoralize;
+        HudTargetHeldFearSeconds = _targetFear.SecondsText;
     }
 
     private void ShowTarget(Agent? agent)
     {
         _targetEffects.Reset();
+        _targetFear.Reset();
         var man = agent != null && agent.IsHuman ? agent.Character : null;
         _targetLine.Show(man == null ? null : _markBook.Of(man));
         if (_targetLine.Shown)
@@ -213,4 +224,13 @@ internal partial class MissionAgentStatusBattleHudMixin
 
     [DataSourceProperty]
     public string HudTargetHeldUnsteadySeconds { get => _hudTargetHeldUnsteadySeconds; set => SetField(ref _hudTargetHeldUnsteadySeconds, value, nameof(HudTargetHeldUnsteadySeconds)); }
+
+    [DataSourceProperty]
+    public bool HudTargetHeldSuppress { get => _hudTargetHeldSuppress; set => SetField(ref _hudTargetHeldSuppress, value, nameof(HudTargetHeldSuppress)); }
+
+    [DataSourceProperty]
+    public bool HudTargetHeldDemoralize { get => _hudTargetHeldDemoralize; set => SetField(ref _hudTargetHeldDemoralize, value, nameof(HudTargetHeldDemoralize)); }
+
+    [DataSourceProperty]
+    public string HudTargetHeldFearSeconds { get => _hudTargetHeldFearSeconds; set => SetField(ref _hudTargetHeldFearSeconds, value, nameof(HudTargetHeldFearSeconds)); }
 }

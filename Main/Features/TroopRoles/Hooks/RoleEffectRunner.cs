@@ -69,7 +69,9 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
 
     float IRoleEffectWorld<Agent>.PoisonPercentOf(Agent agent) => _runtime.ProfileOf(agent.Character).Traits.PoisonPercent;
 
-    float IRoleEffectWorld<Agent>.MoraleOf(Agent agent)
+    float IRoleEffectWorld<Agent>.MoraleOf(Agent agent) => MoraleOf(agent);
+
+    internal static float MoraleOf(Agent agent)
     {
         if (TroopRoleHooks.IsFearless(agent))
             return -1f;

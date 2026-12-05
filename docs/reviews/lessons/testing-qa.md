@@ -346,6 +346,10 @@ window open in the very writer whose fix was meant to close it.
   The real case is a far army's tracker icon (the tracker passes `false` as the army tooltip's third argument). Trace the
   vanilla condition that prints the row before writing the check. Source: `docs/reviews/rca-hidden-orders-2026-10-20.md`
   finding 5.
+- **Recurrence (2026-12-04, effect HUD #1746 and #1748):** step 9 of `battle-hud.md` was wrong twice in one day: first a
+  setup whose hits do not bleed, then, after a fix from `troop_roles.json`, a melee hit for a race whose `poison` acts only
+  on missiles. The trigger is the hook that posts the effect (`TroopRoleHooks.NoteMissileHit`, `NoteMeleeHit`), not the
+  data row that defines it: read both. Source: `docs/reviews/rca-fear-row-2026-12-04.md` finding 2.
 
 <!-- backlinks-start auto-generated; edit lint_docs.py / build_backlinks.py to change -->
 

@@ -230,6 +230,22 @@ public sealed class RoleEffectStore<TAgent>
         return count;
     }
 
+    /// <summary>True when this man has a live morale drain in the store now. Main thread; reads the stack only.</summary>
+    public bool HasFear(TAgent man, int index) => _fears.Paying > 0 && _fears.TryHeld(index, man, _now, out EffectMark _, out _);
+
+    /// <summary>
+    /// The mark and seconds left of this man's morale drain; false for a man who runs or has no morale (a <paramref name="morale"/> under zero, or not
+    /// a finite number). At <see cref="EffectLimits.MoraleFloor"/> the drain still runs: it takes back the morale the engine returns to him. Main thread.
+    /// </summary>
+    public bool TryHeldFear(TAgent man, int index, float morale, out EffectMark mark, out float secondsLeft)
+    {
+        if (morale >= 0f && !float.IsInfinity(morale) && _fears.Paying > 0)
+            return _fears.TryHeld(index, man, _now, out mark, out secondsLeft);
+        mark = default;
+        secondsLeft = 0f;
+        return false;
+    }
+
     /// <summary>One frame of the battle. Main thread.</summary>
     public void Frame(float now, IRoleEffectWorld<TAgent> world)
     {
@@ -329,10 +345,10 @@ public sealed class RoleEffectStore<TAgent>
                     Walled++;
                 else
                 {
-                    var fearResult = _fears.Add(hit.Agent!, hit.Index, hit.Morale, now);
+                    var mark = hit.Kind == EffectHitKind.Melee ? EffectMark.Demoralize : EffectMark.Suppress;
+                    var fearResult = _fears.Add(hit.Agent!, hit.Index, hit.Morale, now, mark);
                     if (fearResult != EffectStackAddResult.Refused)
                     {
-                        var mark = hit.Kind == EffectHitKind.Melee ? EffectMark.Demoralize : EffectMark.Suppress;
                         world.CountUse(hit.Attacker!, mark);
                         if (fearResult == EffectStackAddResult.Started)
                             world.EffectStarted(hit.Attacker!, mark);
